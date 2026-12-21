@@ -7,6 +7,16 @@
   var API = 'https://scorp-teste-api.onrender.com';
   window.__SCORP_API_BASE_URL__ = API;
   var origFetch = window.fetch.bind(window);
+  if (window.EventSource) {
+    var OrigES = window.EventSource;
+    window.EventSource = function (url, opts) {
+      var u = String(url);
+      var i = u.indexOf('/api/');
+      if (i >= 0 && u.indexOf(API) !== 0) u = API + u.slice(i);
+      return new OrigES(u, opts);
+    };
+    window.EventSource.prototype = OrigES.prototype;
+  }
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
