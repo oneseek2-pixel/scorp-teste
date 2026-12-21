@@ -1,0 +1,5 @@
+# Cloudflare Pages — destino escolhido p/ hospedagem temporária da Scørp.
+# Deploy após login do dono: npx wrangler pages deploy . --project-name scorp-teste
+name = "scorp-teste"
+pages_build_output_dir = "."
+compatibility_date = "2026-12-21"
