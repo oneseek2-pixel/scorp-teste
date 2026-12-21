@@ -26,12 +26,26 @@
     var buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
     return Array.from(new Uint8Array(buf)).map(function (b) { return b.toString(16).padStart(2, '0'); }).join('');
   }
+  // Premium por token: os seis códigos limitados que o próprio app aceita
+  // (validação no bundle). Resgate ativa 30 dias na conta local e persiste.
+  var PREMIUM_CODES = ['SCORP-VIP-2026', 'SCORP-GOLD-91X', 'SCORP-ELITE-77K',
+    'SCORP-PRIME-42M', 'SCORP-STAR-88Z', 'SCORP-FOUNDER-01'];
+  var PREMIUM_DAYS = 30;
+  function premiumActive(a) {
+    return a.premiumTier === 'premium' && a.premiumExpiresAt &&
+      Date.parse(a.premiumExpiresAt) > Date.now();
+  }
   function pub(a) {
+    var active = premiumActive(a);
     return { id: a.id, name: a.name, username: a.username, email: a.email, phone: '',
       bio: a.bio || '', avatar: a.avatar || './assets/default_avatar.svg', banner: a.banner || '',
       location: '', website: '', birthDate: '', joinedDate: 'dezembro de 2026',
-      verified: 'none', followersCount: 0, followingCount: 0, premiumTier: 'none',
-      premiumExpiresAt: null, isBot: false, authProvider: 'email', publicKeyJwk: a.publicKeyJwk || null };
+      verified: active ? 'blue' : 'none', followersCount: 0, followingCount: 0,
+      premiumTier: active ? 'premium' : 'none',
+      premiumActivatedAt: a.premiumActivatedAt || null,
+      premiumExpiresAt: a.premiumExpiresAt || null,
+      premiumDurationDays: a.premiumDurationDays || null,
+      isBot: false, authProvider: 'email', publicKeyJwk: a.publicKeyJwk || null };
   }
   function syncUser(a) {
     var u = pub(a), i = db.state.users.findIndex(function (x) { return x.id === a.id; });
@@ -185,7 +199,29 @@
       return json(200, { friendIds: db.state.closeFriendIds || [] });
     }
     if (path === '/api/premium/waitlist') return json(200, { position: body.join ? 1 : null });
-    if (path === '/api/premium/redeem') return json(400, { error: 'Premium não disponível.', codeStatus: 'invalid' });
+    if (path === '/api/premium/redeem' && method === 'POST') {
+      if (!me) return json(401, { error: 'Faça login para resgatar o código.', codeStatus: 'invalid' });
+      var code = String(body.code || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (PREMIUM_CODES.indexOf(code) < 0)
+        return json(400, { error: 'Código inválido. Verifique e tente novamente.', codeStatus: 'invalid' });
+      db.premiumUsedCodes = db.premiumUsedCodes || {};
+      var usedBy = db.premiumUsedCodes[code];
+      if (usedBy && usedBy !== me.id)
+        return json(409, { error: 'Este código já foi utilizado e não está mais disponível.', codeStatus: 'already_used' });
+      if (!usedBy) {
+        var now = Date.now();
+        me.premiumTier = 'premium';
+        me.premiumActivatedAt = new Date(now).toISOString();
+        me.premiumExpiresAt = new Date(now + PREMIUM_DAYS * 24 * 60 * 60 * 1000).toISOString();
+        me.premiumDurationDays = PREMIUM_DAYS;
+        db.premiumUsedCodes[code] = me.id;
+      }
+      // Mesmo código na mesma conta: responde ok sem quebrar nem duplicar prazo.
+      syncUser(me); save();
+      return json(200, { ok: true, codeStatus: usedBy ? 'already_redeemed' : 'redeemed',
+        durationDays: me.premiumDurationDays || PREMIUM_DAYS,
+        expiresAt: me.premiumExpiresAt, user: pub(me) });
+    }
     if (path === '/api/upload' && method === 'POST') {
       var blob = rawBody instanceof Blob ? rawBody
         : rawBody instanceof ArrayBuffer ? new Blob([rawBody]) : null;
