@@ -5,7 +5,9 @@
 // religar. Contas antigas de produção NÃO existem aqui.
 (function () {
   var API = 'https://scorp-teste-api.onrender.com';
-  window.__SCORP_API_BASE_URL__ = API;
+  // Sem __SCORP_API_BASE_URL__: o bundle chamaria o servidor com
+  // credentials:include e o CORS '*' recusaria. Encaminhando daqui com
+  // credentials:'omit' + Bearer, funciona em qualquer origem.
   var origFetch = window.fetch.bind(window);
   if (window.EventSource) {
     var OrigES = window.EventSource;
@@ -51,7 +53,7 @@
       return new Response(JSON.stringify({ ok: true, test: true }),
         { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
-    var opts = Object.assign({}, init || {});
+    var opts = Object.assign({}, init || {}, { credentials: 'omit' });
     if (!opts.method && typeof input !== 'string' && input.method) opts.method = input.method;
     if (!opts.headers && typeof input !== 'string' && input.headers) opts.headers = input.headers;
     var res = await forward(path, opts);
