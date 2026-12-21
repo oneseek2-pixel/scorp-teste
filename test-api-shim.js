@@ -61,7 +61,52 @@
     return new Response(JSON.stringify(obj), { status: code,
       headers: { 'Content-Type': 'application/json', 'X-State-Updated-At': db.updatedAt } });
   }
-  async function handle(path, method, body, headers) {
+
+  // Upload grande local: arquivo vai para o IndexedDB (sem o teto de ~5 MB do
+  // localStorage) e é servido de volta pelo service worker em /api/uploads/.
+  var UPLOAD_LIMIT = 100 * 1024 * 1024; // 100 MB por arquivo
+  function idb() {
+    return new Promise(function (res, rej) {
+      var r = indexedDB.open('scorp_test_uploads', 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore('files'); };
+      r.onsuccess = function () { res(r.result); };
+      r.onerror = function () { rej(r.error); };
+    });
+  }
+  async function idbPut(id, rec) {
+    var dbx = await idb();
+    return new Promise(function (res, rej) {
+      var tx = dbx.transaction('files', 'readwrite');
+      tx.objectStore('files').put(rec, id);
+      tx.oncomplete = function () { res(); };
+      tx.onerror = function () { rej(tx.error); };
+    });
+  }
+  async function idbGet(id) {
+    var dbx = await idb();
+    return new Promise(function (res, rej) {
+      var rq = dbx.transaction('files').objectStore('files').get(id);
+      rq.onsuccess = function () { res(rq.result || null); };
+      rq.onerror = function () { rej(rq.error); };
+    });
+  }
+  function basePath() {
+    var p = location.pathname;
+    return p.slice(0, p.lastIndexOf('/') + 1);
+  }
+  async function storeUpload(blob, mime, name) {
+    if (!blob || !blob.size) return json(400, { error: 'Arquivo vazio.' });
+    if (blob.size > UPLOAD_LIMIT) return json(413, { error: 'Arquivo maior que 100 MB.' });
+    var ext = (String(name || '').split('.').pop() || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!ext || ext.length > 5) ext = (mime.split('/')[1] || 'bin').replace(/[^a-z0-9]/g, '');
+    var id = rid('up_');
+    await idbPut(id, { blob: blob, type: mime || blob.type || 'application/octet-stream', name: name || '' });
+    var kind = mime.indexOf('video/') === 0 ? 'video' : mime.indexOf('image/') === 0 ? 'image' : 'file';
+    return json(200, { url: basePath() + 'api/uploads/' + id + '.' + ext, kind: kind,
+      mimeType: mime || blob.type, size: blob.size });
+  }
+  var chunks = {};
+  async function handle(path, method, body, headers, rawBody) {
     var auth = (headers && (headers.Authorization || headers.authorization)) || '';
     var token = /^Bearer\s+(.+)$/i.exec(auth || '');
     var me = token ? db.accounts.find(function (a) { return a.id === db.sessions[token[1].trim()]; }) : null;
@@ -82,9 +127,9 @@
       var email = String(body.email || '').trim().toLowerCase();
       if (!username || !email || !body.password) return json(400, { error: 'Preencha usuário, e-mail e senha.' });
       if (db.accounts.some(function (a) { return a.username.toLowerCase() === username.toLowerCase(); }))
-        return json(409, { error: 'Esse @usuário já existe no teste.' });
+        return json(409, { error: 'Esse @usuário já existe.' });
       if (db.accounts.some(function (a) { return a.email === email; }))
-        return json(409, { error: 'Esse e-mail já tem conta no teste.' });
+        return json(409, { error: 'Esse e-mail já tem conta.' });
       var a = { id: rid('u_'), name: String(body.name || username), username: username, email: email,
         bio: body.bio || '', avatar: body.avatar || './assets/default_avatar.svg',
         publicKeyJwk: body.publicKeyJwk || null, pw: await sha(email + ':' + body.password) };
@@ -94,7 +139,7 @@
       var idf = String(body.identifier || body.email || '').replace(/^@/, '').trim().toLowerCase();
       var acc = db.accounts.find(function (x) { return x.email === idf || x.username.toLowerCase() === idf; });
       if (!acc || acc.pw !== await sha(acc.email + ':' + String(body.password || '')))
-        return json(401, { error: 'Conta de teste não encontrada ou senha errada. Crie uma conta nova aqui no teste.' });
+        return json(401, { error: 'Conta não encontrada ou senha errada.' });
       return authReply(acc);
     }
     if (path === '/api/auth/me') return json(200, me ? { authenticated: true, user: pub(me) } : { authenticated: false, user: null });
@@ -126,7 +171,7 @@
       return json(200, { ok: true, state: Object.assign({}, db.state, { currentUserId: me ? me.id : '' }) });
     }
     if (path === '/api/posts' && method === 'POST') {
-      if (!me) return json(401, { error: 'Faça login para postar no teste.' });
+      if (!me) return json(401, { error: 'Faça login para postar.' });
       merge({ posts: Array.isArray(body.posts) ? body.posts : [] }); save();
       return json(200, { ok: true, posts: db.state.posts });
     }
@@ -140,10 +185,38 @@
       return json(200, { friendIds: db.state.closeFriendIds || [] });
     }
     if (path === '/api/premium/waitlist') return json(200, { position: body.join ? 1 : null });
-    if (path === '/api/premium/redeem') return json(400, { error: 'Premium não ativo no teste.', codeStatus: 'invalid' });
-    if (path === '/api/upload') return json(400, { error: 'Upload de mídia não disponível no teste local.' });
+    if (path === '/api/premium/redeem') return json(400, { error: 'Premium não disponível.', codeStatus: 'invalid' });
+    if (path === '/api/upload' && method === 'POST') {
+      var blob = rawBody instanceof Blob ? rawBody
+        : rawBody instanceof ArrayBuffer ? new Blob([rawBody]) : null;
+      return storeUpload(blob, String(headers['content-type'] || (blob && blob.type) || ''),
+        String(headers['x-filename'] || ''));
+    }
+    if (path === '/api/upload/chunk/init' && method === 'POST') {
+      var cid = rid('upc_');
+      chunks[cid] = { parts: [], mime: String(body.mimeType || ''), name: String(body.filename || ''),
+        total: Number(body.totalSize || 0) };
+      if (chunks[cid].total > UPLOAD_LIMIT) return json(413, { error: 'Arquivo maior que 100 MB.' });
+      return json(200, { uploadId: cid, chunkSize: 2 * 1024 * 1024 });
+    }
+    var ch = /^\/api\/upload\/chunk\/([^/]+)\/(\d+)$/.exec(path);
+    if (ch && method === 'POST' && chunks[ch[1]]) {
+      chunks[ch[1]].parts[Number(ch[2])] = rawBody instanceof Blob ? rawBody : new Blob([rawBody]);
+      return json(200, { ok: true });
+    }
+    var cc = /^\/api\/upload\/chunk\/([^/]+)\/complete$/.exec(path);
+    if (cc && method === 'POST' && chunks[cc[1]]) {
+      var up = chunks[cc[1]]; delete chunks[cc[1]];
+      return storeUpload(new Blob(up.parts.filter(Boolean), { type: up.mime }), up.mime, up.name);
+    }
+    var upGet = /^\/api\/uploads\/([A-Za-z0-9_-]+)\.[A-Za-z0-9]+$/.exec(path);
+    if (upGet && method === 'GET') {
+      var rec = await idbGet(upGet[1]);
+      if (!rec) return json(404, { error: 'Arquivo não encontrado.' });
+      return new Response(rec.blob, { status: 200, headers: { 'Content-Type': rec.type } });
+    }
     if (path === '/api/events') return json(200, { ok: true, test: true });
-    return json(404, { error: 'Rota não existe na API de teste.', path: path });
+    return json(404, { error: 'Rota não encontrada.', path: path });
   }
   var origFetch = window.fetch.bind(window);
   window.fetch = async function (input, init) {
@@ -161,14 +234,6 @@
     } catch (e) {}
     var body = {};
     try { if (init && typeof init.body === 'string') body = JSON.parse(init.body || '{}'); } catch (e) {}
-    return handle(path.split('?')[0] === '/api/auth/check-username' || path.indexOf('/api/state') === 0 ? path : path.split('?')[0], method, body, headers);
+    return handle(path.split('?')[0] === '/api/auth/check-username' || path.indexOf('/api/state') === 0 ? path : path.split('?')[0], method, body, headers, init && init.body);
   };
-  // faixa discreta de ambiente de teste
-  document.addEventListener('DOMContentLoaded', function () {
-    var bar = document.createElement('div');
-    bar.textContent = 'AMBIENTE DE TESTE — crie uma conta nova aqui; contas e posts são descartáveis';
-    bar.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:99998;background:#1e2126;color:#e7e9ea;' +
-      'font:11px system-ui,sans-serif;text-align:center;padding:4px 8px;pointer-events:none';
-    document.body.appendChild(bar);
-  });
 })();
