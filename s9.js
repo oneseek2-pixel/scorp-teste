@@ -67,7 +67,7 @@
     '<div class="s9-head"><button class="s9-back" aria-label="Voltar">←</button>' +
     '<div style="display:flex;align-items:center;gap:10px">' +
     '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5h.01M18 14.5h.01"/></svg>' +
-    '<div><div class="s9-title">S9</div><div class="s9-sub">Gorjetas para criadores</div></div></div>' +
+    '<div><div class="s9-title">S9</div><div class="s9-sub">Gorjetas para criadores</div></div></div></div>' +
     '<div class="s9-hero"><h1>Apoie quem cria</h1>' +
     '<p>Envie uma gorjeta pela plataforma para o criador que você acompanha, com uma mensagem junto.</p>' +
     '<div class="s9-note">Ambiente de teste: nenhum dinheiro real é cobrado ou transferido. A gorjeta fica registrada aqui para validar o fluxo.</div></div>' +

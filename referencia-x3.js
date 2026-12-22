@@ -58,8 +58,10 @@
 
     /* ===== Seguidores/seguindo: abas, célula, chip, bio 2 linhas ===== */
     'html:not(#_) .x-tabs{gap:0!important;border-bottom:1px solid var(--border)!important}',
-    'html:not(#_) .x-tab{min-height:52px!important;padding:0 16px!important;font-size:15px!important;font-weight:600!important;' +
+    'html:not(#_) .x-tab:not(.scorp-profile-tab){min-height:52px!important;padding:0 16px!important;font-size:15px!important;font-weight:600!important;' +
       'color:var(--text-secondary)!important;position:relative!important}',
+    /* Abas em pílula do perfil mantêm a altura original (38px) */
+    'html:not(#_) .scorp-profile-tab{min-height:38px!important;height:38px!important;max-height:38px!important;font-size:14px!important}',
     'html:not(#_) .x-user-row{min-height:76px!important;padding:12px 16px!important;gap:12px!important;align-items:flex-start!important}',
     'html:not(#_) .x-user-row-name{font-size:15px!important;font-weight:700!important;line-height:1.35!important}',
     'html:not(#_) .x-user-row-handle{font-size:14px!important;color:var(--text-secondary)!important}',

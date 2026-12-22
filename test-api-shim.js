@@ -72,4 +72,37 @@
     }
     return res;
   };
+
+  // Imagens de upload salvas com o prefixo do GitHub Pages
+  // (/scorp-teste/api/uploads/...) ou relativas quebram fora da origem:
+  // reescreve para o servidor de teste e, se ainda assim falhar
+  // (servidor descartável resetou), cai para o avatar padrão em vez
+  // de mostrar o ícone de imagem quebrada com o nome da conta.
+  function fixImg(img) {
+    var src = img.getAttribute('src') || '';
+    var i = src.indexOf('/api/uploads/');
+    if (i >= 0 && src.indexOf(API) !== 0) img.src = API + src.slice(i);
+  }
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (t && t.tagName === 'IMG' && !t.dataset.scorpImgFallback) {
+      t.dataset.scorpImgFallback = '1';
+      var before = t.src;
+      fixImg(t);
+      if (t.src === before) t.src = './assets/default_avatar.svg';
+    }
+  }, true);
+  new MutationObserver(function (muts) {
+    for (var m = 0; m < muts.length; m++) {
+      var nodes = muts[m].addedNodes;
+      for (var n = 0; n < nodes.length; n++) {
+        var node = nodes[n];
+        if (node.tagName === 'IMG') fixImg(node);
+        else if (node.querySelectorAll) {
+          var imgs = node.querySelectorAll('img');
+          for (var k = 0; k < imgs.length; k++) fixImg(imgs[k]);
+        }
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();
