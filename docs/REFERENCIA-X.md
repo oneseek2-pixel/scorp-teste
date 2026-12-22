@@ -85,3 +85,47 @@ Limites: grade de participantes do Space, diálogos de boas-vindas,
 segmentado de planos e editor de artigos dependem do bundle fechado
 para existir como fluxo; a camada acerta apresentação onde as telas
 já existem. Miniplayer e toast só se provam no aparelho.
+
+## Terceira leva (2026-12-22, modais e fluxos internos do X)
+
+Observado/pedido: Contas em sheet com conta atual, check, adicionar
+conta e sair de todas em vermelho; Editar perfil em diálogo tela
+cheia com salvar desabilitado, capa/avatar com câmera translúcida,
+campos com rótulo e contador, prévia como não seguidor; Seguidores/
+seguindo com abas, célula com chip "Segue você", bio em 2 linhas,
+botão seguir/seguindo; Perfil alheio com ações circulares, mensagem/
+seguindo lado a lado, menu do perfil, sobre esta conta com ícone e
+duas linhas; Busca digitando com sugestões, limpar, configurações de
+explorar e cards de placar; Enquete com opções em pílula, adicionar
+opção, duração com sheet de calendário e diálogo de descarte; GIF
+com busca e grade masonry 3 colunas, agendar com calendário; Vídeo
+expandido com controles que somem após segundos e voltam ao tocar;
+Configurações internas com categorias e chevron, privacidade,
+conteúdo que você vê, silenciar e bloquear; DM nova UI com título,
+filtro, sugeridos com botão, nova mensagem em sheet com alça, criar
+grupo com seleção.
+
+Implementado em `referencia-x3.js` sobre as classes reais do bundle:
+contas (linhas 72, check circular neutro, sair dessaturado), editar
+perfil (capa/avatar com câmera translúcida 44, campos 52 com rótulo/
+contador, salvar desabilitado sem mudança), seguidores (abas 52,
+célula 76, chip de categoria/segue-você, bio clamp 2 linhas, seguir
+em pílula), perfil alheio (círculos 40 com borda, meta/sobre em
+linhas, guard de bloqueado), busca (pílula com foco, limpar circular,
+dropdown de sugestões cantos 16 linhas 56, filtros do explorar em
+chips, assuntos com hierarquia), enquete (opções em pílula 48 com
+contador, duração, resultados em pílula com barra, descarte em
+diálogo cantos 24 com botões empilhados), GIF masonry 3 colunas,
+agendar com campos de data/hora no padrão, vídeo expandido com
+controles que somem após 2,5s tocando e voltam ao tocar (delegação
+leve, sem observer pesado), configurações internas (seções com
+título maiúsculo discreto, linhas com chevron disponíveis em
+`.rx-settings-row`), DM nova UI (título/filtro em chips, nova
+mensagem em sheet cantos 24 com alça, linhas de sugeridos/grupo,
+banner de solicitação e bloqueado). Reduce Motion respeitado.
+
+Limites: chip "Segue você", prévia como não seguidor, sheet de
+calendário da duração, cards de placar e seleção de grupo dependem do
+bundle fechado para existir como fluxo/dado; a camada acerta
+apresentação e comportamento leve onde as telas já existem. Controles
+do vídeo e sheets só se provam de verdade no aparelho.
