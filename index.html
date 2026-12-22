@@ -700,6 +700,14 @@
     html:not(#_):not(#_) .scorp-linked-mini-badge img{
       width:16px!important;height:16px!important;border-radius:4px!important;
       object-fit:cover!important;display:block!important}
+    /* QA 18:28: modal do Oscix passava da borda inferior em janela
+       baixa (647px) e lia como translucido. Modal sempre dentro da
+       tela, rolando por dentro, fundo opaco com fallback. */
+    html:not(#_):not(#_) #scorp-funcoes-modal .x-modal,
+    html:not(#_):not(#_) .x-modal-backdrop .x-modal{
+      background:var(--scorp-modal-bg,#2a2d31)!important;
+      max-height:calc(100dvh - 32px)!important;
+      overflow-y:auto!important;overscroll-behavior:contain}
     </style>
   </head>
   <body>
