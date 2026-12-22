@@ -134,6 +134,23 @@
               u.name = u.username;
             if (u) byId[u.id] = u;
           });
+          /* Uploads que o servidor descartavel perdeu no reset:
+             404 em toda carga do feed/perfil. Limpa so a leitura. */
+          var DEAD_UPLOADS = ['88008bb9f44ae41e74ff',
+            'fda10a663ef440fc7971', 'up_4zqifdjzmxxp46pg',
+            'up_lruh7u6ymxxothnx'];
+          var isDead = function (url) {
+            return typeof url === 'string' && DEAD_UPLOADS.some(function (id) {
+              return url.indexOf(id) >= 0;
+            });
+          };
+          root.users.forEach(function (u) {
+            if (!u) return;
+            if (isDead(u.avatarUrl)) u.avatarUrl = '';
+            if (isDead(u.avatar)) u.avatar = '';
+            if (isDead(u.bannerUrl)) u.bannerUrl = '';
+            if (isDead(u.coverUrl)) u.coverUrl = '';
+          });
           root.posts = root.posts.filter(function (p) {
             var a = p && byId[p.authorId];
             return !!a && (a.name || '').trim() && (a.username || '').trim();
@@ -141,7 +158,7 @@
             if (Array.isArray(p.media))
               p.media = p.media.filter(function (m) {
                 return !(m && typeof m.url === 'string' &&
-                  m.url.indexOf('blob:') === 0);
+                  (m.url.indexOf('blob:') === 0 || isDead(m.url)));
               });
             return p;
           });

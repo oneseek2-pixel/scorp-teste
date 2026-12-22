@@ -1762,7 +1762,7 @@
       return found;
     }
     return { text: 'Pesquisei e não achei uma resposta confiável para isso agora' +
-      (chain.length ? ' — a IA grátis também não respondeu (' + lastErr + ')' : '') +
+      (chain.length ? ' — a IA grátis também não respondeu agora' : '') +
       '. Tenta reformular com o nome do assunto.', source: '', provider: 'pesquisa' };
   }
 
@@ -2583,7 +2583,9 @@
   function syncFab() {
     var h = (location.hash || '').replace(/^#\/?/, '');
     var profile = h.match(/^profile\/([\w.]+)/);
-    var isDm = h === 'messages' || h.indexOf('messages/') === 0;
+    /* FAB mensagem+ so na LISTA de DM; dentro da conversa ele
+       cobria microfone/enviar do composer (auditoria 18:39) */
+    var isDm = h === 'messages';
     var fab = document.getElementById('fn-fab');
     var mode = null;
     if (profile && profile[1] !== myHandle()) mode = 'mention';
@@ -2639,6 +2641,32 @@
     }
   }
   window.addEventListener('hashchange', function () { setTimeout(syncFab, 350); });
+  /* Bateria 18:39: botao de visualizacoes prometia estatisticas e
+     abria o post; rotulo honesto. "1 seguidores" -> "1 seguidor".
+     Modal de cadastro nao fica aberto sobre outra pagina. */
+  function fixLabels() {
+    document.querySelectorAll('.x-action-btn.views').forEach(function (b) {
+      var label = b.getAttribute('aria-label') || '';
+      if (label.indexOf('Ver estatísticas') === 0)
+        b.setAttribute('aria-label', label.replace('Ver estatísticas', 'Ver post'));
+    });
+    document.querySelectorAll(
+      '[class*="dm"] span, [class*="follower"] span, [class*="subtitle"]'
+    ).forEach(function (el) {
+      if (el.childNodes.length === 1 && el.textContent === '1 seguidores')
+        el.textContent = '1 seguidor';
+    });
+  }
+  window.addEventListener('hashchange', function () {
+    setTimeout(function () {
+      if (!document.querySelector('#scorp-funcoes-page')) return;
+      var auth = document.querySelector('.scorp-auth-wizard, .delta-auth-screen');
+      if (!auth) return;
+      var close = auth.querySelector(
+        'button[aria-label="Fechar"], button[aria-label="fechar"]');
+      if (close) close.click();
+    }, 450);
+  });
   /* Hash de Videos (QA 17:48): overlay de curtos aberto = #videos,
      fechou = volta #home. replaceState nao dispara o bundle. */
   document.addEventListener('click', function (e) {
@@ -2683,7 +2711,7 @@
       fnObsScheduled = false;
       injectMenu(); unifyIcons(); enhanceFeedArticles();
       injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
-      fixMorePopover(); injectAnalyzeBtns(); syncFab();
+      fixMorePopover(); injectAnalyzeBtns(); syncFab(); fixLabels();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
