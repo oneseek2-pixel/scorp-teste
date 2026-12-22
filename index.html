@@ -471,6 +471,82 @@
       flex:0 0 auto;aspect-ratio:1}
     html:not(#_):not(#_) .scorp-skeleton-post{min-height:134px;box-sizing:border-box}
     html,body{overflow-x:clip}
+    /* ===== Leva 17:47 (dono): menu alinhado, sem vao no final,
+       cor de modal padronizada; QA 17:38: modal opaco, popover
+       Mais na coluna, legenda de video, selo sem tofu ===== */
+    /* Menu: perfil nao colado na borda (era x=0) e botoes sem
+       espaco lateral sobrando (era nav 12 + item 12 = icone em
+       23,5). Uma margem so: 16px p/ avatar, nome e icones. */
+    html:not(#_):not(#_) .x-mobile-drawer{padding:0 0 calc(16px + env(safe-area-inset-bottom,0px))!important;
+      gap:8px!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-header{
+      padding:calc(16px + env(safe-area-inset-top,0px)) 16px 2px!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-user-btn{
+      padding:6px 16px 10px!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-nav{padding:2px 0!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item,
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item.secondary{
+      padding-left:16px!important;padding-right:16px!important}
+    html:not(#_):not(#_) .x-left-nav{padding-left:0!important;padding-right:8px!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-item{padding-left:16px!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-top{padding-left:16px!important}
+    /* Vao no final: menu terminava com 72px vazios, subpaginas
+       88px e coluna 82px (dock tem 56). Rodape = dock + 12. */
+    @media (max-width:767px){
+      html:not(#_):not(#_) .x-main{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+      html:not(#_):not(#_) .scorp-subpage{padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}
+      html:not(#_):not(#_) #scorp-funcoes-page .scorp-subpage{padding-bottom:0!important}}
+    /* Cor de modal padronizada por tema: uma cor so, cinza opaco,
+       cabecalho/corpo/rodape/preview na mesma (antes: funcoes e
+       opcoes #2a2d31 fixo ate no branco, preview #202327, modal
+       do bundle preto/branco — partes fora da cor). */
+    [data-theme="lights-out"]{--scorp-modal-bg:#2a2d31;--scorp-modal-text:#f5f7fa;
+      --scorp-modal-field:rgba(255,255,255,.08)}
+    [data-theme="dim"]{--scorp-modal-bg:#24282f;--scorp-modal-text:#f5f7fa;
+      --scorp-modal-field:rgba(255,255,255,.07)}
+    [data-theme="light"]{--scorp-modal-bg:#eef1f4;--scorp-modal-text:#111418;
+      --scorp-modal-field:rgba(15,20,25,.06)}
+    html:not(#_):not(#_) .x-modal,html:not(#_):not(#_) .x-sheet,
+    html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet,
+    html:not(#_):not(#_) .scorp-repost-sheet,html:not(#_):not(#_) .x-reply-sheet,
+    html:not(#_):not(#_) .x-left-more-popover,html:not(#_):not(#_) .scorp-hover-card{
+      background:var(--scorp-modal-bg)!important;color:var(--scorp-modal-text)!important;
+      opacity:1!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      border:none!important}
+    html:not(#_):not(#_) .x-modal-header,html:not(#_):not(#_) .x-modal-body,
+    html:not(#_):not(#_) .x-modal-footer,html:not(#_):not(#_) .scorp-options-head,
+    html:not(#_):not(#_) .scorp-repost-sheet-preview,html:not(#_):not(#_) .scorp-options-list,
+    html:not(#_):not(#_) .scorp-options-item{
+      background:transparent!important;color:inherit!important;border:none!important}
+    html:not(#_):not(#_) .x-modal-title,html:not(#_):not(#_) .scorp-options-panel-title,
+    #scorp-funcoes-modal .x-modal-header,#scorp-funcoes-modal .x-modal-title,
+    #scorp-funcoes-modal [data-close],#scorp-funcoes-modal .x-btn-outline{
+      color:inherit!important}
+    html:not(#_):not(#_) .x-modal .x-input,html:not(#_):not(#_) .x-modal .x-select,
+    html:not(#_):not(#_) .x-modal textarea,html:not(#_):not(#_) #scorp-funcoes-modal .x-input,
+    html:not(#_):not(#_) #scorp-funcoes-modal .x-select,
+    html:not(#_):not(#_) .scorp-options-reason-btn{
+      background:var(--scorp-modal-field)!important;color:inherit!important;border:none!important}
+    html:not(#_):not(#_) .x-modal .x-btn-outline,
+    html:not(#_):not(#_) .scorp-options-panel .x-btn-outline,
+    html:not(#_):not(#_) .scorp-options-sheet .x-btn-outline{
+      background:var(--scorp-modal-field)!important;color:inherit!important}
+    /* Modal opaco durante a subida tambem (sem semitransparente):
+       sobe inteiro, fade so no fundo */
+    @keyframes fn-modal-up{from{opacity:1;transform:translateY(56px)}
+      to{opacity:1;transform:translateY(0)}}
+    /* Popover Mais dentro da coluna (era 288 > coluna de 275) */
+    html:not(#_):not(#_) .x-left-more-popover{
+      width:min(264px,calc(100vw - 24px))!important;max-width:min(264px,calc(100vw - 24px))!important}
+    /* Legenda/texto do video sem corte no topo */
+    html:not(#_):not(#_) .scorp-short-topbar{top:calc(16px + env(safe-area-inset-top,0px))!important}
+    html:not(#_):not(#_) .scorp-short-caption{line-height:1.45!important;padding-top:2px!important}
+    html:not(#_):not(#_) .scorp-short-bottom-panel{
+      padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+    /* Selo sem tofu transitorio: tamanho fixo, nunca colapsa */
+    html:not(#_):not(#_) .x-verified-icon{flex:0 0 auto!important}
+    html:not(#_):not(#_) .x-verified-icon svg{width:1.05em!important;height:1.05em!important;
+      min-width:15px!important;min-height:15px!important;display:block!important}
     </style>
   </head>
   <body>
