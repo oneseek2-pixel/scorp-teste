@@ -28,11 +28,24 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Scørp</title>
     <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}#scorp-instant-boot{z-index:99999;background:#000;justify-content:center;align-items:center;width:100vw;height:100dvh;min-height:-webkit-fill-available;transition:opacity .12s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#scorp-instant-boot.is-gone{opacity:0;pointer-events:none}</style>
-    <script src="./test-api-shim.js?v=20261222b"></script>
-    <script src="./funcoes.js?v=20261222a"></script>
+    <script src="./test-api-shim.js?v=20261222c"></script>
+    <script src="./funcoes.js?v=20261222b"></script>
+    <script src="./natal-trend.js?v=20261222a" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
     <script type="module" src="./assets/index-BVgQ0ETV.js"></script>
     <link rel="stylesheet" href="./assets/index-DQ-XEMHE.css">
+    <style id="scorp-feed-seco">/* Ordem do dono: carregamento do feed seco — sem skeleton, sem subida, sem fade; posts entram direto. Só feed, resto do design original intocado. */
+    .scorp-feed-load-shimmer,.scorp-skeleton-post,[data-testid="scorp-skeleton-feed"]{display:none!important}
+    .delta-fresh-post-enter{animation:none!important}
+    /* Ordem do dono: menu lateral quadrado, cantos retos no painel. */
+    .x-mobile-drawer,.x-mobile-drawer.scorp-push-drawer,.x-mobile-drawer.scorp-push-drawer.is-open,.x-mobile-drawer.scorp-push-drawer.is-closing{border-radius:0!important}
+    /* Ordem do dono: tudo fixado, sem se deslocar — nada andando,
+       encolhendo, subindo ou mudando de lugar ao rolar ou abrir modal.
+       Sem animação/transição de deslocamento em página nenhuma;
+       fundo travado com modal/sheet/drawer aberto. */
+    html{scroll-behavior:auto!important;scrollbar-gutter:stable}
+    *,*::before,*::after,html:not(#_):not(#_) *,html:not(#_):not(#_) *::before,html:not(#_):not(#_) *::after{animation:none!important;transition:none!important}
+    body:has(.x-modal-backdrop,.x-sheet-backdrop,.scorp-options-backdrop,.x-mobile-drawer-scrim.is-open,#scorp-funcoes-modal){overflow:hidden!important;overscroll-behavior:none!important}</style>
   </head>
   <body>
     <div id="root"></div>

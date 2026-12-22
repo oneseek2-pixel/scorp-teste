@@ -464,22 +464,64 @@
     if (route === 'articles') {
       var articles = posts.filter(function (p) {
         return p.article || String(p.content || '').length > 280; });
+      var mine = user ? articles.filter(function (p) { return p.authorId === user.id; }) : [];
+      var artRow = function (p) {
+        var a = userName(st, p.authorId);
+        var title = (p.article && p.article.title) || String(p.content || '').split('\n')[0].slice(0, 90);
+        var excerpt = ((p.article && p.article.body) || String(p.content || '')).slice(0, 180);
+        return '<div class="scorp-subpage-section"><strong>' + esc(title) + '</strong>' +
+          '<span>' + esc(a.name) + ' · ' + esc(a.handle) + ' · ' +
+          new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span>' +
+          '<span>' + esc(excerpt) + '…</span>' +
+          '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-read-article="' + esc(p.id) + '">Ler artigo</button>' +
+          (user && p.authorId === user.id
+            ? '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-del-article="' + esc(p.id) + '">Excluir</button>' : '') +
+          '</div>';
+      };
       body = '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-write-article">Escrever artigo</button>' +
-        (articles.length ? articles.map(function (p) { return postRow(st, p); }).join('')
-          : '<p>Nenhum artigo ainda. Escreva o primeiro.</p>');
+        '<label class="scorp-subpage-field">Buscar artigos<input id="fn-article-search" type="search" placeholder="Título ou texto"></label>' +
+        '<div class="scorp-subpage-chip-row">' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-article-tab="all">Todos (' + articles.length + ')</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-article-tab="mine">Meus (' + mine.length + ')</button></div>' +
+        '<div id="fn-article-list">' +
+        (articles.length ? articles.map(artRow).join('') : '<p>Nenhum artigo ainda. Escreva o primeiro.</p>') + '</div>';
+      setTimeout(function () {
+        var current = articles;
+        var draw = function () {
+          var q = (document.getElementById('fn-article-search').value || '').toLowerCase();
+          var list = current.filter(function (p) {
+            return !q || String(p.content || '').toLowerCase().indexOf(q) >= 0; });
+          document.getElementById('fn-article-list').innerHTML = list.length
+            ? list.map(artRow).join('') : '<p>Nenhum artigo encontrado.</p>';
+          bindArticleRows(st, user);
+        };
+        document.getElementById('fn-article-search').addEventListener('input', draw);
+        document.querySelectorAll('[data-article-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            current = btn.dataset.articleTab === 'mine' ? mine : articles; draw();
+          });
+        });
+        bindArticleRows(st, user);
+      }, 0);
     } else if (route === 'history') {
       var saved = posts.filter(function (p) { return user && (p.bookmarkedByUserIds || []).indexOf(user.id) >= 0; });
       var liked = posts.filter(function (p) { return user && (p.likedByUserIds || []).indexOf(user.id) >= 0; });
+      var myPosts = user ? posts.filter(function (p) { return p.authorId === user.id && !p.parentId && !p.replyToId; }) : [];
+      var myReplies = user ? posts.filter(function (p) { return p.authorId === user.id && (p.parentId || p.replyToId); }) : [];
       body = '<div class="scorp-subpage-chip-row">' +
-        '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-history-tab="saved">Itens salvos</button>' +
-        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-history-tab="liked">Curtidas</button></div>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-history-tab="saved">Salvos (' + saved.length + ')</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-history-tab="liked">Curtidas (' + liked.length + ')</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-history-tab="mine">Meus posts (' + myPosts.length + ')</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-history-tab="replies">Respostas (' + myReplies.length + ')</button></div>' +
+        (user ? '' : '<p>Faça login para ver sua história.</p>') +
         '<div id="fn-history-list">' +
         (saved.length ? saved.map(function (p) { return postRow(st, p); }).join('')
           : '<p>Nenhum item salvo ainda.</p>') + '</div>';
       setTimeout(function () {
         document.querySelectorAll('[data-history-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            var list = btn.dataset.historyTab === 'liked' ? liked : saved;
+            var lists = { saved: saved, liked: liked, mine: myPosts, replies: myReplies };
+            var list = lists[btn.dataset.historyTab] || saved;
             document.getElementById('fn-history-list').innerHTML = list.length
               ? list.map(function (p) { return postRow(st, p); }).join('')
               : '<p>Nada aqui ainda.</p>';
@@ -488,30 +530,76 @@
         });
       }, 0);
     } else if (route === 'live') {
-      var live = (st.spaces || []).filter(function (s) { return s.status === 'live'; });
-      body = live.length ? live.map(function (s) {
+      var spaces = st.spaces || [];
+      var spaceRow = function (s, cta) {
         var host = userName(st, s.hostId);
-        return '<div class="scorp-subpage-section"><strong>' + esc(s.title || 'Space ao vivo') + '</strong>' +
-          '<span>' + esc(host.name) + ' · ' + esc(host.handle) + '</span>' +
-          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">Entrar no Space</button></div>';
-      }).join('') : '<p>Nenhum Space ao vivo agora.</p>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">Iniciar Space</button>';
+        var listeners = (s.listenerIds || []).length + (s.speakerIds || []).length;
+        return '<div class="scorp-subpage-section"><strong>' + esc(s.title || 'Space') + '</strong>' +
+          '<span>' + esc(host.name) + ' · ' + esc(host.handle) +
+          (listeners ? ' · ' + listeners + ' ouvindo' : '') +
+          (s.scheduledFor ? ' · ' + esc(s.scheduledFor) : '') + '</span>' +
+          (s.description ? '<span>' + esc(s.description) + '</span>' : '') +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">' + cta + '</button></div>';
+      };
+      var live = spaces.filter(function (s) { return s.status === 'live'; });
+      var scheduled = spaces.filter(function (s) { return s.status === 'scheduled'; });
+      var recorded = spaces.filter(function (s) { return s.status === 'ended' && s.isRecorded; });
+      body = '<h3>Ao vivo agora (' + live.length + ')</h3>' +
+        (live.length ? live.map(function (s) { return spaceRow(s, 'Entrar no Space'); }).join('')
+          : '<p>Nenhum Space ao vivo agora.</p>') +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">Iniciar Space</button>' +
+        '<h3>Agendados (' + scheduled.length + ')</h3>' +
+        (scheduled.length ? scheduled.map(function (s) { return spaceRow(s, 'Ver Space'); }).join('')
+          : '<p>Nenhum Space agendado.</p>') +
+        '<h3>Gravações (' + recorded.length + ')</h3>' +
+        (recorded.length ? recorded.map(function (s) { return spaceRow(s, 'Ouvir gravação'); }).join('')
+          : '<p>Nenhuma gravação ainda.</p>');
     } else if (route === 'shorts') {
       var videos = posts.filter(function (p) {
-        return JSON.stringify(p.media || p.attachments || '').indexOf('video') >= 0 ||
+        return JSON.stringify(p.media || p.attachments || p.mediaUrl || '').indexOf('video') >= 0 || /\.mp4|\.webm/.test(String(p.mediaUrl || '')) ||
           /\.mp4/.test(String(p.content || '')); });
-      body = videos.length ? videos.map(function (p) { return postRow(st, p); }).join('')
-        : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>';
+      var videoUrl = function (p) {
+        var media = p.media || p.attachments || (p.mediaUrl ? [{ type: 'video', url: p.mediaUrl }] : []);
+        if (typeof media === 'string') media = [media];
+        for (var i = 0; i < media.length; i++) {
+          var m = media[i];
+          var url = typeof m === 'string' ? m : (m.url || m.src || '');
+          if (/\.mp4|video/.test(url) || (m && m.type === 'video')) return url;
+        }
+        var match = String(p.content || '').match(/https?:\/\/\S+\.mp4\S*/);
+        return match ? match[0] : '';
+      };
+      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Publicar vídeo curto</button>' +
+        (videos.length ? videos.map(function (p) {
+          var url = videoUrl(p);
+          return '<div class="scorp-subpage-section">' +
+            (url ? '<video controls playsinline preload="metadata" src="' + esc(url) +
+              '" style="width:100%;max-height:70vh;background:#000"></video>' : '') +
+            postRow(st, p) + '</div>';
+        }).join('') : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>');
     } else if (route === 'about') {
       body = '<div class="scorp-subpage-section"><strong>Scørp</strong>' +
-        '<span>Posts reais, números reais, Spaces de áudio ao vivo e Lives com PC.</span></div>' +
+        '<span>Posts reais, números reais, Spaces de áudio ao vivo e Lives com PC.</span>' +
+        '<span>' + (st.users || []).length + ' contas · ' + posts.length + ' posts · ' +
+        (st.spaces || []).length + ' Spaces · ' + (st.communities || []).length + ' comunidades</span>' +
+        '<span>Ambiente de teste — dados descartáveis, contas de produção não existem aqui.</span></div>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-terms">Termos de uso</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-privacy">Privacidade</button>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#settings">Configurações</button>';
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#settings">Configurações</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#download">Baixar o app</button>';
     } else if (route === 'download') {
+      var ua = navigator.userAgent || '';
+      var platform = /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Android/i.test(ua) ? 'Android' : 'Computador';
       body = '<div class="scorp-subpage-section"><strong>Instalar a Scørp</strong>' +
-        '<span>Android: toque em instalar. iPhone: Compartilhar → Adicionar à Tela de Início.</span></div>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-install">Instalar app</button>';
+        '<span>Você está em: ' + platform + '. Instalado, abre em tela cheia, sem barra do navegador.</span></div>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-install">Instalar app</button>' +
+        '<div class="scorp-subpage-section"><strong>Android</strong>' +
+        '<span>Toque em Instalar app, ou menu ⋮ do Chrome → Instalar app / Adicionar à tela inicial.</span></div>' +
+        '<div class="scorp-subpage-section"><strong>iPhone</strong>' +
+        '<span>No Safari: Compartilhar → Adicionar à Tela de Início → Adicionar.</span></div>' +
+        '<div class="scorp-subpage-section"><strong>Computador</strong>' +
+        '<span>No Chrome/Edge: ícone de instalar na barra de endereço.</span></div>';
     } else if (route === 's9') {
       var creators = (st.users || []).filter(function (u) { return !user || u.id !== user.id; });
       body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
@@ -551,6 +639,33 @@
     });
     bindPostRows();
     bindPageActions(route, user);
+  }
+  function bindArticleRows(st, user) {
+    document.querySelectorAll('[data-read-article]').forEach(function (b) {
+      b.onclick = function () {
+        var p = (st.posts || []).find(function (x) { return x.id === b.dataset.readArticle; });
+        if (!p) return;
+        var a = userName(st, p.authorId);
+        var title = (p.article && p.article.title) || 'Artigo';
+        var text = (p.article && p.article.body) || String(p.content || '');
+        openModal(title, '<p><strong>' + esc(a.name) + '</strong> ' + esc(a.handle) + '</p>' +
+          text.split('\n').map(function (line) { return '<p>' + esc(line) + '</p>'; }).join(''),
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-open-original">Abrir post original</button>');
+        var open = document.getElementById('fn-open-original');
+        if (open) open.addEventListener('click', function () {
+          closeModal(); location.hash = '#post/' + p.id;
+        });
+      };
+    });
+    document.querySelectorAll('[data-del-article]').forEach(function (b) {
+      b.onclick = async function () {
+        if (!confirm('Excluir este artigo?')) return;
+        var ok = await sync({ deletedPostIds: [b.dataset.delArticle] });
+        toast(ok ? 'Artigo excluído.' : 'Não foi possível excluir.');
+        if (ok) renderPage('articles');
+      };
+    });
   }
   function bindPostRows() {
     document.querySelectorAll('[data-open-post]').forEach(function (b) {
@@ -615,17 +730,25 @@
           if (bal) bal.textContent = 'Recebido: R$ ' + Number(d.receivedBrl || 0).toFixed(2) +
             ' · Enviado: R$ ' + Number(d.sentBrl || 0).toFixed(2);
           var hist = document.getElementById('fn-s9-history');
-          if (hist) hist.innerHTML = (d.tips || []).map(function (t) {
-            return '<div class="scorp-subpage-section"><span>R$ ' +
-              Number(t.amountBrl).toFixed(2) + ' · ' + esc(t.receiptCode || '') +
-              (t.note ? ' · ' + esc(t.note) : '') + '</span></div>';
-          }).join('');
+          if (hist) hist.innerHTML = '<h3>Histórico (' + (d.tips || []).length + ')</h3>' +
+            ((d.tips || []).length ? (d.tips || []).map(function (t) {
+              var other = t.senderId === (user && user.id) ? t.creatorId : t.senderId;
+              return '<div class="scorp-subpage-section"><span>' +
+                (t.senderId === (user && user.id) ? 'Enviada' : 'Recebida') + ' · R$ ' +
+                Number(t.amountBrl).toFixed(2) + ' · ' + esc(t.receiptCode || '') +
+                ' · ' + new Date(t.createdAt || Date.now()).toLocaleDateString('pt-BR') +
+                (t.note ? ' · ' + esc(t.note) : '') + '</span></div>';
+            }).join('') : '<p>Nenhuma gorjeta ainda.</p>');
         } catch (e) {}
       };
       load(); setTimeout(load, 2500);
       var send = document.getElementById('fn-s9-send');
       if (send) send.addEventListener('click', async function () {
         if (!user) { toast('Faça login para enviar gorjeta.'); return; }
+        var amount = Number(document.getElementById('fn-s9-amount').value);
+        if (!document.getElementById('fn-s9-creator').value) { toast('Escolha um criador.'); return; }
+        if (!isFinite(amount) || amount < 1 || amount > 5000) {
+          toast('Informe um valor entre R$ 1,00 e R$ 5.000,00.'); return; }
         send.disabled = true;
         try {
           var r = await window.fetch('/api/tips', { method: 'POST', headers: authHeaders(),
@@ -660,8 +783,17 @@
   });
 
   /* entradas no menu lateral, clonando o item original */
-  var MENU = [['Artigos', '#articles'], ['História', '#history'], ['Ao vivo', '#live'],
-    ['S9 · Gorjetas', '#s9'], ['Baixar o app', '#download'], ['Sobre', '#about']];
+  var ICONS = {
+    artigos: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    historia: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
+    aovivo: '<path d="M4.93 19.07a10 10 0 0 1 0-14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
+    gorjetas: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+    sobre: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
+  };
+  var MENU = [['Artigos', '#articles', ICONS.artigos], ['História', '#history', ICONS.historia],
+    ['Ao vivo', '#live', ICONS.aovivo], ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
+    ['Baixar o app', '#download', ICONS.baixar], ['Sobre', '#about', ICONS.sobre]];
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
     if (!drawer || drawer.querySelector('[data-fn-menu]')) return;
@@ -674,6 +806,14 @@
       clone.removeAttribute('aria-current');
       var label = clone.querySelector('span:last-child') || clone;
       label.textContent = entry[0];
+      var svg = clone.querySelector('svg');
+      if (svg && entry[2]) {
+        svg.setAttribute('width', '24'); svg.setAttribute('height', '24');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = entry[2];
+      }
       clone.addEventListener('click', function () { location.hash = entry[1]; });
       template.parentNode.insertBefore(clone, template.nextSibling);
       template = clone;

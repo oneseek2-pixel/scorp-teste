@@ -22,19 +22,39 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  // Acorda o servidor free já na abertura da página: enquanto a pessoa
+  // lê a tela e preenche login/cadastro, o cold start (~50s) já passou.
+  // Sem isso, o primeiro clique em Entrar/Criar conta caía no servidor
+  // dormindo e o bundle desistia (conta local / "conta não encontrada").
+  try { origFetch(API + '/api/health', { cache: 'no-store' }).catch(function () {}); } catch (e) {}
+
   async function forward(path, init) {
     var lastErr = null;
-    // Servidor free dormindo: tenta de novo por até ~90s enquanto acorda.
+    var callerSignal = init && init.signal;
+    // Servidor free dormindo: tenta de novo por até ~100s enquanto acorda.
+    // Cada tentativa tem timeout próprio: conexão pendurada no cold start
+    // não pode travar login/cadastro para sempre nem até o navegador matar.
     for (var attempt = 0; attempt < 12; attempt++) {
+      if (callerSignal && callerSignal.aborted) throw new Error('AbortError');
+      var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+      var onCallerAbort = function () { if (ctrl) ctrl.abort(); };
+      if (callerSignal && ctrl) callerSignal.addEventListener('abort', onCallerAbort, { once: true });
       try {
-        var res = await origFetch(API + path, init);
-        if ((res.status === 502 || res.status === 503) && attempt < 11) {
+        var opts = Object.assign({}, init || {});
+        if (ctrl) opts.signal = ctrl.signal;
+        var res = await origFetch(API + path, opts);
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 11) {
           await sleep(7000); continue;
         }
         return res;
       } catch (e) {
         lastErr = e;
-        if (attempt < 11) { await sleep(7000); continue; }
+        if (callerSignal && callerSignal.aborted) throw e;
+        if (attempt < 11) { await sleep(5000); continue; }
+      } finally {
+        if (timer) clearTimeout(timer);
+        if (callerSignal && ctrl) callerSignal.removeEventListener('abort', onCallerAbort);
       }
     }
     throw lastErr || new Error('Servidor de teste indisponível.');
