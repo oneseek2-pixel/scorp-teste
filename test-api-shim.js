@@ -28,7 +28,13 @@
      entra se existir no ambiente (hoje nao existe no teste). */
   var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, muforce: 1, italoe: 1, italo: 1 };
   function markOfficials(root) {
-    if (!root || !Array.isArray(root.users)) return root;
+    if (!root) return root;
+    /* Usuario solto (auth/me, by-handle, login): oficial dourado
+       tambem fora do /api/state, senao selo alterna por superficie */
+    if (root.user && OFFICIAL_HANDLES[String(root.user.username || '').toLowerCase()])
+      root.user.verified = 'gold';
+    if (root.state) markOfficials(root.state);
+    if (!Array.isArray(root.users)) return root;
     var officials = root.users.filter(function (u) {
       return u && OFFICIAL_HANDLES[String(u.username || '').toLowerCase()];
     });
@@ -163,6 +169,19 @@
             return p;
           });
           return new Response(JSON.stringify(st), { status: res.status,
+            headers: { 'Content-Type': 'application/json' } });
+        }
+      } catch (e) {}
+    }
+    // Oficiais dourados em qualquer resposta com usuario (auth/me,
+    // diretorio, by-handle, sync): selo igual em toda superficie.
+    if (res.ok && (path.indexOf('/api/auth/') === 0 ||
+        path.indexOf('/api/users/') === 0 || path.indexOf('/api/sync') === 0)) {
+      try {
+        var data2 = await res.clone().json();
+        if (data2 && (data2.user || data2.users || data2.state)) {
+          markOfficials(data2);
+          return new Response(JSON.stringify(data2), { status: res.status,
             headers: { 'Content-Type': 'application/json' } });
         }
       } catch (e) {}

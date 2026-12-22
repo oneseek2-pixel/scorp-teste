@@ -37,8 +37,8 @@
     if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261222j" defer></script>
-    <script src="./funcoes.js?v=20261222u" defer></script>
+    <script src="./test-api-shim.js?v=20261222k" defer></script>
+    <script src="./funcoes.js?v=20261222v" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -351,6 +351,10 @@
        fundo opaco p/ nada vazar atras, sem vao; fechou, voltam. */
     html:not(#_):not(#_) .x-detail-reply-dock{
       background:var(--bg)!important;bottom:var(--scorp-kb-offset,0px)!important}
+    /* Toolbar do responder recolhida vazava p/ baixo da tela
+       (botoes terminando em 904px numa tela de 896, dono 19:25) */
+    html:not(#_):not(#_) .scorp-reply-toolbar[data-expanded="false"]{
+      display:none!important}
     html.scorp-keyboard-open .x-detail-reply-dock{
       padding-bottom:8px!important;box-shadow:0 -10px 28px rgba(0,0,0,.28)!important}
     html:not(#_):not(#_) .x-dm-input-bar.scorp-dm-input-bar,
@@ -714,8 +718,11 @@
        mini-afiliados so no perfil. Nome trunca, tempo nunca some. */
     @media (max-width:767px){
       html:not(#_):not(#_) article .scorp-linked-mini-badge,
+      html:not(#_):not(#_) article .scorp-linked-mini-badge-hit,
       html:not(#_):not(#_) [class*="post-detail"] .scorp-linked-mini-badge,
-      html:not(#_):not(#_) [class*="detail-header"] .scorp-linked-mini-badge{
+      html:not(#_):not(#_) [class*="post-detail"] .scorp-linked-mini-badge-hit,
+      html:not(#_):not(#_) [class*="detail-header"] .scorp-linked-mini-badge,
+      html:not(#_):not(#_) [class*="detail-header"] .scorp-linked-mini-badge-hit{
         display:none!important}
       html:not(#_):not(#_) .x-post-time{flex:0 0 auto!important;
         white-space:nowrap!important;position:relative!important;z-index:1!important}

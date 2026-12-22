@@ -3036,17 +3036,28 @@
   function badgeKindFor(handle, current) {
     var h = String(handle || '').replace(/^@/, '').toLowerCase();
     if (OFFICIAL_HANDLES[h]) return 'gold';
-    if (current === 'gold' || current === 'gray' || current === 'blue') return 'blue';
+    /* So rebaixa dourado/cinza para azul com @ do autor confirmado.
+       Sem @ confirmado mantem o selo que veio: antes a camada lia o
+       primeiro @ do texto (mencao de outra pessoa) e oficial virava
+       azul em post sim, post nao (dono/QA 19:23-19:25). */
+    if (h && (current === 'gold' || current === 'gray' || current === 'blue'))
+      return 'blue';
     return current;
   }
   function handleNearBadge(el) {
+    /* @ do AUTOR, nunca mencao no texto: elemento de handle do
+       cabecalho do post/perfil, ou link de perfil do mesmo bloco. */
     var node = el;
-    for (var depth = 0; node && depth < 6; depth++, node = node.parentElement) {
-      var txt = node.innerText || '';
-      var m = txt.match(/@([A-Za-z0-9_.]+)/);
-      if (m && txt.length < 400) return m[1];
-      var link = node.querySelector && node.querySelector('a[href*="#profile/"]');
-      if (link) {
+    for (var depth = 0; node && depth < 7; depth++, node = node.parentElement) {
+      if (!node.querySelector) continue;
+      var handleEl = node.querySelector(
+        '.x-post-handle, .scorp-detail-author-handle, [class*="profile-handle"]');
+      if (handleEl) {
+        var hm = String(handleEl.innerText || '').match(/@([A-Za-z0-9_.]+)/);
+        if (hm) return hm[1];
+      }
+      var link = node.querySelector('a[href*="#profile/"]');
+      if (link && depth < 3) {
         var lm = String(link.getAttribute('href') || '').match(/#profile\/([\w.]+)/);
         if (lm) return lm[1];
       }
@@ -3057,13 +3068,28 @@
   function fixVerifiedBadges() {
     document.querySelectorAll('.x-verified-icon[data-verified]').forEach(function (b) {
       var kind = badgeKindFor(handleNearBadge(b), b.dataset.verified);
-      if (!kind || kind === b.dataset.verified) return;
+      if (!kind || kind === 'none') return;
       b.dataset.verified = kind;
       b.title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
         : 'Conta verificada (Azul)';
       var svg = b.querySelector('svg');
       if (svg) svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#1d9bf0');
     });
+    /* Oficial sem selo em alguma superficie (busca/DM/menu vindos de
+       endpoint sem a marcacao do shim): injeta o dourado ao lado do
+       nome, uma vez, sem duplicar onde ja existe. */
+    document.querySelectorAll('.x-post-handle, [class*="profile-handle"]')
+      .forEach(function (handleEl) {
+        var hm = String(handleEl.innerText || '').trim().match(/^@([A-Za-z0-9_.]+)$/);
+        if (!hm || !OFFICIAL_HANDLES[hm[1].toLowerCase()]) return;
+        var row = handleEl.parentElement;
+        for (var d = 0; row && d < 3; d++, row = row.parentElement) {
+          if (row.querySelector && row.querySelector('.x-verified-icon')) return;
+        }
+        var nameEl = handleEl.previousElementSibling;
+        if (nameEl && !nameEl.querySelector('.x-verified-icon'))
+          nameEl.insertAdjacentHTML('beforeend', ' ' + verifiedSvg('gold', 15));
+      });
     /* nunca dois selos lado a lado no mesmo nome */
     document.querySelectorAll('.scorp-account-badges').forEach(function (box) {
       var icons = box.querySelectorAll('.x-verified-icon');
@@ -3140,7 +3166,8 @@
   var oembedCache = {};
   async function fetchOembed(url) {
     if (oembedCache[url]) return oembedCache[url];
-    var endpoints = ['https://noembed.com/embed?url=' + encodeURIComponent(url)];
+    var endpoints = ['https://noembed.com/embed?url=' + encodeURIComponent(url),
+      'https://noembed.com/embed?url=' + encodeURIComponent(url)];
     for (var i = 0; i < endpoints.length; i++) {
       try {
         var r = await fetchTimeout(endpoints[i], {}, 12000);
@@ -3161,7 +3188,7 @@
     if (/\.(mp4|webm|mov)(\?|$)/i.test(url.pathname))
       return { kind: 'file', url: raw, origin: host };
     if (host === 'youtube.com' || host === 'youtu.be' ||
-        host === 'youtube-nocookie.com') {
+        host === 'music.youtube.com' || host === 'youtube-nocookie.com') {
       var id = host === 'youtu.be' ? url.pathname.slice(1).split('/')[0]
         : (url.searchParams.get('v') ||
            (url.pathname.match(/\/(shorts|embed|live)\/([\w-]+)/) || [])[2]);
@@ -3175,11 +3202,34 @@
       var tm = url.pathname.match(/@([\w.]+)\/video\/(\d+)/);
       if (tm) return { kind: 'tiktok', id: tm[2], handle: tm[1], url: raw, origin: 'TikTok' };
     }
-    if (host === 'instagram.com' || host === 'x.com' || host === 'twitter.com' ||
-        host === 'facebook.com') {
+    /* Link curto que o app copia (vt./vm.tiktok, fb.watch): pelo
+       menos card com origem, nunca nada aparecendo. */
+    if (host === 'vt.tiktok.com' || host === 'vm.tiktok.com')
+      return { kind: 'tiktok-short', url: raw, origin: 'TikTok' };
+    if (host === 'fb.watch')
+      return { kind: 'external', url: raw, origin: 'Facebook', handle: '' };
+    /* X/Instagram: embed oficial da plataforma, com @ do criador
+       tirado da URL. Antes virava so card de link e o dono via
+       "nao aparece" (19:25). */
+    if (host === 'x.com' || host === 'twitter.com') {
+      var xm = url.pathname.match(/^\/([\w.]+)\/status\/(\d+)/);
+      if (xm) return { kind: 'x', id: xm[2], handle: xm[1], url: raw, origin: 'X' };
+      var hm2 = url.pathname.match(/^\/([\w.]+)/);
+      return { kind: 'external', url: raw, origin: 'X',
+        handle: hm2 && hm2[1] !== 'status' ? hm2[1] : '' };
+    }
+    if (host === 'instagram.com') {
+      var im = url.pathname.match(/^\/(?:[\w.]+\/)?(reel|reels|p|tv)\/([\w-]+)/);
+      if (im) return { kind: 'instagram', id: im[2],
+        mediaKind: im[1] === 'p' ? 'p' : 'reel', url: raw, origin: 'Instagram' };
+      var hm3 = url.pathname.match(/^\/([\w.]+)/);
+      return { kind: 'external', url: raw, origin: 'Instagram',
+        handle: hm3 && !/^(p|reel|reels|share)$/.test(hm3[1]) ? hm3[1] : '' };
+    }
+    if (host === 'facebook.com') {
       var hm = url.pathname.match(/^\/([\w.]+)/);
-      return { kind: 'external', url: raw, origin: host,
-        handle: hm && !/^(p|reel|reels|watch|status|share)$/.test(hm[1]) ? hm[1] : '' };
+      return { kind: 'external', url: raw, origin: 'Facebook',
+        handle: hm && !/^(watch|reel|share)$/.test(hm[1]) ? hm[1] : '' };
     }
     return null;
   }
@@ -3234,6 +3284,34 @@
         (oe && oe.title ? '<div style="padding:8px 12px;font-size:14px;opacity:.85">' +
           esc(oe.title) + '</div>' : '');
     }
+    if (info.kind === 'x') {
+      return creatorSealHtml(info.handle, info.handle, '', 'X') +
+        frame('https://platform.twitter.com/embed/Tweet.html?id=' + info.id +
+          '&theme=dark&dnt=true', 'Post de @' + info.handle + ' no X', '4/5');
+    }
+    if (info.kind === 'instagram') {
+      return creatorSealHtml('Instagram', '', '', 'Instagram') +
+        frame('https://www.instagram.com/' + info.mediaKind + '/' + info.id + '/embed/',
+          'Vídeo do Instagram', '4/5');
+    }
+    if (info.kind === 'tiktok-short') {
+      var oe2 = await fetchOembed(info.url);
+      var idm = oe2 && String(oe2.html || oe2.url || '').match(/video\/(\d+)/);
+      if (idm) {
+        var ah = '';
+        if (oe2.author_url) {
+          var am2 = String(oe2.author_url).match(/@([\w.]+)/);
+          if (am2) ah = am2[1];
+        }
+        return creatorSealHtml(oe2.author_name || ah || 'TikTok', ah, '', 'TikTok') +
+          frame('https://www.tiktok.com/player/v1/' + idm[1] + '?autoplay=0&muted=0',
+            oe2.title || 'Vídeo do TikTok', '9/16');
+      }
+      return creatorSealHtml('TikTok', '', '', 'TikTok') +
+        '<a href="' + esc(info.url) + '" target="_blank" rel="noopener" ' +
+        'style="display:block;padding:0 12px 12px;font-size:14px;overflow-wrap:anywhere">' +
+        'Abrir vídeo em TikTok ↗</a>';
+    }
     /* fonte que bloqueia preview: card limpo com origem e link */
     return creatorSealHtml(info.handle || info.origin, info.handle || '', '', info.origin) +
       '<a href="' + esc(info.url) + '" target="_blank" rel="noopener" ' +
@@ -3244,11 +3322,13 @@
   async function enhanceVideoLinks() {
     if (linkEnhanceBusy) return;
     var targets = [];
-    document.querySelectorAll('article .x-post-text a[href], article a.x-post-ext-link[href]')
+    document.querySelectorAll('article .x-post-text a[href], article a.x-post-ext-link[href], ' +
+        '[class*="post-detail"] .x-post-text a[href], .x-post-card .x-post-text a[href]')
       .forEach(function (a) {
         var info = classifyVideoUrl(a.href);
         if (!info) return;
-        var article = a.closest('article');
+        var article = a.closest('article') || a.closest('[class*="post-detail"]') ||
+          a.closest('.x-post-card');
         if (!article || a.dataset.fnVideoLink) return;
         if (article.querySelector('.fn-video-link-card[data-fn-url="' +
             CSS.escape(info.url) + '"]')) { a.dataset.fnVideoLink = '1'; return; }
@@ -3292,8 +3372,12 @@
         if (host) host.appendChild(box);
         var lastUrl = '';
         var check = async function () {
-          var m = String(ta.value || '').match(/https?:\/\/[^\s<>"']+/);
-          var info = m && classifyVideoUrl(m[0]);
+          /* varre todas as URLs do texto: a primeira pode nao ser
+             video e a de video vir depois */
+          var urls = String(ta.value || '').match(/https?:\/\/[^\s<>"']+/g) || [];
+          var info = null;
+          for (var ui = 0; ui < urls.length && !info; ui++)
+            info = classifyVideoUrl(urls[ui].replace(/[).,!?]+$/, ''));
           if (!info) { box.style.display = 'none'; lastUrl = ''; return; }
           if (info.url === lastUrl) return;
           lastUrl = info.url;
@@ -3336,6 +3420,46 @@
         el.querySelectorAll('img').forEach(function (img) { img.style.display = 'none'; });
       });
   }
+  /* Botoes mortos da pagina de post (dono 19:25): "Copiar link"
+     copiava sem retorno nenhum e "Visualizacoes" nao fazia nada.
+     Copiar mostra confirmacao com o link; visualizacoes abre as
+     estatisticas que a propria pagina ja mostra. */
+  document.addEventListener('click', function (e) {
+    var copyBtn = e.target.closest && e.target.closest(
+      'button[aria-label="Copiar link do post"]');
+    if (copyBtn) {
+      var link = location.origin + location.pathname + location.hash;
+      var done = function () {
+        openModal('Link do post',
+          '<p style="margin:0 0 8px">Link copiado.</p>' +
+          '<p style="margin:0;overflow-wrap:anywhere;opacity:.8;font-size:14px">' +
+          esc(link) + '</p>');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(link).then(done, done);
+      else done();
+      return;
+    }
+    var viewsBtn = e.target.closest && e.target.closest('.x-post-detail-views-btn');
+    if (viewsBtn) {
+      var main = document.querySelector('[class*="post-detail"]') || document.body;
+      var txt = main.innerText || '';
+      var grab = function (label) {
+        var m = txt.match(new RegExp('([\\d.,]+)\\s*' + label));
+        return m ? m[1] : '0';
+      };
+      var rows = [['Visualizações', grab('Visualizações')],
+        ['Respostas', grab('Respostas')], ['Reposts', grab('Reposts')],
+        ['Curtidas', grab('Curtidas')], ['Descurtidas', grab('Descurtidas')],
+        ['Salvos', grab('Salvos')]];
+      openModal('Estatísticas do post', rows.map(function (r) {
+        return '<div style="display:flex;justify-content:space-between;' +
+          'padding:10px 2px;font-size:15px"><span style="opacity:.75">' +
+          r[0] + '</span><span>' + esc(r[1]) + '</span></div>';
+      }).join(''));
+    }
+  }, true);
+
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
