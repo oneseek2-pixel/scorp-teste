@@ -553,13 +553,14 @@
   }
   function closeModal(fromPop) {
     var m = document.getElementById('scorp-funcoes-modal');
-    if (!m) return;
-    /* fade out limpo, sem deslize; remove apos a transicao curta */
+    if (!m || m.classList.contains('fn-closing')) return;
+    /* Descida do modal (dono 17:20): desce e some com fade, igual
+       em X, fora, Esc e Voltar; remove apos a transicao. */
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce && !m.classList.contains('fn-fade-out')) {
-      m.classList.add('fn-fade-out');
-      setTimeout(function () { m.remove(); }, 180);
+    if (!reduce) {
+      m.classList.add('fn-closing');
+      setTimeout(function () { m.remove(); }, 270);
     } else m.remove();
     if (modalReturnFocus && modalReturnFocus.focus) {
       try { modalReturnFocus.focus(); } catch (e) {}
@@ -583,7 +584,9 @@
   });
   document.addEventListener('click', function (e) {
     var nav = e.target.closest && e.target.closest(
-      '.delta-dock button, .x-mobile-bottom-nav button, .x-drawer-item:not([data-fn-menu])');
+      '.delta-dock button:not([data-oscix-nav]), .x-mobile-bottom-nav button:not([data-oscix-nav]), ' +
+      '.x-left-nav button:not([data-oscix-nav]):not([data-fn-menu]), ' +
+      '.x-drawer-item:not([data-fn-menu])');
     if (!nav) return;
     closePage();
     closeModal();
@@ -637,6 +640,8 @@
     mainHidden = [];
     var main = document.querySelector('main.x-main');
     if (main) { main.style.height = ''; main.style.overflow = ''; }
+    document.documentElement.style.removeProperty('--fn-vvh');
+    document.documentElement.style.removeProperty('--fn-oscix-pad');
   }
   function closePage() {
     syncNavActive(false);
@@ -944,8 +949,12 @@
            feed. Entra na coluna central, o conteudo do feed sai de
            cena (navegou), topbar do site e barra/menu continuam. */
         var main = document.querySelector('main.x-main');
+        /* Barra no lugar certo (dono 17:20): a pagina entra DEPOIS da
+           topbar no main flex; com altura cheia ela nascia abaixo da
+           tela, focar rolava a janela e nunca voltava. flex:1 +
+           min-height:0 ocupa so o espaco entre topbar e fim da tela. */
         page.style.cssText = 'position:relative;overflow:hidden;box-sizing:border-box;' +
-          'background:var(--bg);width:100%';
+          'background:var(--bg);width:100%;flex:1 1 auto;min-height:0';
         if (main) {
           Array.prototype.forEach.call(main.children, function (el) {
             if (!el.classList.contains('x-sticky-header')) {
@@ -953,7 +962,7 @@
               el.style.display = 'none';
             }
           });
-          main.style.height = '100dvh';
+          main.style.height = 'var(--fn-vvh,100dvh)';
           main.style.overflow = 'hidden';
           main.appendChild(page);
         } else document.body.appendChild(page);
@@ -966,7 +975,7 @@
     }
     page.innerHTML =
       '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
-      'overflow-wrap:anywhere' + (route === 'oscix' ? ';height:100%;display:flex;flex-direction:column' : '') + '">' +
+      'overflow-wrap:anywhere' + (route === 'oscix' ? ';height:100%;display:flex;flex-direction:column;padding-bottom:0' : '') + '">' +
         /* x-sticky-header: safe-area + fundo opaco + z da topbar do
            bundle (sem ele o header grudava sob o notch ao rolar).
            Artigos: botão Escrever na direita da topbar, como no X. */
@@ -979,7 +988,7 @@
             : '') +
         '</div></header>') +
         '<div class="scorp-subpage-body"' +
-        (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:12px"' : '') +
+        (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:var(--fn-oscix-pad,12px)"' : '') +
         '>' + body + '</div>' +
       '</section>';
     page.scrollTop = 0;
@@ -1424,11 +1433,12 @@
       '.fn-oscix-msg.me{align-self:flex-end;background:rgba(127,127,127,.18)}' +
       '.fn-oscix-msg.ox{align-self:flex-start;background:transparent;padding-left:2px;max-width:100%}' +
       '.fn-oscix-msg .fn-oscix-src{display:block;margin-top:8px;font-size:13px;opacity:.7}' +
-      '.fn-oscix-meta{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;' +
+      '.fn-oscix-meta{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:400;' +
       'opacity:.85;margin-bottom:6px;white-space:normal}' +
-      '.fn-oscix-meta time{font-weight:400;opacity:.65}' +
+      '.fn-oscix-meta time{font-weight:400;opacity:.65;white-space:nowrap;flex:0 0 auto}' +
+      '.fn-oscix-meta .fn-oscix-model-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}' +
       '.fn-oscix-meta .fn-provider-ico{border-radius:5px}' +
-      '.fn-oscix-box{flex:0 0 auto;position:sticky;bottom:0;border:1px solid var(--border,#2f3336);border-radius:26px;padding:14px 16px 12px;' +
+      '.fn-oscix-box{flex:0 0 auto;border:1px solid var(--border,#2f3336);border-radius:26px;padding:14px 16px 12px;' +
       'background:var(--bg);box-shadow:0 4px 24px rgba(0,0,0,.08)}' +
       '.fn-oscix-input{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;background:transparent;' +
       'color:inherit;font:inherit;font-size:17px}' +
@@ -1971,9 +1981,12 @@
             : /Wikipedia|DuckDuckGo/.test(m.source || '') ? 'pesquisa' : 'oscix');
           var when = m.at ? new Date(m.at).toLocaleTimeString('pt-BR',
             { hour: '2-digit', minute: '2-digit' }) : '';
+          var shortModel = m.model
+            ? String(m.model).split('/').pop().replace(/:free$/, '') : '';
+          if (shortModel.length > 22) shortModel = shortModel.slice(0, 22) + '…';
           meta = '<span class="fn-oscix-meta">' + providerIcon(pid, 18) +
-            '<span>' + esc(PROVIDER_LABELS[pid] || 'Oscix') +
-            (m.model ? ' · ' + esc(m.model) : '') + '</span>' +
+            '<span class="fn-oscix-model-name">' + esc(PROVIDER_LABELS[pid] || 'Oscix') +
+            (shortModel ? ' · ' + esc(shortModel) : '') + '</span>' +
             (when ? '<time>' + when + '</time>' : '') + '</span>';
         }
         var srcIcons = '';
@@ -2009,6 +2022,37 @@
       chat.scrollTop = chat.scrollHeight;
     }
     paint(); paintModel(); paintUso();
+    /* Teclado (dono 17:20): a altura da pagina segue o visualViewport
+       — teclado aberto encolhe e a barra sobe junto; fechou, a altura
+       volta e a barra desce exatamente para o lugar, sem scroll preso.
+       Com teclado aberto a dock fica atras dele: respiro menor. */
+    (function () {
+      var vv = window.visualViewport;
+      if (!vv) return;
+      var root = document.documentElement;
+      function syncVv() {
+        if (!document.contains(form)) {
+          vv.removeEventListener('resize', syncVv);
+          vv.removeEventListener('scroll', syncVv);
+          root.style.removeProperty('--fn-vvh');
+          root.style.removeProperty('--fn-oscix-pad');
+          return;
+        }
+        var kb = window.innerHeight - vv.height - vv.offsetTop;
+        root.style.setProperty('--fn-vvh', Math.round(vv.height) + 'px');
+        if (kb > 80) root.style.setProperty('--fn-oscix-pad', '12px');
+        else {
+          root.style.removeProperty('--fn-oscix-pad');
+          if (window.scrollY > 0) window.scrollTo(0, 0);
+        }
+      }
+      vv.addEventListener('resize', syncVv);
+      vv.addEventListener('scroll', syncVv);
+      input.addEventListener('blur', function () {
+        setTimeout(function () { syncVv(); window.scrollTo(0, 0); }, 60);
+      });
+      syncVv();
+    })();
     chat.addEventListener('click', function (e) {
       var b = e.target.closest && e.target.closest('[data-source]');
       if (!b) return;
@@ -2031,16 +2075,27 @@
     });
     /* topbar e barra de navegação continuam visíveis no chat:
        a página encaixa entre as duas em vez de cobrir a tela */
-    (function fitOscixPage() {
+    (function fitOscixPage(tries) {
       var page = document.getElementById('scorp-funcoes-page');
       if (!page) return;
-      var header = document.querySelector('main.x-main .x-sticky-header');
-      var dock = document.querySelector('.delta-dock, .x-mobile-bottom-nav');
-      var hH = header ? header.getBoundingClientRect().height : 0;
-      var dRect = dock ? dock.getBoundingClientRect() : null;
-      var dockH = dRect && dRect.height > 0 && dRect.top > window.innerHeight / 2
-        ? dRect.height : 0;
-      page.style.height = Math.max(320, window.innerHeight - hH - dockH) + 'px';
+      /* Abrindo direto em #oscix a pagina nasce no body antes do app
+         montar e ficava abaixo da tela; quando o main existe, ela
+         entra na coluna central como na abertura pelo botao. */
+      var main = document.querySelector('main.x-main');
+      if (main && page.parentElement !== main) {
+        Array.prototype.forEach.call(main.children, function (el) {
+          if (!el.classList.contains('x-sticky-header')) {
+            mainHidden.push({ el: el, display: el.style.display });
+            el.style.display = 'none';
+          }
+        });
+        main.style.height = 'var(--fn-vvh,100dvh)';
+        main.style.overflow = 'hidden';
+        main.appendChild(page);
+      } else if (!main && (tries || 0) < 24) {
+        setTimeout(function () { fitOscixPage((tries || 0) + 1); }, 250);
+      }
+      page.style.removeProperty('height');
     })();
     syncNavActive(true);
     document.getElementById('fn-oscix-new').onclick = function () {
