@@ -263,7 +263,29 @@
     html:not(#_):not(#_) .x-tab.active,html:not(#_):not(#_) .x-nav-item.active,
     html:not(#_):not(#_) .x-nav-item.is-active,html:not(#_):not(#_) .x-drawer-item.active{
       font-weight:700!important}
-    html:not(#_):not(#_) strong,html:not(#_):not(#_) b{font-weight:700!important}
+    html:not(#_):not(#_) strong,html:not(#_):not(#_) b{font-weight:500!important}
+    /* Nomes sem negrito tambem (dono 17:14): hierarquia por
+       tamanho/cor, peso normal */
+    html:not(#_):not(#_) .x-post-author,html:not(#_):not(#_) [class*="author-name"],
+    html:not(#_):not(#_) [class*="display-name"],html:not(#_):not(#_) [class*="user-name"],
+    html:not(#_):not(#_) [class*="profile-name"],html:not(#_):not(#_) .x-drawer-user-btn{
+      font-weight:400!important}
+    html:not(#_):not(#_) h1,html:not(#_):not(#_) h2,html:not(#_):not(#_) h3{
+      font-weight:600!important}
+    /* Linhas/contornos mais suaves (dono 17:14): divisorias e
+       bordas discretas nos 3 temas, sem linha dura nem azul */
+    [data-theme="lights-out"]{--border:rgba(255,255,255,.08)!important;
+      --border-strong:rgba(255,255,255,.14)!important;
+      --border-subtle:rgba(255,255,255,.05)!important;
+      --delta-hairline:rgba(255,255,255,.08)!important}
+    [data-theme="dim"]{--border:rgba(255,255,255,.09)!important;
+      --border-strong:rgba(255,255,255,.15)!important;
+      --border-subtle:rgba(255,255,255,.06)!important;
+      --delta-hairline:rgba(255,255,255,.09)!important}
+    [data-theme="light"]{--border:rgba(15,20,25,.08)!important;
+      --border-strong:rgba(15,20,25,.14)!important;
+      --border-subtle:rgba(15,20,25,.05)!important;
+      --delta-hairline:rgba(15,20,25,.08)!important}
     html,body{overflow-x:clip}
     </style>
   </head>
