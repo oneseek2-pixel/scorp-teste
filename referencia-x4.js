@@ -69,6 +69,8 @@
     '.rx4-tabs{display:flex;gap:8px;padding:12px 0}',
     '.rx4-tab{flex:1;padding:11px;border:none;border-radius:999px;background:rgba(127,127,127,.12);color:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}',
     '.rx4-tab.sel{background:var(--text-primary,#e7e9ea);color:var(--bg,#0B0C0E)}',
+    '.rx4-hide{display:none!important}',
+    'html:not(#_) .x-m4a-profile-actions button[aria-label="Amigos próximos"]{display:none!important}',
     '.rx4-note{margin-top:18px;padding:12px 16px;border-radius:16px;background:rgba(127,127,127,.12);font-size:13px;line-height:1.55;color:var(--text-secondary,#8b98a5)}'
   ].join('\n');
   var style = document.createElement('style');
@@ -206,13 +208,14 @@
         box = box.parentElement;
         if (box.querySelectorAll('button').length >= 3) break;
       }
-      if (box && box !== drawer) box.style.display = 'none';
+      if (box && box !== drawer) box.classList.add('rx4-hide');
     }
     drawer.querySelectorAll('a, button').forEach(function (el) {
-      var span = el.querySelector('span');
-      if (span && (span.textContent || '').trim() === 'Configurações e privacidade') {
-        span.textContent = 'Configurações';
-      }
+      el.querySelectorAll('span').forEach(function (span) {
+        if ((span.textContent || '').trim() === 'Configurações e privacidade') {
+          span.textContent = 'Configurações';
+        }
+      });
     });
     /* No lugar: Baixar o app e Sobre */
     if (!drawer.querySelector('[data-rx4="drawer-extra"]')) {
@@ -237,8 +240,8 @@
   function fixProfileStar() {
     document.querySelectorAll('button[aria-label="Amigos próximos"]').forEach(function (btn) {
       var wrap = btn.parentElement;
-      for (var i = 0; i < 4 && wrap; i++) {
-        if (/Editar perfil/.test(wrap.textContent || '')) { btn.style.display = 'none'; return; }
+      for (var i = 0; i < 7 && wrap; i++) {
+        if (/Editar perfil/.test(wrap.textContent || '')) { btn.classList.add('rx4-hide'); return; }
         wrap = wrap.parentElement;
       }
     });
@@ -250,7 +253,7 @@
       for (var i = 0; i < 6 && scope && !/ENCERRADO/.test(scope.textContent || ''); i++) {
         scope = scope.parentElement;
       }
-      if (scope && /ENCERRADO/.test(scope.textContent || '')) chip.style.display = 'none';
+      if (scope && /ENCERRADO/.test(scope.textContent || '')) chip.classList.add('rx4-hide');
     });
   }
   var EMPTY_ART = [

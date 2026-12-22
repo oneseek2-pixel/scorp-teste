@@ -93,7 +93,7 @@
       return;
     }
     var i = src.indexOf('/api/uploads/');
-    if (i >= 0 && src.indexOf(API) !== 0) img.src = API + src.slice(i);
+    if (i >= 0 && src !== API + src.slice(i)) img.src = API + src.slice(i);
   }
   document.addEventListener('error', function (e) {
     var t = e.target;
