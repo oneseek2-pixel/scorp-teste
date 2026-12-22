@@ -69,7 +69,8 @@
     try { u = new URL(urlStr, location.href); } catch (e) { return origFetch(input, init); }
     if (u.origin === API) return origFetch(input, init);
     var idx = u.pathname.indexOf('/api/');
-    if (idx < 0) return origFetch(input, init);
+    /* Só API da Scørp: pesquisa do Oscix (Wikipedia etc.) passa direto */
+    if (idx < 0 || u.origin !== location.origin) return origFetch(input, init);
     var path = u.pathname.slice(idx) + (u.search || '');
     // Trust & Safety existe no servidor de teste (/api/trust/*):
     // denúncia, recurso, controles e transparência vão para lá.
