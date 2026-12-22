@@ -248,6 +248,22 @@
       font-size:18px!important;width:100%!important;box-sizing:border-box!important}
     html:not(#_):not(#_) .x-left-nav .x-nav-item svg{
       width:27px!important;height:27px!important;flex:0 0 27px!important}
+    /* Negrito padrao DESATIVADO (dono 17:13): corpo, menu, botoes
+       e modais em peso normal; negrito so hierarquia (nome, titulo,
+       aba ativa). O bundle tinha 700/800 em quase tudo. */
+    body,button,input,select,textarea{font-weight:400}
+    html:not(#_):not(#_) .x-nav-item,html:not(#_):not(#_) .x-drawer-item,
+    html:not(#_):not(#_) .x-btn,html:not(#_):not(#_) .x-popover-item,
+    html:not(#_):not(#_) .scorp-options-item,html:not(#_):not(#_) .x-dm-menu-item,
+    html:not(#_):not(#_) .x-settings-row-btn,html:not(#_):not(#_) .x-modal-body,
+    html:not(#_):not(#_) .scorp-subpage-body,html:not(#_):not(#_) .fn-oscix-msg,
+    html:not(#_):not(#_) .x-post-actions button,html:not(#_):not(#_) .delta-dock button{
+      font-weight:400!important}
+    html:not(#_):not(#_) .x-tab{font-weight:500!important}
+    html:not(#_):not(#_) .x-tab.active,html:not(#_):not(#_) .x-nav-item.active,
+    html:not(#_):not(#_) .x-nav-item.is-active,html:not(#_):not(#_) .x-drawer-item.active{
+      font-weight:700!important}
+    html:not(#_):not(#_) strong,html:not(#_):not(#_) b{font-weight:700!important}
     html,body{overflow-x:clip}
     </style>
   </head>
