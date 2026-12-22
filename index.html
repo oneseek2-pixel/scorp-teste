@@ -786,6 +786,104 @@
        direita) em vez de aba cortada sem aviso */
     html:not(#_):not(#_) [class*="tabs"]:not(.x-m4a-profile-tabs){
       -webkit-overflow-scrolling:touch}
+    /* ===== Dono 20:02/20:03: comentarios do video, Postar
+       espremido, modais CINZA independente do tema =====
+       Revoga a cor de modal por tema: todo modal/folha/popover e
+       cinza opaco #2a2d31 com texto claro, no branco, cinza e
+       preto. Rodape da folha de comentarios era preto (var(--bg))
+       sobre a folha cinza; pilulas de ordenacao eram #202327. */
+    :root,[data-theme="lights-out"],[data-theme="dim"],[data-theme="light"]{
+      --scorp-modal-bg:#2a2d31;--scorp-modal-text:#f5f7fa;
+      --scorp-modal-field:rgba(255,255,255,.08)}
+    html:not(#_):not(#_) .x-modal,html:not(#_):not(#_) .x-sheet,
+    html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet,
+    html:not(#_):not(#_) .scorp-repost-sheet,html:not(#_):not(#_) .x-reply-sheet,
+    html:not(#_):not(#_) .x-left-more-popover,html:not(#_):not(#_) .scorp-hover-card,
+    html:not(#_):not(#_) #scorp-funcoes-modal .x-modal{
+      background:#2a2d31!important;color:#f5f7fa!important;opacity:1!important;
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      border:none!important}
+    html:not(#_):not(#_) .x-reply-sheet-footer,
+    html:not(#_):not(#_) .scorp-pub-right-footer,
+    html:not(#_):not(#_) .x-modal-header,html:not(#_):not(#_) .x-modal-body,
+    html:not(#_):not(#_) .x-modal-footer,html:not(#_):not(#_) .scorp-options-head,
+    html:not(#_):not(#_) .scorp-repost-sheet-preview,
+    html:not(#_):not(#_) .scorp-options-list,html:not(#_):not(#_) .scorp-options-item{
+      background:transparent!important;color:#f5f7fa!important;border:none!important}
+    /* Texto interno do modal legivel sobre o cinza em qualquer tema
+       (no branco, secundarios do tema sumiam no cinza) */
+    html:not(#_):not(#_) .x-modal :where(p,span,div,label,li,small,h1,h2,h3,h4),
+    html:not(#_):not(#_) .x-reply-sheet :where(p,span,div,label,li,small,h1,h2,h3,h4),
+    html:not(#_):not(#_) .scorp-options-sheet :where(p,span,div,label,li,small),
+    html:not(#_):not(#_) .scorp-options-panel :where(p,span,div,label,li,small),
+    html:not(#_):not(#_) .scorp-repost-sheet :where(p,span,div,label,li,small),
+    html:not(#_):not(#_) .x-left-more-popover :where(p,span,div,label,li,small){
+      color:#f5f7fa!important}
+    html:not(#_):not(#_) .x-modal .x-btn-primary,
+    html:not(#_):not(#_) .x-reply-sheet .x-btn-primary,
+    html:not(#_):not(#_) .scorp-pub-sort-pill.is-active{
+      background:#eff3f4!important;color:#0f1419!important}
+    html:not(#_):not(#_) .scorp-pub-sort-pill:not(.is-active){
+      background:rgba(255,255,255,.08)!important;color:#c9d1d9!important}
+    html:not(#_):not(#_) .x-reply-sheet textarea,
+    html:not(#_):not(#_) .x-reply-sheet input,
+    html:not(#_):not(#_) .x-modal textarea,html:not(#_):not(#_) .x-modal input,
+    html:not(#_):not(#_) .x-modal select{
+      background:rgba(255,255,255,.08)!important;color:#f5f7fa!important;border:none!important}
+    html:not(#_):not(#_) .x-reply-sheet textarea::placeholder,
+    html:not(#_):not(#_) .x-modal textarea::placeholder,
+    html:not(#_):not(#_) .x-modal input::placeholder{color:rgba(245,247,250,.55)!important}
+    /* Folha de comentarios do video: titulo/estado vazio sem negrito
+       pesado, caixa de responder na mesma cor da folha */
+    html:not(#_):not(#_) .scorp-short-comments-sheet :where(h1,h2,h3,strong,b){
+      font-weight:500!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet .x-reply-textarea{
+      background:rgba(255,255,255,.08)!important;border-radius:999px!important;
+      padding:10px 16px!important;box-sizing:border-box!important}
+    /* Postar espremido (dono 20:02): a regra da toolbar forcava
+       36px em TODOS os botoes, incluindo o enviar (virou circulo
+       de 36px com o texto vazando). Enviar com largura propria,
+       ferramentas encolhem/rolam sem apertar o Postar. */
+    html:not(#_):not(#_) .x-composer-tools{
+      flex:1 1 auto!important;min-width:0!important;overflow-x:auto!important;
+      scrollbar-width:none!important}
+    html:not(#_):not(#_) .x-composer-tools::-webkit-scrollbar{display:none}
+    html:not(#_):not(#_) .x-composer-submit-area{
+      flex:0 0 auto!important;margin-left:auto!important}
+    html:not(#_):not(#_) .x-composer-submit-area button,
+    html:not(#_):not(#_) .x-composer-toolbar .x-btn-primary,
+    html:not(#_):not(#_) .x-compose-toolbar .x-btn-primary,
+    html:not(#_):not(#_) button.x-composer-submit{
+      width:auto!important;min-width:92px!important;height:40px!important;
+      padding:0 20px!important;flex:0 0 auto!important;white-space:nowrap!important;
+      border-radius:999px!important;font-size:15px!important}
+    html:not(#_):not(#_) .x-reply-send-btn,
+    html:not(#_):not(#_) .scorp-reply-send-btn{
+      width:auto!important;min-width:84px!important;padding:0 18px!important;
+      white-space:nowrap!important;flex:0 0 auto!important}
+    /* Interior da folha no tema branco: caixa de responder era
+       pilula branca com texto branco, X preto, contador branco.
+       Tudo acompanha o cinza do modal. */
+    html:not(#_):not(#_) .x-reply-sheet-footer :where(div,form,label),
+    html:not(#_):not(#_) .x-reply-sheet :where(div,section,header,footer){
+      background:transparent!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet .x-reply-textarea{
+      height:44px!important;min-height:44px!important;max-height:44px!important}
+    html:not(#_):not(#_) .x-reply-sheet button,
+    html:not(#_):not(#_) .x-modal button{color:#f5f7fa!important}
+    html:not(#_):not(#_) .x-reply-sheet button svg,
+    html:not(#_):not(#_) .x-modal button svg{color:#f5f7fa!important}
+    html:not(#_):not(#_) .x-modal .x-btn-primary,
+    html:not(#_):not(#_) .x-reply-sheet .x-btn-primary{color:#0f1419!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="count"],
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="badge"]{
+      background:rgba(255,255,255,.1)!important;color:#f5f7fa!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="empty"],
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="empty"] *{
+      font-weight:500!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="handle"],
+    html:not(#_):not(#_) .x-reply-sheet [class*="handle"]{
+      background:rgba(255,255,255,.35)!important}
     </style>
   </head>
   <body>

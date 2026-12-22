@@ -3114,6 +3114,61 @@
       (media.alt ? ' aria-label="' + esc(media.alt) + '"' : '') +
       ' style="width:100%;max-height:360px;object-fit:contain;background:#000;display:block"></video></div>';
   }
+  function findQuotedPost(st, card, domText, authorHandle) {
+    /* Post citado pelo quotePostId do post pai, quando da para
+       identificar o pai pelo texto do article. */
+    var posts = (st && st.posts) || [];
+    var byId = {};
+    posts.forEach(function (p) { byId[p.id] = p; });
+    var article = card.closest ? card.closest('article') : null;
+    if (article) {
+      var mainText = '';
+      var textNodes = article.querySelectorAll('.x-post-text');
+      for (var i = 0; i < textNodes.length; i++) {
+        if (!card.contains(textNodes[i])) { mainText = textNodes[i].innerText; break; }
+      }
+      var parent = findPostInState(st, mainText, '', '');
+      if (parent && parent.quotePostId && byId[parent.quotePostId])
+        return byId[parent.quotePostId];
+    }
+    var found = findPostInState(st, domText, authorHandle, '');
+    if (found) return found;
+    /* Video sem texto (dono 20:03): busca por autor + hora do
+       cabecalho + midia. Antes findPostInState devolvia null com
+       texto vazio e o video citado nunca aparecia. */
+    var handle = String(authorHandle || '').replace(/^@/, '').trim().toLowerCase();
+    if (!handle) return null;
+    var author = (st.users || []).find(function (u) {
+      return String(u.username || '').toLowerCase() === handle;
+    });
+    if (!author) return null;
+    var headerText = '';
+    var headerEl = card.querySelector('.x-quote-header');
+    if (headerEl) headerText = headerEl.innerText || '';
+    var ageMin = null;
+    var ageMatch = headerText.match(/(\d+)\s*(min|h|d)\b/);
+    if (ageMatch) {
+      var n = parseInt(ageMatch[1], 10);
+      ageMin = ageMatch[2] === 'min' ? n : ageMatch[2] === 'h' ? n * 60 : n * 1440;
+    }
+    var candidates = posts.filter(function (p) {
+      return p.authorId === author.id && Array.isArray(p.media) &&
+        p.media.some(function (m) { return m && (m.type === 'video' || m.type === 'image'); });
+    });
+    if (!candidates.length) return null;
+    if (ageMin === null)
+      return candidates.length === 1 ? candidates[0] : null;
+    var now = Date.now();
+    candidates.sort(function (a, b) {
+      var da = Math.abs((now - Date.parse(a.createdAt || 0)) / 60000 - ageMin);
+      var db = Math.abs((now - Date.parse(b.createdAt || 0)) / 60000 - ageMin);
+      return da - db;
+    });
+    var bestAge = (now - Date.parse(candidates[0].createdAt || 0)) / 60000;
+    /* tolerancia: rotulo arredonda (19 h = 18,5-19,5 h) */
+    return Math.abs(bestAge - ageMin) <= Math.max(45, ageMin * 0.12)
+      ? candidates[0] : null;
+  }
   var quoteEnhanceBusy = false;
   async function enhanceQuoteCards() {
     document.querySelectorAll('.x-quote-card video').forEach(function (v) {
@@ -3136,7 +3191,12 @@
     var missing = Array.prototype.filter.call(
       document.querySelectorAll('.x-quote-card:not(.unavailable)'),
       function (card) {
-        return !card.dataset.fnQuoteMedia && !card.querySelector('.x-quote-media');
+        if (card.classList.contains('fn-video-link-card')) return false;
+        if (card.dataset.fnQuoteMedia) return false;
+        var mediaEl = card.querySelector('.x-quote-media');
+        /* sem midia, ou midia vazia/morta do bundle: tenta completar */
+        return !mediaEl || (!mediaEl.querySelector('video,img') &&
+          !mediaEl.classList.contains('fn-quote-dead'));
       });
     if (!missing.length || quoteEnhanceBusy) return;
     quoteEnhanceBusy = true;
@@ -3144,15 +3204,19 @@
       var st = await state(false).catch(function () { return null; });
       if (!st) return;
       missing.forEach(function (card) {
-        card.dataset.fnQuoteMedia = '1';
         var handleEl = card.querySelector('.x-quote-handle');
         var textEl = card.querySelector('.x-quote-text');
-        var found = findPostInState(st, textEl ? textEl.innerText : '',
-          handleEl ? handleEl.innerText : '', '');
+        var found = findQuotedPost(st, card, textEl ? textEl.innerText : '',
+          handleEl ? handleEl.innerText : '');
+        /* nao achou: NAO marca como tratado, tenta de novo depois
+           (antes marcava e o video nunca aparecia, dono 20:03) */
         if (!found) return;
         var media = (Array.isArray(found.media) ? found.media : [])
           .find(function (m) { return m && (m.type === 'video' || m.type === 'image'); });
+        card.dataset.fnQuoteMedia = '1';
         if (!media) return;
+        var old = card.querySelector('.x-quote-media');
+        if (old) old.remove();
         if (media.type === 'video') card.insertAdjacentHTML('beforeend', quoteVideoHtml(media));
         else if (absMediaUrl(media.url))
           card.insertAdjacentHTML('beforeend',
