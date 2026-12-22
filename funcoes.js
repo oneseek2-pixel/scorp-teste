@@ -542,12 +542,18 @@
       esc(text) + '</span></button>';
   }
 
-  var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null;
+  var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null, fnPushed = false;
   function closePage() {
     var page = document.getElementById('scorp-funcoes-page');
     if (page) { renderSeq++; page.remove(); }
+    fnPushed = false;
     if (titleBeforePage !== null) { document.title = titleBeforePage; titleBeforePage = null; }
   }
+  /* Voltar do navegador fecha o painel e libera o menu (bug QA 16:13):
+     abrir página empurra um estado; popstate fecha. */
+  window.addEventListener('popstate', function () {
+    if (document.getElementById('scorp-funcoes-page')) closePage();
+  });
   async function renderPage(route) {
     var seq = ++renderSeq;
     lastRouteAt = Date.now();
@@ -769,25 +775,26 @@
          circular preto de enviar. */
       body = '<div class="fn-oscix-top">' +
         '<button type="button" class="x-icon-btn" id="fn-oscix-new" aria-label="Novo chat">' +
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path d="M3 17.3V21h3.7L17.9 9.8l-3.7-3.7L3 17.3zM20.7 7c.4-.4.4-1 0-1.4l-2.3-2.3a1 1 0 0 0-1.4 0l-1.8 1.8 3.7 3.7 1.8-1.8z"/></svg></button>' +
         '<span class="fn-oscix-uso" id="fn-oscix-uso"></span>' +
-        '<span class="fn-oscix-privado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg> Privado</span></div>' +
+        '<span class="fn-oscix-privado"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm0 3a7 7 0 1 1 0 14 7 7 0 0 1 0-14zm0 3.5A3.5 3.5 0 1 0 15.5 12 3.5 3.5 0 0 0 12 8.5z" fill-rule="evenodd"/></svg> Privado</span></div>' +
         '<div id="fn-oscix-chat" class="fn-oscix-chat" aria-live="polite"></div>' +
         '<form id="fn-oscix-form" class="fn-oscix-box">' +
         '<textarea id="fn-oscix-q" class="fn-oscix-input" rows="2" autocomplete="off" ' +
         'placeholder="Pergunte qualquer coisa"></textarea>' +
         '<div class="fn-oscix-box-row">' +
         '<button type="button" class="fn-oscix-plus" id="fn-agent-new" aria-label="Criar agente" ' +
-        'title="Criar agente">+</button>' +
+        'title="Criar agente"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg></button>' +
         '<button type="button" class="fn-oscix-model" id="fn-oscix-model" aria-haspopup="dialog"></button>' +
         '<button type="submit" class="fn-oscix-send" aria-label="Enviar">' +
-        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
-        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">' +
+        '<path d="M11 20V7.8l-4.6 4.6L5 11l7-7 7 7-1.4 1.4L13 7.8V20h-2z"/></svg></button>' +
         '</div></form>' +
-        '<p class="fn-oscix-note">Sem chave, o Oscix pesquisa de verdade na Wikipedia e no DuckDuckGo ' +
-        'e responde com a fonte. Com a tua chave (guardada só neste aparelho), usa a IA escolhida. ' +
+        '<p class="fn-oscix-note">Sem chave: Pesquisa (Wikipedia/DuckDuckGo com fonte) ou Pollinations (IA grátis). ' +
+        'Com a tua chave (guardada só neste aparelho), usa a IA escolhida. ' +
         'Marque <strong>@oscix</strong> num comentário que ele responde no fio.</p>' +
         '<div class="fn-oscix-agents-head"><h3>Meus agentes</h3>' +
         '<button type="button" class="x-btn x-btn-sm x-btn-primary" id="fn-agent-new2">Criar agente</button></div>' +
@@ -809,6 +816,9 @@
 
     var page = document.getElementById('scorp-funcoes-page');
     if (!page) {
+      if (!fnPushed) {
+        try { history.pushState({ fnPage: route }, '', location.href); fnPushed = true; } catch (e) {}
+      }
       page = document.createElement('div');
       page.id = 'scorp-funcoes-page';
       page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
@@ -1146,7 +1156,74 @@
   /* Ícones do menu/nav: família única Lucide, 24px, traço 2, slot fixo.
      O bundle misturava traços (1.9/2/2.2) e repetia o ícone de Spaces
      em Ao vivo; S9 era coração em vez de cédula. Troca por rótulo. */
-  var MENU_ICONS = {
+
+  /* Ícones PREENCHIDOS profissionais (pedido do dono 2026-12-22):
+     família única filled, mesmo tamanho/alinhamento em menu, nav,
+     dock, ações do post e topbar. */
+  var FILLED_ICONS = {
+    'Perfil': '<path d="M12 12a5 5 0 1 0-5-5 5 5 0 0 0 5 5zm0 2c-3.3 0-10 1.7-10 5v3h20v-3c0-3.3-6.7-5-10-5z"/>',
+    'Vídeos': '<path d="M21 3H3a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-9 14.5v-11l9 5.5-9 5.5z"/>',
+    'Comunidades': '<path d="M16 11a4 4 0 1 0-4-4 4 4 0 0 0 4 4zm-8 0a4 4 0 1 0-1.3-7.7A6 6 0 0 1 8 7a6 6 0 0 1-1.3 3.7c.4.2.9.3 1.3.3zm8 2c-2.7 0-8 1.3-8 4v3h16v-3c0-2.7-5.3-4-8-4zM4.5 13.3C3 13.8 1 14.9 1 16.5V20h5v-3c0-1.4-.6-2.6-1.5-3.7z"/>',
+    'Spaces': '<path d="M12 14a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V21h2v-3.1A7 7 0 0 0 19 11h-2z"/>',
+    'Itens salvos': '<path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/>',
+    'Premium': '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>',
+    'Artigos': '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>',
+    'História': '<path d="M13 3a9 9 0 0 0-9 9H1l4 4 4-4H6a7 7 0 1 1 7 7v2a9 9 0 1 0 0-18zm-1 5v5l4.3 2.6.7-1.2-3.5-2.1V8H12z"/>',
+    'Ao vivo': '<circle cx="12" cy="12" r="2.6"/><path d="M7.5 16.5a6.4 6.4 0 0 1 0-9l1.6 1.6a4.2 4.2 0 0 0 0 5.8L7.5 16.5zm9 0-1.6-1.6a4.2 4.2 0 0 0 0-5.8l1.6-1.6a6.4 6.4 0 0 1 0 9zM4.6 19.4a10.5 10.5 0 0 1 0-14.8l1.6 1.6a8.3 8.3 0 0 0 0 11.6L4.6 19.4zm14.8 0-1.6-1.6a8.3 8.3 0 0 0 0-11.6l1.6-1.6a10.5 10.5 0 0 1 0 14.8z"/>',
+    'S9 · Gorjetas': '<path d="M21 7H3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h18a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2zm-9 7.5A2.5 2.5 0 1 1 14.5 12 2.5 2.5 0 0 1 12 14.5zM5 11a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm14 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/>',
+    'Listas': '<path d="M4 6h16v2H4zm0 5h16v2H4zm0 5h16v2H4z"/>',
+    'Baixar o app': '<path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>',
+    'Sobre': '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/>',
+    'Configurações e privacidade': '<path d="M19.4 13a7.5 7.5 0 0 0 0-2l2-1.6-2-3.4-2.4 1a7.6 7.6 0 0 0-1.7-1L14.9 3h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.4-1-2 3.4L6.4 11a7.5 7.5 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6zM12 15.5A3.5 3.5 0 1 1 15.5 12 3.5 3.5 0 0 1 12 15.5z"/>',
+    'Trocar de conta': '<path d="M17 3l4 4-4 4V8H8a3 3 0 0 0-3 3v1H3v-1a5 5 0 0 1 5-5h9V3zM7 21l-4-4 4-4v3h9a3 3 0 0 0 3-3v-1h2v1a5 5 0 0 1-5 5H7v3z"/>',
+    'Página Inicial': '<path d="M12 3l9 8h-3v9a1 1 0 0 1-1 1h-4v-6h-2v6H7a1 1 0 0 1-1-1v-9H3l9-8z"/>',
+    'Explorar': '<path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>',
+    'Notificações': '<path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2zm6-6v-5c0-3.1-1.6-5.6-4.5-6.3V4a1.5 1.5 0 0 0-3 0v.7C7.6 5.4 6 7.9 6 11v5l-2 2v1h16v-1l-2-2z"/>',
+    'Mensagens': '<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>'
+  };
+  var FILLED_ACTIONS = {
+    reply: '<path d="M20 2H4a2 2 0 0 0-2 2v18l4-4h14a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2z"/>',
+    repost: '<path d="M17 3l4 4-4 4V8H8a3 3 0 0 0-3 3v1H3v-1a5 5 0 0 1 5-5h9V3zM7 21l-4-4 4-4v3h9a3 3 0 0 0 3-3v-1h2v1a5 5 0 0 1-5 5H7v3z"/>',
+    like: '<path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>',
+    views: '<path d="M5 9.2h3V19H5zM10.6 5h2.8v14h-2.8zm5.6 8H19v6h-2.8z"/>',
+    bookmark: '<path d="M17 3H7a2 2 0 0 0-2 2v16l7-3 7 3V5a2 2 0 0 0-2-2z"/>',
+    share: '<path d="M12 3l4.5 4.5h-3V15h-3V7.5h-3L12 3zM5 13h2.5v6h9v-6H19v8H5v-8z"/>'
+  };
+  function setFilled(svg, path, size) {
+    svg.setAttribute('width', size); svg.setAttribute('height', size);
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('fill', 'currentColor'); svg.removeAttribute('stroke');
+    svg.innerHTML = path;
+  }
+  function unifyFilledIcons() {
+    /* dock/barra de navegação */
+    document.querySelectorAll('.delta-dock button, .x-mobile-bottom-nav button').forEach(function (b) {
+      if (b.dataset.fnFilled || b.dataset.oscixNav) return;
+      var label = (b.getAttribute('aria-label') || '').trim();
+      var path = FILLED_ICONS[label];
+      var svg = b.querySelector('svg');
+      if (!path || !svg) return;
+      b.dataset.fnFilled = '1'; setFilled(svg, path, 24);
+    });
+    /* ações do post */
+    document.querySelectorAll('.x-post-actions .x-action-btn').forEach(function (b) {
+      if (b.dataset.fnFilled) return;
+      var kind = Object.keys(FILLED_ACTIONS).find(function (k) { return b.classList.contains(k); });
+      var svg = b.querySelector('.x-action-icon svg:not(.scorp-hold-ring)');
+      if (!kind || !svg) return;
+      b.dataset.fnFilled = '1'; setFilled(svg, FILLED_ACTIONS[kind], 20);
+    });
+    /* configurações e linhas com ícone: preenche o traço existente */
+    document.querySelectorAll('.x-settings-row svg, .delta-set-row svg').forEach(function (svg) {
+      if (svg.dataset.fnFilled) return;
+      svg.dataset.fnFilled = '1';
+      svg.setAttribute('fill', 'currentColor');
+      svg.setAttribute('stroke', 'currentColor');
+      svg.setAttribute('stroke-width', '1.2');
+    });
+  }
+
+  var MENU_ICONS = FILLED_ICONS; var MENU_ICONS_OLD = {
     'Perfil': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
     'Vídeos': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/>',
     'Comunidades': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
@@ -1172,11 +1249,7 @@
         var svg = item.querySelector('svg');
         if (!path || !svg) return;
         item.dataset.fnIcon = '1';
-        svg.setAttribute('width', '24'); svg.setAttribute('height', '24');
-        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
-        svg.innerHTML = path;
+        setFilled(svg, path, 24);
       });
   }
 
@@ -1254,6 +1327,7 @@
     oxStyle.id = 'fn-oscix-style';
     oxStyle.textContent =
       '.fn-oscix-top{display:flex;align-items:center;gap:14px;padding:4px 0 10px}' +
+      '#fn-oscix-new{width:44px;height:44px;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center}' +
       '.fn-oscix-uso{margin-left:auto;font-size:14px;opacity:.75}' +
       '.fn-oscix-privado{font-size:14px;opacity:.75;display:inline-flex;align-items:center;gap:6px}' +
       '.fn-oscix-chat{display:flex;flex-direction:column;gap:14px;min-height:38vh;padding:10px 0 18px}' +
@@ -1268,11 +1342,11 @@
       '.fn-oscix-input{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;background:transparent;' +
       'color:inherit;font:inherit;font-size:17px}' +
       '.fn-oscix-box-row{display:flex;align-items:center;gap:10px;margin-top:6px}' +
-      '.fn-oscix-plus{width:40px;height:40px;border-radius:50%;border:none;background:transparent;color:inherit;' +
+      '.fn-oscix-plus{width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:none;background:transparent;color:inherit;' +
       'font-size:26px;line-height:1;cursor:pointer}' +
       '.fn-oscix-model{margin-left:auto;border:none;background:transparent;color:inherit;font:inherit;' +
-      'font-size:16px;cursor:pointer;padding:8px 4px}' +
-      '.fn-oscix-send{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:none;background:#111;color:#fff;' +
+      'font-size:16px;cursor:pointer;padding:8px 6px;min-height:44px;display:inline-flex;align-items:center;gap:6px}' +
+      '.fn-oscix-send{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;flex:0 0 44px;border-radius:50%;border:none;background:#111;color:#fff;' +
       'font-size:20px;cursor:pointer;flex:0 0 44px}' +
       '[data-theme="lights-out"] .fn-oscix-send,[data-theme="dim"] .fn-oscix-send{background:#f5f7fa;color:#111}' +
       '.fn-oscix-note{font-size:13px;opacity:.65;line-height:1.5;margin:14px 2px}' +
@@ -1285,8 +1359,23 @@
     document.head.appendChild(oxStyle);
   }
 
+  var PROVIDER_ICONS = {
+    pesquisa: '<path d="M15.5 14h-.8l-.3-.3a6.5 6.5 0 1 0-.7.7l.3.3v.8l5 5 1.5-1.5-5-5zm-6 0a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9z"/>',
+    pollinations: '<path d="M12 2a3 3 0 0 1 3 3c2.8-.6 5.6 1 6.4 3.7.7 2.5-.7 5.1-3.1 6.1 1 2.3.2 5-2 6.3-2.1 1.2-4.8.6-6.3-1.2-1.5 1.8-4.2 2.4-6.3 1.2-2.2-1.3-3-4-2-6.3C-.7 14.8-2.1 12.2-1.4 9.7-.6 7 2.2 5.4 5 6a3 3 0 0 1 3-3c.7-1.2 2.3-1.2 3 0a3 3 0 0 1 1-1z" transform="scale(.92) translate(1 1)"/><circle cx="12" cy="12" r="2.6"/>',
+    openai: '<path d="M12 2a5 5 0 0 1 5 5 5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1-5-5 5 5 0 0 1 5-5 5 5 0 0 1 5-5zm0 3.2A3.2 3.2 0 1 0 15.2 12 3.2 3.2 0 0 0 12 5.2z" fill-rule="evenodd"/>',
+    anthropic: '<path d="M13.5 2 11 9.5 4 7l5.5 5L4 17l7-2.5L13.5 22 16 14.5 23 17l-5.5-5L23 7l-7 2.5L13.5 2z" transform="scale(.92) translate(1 1)"/>',
+    gemini: '<path d="M12 2c.6 5.8 4.2 9.4 10 10-5.8.6-9.4 4.2-10 10-.6-5.8-4.2-9.4-10-10 5.8-.6 9.4-4.2 10-10z"/>',
+    groq: '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>',
+    openrouter: '<path d="M4 6h11l-3-3 1.4-1.4L19 7l-5.6 5.4L12 11l3-3H4V6zm16 12H9l3 3-1.4 1.4L5 17l5.6-5.4L12 13l-3 3h11v2z"/>'
+  };
+  function providerIcon(id, size) {
+    return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" ' +
+      'fill="currentColor" aria-hidden="true" style="flex:0 0 auto">' +
+      (PROVIDER_ICONS[id] || PROVIDER_ICONS.pesquisa) + '</svg>';
+  }
   var OSCIX_PROVIDERS = [
-    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, sem chave, com fonte' },
+    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, grátis sem chave, com fonte' },
+    { id: 'pollinations', label: 'Pollinations', desc: 'IA grátis sem chave (pública)', kind: 'pollinations' },
     { id: 'openai', label: 'ChatGPT', desc: 'OpenAI · tua chave', model: 'gpt-4o-mini',
       url: 'https://api.openai.com/v1/chat/completions', kind: 'openai' },
     { id: 'anthropic', label: 'Claude', desc: 'Anthropic · tua chave', model: 'claude-3-5-haiku-latest',
@@ -1349,8 +1438,32 @@
     return null;
   }
 
-  async function oscixAsk(q) {
+  async function oscixAsk(q, onChunk) {
     var p = oscixProvider();
+    if (p.kind === 'pollinations') {
+      try {
+        var rp = await origFetch('https://text.pollinations.ai/' +
+          encodeURIComponent('Você é o Oscix, IA da rede social Scørp. Responda em português, direto e curto. Pergunta: ' + q));
+        if (!rp.ok) throw new Error('HTTP ' + rp.status);
+        var full = '';
+        if (rp.body && rp.body.getReader && onChunk) {
+          var reader = rp.body.getReader(); var dec = new TextDecoder();
+          for (;;) {
+            var part = await reader.read();
+            if (part.done) break;
+            full += dec.decode(part.value, { stream: true });
+            onChunk(full);
+          }
+        } else full = await rp.text();
+        return { text: full.trim(), source: 'Pollinations · IA grátis', streamed: !!onChunk };
+      } catch (e) {
+        var fb = await oscixResearch(q);
+        if (fb) return { text: fb.text, source: fb.source + ' (Pollinations fora do ar agora)',
+          url: fb.url };
+        return { text: 'A Pollinations (IA grátis) não respondeu agora: ' + e.message +
+          '. Troca para Pesquisa no seletor.', source: '' };
+      }
+    }
     var key = p.id !== 'pesquisa' ? oscixKey(p.id) : '';
     if (p.id !== 'pesquisa' && key) {
       var sys = 'Você é o Oscix, IA da rede social Scørp. Responda em português, direto e curto.';
@@ -1499,7 +1612,9 @@
         '<path d="M6 20v-6M12 20V10M18 20V4"/></svg> Uso · ' + count; }
     function paintModel() {
       var p = oscixProvider();
-      modelBtn.textContent = p.label + (p.id !== 'pesquisa' && !oscixKey(p.id) ? ' · conectar' : '') + ' ▾';
+      modelBtn.innerHTML = providerIcon(p.id, 18) + '<span>' + p.label +
+        (p.id !== 'pesquisa' && p.kind !== 'pollinations' && !oscixKey(p.id) ? ' · conectar' : '') +
+        '</span><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>';
     }
     function paint() {
       if (!history.length) {
@@ -1518,6 +1633,19 @@
     }
     paint(); paintModel(); paintUso();
     renderAgents(user);
+    /* topbar e barra de navegação continuam visíveis no chat:
+       a página encaixa entre as duas em vez de cobrir a tela */
+    (function fitOscixPage() {
+      var page = document.getElementById('scorp-funcoes-page');
+      if (!page) return;
+      var header = document.querySelector('.x-sticky-header');
+      var dock = document.querySelector('.delta-dock, .x-mobile-bottom-nav');
+      var top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+      var bottom = dock ? Math.max(0, window.innerHeight - dock.getBoundingClientRect().top) : 0;
+      page.style.top = top + 'px';
+      page.style.bottom = bottom + 'px';
+      page.style.height = 'auto';
+    })();
     document.getElementById('fn-oscix-new').onclick = function () {
       history = [];
       try { localStorage.removeItem('scorp_oscix_chat'); } catch (e) {}
@@ -1530,10 +1658,11 @@
     modelBtn.onclick = function () {
       var modal = openModal('Escolher IA',
         OSCIX_PROVIDERS.map(function (p) {
-          var has = p.id === 'pesquisa' || !!oscixKey(p.id);
+          var has = p.id === 'pesquisa' || p.kind === 'pollinations' || !!oscixKey(p.id);
           return '<button type="button" class="x-btn x-btn-md x-btn-outline" data-provider="' + p.id +
             '" style="display:flex;width:100%;justify-content:space-between;margin-bottom:8px">' +
-            '<span><strong>' + p.label + '</strong> · ' + esc(p.desc) + '</span>' +
+            '<span style="display:inline-flex;align-items:center;gap:10px">' + providerIcon(p.id, 22) +
+            '<span><strong>' + p.label + '</strong> · ' + esc(p.desc) + '</span></span>' +
             '<span>' + (oscixProvider().id === p.id ? '✓' : (has ? '' : 'conectar chave')) + '</span></button>';
         }).join('') +
         '<p style="opacity:.7;font-size:14px">A chave fica só neste aparelho (localStorage), ' +
@@ -1541,7 +1670,7 @@
       modal.querySelectorAll('[data-provider]').forEach(function (b) {
         b.onclick = function () {
           var p = OSCIX_PROVIDERS.find(function (x) { return x.id === b.dataset.provider; });
-          if (p.id !== 'pesquisa' && !oscixKey(p.id)) {
+          if (p.id !== 'pesquisa' && p.kind !== 'pollinations' && !oscixKey(p.id)) {
             var m2 = openModal('Conectar ' + p.label,
               '<label class="scorp-subpage-field">Tua chave de API do ' + p.label +
               '<input class="x-input" id="fn-oscix-key" type="password" autocomplete="off" ' +
@@ -1575,7 +1704,40 @@
       history.push({ role: 'me', text: q });
       history.push({ role: 'ox', text: 'Pesquisando…' });
       paint();
-      var ans = await oscixAsk(q);
+      var reduceMotion = window.matchMedia &&
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var liveEl = function () {
+        var msgs = chat.querySelectorAll('.fn-oscix-msg.ox');
+        return msgs[msgs.length - 1];
+      };
+      var scrollFollow = function () {
+        var page = document.getElementById('scorp-funcoes-page');
+        if (page) page.scrollTop = page.scrollHeight;
+      };
+      var streamed = '';
+      var ans = await oscixAsk(q, reduceMotion ? null : function (full) {
+        streamed = full;
+        var el = liveEl();
+        if (el) { el.textContent = full; scrollFollow(); }
+      });
+      if (!ans.streamed && !reduceMotion) {
+        /* resposta montada (pesquisa): exibe fluida, palavra a palavra,
+           sem fingir streaming da API */
+        var words = ans.text.split(/(\s+)/);
+        var shown = '';
+        await new Promise(function (resolve) {
+          var i = 0;
+          var step = function () {
+            var el = liveEl();
+            var chunk = words.slice(i, i + 6).join('');
+            i += 6; shown += chunk;
+            if (el) { el.textContent = shown; scrollFollow(); }
+            if (i < words.length) setTimeout(step, 24);
+            else resolve();
+          };
+          step();
+        });
+      }
       history[history.length - 1] = { role: 'ox', text: ans.text, source: ans.source, url: ans.url };
       history = history.slice(-40);
       count++;
@@ -1704,7 +1866,9 @@
       clone.addEventListener('click', function () {
         location.hash = '#oscix'; renderPage('oscix');
       });
-      dock.appendChild(clone);
+      /* Ø no meio da barra (pedido do dono) */
+      var mid = btns[Math.floor(btns.length / 2)];
+      if (mid) dock.insertBefore(clone, mid); else dock.appendChild(clone);
     });
     /* menu lateral + nav do PC */
     document.querySelectorAll('.x-mobile-drawer, .x-left-nav').forEach(function (nav) {
@@ -1739,7 +1903,7 @@
     });
   }
 
-  new MutationObserver(function () { injectMenu(); unifyIcons(); enhanceFeedArticles(); injectOscixNav(); })
+  new MutationObserver(function () { injectMenu(); unifyIcons(); unifyFilledIcons(); enhanceFeedArticles(); injectOscixNav(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 
   if (document.readyState === 'loading')
