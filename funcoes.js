@@ -2368,6 +2368,16 @@
   setInterval(oscixWatcher, 25000);
 
   /* ---------- botão Ø na navegação ---------- */
+  function openOscix() {
+    /* QA 17:38: de outra pagina (Perfil), abrir direto fazia o
+       bundle trocar p/ #home e re-renderizar o main por cima do
+       painel (precisava 2o clique). Passa pelo #home primeiro. */
+    var h = location.hash;
+    if (h && h !== '#home' && h !== '#oscix') {
+      location.hash = '#home';
+      setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 400);
+    } else { location.hash = '#oscix'; renderPage('oscix'); }
+  }
   function injectOscixNav() {
     /* dock mobile: 5º botão, mesmo tamanho dos outros */
     document.querySelectorAll('.delta-dock, .x-mobile-bottom-nav').forEach(function (dock) {
@@ -2380,9 +2390,7 @@
       clone.removeAttribute('aria-current');
       clone.classList.remove('is-active', 'active');
       clone.innerHTML = '<span class="fn-oscix-nav-mark">Ø</span>';
-      clone.addEventListener('click', function () {
-        location.hash = '#oscix'; renderPage('oscix');
-      });
+      clone.addEventListener('click', openOscix);
       /* Ø no meio da barra (pedido do dono) */
       var mid = btns[Math.floor(btns.length / 2)];
       if (mid) dock.insertBefore(clone, mid); else dock.appendChild(clone);
@@ -2414,7 +2422,7 @@
       clone.setAttribute('aria-label', 'Oscix');
       clone.addEventListener('click', function () {
         closeDrawer();
-        setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 120);
+        setTimeout(openOscix, 120);
       });
       template.parentNode.insertBefore(clone, template.nextSibling);
     });
