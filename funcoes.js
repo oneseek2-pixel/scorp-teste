@@ -703,7 +703,9 @@
       '</section>';
     page.scrollTop = 0;
     document.getElementById('fn-back').addEventListener('click', function () {
-      location.hash = '#home';
+      /* O bundle já resetou o hash p/ #home: só trocar o hash não
+         dispara hashchange e o Voltar morria. Fecha a página direto. */
+      renderSeq++; page.remove(); location.hash = '#home';
     });
     page.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () { location.hash = b.dataset.go; });
@@ -726,7 +728,7 @@
     });
     var composeBtn = page.querySelector('[data-compose]');
     if (composeBtn) composeBtn.addEventListener('click', function () {
-      location.hash = '#home';
+      renderSeq++; page.remove(); location.hash = '#home';
       var tries = 0;
       var timer = setInterval(function () {
         tries++;

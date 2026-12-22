@@ -42,6 +42,15 @@
     });
   }
 
+  function fixGuestBadges() {
+    /* Deslogado (pré-visualização) não tem mensagem/notificação própria:
+       badge do bundle conta dados de exemplo e contradiz a tela vazia. */
+    if (!document.querySelector('.scorp-guest-web-bar')) return;
+    document.querySelectorAll('.x-nav-badge').forEach(function (el) {
+      if (el.style.display !== 'none') el.style.display = 'none';
+    });
+  }
+
   /* Modal: trava fundo e restaura posição exata ao fechar. */
   var savedScroll = null;
   function scrollers() {
@@ -111,7 +120,7 @@
     scheduled = true;
     requestAnimationFrame(function () {
       scheduled = false;
-      fixDock(); fixPush(); fixVideos();
+      fixDock(); fixPush(); fixVideos(); fixGuestBadges();
       if (modalOpen()) lockScroll(); else unlockScroll();
     });
   }
