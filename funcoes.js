@@ -1640,8 +1640,17 @@
       if (!page) return;
       var header = document.querySelector('.x-sticky-header');
       var dock = document.querySelector('.delta-dock, .x-mobile-bottom-nav');
-      var top = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-      var bottom = dock ? Math.max(0, window.innerHeight - dock.getBoundingClientRect().top) : 0;
+      /* No PC a dock mobile existe no DOM mas escondida (rect zerado):
+         sem guarda, bottom virava a altura inteira e a página colapsava
+         invisível atrás do feed (bug QA 16:23). Só desconta barra
+         realmente visível na tela. */
+      var hRect = header ? header.getBoundingClientRect() : null;
+      var dRect = dock ? dock.getBoundingClientRect() : null;
+      var top = hRect && hRect.height > 0 && hRect.bottom > 0 && hRect.top < window.innerHeight
+        ? Math.max(0, hRect.bottom) : 0;
+      var bottom = dRect && dRect.height > 0 && dRect.top > window.innerHeight / 2 &&
+        dRect.top < window.innerHeight
+        ? Math.max(0, window.innerHeight - dRect.top) : 0;
       page.style.top = top + 'px';
       page.style.bottom = bottom + 'px';
       page.style.height = 'auto';
