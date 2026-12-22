@@ -7,16 +7,22 @@
   if (window.__SCORP_NATAL_TREND__) return;
   window.__SCORP_NATAL_TREND__ = true;
 
-  // Sem \b no início: pega #FelizNatal; (?![a-z]) evita "natalidade".
-  var NATAL = /(natal(?![a-zà-ÿ])|noel(?![a-zà-ÿ])|christmas|xmas|pres[eé]pio)/i;
+  // Pega #FelizNatal; evita "natalidade" e "pré-natal" (falso positivo).
+  var NATAL = /(?<!pr[eé]-)(natal(?![a-zà-ÿ])|noel(?![a-zà-ÿ])|christmas|xmas|pres[eé]pio)/i;
 
   function decorate(root) {
-    var items = (root || document).querySelectorAll('.x-trend-item:not([data-natal-checked])');
+    var items = (root || document).querySelectorAll('.x-trend-item');
     for (var i = 0; i < items.length; i++) {
       var item = items[i];
-      item.setAttribute('data-natal-checked', '1');
       var topic = item.querySelector('.x-trend-topic') || item;
-      if (!NATAL.test(topic.textContent || '')) continue;
+      var text = topic.textContent || '';
+      if (item.getAttribute('data-natal-text') === text) continue;
+      item.setAttribute('data-natal-text', text);
+      if (!NATAL.test(text)) {
+        var orphan = topic.querySelector('img.scorp-natal-bengalas');
+        if (orphan) orphan.remove(); // trend mudou: ícone não fica órfão
+        continue;
+      }
       if (topic.querySelector('img.scorp-natal-bengalas')) continue;
       var img = document.createElement('img');
       img.src = './icons/natal-bengalas.jpg';
@@ -42,5 +48,5 @@
   } else {
     schedule();
   }
-  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver(schedule).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
 })();

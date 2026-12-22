@@ -19,7 +19,18 @@
   window.__SCORP_FUNCOES__ = true;
 
   var origFetch = window.fetch.bind(window);
-  var realSupport = {}; /* família de endpoint -> servidor ao vivo tem? */
+  var realSupport = {};
+  try { realSupport = JSON.parse(localStorage.getItem('scorp_real_support_v1') || '{}'); } catch (e) {}
+  /* Famílias confirmadas 404 no servidor atual: sem sondar (sem 404 no
+     console a cada visita). Re-sonda após 7 dias p/ pegar Manual Deploy. */
+  var WEEK = 7 * 24 * 60 * 60 * 1000;
+  ['/api/trust', '/api/admin', '/api/lgpd', '/api/v1', '/api/tips'].forEach(function (f) {
+    if (realSupport[f] === undefined) { realSupport[f] = false; realSupport[f + '_at'] = Date.now(); }
+  });
+  function supportStale(f) { return Date.now() - (realSupport[f + '_at'] || 0) > WEEK; }
+  function saveRealSupport() {
+    try { localStorage.setItem('scorp_real_support_v1', JSON.stringify(realSupport)); } catch (e) {}
+  }
   var API = 'https://scorp-teste-api.onrender.com';
 
   function token() { try { return localStorage.getItem('scorp_auth_token_v1') || ''; } catch (e) { return ''; } }
@@ -39,10 +50,12 @@
   }
 
   /* ---------- estado / usuário (via servidor de teste) ---------- */
-  var meCache = null, stateCache = null, stateAt = 0;
+  var meCache = null, meCacheToken = '', stateCache = null, stateAt = 0;
   async function me() {
-    if (meCache) return meCache;
-    if (!token()) return null;
+    var tk = token();
+    if (meCache && meCacheToken === tk) return meCache;
+    if (!tk) { meCache = null; meCacheToken = ''; return null; }
+    meCacheToken = tk;
     try {
       var r = await origFetch(API + '/api/auth/me', { headers: authHeaders() });
       var d = await r.json();
@@ -107,14 +120,24 @@
           expiresAt: null, featureLocks: { monetizationBlocked: false, spacesSuspended: false,
             dmUnknownBlocked: false, liveRestricted: false, verificationSuspended: false,
             antiEvasionFlag: false } },
-        staff: null, myTickets: myTickets, myReports: myReports, myAppeals: [],
+        staff: null, myTickets: myTickets, myReports: myReports,
+        myAppeals: (st.reports || []).filter(function (x) {
+          return user && x.userId === user.id && x.contestType; }),
         safetyControls: (st.userPreferences || {}).safetyControls || null, supportTier: 'standard',
       });
       if (seg === '/api/trust/status') return jsonRes(200, { ok: true, status: 'operational', queue: 0 });
-      if (seg === '/api/trust/transparency') return jsonRes(200, {
-        ok: true, reports: (st.reports || []).length, actions: 0, appeals: 0,
-        updatedAt: new Date().toISOString(),
-      });
+      if (seg === '/api/trust/transparency') {
+        var reps = st.reports || [];
+        var bySt = function (v) { return reps.filter(function (x) { return x.status === v; }).length; };
+        return jsonRes(200, { ok: true, periodLabel: 'Ambiente de teste',
+          reports: { total: reps.length, resolved: bySt('resolved'),
+            dismissed: bySt('dismissed'), coordinatedAlertsProtected: 0 },
+          strikes: { total: 0 },
+          appeals: { total: reps.filter(function (x) { return x.contestType; }).length,
+            granted: 0, independentReviews: reps.filter(function (x) { return x.contestType; }).length },
+          lgpd: { total: (st.lgpdRequests || []).length, completed: 0 },
+          incidents: { anpdReported: 0 }, updatedAt: new Date().toISOString() });
+      }
       if (seg === '/api/trust/reports' && method === 'POST') {
         if (!user) return jsonRes(401, { error: 'Faça login para denunciar.' });
         var report = Object.assign({ id: uid('rep'), reporterId: user.id, status: 'open',
@@ -138,12 +161,9 @@
         await sync({ userPreferences: prefs });
         return jsonRes(200, { ok: true, safetyControls: body || {} });
       }
-      if (seg.indexOf('/api/admin/') === 0) return jsonRes(200, {
-        ok: true, overview: {}, incidents: [], restrictions: [], strikes: [],
-        reports: st.reports || [], appeals: [], lgpd: st.lgpdRequests || [],
-        staffRoles: [], tickets: st.supportTickets || [],
-      });
-      return jsonRes(200, { ok: true });
+      if (seg.indexOf('/api/admin/') === 0)
+        return jsonRes(403, { error: 'Acesso restrito à equipe autorizada do Scørp.' });
+      return jsonRes(404, { error: 'Rota não existe na API de teste.', path: seg });
     }
 
     /* LGPD */
@@ -185,7 +205,7 @@
             'Content-Disposition': 'attachment; filename="scorp-lgpd.json"' },
         });
       }
-      return jsonRes(200, { ok: true });
+      return jsonRes(404, { error: 'Rota não existe na API de teste.', path: seg });
     }
 
     /* Suporte */
@@ -250,7 +270,7 @@
         return jsonRes(200, { ok: true, posts: (st4.posts || []).slice(0, 20) });
       if (seg.indexOf('/api/v1/users') === 0)
         return jsonRes(200, { ok: true, users: st4.users || [] });
-      return jsonRes(200, { ok: true });
+      return jsonRes(404, { error: 'Rota não existe na API de teste.', path: seg });
     }
 
     /* Spaces ao vivo / chat / áudio */
@@ -291,14 +311,23 @@
   /* gorjetas + premium: tenta o servidor; se ele for o antigo, faz pelo estado */
   async function handleTipsPremium(path, method, body, input, init) {
     var seg = path.split('?')[0];
-    var res = await origFetch(input, init);
-    if (res.status !== 404 && seg === '/api/tips') return res;
+    if (seg === '/api/tips' && realSupport['/api/tips'] === false &&
+        !supportStale('/api/tips')) {
+      var res = null; /* servidor sem /api/tips: direto no local, sem 404 */
+    } else {
+      var res = await origFetch(input, init);
+      if (seg === '/api/tips') {
+        realSupport['/api/tips'] = res.status !== 404;
+        realSupport['/api/tips_at'] = Date.now(); saveRealSupport();
+      }
+      if (res.status !== 404 && seg === '/api/tips') return res;
+    }
     var peek = null;
     if (seg === '/api/premium/redeem') {
       peek = await res.clone().json().catch(function () { return null; });
       if (res.ok) return res;
       if (!peek || String(peek.error || '').indexOf('não ativo') < 0) return res;
-    } else if (res.status !== 404) return res;
+    } else if (res && res.status !== 404) return res;
 
     var user = await me();
     if (!user) return jsonRes(401, { error: 'Faça login.', codeStatus: 'invalid' });
@@ -343,7 +372,7 @@
         receivedBrl: sum(tips.filter(function (t) { return t.creatorId === user.id; })),
         sentBrl: sum(tips.filter(function (t) { return t.senderId === user.id; })) });
     }
-    return res;
+    return res || jsonRes(404, { error: 'Rota não existe na API de teste.', path: seg });
   }
 
   window.fetch = async function (input, init) {
@@ -367,10 +396,11 @@
            reais, eles mandam; a implementação local é só o fallback
            enquanto o servidor ao vivo responde 404. */
         var family = path.split('/').slice(0, 3).join('/');
-        if (realSupport[family] !== false) {
+        if (realSupport[family] !== false || supportStale(family)) {
           var real = await origFetch(input, init);
-          if (real.status !== 404) { realSupport[family] = true; return real; }
-          realSupport[family] = false;
+          realSupport[family + '_at'] = Date.now();
+          if (real.status !== 404) { realSupport[family] = true; saveRealSupport(); return real; }
+          realSupport[family] = false; saveRealSupport();
         }
         var handled = await handleApi(path, method, body);
         if (handled) return handled;
@@ -434,7 +464,22 @@
     var m = document.getElementById('scorp-funcoes-modal');
     if (m) m.remove();
   }
-  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (document.getElementById('scorp-funcoes-modal')) closeModal();
+    else {
+      var page = document.getElementById('scorp-funcoes-page');
+      if (page) { renderSeq++; page.remove(); location.hash = '#home'; }
+    }
+  });
+  document.addEventListener('click', function (e) {
+    var nav = e.target.closest && e.target.closest(
+      '.delta-dock button, .x-mobile-bottom-nav button, .x-drawer-item:not([data-fn-menu])');
+    if (!nav) return;
+    var page = document.getElementById('scorp-funcoes-page');
+    if (page) { renderSeq++; page.remove(); }
+    closeModal();
+  }, true);
 
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
@@ -455,9 +500,13 @@
       esc(text) + '</span></button>';
   }
 
+  var renderSeq = 0, lastRouteAt = 0;
   async function renderPage(route) {
+    var seq = ++renderSeq;
+    lastRouteAt = Date.now();
     var st = await state(true).catch(function () { return { posts: [], users: [], spaces: [] }; });
     var user = await me();
+    if (seq !== renderSeq) return; /* hash pode ser resetado pelo bundle */
     var posts = st.posts || [];
     var body = '';
 
@@ -479,7 +528,7 @@
           '</div>';
       };
       body = '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-write-article">Escrever artigo</button>' +
-        '<label class="scorp-subpage-field">Buscar artigos<input id="fn-article-search" type="search" placeholder="Título ou texto"></label>' +
+        '<label class="scorp-subpage-field">Buscar artigos<input class="x-input" id="fn-article-search" type="search" placeholder="Título ou texto"></label>' +
         '<div class="scorp-subpage-chip-row">' +
         '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-article-tab="all">Todos (' + articles.length + ')</button>' +
         '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-article-tab="mine">Meus (' + mine.length + ')</button></div>' +
@@ -490,7 +539,12 @@
         var draw = function () {
           var q = (document.getElementById('fn-article-search').value || '').toLowerCase();
           var list = current.filter(function (p) {
-            return !q || String(p.content || '').toLowerCase().indexOf(q) >= 0; });
+            if (!q) return true;
+            var title = ((p.article && p.article.title) || String(p.content || '').split('\n')[0]).toLowerCase();
+            var author = userName(st, p.authorId);
+            return title.indexOf(q) >= 0 || author.name.toLowerCase().indexOf(q) >= 0 ||
+              author.handle.toLowerCase().indexOf(q) >= 0 ||
+              String(p.content || '').toLowerCase().indexOf(q) >= 0; });
           document.getElementById('fn-article-list').innerHTML = list.length
             ? list.map(artRow).join('') : '<p>Nenhum artigo encontrado.</p>';
           bindArticleRows(st, user);
@@ -498,6 +552,10 @@
         document.getElementById('fn-article-search').addEventListener('input', draw);
         document.querySelectorAll('[data-article-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () {
+            document.querySelectorAll('[data-article-tab]').forEach(function (x) {
+              x.className = 'x-btn x-btn-sm ' + (x === btn ? 'x-btn-primary' : 'x-btn-outline');
+              x.setAttribute('aria-pressed', x === btn ? 'true' : 'false');
+            });
             current = btn.dataset.articleTab === 'mine' ? mine : articles; draw();
           });
         });
@@ -520,6 +578,10 @@
       setTimeout(function () {
         document.querySelectorAll('[data-history-tab]').forEach(function (btn) {
           btn.addEventListener('click', function () {
+            document.querySelectorAll('[data-history-tab]').forEach(function (x) {
+              x.className = 'x-btn x-btn-sm ' + (x === btn ? 'x-btn-primary' : 'x-btn-outline');
+              x.setAttribute('aria-pressed', x === btn ? 'true' : 'false');
+            });
             var lists = { saved: saved, liked: liked, mine: myPosts, replies: myReplies };
             var list = lists[btn.dataset.historyTab] || saved;
             document.getElementById('fn-history-list').innerHTML = list.length
@@ -539,7 +601,8 @@
           (listeners ? ' · ' + listeners + ' ouvindo' : '') +
           (s.scheduledFor ? ' · ' + esc(s.scheduledFor) : '') + '</span>' +
           (s.description ? '<span>' + esc(s.description) + '</span>' : '') +
-          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">' + cta + '</button></div>';
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-open-space="' +
+          esc(s.id) + '" data-space-title="' + esc(s.title || '') + '">' + cta + '</button></div>';
       };
       var live = spaces.filter(function (s) { return s.status === 'live'; });
       var scheduled = spaces.filter(function (s) { return s.status === 'scheduled'; });
@@ -555,7 +618,11 @@
         (recorded.length ? recorded.map(function (s) { return spaceRow(s, 'Ouvir gravação'); }).join('')
           : '<p>Nenhuma gravação ainda.</p>');
     } else if (route === 'shorts') {
+      var seenVideo = {};
       var videos = posts.filter(function (p) {
+        var key = p.id || JSON.stringify(p.media || p.mediaUrl || '');
+        if (seenVideo[key]) return false;
+        seenVideo[key] = 1;
         return JSON.stringify(p.media || p.attachments || p.mediaUrl || '').indexOf('video') >= 0 || /\.mp4|\.webm/.test(String(p.mediaUrl || '')) ||
           /\.mp4/.test(String(p.content || '')); });
       var videoUrl = function (p) {
@@ -569,12 +636,13 @@
         var match = String(p.content || '').match(/https?:\/\/\S+\.mp4\S*/);
         return match ? match[0] : '';
       };
-      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Publicar vídeo curto</button>' +
+      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" data-compose="1">Publicar vídeo curto</button>' +
         (videos.length ? videos.map(function (p) {
           var url = videoUrl(p);
           return '<div class="scorp-subpage-section">' +
-            (url ? '<video controls playsinline preload="metadata" src="' + esc(url) +
-              '" style="width:100%;max-height:70vh;background:#000"></video>' : '') +
+            (url && url.indexOf('blob:') !== 0 ? '<video controls playsinline preload="metadata" src="' +
+              esc(url.charAt(0) === '/' ? location.origin + url : url) +
+              '" style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
             postRow(st, p) + '</div>';
         }).join('') : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>');
     } else if (route === 'about') {
@@ -605,12 +673,12 @@
       body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
         '<span>Ambiente de teste: nenhum dinheiro real se move.</span>' +
         '<span id="fn-s9-balance">Carregando saldo…</span></div>' +
-        '<label class="scorp-subpage-field">Criador<select id="fn-s9-creator" class="x-modal-input">' +
+        '<label class="scorp-subpage-field">Criador<select id="fn-s9-creator" class="x-select">' +
         creators.map(function (u) {
           return '<option value="' + esc(u.id) + '">' + esc(u.name || u.username) +
             ' (@' + esc(u.username) + ')</option>'; }).join('') + '</select></label>' +
-        '<label class="scorp-subpage-field">Valor (R$)<input id="fn-s9-amount" type="number" min="1" max="5000" step="1" value="10"></label>' +
-        '<label class="scorp-subpage-field">Mensagem (opcional)<input id="fn-s9-note" type="text" maxlength="140"></label>' +
+        '<label class="scorp-subpage-field">Valor (R$)<input class="x-input" id="fn-s9-amount" type="number" min="1" max="5000" step="1" value="10"></label>' +
+        '<label class="scorp-subpage-field">Mensagem (opcional)<input class="x-input" id="fn-s9-note" type="text" maxlength="140"></label>' +
         '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-s9-send">Enviar gorjeta</button>' +
         '<div id="fn-s9-history"></div>';
     }
@@ -619,11 +687,14 @@
     if (!page) {
       page = document.createElement('div');
       page.id = 'scorp-funcoes-page';
-      page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;z-index:200;background:var(--bg)';
+      page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
+        'background:var(--bg);box-sizing:border-box;' +
+        'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
       document.body.appendChild(page);
     }
     page.innerHTML =
-      '<section class="scorp-subpage">' +
+      '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
+      'overflow-wrap:anywhere">' +
         '<header class="scorp-subpage-header"><div class="x-header-bar">' +
           '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
           '<span class="x-header-title">' + esc(ROUTES[route]) + '</span>' +
@@ -636,6 +707,35 @@
     });
     page.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () { location.hash = b.dataset.go; });
+    });
+    page.querySelectorAll('[data-open-space]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        location.hash = '#spaces';
+        var title = b.dataset.spaceTitle;
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries++;
+          var card = Array.prototype.find.call(
+            document.querySelectorAll('button, [role="button"], article'),
+            function (el) { return title && el.textContent.indexOf(title) >= 0 &&
+              !el.closest('#scorp-funcoes-page'); });
+          if (card) { clearInterval(timer); card.click(); }
+          else if (tries > 20) clearInterval(timer);
+        }, 250);
+      });
+    });
+    var composeBtn = page.querySelector('[data-compose]');
+    if (composeBtn) composeBtn.addEventListener('click', function () {
+      location.hash = '#home';
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        var fab = document.querySelector('[data-testid="scorp-home-fab"]') ||
+          Array.prototype.find.call(document.querySelectorAll('button'), function (el) {
+            return /novo post/i.test(el.getAttribute('aria-label') || ''); });
+        if (fab) { clearInterval(timer); fab.click(); }
+        else if (tries > 20) clearInterval(timer);
+      }, 250);
     });
     bindPostRows();
     bindPageActions(route, user);
@@ -678,8 +778,8 @@
       if (write) write.addEventListener('click', function () {
         if (!user) { toast('Faça login para escrever.'); return; }
         var modal = openModal('Escrever artigo',
-          '<label class="scorp-subpage-field">Título<input id="fn-article-title" type="text" maxlength="120"></label>' +
-          '<label class="scorp-subpage-field">Texto<textarea id="fn-article-body" rows="8"></textarea></label>',
+          '<label class="scorp-subpage-field">Título<input class="x-input" id="fn-article-title" type="text" maxlength="120"></label>' +
+          '<label class="scorp-subpage-field">Texto<textarea class="x-textarea" id="fn-article-body" rows="8"></textarea></label>',
           '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
           '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-article-publish">Publicar</button>');
         modal.querySelector('#fn-article-publish').addEventListener('click', async function () {
@@ -774,10 +874,17 @@
   function onHash() {
     var route = currentRoute();
     var page = document.getElementById('scorp-funcoes-page');
-    if (route) renderPage(route);
-    else if (page) page.remove();
+    if (route) { renderPage(route); return; }
+    /* O bundle reseta hash desconhecido p/ #home logo após abrirmos a
+       página: esse reset não é navegação do usuário, não fecha nem
+       cancela o render. Navegação real fecha via dock/menu/Escape ou
+       hash de outra rota conhecida. */
+    if ((location.hash === '#home' || location.hash === '') &&
+        Date.now() - lastRouteAt < 2500) return;
+    if (page) { renderSeq++; page.remove(); }
   }
   window.addEventListener('hashchange', onHash);
+  if (currentRoute()) renderPage(currentRoute());
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); window.__SCORP_INSTALL_PROMPT__ = e;
   });
@@ -788,22 +895,40 @@
     historia: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
     aovivo: '<path d="M4.93 19.07a10 10 0 0 1 0-14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
     gorjetas: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    shorts: '<polygon points="6 3 20 12 6 21 6 3"/>',
+    listas: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
     baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
     sobre: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
   };
   var MENU = [['Artigos', '#articles', ICONS.artigos], ['História', '#history', ICONS.historia],
-    ['Ao vivo', '#live', ICONS.aovivo], ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
+    ['Ao vivo', '#live', ICONS.aovivo], ['Vídeos curtos', '#shorts', ICONS.shorts],
+    ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
+    ['Listas', '#lists', ICONS.listas],
     ['Baixar o app', '#download', ICONS.baixar], ['Sobre', '#about', ICONS.sobre]];
+  function closeDrawer() {
+    var scrim = document.querySelector('.x-mobile-drawer-scrim.is-open') ||
+      document.querySelector('.x-mobile-drawer-backdrop');
+    var closeBtn = document.querySelector('.x-mobile-drawer .x-drawer-close-btn');
+    if (closeBtn) closeBtn.click();
+    else if (scrim) scrim.click();
+  }
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
     if (!drawer || drawer.querySelector('[data-fn-menu]')) return;
-    var items = drawer.querySelectorAll('.x-drawer-item');
+    var items = Array.prototype.slice.call(drawer.querySelectorAll('.x-drawer-item'));
     if (!items.length) return;
-    var template = items[items.length - 1];
+    /* Clona item PRIMÁRIO (Perfil), não o secundário "Trocar de conta";
+       insere na nav primária, antes de Configurações. */
+    var template = items[0];
+    var anchor = items.find(function (el) {
+      return /configura/i.test(el.textContent || ''); }) || null;
     MENU.forEach(function (entry) {
       var clone = template.cloneNode(true);
       clone.dataset.fnMenu = '1';
       clone.removeAttribute('aria-current');
+      clone.classList.remove('is-active', 'active', 'is-current');
+      clone.querySelectorAll('.is-active, .active').forEach(function (x) {
+        x.classList.remove('is-active', 'active'); });
       var label = clone.querySelector('span:last-child') || clone;
       label.textContent = entry[0];
       var svg = clone.querySelector('svg');
@@ -814,9 +939,18 @@
         svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
         svg.innerHTML = entry[2];
       }
-      clone.addEventListener('click', function () { location.hash = entry[1]; });
-      template.parentNode.insertBefore(clone, template.nextSibling);
-      template = clone;
+      clone.addEventListener('click', function () {
+        closeDrawer();
+        /* Render direto: o bundle reseta hash desconhecido p/ #home
+           ao fechar o drawer, então não dependemos só do hash. */
+        setTimeout(function () {
+          location.hash = entry[1];
+          if (ROUTES[entry[1].replace('#', '')])
+            renderPage(entry[1].replace('#', ''));
+        }, 120);
+      });
+      if (anchor) anchor.parentNode.insertBefore(clone, anchor);
+      else template.parentNode.appendChild(clone);
     });
   }
   new MutationObserver(function () { injectMenu(); })

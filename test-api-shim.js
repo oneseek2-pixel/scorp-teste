@@ -34,24 +34,27 @@
     // Servidor free dormindo: tenta de novo por até ~100s enquanto acorda.
     // Cada tentativa tem timeout próprio: conexão pendurada no cold start
     // não pode travar login/cadastro para sempre nem até o navegador matar.
-    for (var attempt = 0; attempt < 12; attempt++) {
+    var method = String((init && init.method) || 'GET').toUpperCase();
+    var idempotent = ['GET', 'HEAD', 'PUT', 'DELETE', 'OPTIONS'].indexOf(method) >= 0;
+    var maxAttempts = idempotent ? 12 : 1; // POST/PATCH: nunca repetir (duplicaria)
+    for (var attempt = 0; attempt < maxAttempts; attempt++) {
       if (callerSignal && callerSignal.aborted) throw new Error('AbortError');
       var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 25000) : null;
+      var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, idempotent ? 25000 : 90000) : null;
       var onCallerAbort = function () { if (ctrl) ctrl.abort(); };
       if (callerSignal && ctrl) callerSignal.addEventListener('abort', onCallerAbort, { once: true });
       try {
         var opts = Object.assign({}, init || {});
         if (ctrl) opts.signal = ctrl.signal;
         var res = await origFetch(API + path, opts);
-        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < 11) {
+        if ((res.status === 502 || res.status === 503 || res.status === 504) && attempt < maxAttempts - 1) {
           await sleep(7000); continue;
         }
         return res;
       } catch (e) {
         lastErr = e;
         if (callerSignal && callerSignal.aborted) throw e;
-        if (attempt < 11) { await sleep(5000); continue; }
+        if (attempt < maxAttempts - 1) { await sleep(5000); continue; }
       } finally {
         if (timer) clearTimeout(timer);
         if (callerSignal && ctrl) callerSignal.removeEventListener('abort', onCallerAbort);
@@ -78,6 +81,10 @@
     var opts = Object.assign({}, init || {}, { credentials: 'omit' });
     if (!opts.method && typeof input !== 'string' && input.method) opts.method = input.method;
     if (!opts.headers && typeof input !== 'string' && input.headers) opts.headers = input.headers;
+    if (!opts.body && typeof input !== 'string' && input.clone &&
+        opts.method && opts.method !== 'GET' && opts.method !== 'HEAD') {
+      try { opts.body = await input.clone().arrayBuffer(); } catch (e) {}
+    }
     var res = await forward(path, opts);
     // Upload: URL relativa do servidor vira absoluta para a imagem carregar.
     var ct = res.headers.get('content-type') || '';
@@ -104,7 +111,10 @@
     var src = img.getAttribute('src') || '';
     // blob: salvo de outra origem (estado antigo) nunca carrega aqui.
     if (src.indexOf('blob:') === 0 && src.indexOf('blob:' + location.origin) !== 0) {
-      img.src = './assets/default_avatar.svg';
+      if (/avatar/i.test(img.className || '') ||
+          (img.closest && img.closest('[class*="avatar" i]')))
+        img.src = './assets/default_avatar.svg';
+      else img.style.visibility = 'hidden';
       return;
     }
     var i = src.indexOf('/api/uploads/');
@@ -116,7 +126,12 @@
       t.dataset.scorpImgFallback = '1';
       var before = t.src;
       fixImg(t);
-      if (t.src === before) t.src = './assets/default_avatar.svg';
+      if (t.src === before) {
+        var isAvatar = /avatar/i.test(t.className || '') ||
+          (t.closest && t.closest('[class*="avatar" i]'));
+        if (isAvatar) t.src = './assets/default_avatar.svg';
+        else t.style.visibility = 'hidden'; // mídia quebrada não vira avatar
+      }
     }
   }, true);
   new MutationObserver(function (muts) {

@@ -28,24 +28,67 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <title>Scørp</title>
     <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}#scorp-instant-boot{z-index:99999;background:#000;justify-content:center;align-items:center;width:100vw;height:100dvh;min-height:-webkit-fill-available;transition:opacity .12s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#scorp-instant-boot.is-gone{opacity:0;pointer-events:none}</style>
-    <script src="./test-api-shim.js?v=20261222c"></script>
-    <script src="./funcoes.js?v=20261222b"></script>
-    <script src="./natal-trend.js?v=20261222a" defer></script>
+    <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
+    var __th=localStorage.getItem('scorp_theme_boot')||(__st&&__st.settings&&__st.settings.theme);
+    document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option]');
+    if(b)try{localStorage.setItem('scorp_theme_boot',b.getAttribute('data-theme-option'))}catch(_){}},true);
+    if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
+    if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
+    }catch(e){}</script>
+    <script src="./test-api-shim.js?v=20261222d"></script>
+    <script src="./funcoes.js?v=20261222d"></script>
+    <script src="./natal-trend.js?v=20261222b" defer></script>
+    <script src="./layout-fixo.js?v=20261222a" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
     <script type="module" src="./assets/index-BVgQ0ETV.js"></script>
     <link rel="stylesheet" href="./assets/index-DQ-XEMHE.css">
-    <style id="scorp-feed-seco">/* Ordem do dono: carregamento do feed seco — sem skeleton, sem subida, sem fade; posts entram direto. Só feed, resto do design original intocado. */
-    .scorp-feed-load-shimmer,.scorp-skeleton-post,[data-testid="scorp-skeleton-feed"]{display:none!important}
-    .delta-fresh-post-enter{animation:none!important}
-    /* Ordem do dono: menu lateral quadrado, cantos retos no painel. */
-    .x-mobile-drawer,.x-mobile-drawer.scorp-push-drawer,.x-mobile-drawer.scorp-push-drawer.is-open,.x-mobile-drawer.scorp-push-drawer.is-closing{border-radius:0!important}
-    /* Ordem do dono: tudo fixado, sem se deslocar — nada andando,
-       encolhendo, subindo ou mudando de lugar ao rolar ou abrir modal.
-       Sem animação/transição de deslocamento em página nenhuma;
-       fundo travado com modal/sheet/drawer aberto. */
+    <style id="scorp-feed-seco">/* Ordens do dono: feed seco, menu quadrado, layout fixo.
+       Escopado: só deslocamento some; spinner e ponto ao vivo giram/pulsam. */
+    .scorp-feed-load-shimmer,.scorp-skeleton-post,[data-testid="scorp-skeleton-feed"],
+    .scorp-post-actions-shimmer-overlay,.scorp-media-shimmer-overlay{display:none!important}
+    .scorp-feed-post-slot,.scorp-feed-post-slot:not([data-revealed="true"]),
+    html:not(#_):not(#_) .scorp-feed-post-slot:not([data-revealed="true"]){
+      opacity:1!important;transform:none!important;transition:none!important;animation:none!important}
+    .scorp-media-shimmer-wrap>img.is-loading,.scorp-media-shimmer-wrap>video.is-loading,
+    img.is-loading,video.is-loading{opacity:1!important}
+    .delta-fresh-post-enter{animation:none!important;transform:none!important;opacity:1!important}
+    .x-mobile-drawer,.x-mobile-drawer.scorp-push-drawer,.x-mobile-drawer.scorp-push-drawer.is-open,
+    .x-mobile-drawer.scorp-push-drawer.is-closing{border-radius:0!important}
+    .x-mobile-drawer .x-drawer-item,.x-mobile-drawer .scorp-theme-seg,
+    .x-mobile-drawer .scorp-theme-seg-btn,.x-mobile-drawer .x-drawer-stat-btn{border-radius:0!important}
     html{scroll-behavior:auto!important;scrollbar-gutter:stable}
-    *,*::before,*::after,html:not(#_):not(#_) *,html:not(#_):not(#_) *::before,html:not(#_):not(#_) *::after{animation:none!important;transition:none!important}
-    body:has(.x-modal-backdrop,.x-sheet-backdrop,.scorp-options-backdrop,.x-mobile-drawer-scrim.is-open,#scorp-funcoes-modal){overflow:hidden!important;overscroll-behavior:none!important}</style>
+    /* Sem subida/slide/fade/escala em superfícies que se deslocavam */
+    html:not(#_):not(#_) .x-modal,html:not(#_):not(#_) .x-sheet,html:not(#_):not(#_) [class*="sheet"],
+    html:not(#_):not(#_) .x-mobile-drawer,html:not(#_):not(#_) .x-toast,
+    html:not(#_):not(#_) .x-compose-page,html:not(#_):not(#_) .x-notif-page,
+    html:not(#_):not(#_) .x-dm-layout,html:not(#_):not(#_) .x-bookmarks-page,
+    html:not(#_):not(#_) .x-connect-page,html:not(#_):not(#_) .scorp-subpage,
+    html:not(#_):not(#_) .delta-new-posts-pill,html:not(#_):not(#_) .scorp-restore-feed-pill{
+      animation:none!important;transition:none!important}
+    /* Dock e FAB travados: sem encolher/subir/deslocar ao rolar */
+    .delta-dock,.scorp-mobile-dock-stack,.x-mobile-bottom-nav,
+    .scorp-android-fab,[data-testid="scorp-home-fab"],.scorp-fab-speed-menu{
+      transform:none!important;transition:none!important;animation:none!important}
+    /* Fundo travado com modal/sheet/drawer/página nova abertos (seletores reais) */
+    /* overflow:hidden no body reseta o scroll no Chromium — trava é no
+       layout-fixo.js (wheel/touch), aqui só overscroll */
+    body:has(.x-modal-backdrop,.scorp-options-backdrop,.x-mobile-drawer-scrim.is-open,
+      #scorp-funcoes-modal,#scorp-funcoes-page){overscroll-behavior:none!important}
+    /* Banner ABRIR azul cobria menu/Voltar: fora (instalar fica em Baixar o app) */
+    .scorp-top-install-banner{display:none!important}
+    /* Tema só em Configurações, nunca no menu lateral */
+    .x-mobile-drawer .scorp-theme-seg{display:none!important}
+    /* Modal de opções cinza opaco (padrão), não preto */
+    html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet{background:#2a2d31!important;color:#f5f7fa!important}
+    .scorp-options-item{background:transparent!important;color:inherit!important}
+    /* Abas roláveis sem corte seco */
+    .x-tabs,.x-home-tabs-row,.x-m4a-profile-tabs,.scorp-subpage-tabs,.sp-tabs{
+      overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+    .x-tabs::-webkit-scrollbar,.x-home-tabs-row::-webkit-scrollbar{display:none}
+    /* iOS: input <16px dá zoom ao focar; trava sem mudar o resto */
+    @media (max-width:767px){input,select,textarea{font-size:16px!important}}
+    html,body{overflow-x:clip}
+    </style>
   </head>
   <body>
     <div id="root"></div>
