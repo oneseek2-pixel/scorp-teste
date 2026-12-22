@@ -21,9 +21,9 @@
       'transform:translate3d(0,-21px,0) scale(.56,.86)!important}',
 
     /* ===== Abas das outras páginas: 44px, não 52 ===== */
-    'html:not(#_) .x-tab:not(.scorp-profile-tab){min-height:44px!important;padding:0 14px!important;font-size:15px!important}',
+    'html:not(#_) .x-tab:not(.scorp-profile-tab){min-height:44px!important;height:44px!important;padding:0 14px!important;font-size:15px!important}',
     'html:not(#_) .x-dm-tabs button{min-height:44px!important;font-size:15px!important}',
-    'html:not(#_) .x-home-tabs-row .x-tab{min-height:36px!important;font-size:14.5px!important}',
+    'html:not(#_) .x-home-tabs-row .x-tab:not(.scorp-profile-tab){min-height:36px!important;height:36px!important;font-size:14.5px!important}',
 
     /* ===== Busca: uma pílula só, tamanho certo ===== */
     'html:not(#_) .x-search-box{background:transparent!important;padding:0!important;' +
@@ -64,7 +64,8 @@
     /* ===== Botão primário/chip ativo: texto legível no fundo claro ===== */
     'html:not(#_) .x-btn-primary,html:not(#_) .x-post-cta,html:not(#_) .x-eco-chip.active,' +
     'html:not(#_) .x-explore-media-filter-btn.active{color:var(--bg,#0b0c0e)!important}',
-    'html:not(#_) .x-btn.sp-header-create-btn{color:var(--bg,#0b0c0e)!important}',
+    'html:not(#_) .sp-page button.x-btn-primary:not(.sp-leave-btn),' +
+    'html:not(#_) .sp-page button.x-eco-chip.active:not(.sp-leave-btn){color:var(--bg,#0b0c0e)!important}',
     'html:not(#_) .x-btn{min-height:38px!important;padding:0 16px!important;font-size:14.5px!important}',
     'html:not(#_) .x-eco-chip{min-height:34px!important;padding:0 14px!important;font-size:14px!important}',
 
