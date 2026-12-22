@@ -768,9 +768,12 @@
          vazio, caixa grande arredondada embaixo, seletor de IA e botão
          circular preto de enviar. */
       body = '<div class="fn-oscix-top">' +
-        '<button type="button" class="x-icon-btn" id="fn-oscix-new" aria-label="Novo chat">✎</button>' +
+        '<button type="button" class="x-icon-btn" id="fn-oscix-new" aria-label="Novo chat">' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
         '<span class="fn-oscix-uso" id="fn-oscix-uso"></span>' +
-        '<span class="fn-oscix-privado">◌ Privado</span></div>' +
+        '<span class="fn-oscix-privado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg> Privado</span></div>' +
         '<div id="fn-oscix-chat" class="fn-oscix-chat" aria-live="polite"></div>' +
         '<form id="fn-oscix-form" class="fn-oscix-box">' +
         '<textarea id="fn-oscix-q" class="fn-oscix-input" rows="2" autocomplete="off" ' +
@@ -779,7 +782,9 @@
         '<button type="button" class="fn-oscix-plus" id="fn-agent-new" aria-label="Criar agente" ' +
         'title="Criar agente">+</button>' +
         '<button type="button" class="fn-oscix-model" id="fn-oscix-model" aria-haspopup="dialog"></button>' +
-        '<button type="submit" class="fn-oscix-send" aria-label="Enviar">↑</button>' +
+        '<button type="submit" class="fn-oscix-send" aria-label="Enviar">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
+        'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>' +
         '</div></form>' +
         '<p class="fn-oscix-note">Sem chave, o Oscix pesquisa de verdade na Wikipedia e no DuckDuckGo ' +
         'e responde com a fonte. Com a tua chave (guardada só neste aparelho), usa a IA escolhida. ' +
@@ -1250,7 +1255,7 @@
     oxStyle.textContent =
       '.fn-oscix-top{display:flex;align-items:center;gap:14px;padding:4px 0 10px}' +
       '.fn-oscix-uso{margin-left:auto;font-size:14px;opacity:.75}' +
-      '.fn-oscix-privado{font-size:14px;opacity:.75}' +
+      '.fn-oscix-privado{font-size:14px;opacity:.75;display:inline-flex;align-items:center;gap:6px}' +
       '.fn-oscix-chat{display:flex;flex-direction:column;gap:14px;min-height:38vh;padding:10px 0 18px}' +
       '.fn-oscix-empty{margin:auto;text-align:center;font-size:27px;font-weight:700;line-height:1.25;padding:40px 10px}' +
       '.fn-oscix-empty span{display:block;font-size:15px;font-weight:400;opacity:.65;margin-top:10px}' +
@@ -1267,7 +1272,7 @@
       'font-size:26px;line-height:1;cursor:pointer}' +
       '.fn-oscix-model{margin-left:auto;border:none;background:transparent;color:inherit;font:inherit;' +
       'font-size:16px;cursor:pointer;padding:8px 4px}' +
-      '.fn-oscix-send{width:44px;height:44px;border-radius:50%;border:none;background:#111;color:#fff;' +
+      '.fn-oscix-send{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;border:none;background:#111;color:#fff;' +
       'font-size:20px;cursor:pointer;flex:0 0 44px}' +
       '[data-theme="lights-out"] .fn-oscix-send,[data-theme="dim"] .fn-oscix-send{background:#f5f7fa;color:#111}' +
       '.fn-oscix-note{font-size:13px;opacity:.65;line-height:1.5;margin:14px 2px}' +
@@ -1489,7 +1494,9 @@
     try { history = JSON.parse(localStorage.getItem('scorp_oscix_chat') || '[]'); } catch (e) {}
     var count = 0;
     try { count = Number(localStorage.getItem('scorp_oscix_count') || 0); } catch (e) {}
-    function paintUso() { if (uso) uso.textContent = '▥ Uso · ' + count; }
+    function paintUso() { if (uso) uso.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" style="vertical-align:-2px">' +
+        '<path d="M6 20v-6M12 20V10M18 20V4"/></svg> Uso · ' + count; }
     function paintModel() {
       var p = oscixProvider();
       modelBtn.textContent = p.label + (p.id !== 'pesquisa' && !oscixKey(p.id) ? ' · conectar' : '') + ' ▾';
@@ -1717,9 +1724,13 @@
         mark.textContent = 'Ø';
         svg.replaceWith(mark);
       }
-      var label = clone.querySelector('span:last-child');
-      if (label && label !== clone.querySelector('.fn-oscix-nav-mark')) label.textContent = 'Oscix';
+      var label = clone.querySelector('.x-nav-label') ||
+        Array.prototype.find.call(clone.querySelectorAll('span'), function (sp) {
+          return !sp.classList.contains('fn-oscix-nav-mark') &&
+            !sp.querySelector('.fn-oscix-nav-mark') && sp.textContent.trim(); });
+      if (label) label.textContent = 'Oscix';
       else clone.appendChild(document.createTextNode('Oscix'));
+      clone.setAttribute('aria-label', 'Oscix');
       clone.addEventListener('click', function () {
         closeDrawer();
         setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 120);
