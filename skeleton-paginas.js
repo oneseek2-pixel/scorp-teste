@@ -43,10 +43,10 @@
        escondido no mesmo lugar; header/topbar reais continuam visíveis
        e a barra inferior (fora do main) nunca é tocada. */
     '.skp-loading>*:not(.skp-inline):not(.x-sticky-header):not(.x-dm-list-header):not(.x-dm-chat-header){display:none!important}',
-    '.skp-sh{background:color-mix(in srgb,var(--text-primary,#e7e9ea) 10%,transparent);' +
+    '.skp-sh{background:color-mix(in srgb,var(--text-primary,#e7e9ea) 15%,transparent);' +
       'position:relative;overflow:hidden;animation:skp-pulse 1.6s ease-in-out infinite}',
     '.skp-sh:after{content:"";position:absolute;inset:0;' +
-      'background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary,#e7e9ea) 14%,transparent),transparent);' +
+      'background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary,#e7e9ea) 20%,transparent),transparent);' +
       'transform:translateX(-100%);animation:skp-sweep 1.35s cubic-bezier(.4,0,.2,1) infinite}',
     '.skp-bar{height:12px;border-radius:999px;display:block}',
     '.skp-circle{border-radius:50%;flex:none}',
@@ -226,7 +226,7 @@
   function hide(mySeq) {
     if (mySeq !== seq) return;
     clearInterval(checkTimer);
-    var wait = Math.max(0, 320 - (Date.now() - shownAt)); /* mínimo p/ não piscar */
+    var wait = Math.max(0, 820 - (Date.now() - shownAt)); /* mínimo visível: o Italo precisa VER o esqueleto */
     clearTimeout(hideTimer);
     hideTimer = setTimeout(function () {
       if (mySeq !== seq) return;

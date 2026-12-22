@@ -17,14 +17,14 @@
     'html:not(#_) .scorp-skeleton-list .scorp-skeleton-post:nth-child(3){animation-delay:.14s}',
     'html:not(#_) .scorp-skeleton-list .scorp-skeleton-post:nth-child(4){animation-delay:.21s}',
     'html:not(#_) .scorp-skeleton-list .scorp-skeleton-post:nth-child(5){animation-delay:.28s}',
-    'html:not(#_) .scorp-skeleton-shimmer{background:color-mix(in srgb,var(--text-primary) 10%,transparent)!important;animation:sk-pulse 1.6s ease-in-out infinite}',
-    'html:not(#_) .scorp-skeleton-shimmer:after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary) 14%,transparent),transparent)!important;animation:sk-sweep 1.35s cubic-bezier(.4,0,.2,1) infinite!important}',
+    'html:not(#_) .scorp-skeleton-shimmer{background:color-mix(in srgb,var(--text-primary) 15%,transparent)!important;animation:sk-pulse 1.6s ease-in-out infinite}',
+    'html:not(#_) .scorp-skeleton-shimmer:after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary) 20%,transparent),transparent)!important;animation:sk-sweep 1.35s cubic-bezier(.4,0,.2,1) infinite!important}',
     'html:not(#_) .scorp-skeleton-avatar{width:40px!important;height:40px!important}',
     'html:not(#_) .scorp-skeleton-media{border-radius:16px!important;border:1px solid var(--border-subtle)}',
     /* Sentinela "carregar mais" no fim do feed: esqueleto subindo, sem spinner */
     'html:not(#_) .scorp-feed-load-more-sentinel{height:auto!important;min-height:76px;display:flex;gap:12px;padding:14px 16px;align-items:flex-start}',
     'html:not(#_) .scorp-feed-load-shimmer{animation:sk-rise .5s cubic-bezier(.22,1,.36,1) both}',
-    'html:not(#_) .scorp-feed-shimmer-avatar,html:not(#_) .scorp-feed-shimmer-line{background:color-mix(in srgb,var(--text-primary) 10%,transparent)!important;position:relative;overflow:hidden;animation:sk-pulse 1.6s ease-in-out infinite}',
+    'html:not(#_) .scorp-feed-shimmer-avatar,html:not(#_) .scorp-feed-shimmer-line{background:color-mix(in srgb,var(--text-primary) 15%,transparent)!important;position:relative;overflow:hidden;animation:sk-pulse 1.6s ease-in-out infinite}',
     /* Post real entrando no lugar do esqueleto: sobe suave, sem salto */
     'html:not(#_) .x-post-card.sk-rise-in{animation:sk-rise .5s cubic-bezier(.22,1,.36,1) both}',
 
@@ -41,8 +41,8 @@
     '.sk-media{border-radius:16px;border:1px solid var(--border-subtle,rgba(255,255,255,.08));margin-top:3px}',
     '.sk-actions{display:flex;gap:34px;padding-top:3px}',
     '.sk-act{width:34px;height:16px;border-radius:999px}',
-    '.sk-shimmer{background:color-mix(in srgb,var(--text-primary,#e7e9ea) 10%,transparent);position:relative;overflow:hidden;animation:sk-pulse 1.6s ease-in-out infinite}',
-    '.sk-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary,#e7e9ea) 15%,transparent),transparent);transform:translateX(-100%);animation:sk-sweep 1.35s cubic-bezier(.4,0,.2,1) infinite}',
+    '.sk-shimmer{background:color-mix(in srgb,var(--text-primary,#e7e9ea) 15%,transparent);position:relative;overflow:hidden;animation:sk-pulse 1.6s ease-in-out infinite}',
+    '.sk-shimmer:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--text-primary,#e7e9ea) 20%,transparent),transparent);transform:translateX(-100%);animation:sk-sweep 1.35s cubic-bezier(.4,0,.2,1) infinite}',
     '@media (prefers-reduced-motion:reduce){.sk-post,.sk-shimmer,.sk-shimmer:after,html:not(#_) .scorp-skeleton-post,html:not(#_) .scorp-skeleton-shimmer,html:not(#_) .scorp-skeleton-shimmer:after,html:not(#_) .x-post-card.sk-rise-in{animation:none!important}}'
   ].join('\n');
   var style = document.createElement('style');
@@ -172,6 +172,9 @@
     riseInPosts(document);
   }
   function ready() {
+    if (document.querySelector('input[type="password"]')) return true;
+    /* Mínimo visível: sem isso, com posts em cache o esqueleto nem aparece */
+    if (Date.now() - started < 900) return false;
     if (document.querySelector('.x-post-card')) return true;
     /* Tela de entrar/criar conta: não é feed, libera na hora. */
     if (document.querySelector('input[type="password"]')) return true;
