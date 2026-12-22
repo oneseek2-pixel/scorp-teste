@@ -443,20 +443,35 @@
   }
   window.__SCORP_TOAST__ = toast;
 
-  /* Artigos (layout X, identidade Scørp): card, capa, leitura, vazio. */
+  /* Artigos no formato do print do X que o dono mandou (2026-12-22):
+     card grande, capa no topo com degradê escuro descendo, selo
+     "Artigo" com a marca da Scørp, título negrito grande até 3 linhas,
+     descrição cinza até 2 linhas. Sem capa: fundo escuro do tema,
+     mesmo layout. Vale no feed (card do bundle) e na lista #articles. */
   if (!document.getElementById('fn-article-style')) {
     var artStyle = document.createElement('style');
     artStyle.id = 'fn-article-style';
     artStyle.textContent =
-      '.fn-article-card{display:block;width:100%;box-sizing:border-box;text-align:left;cursor:pointer;' +
-      'border:1px solid var(--border,#2f3336);border-radius:16px;overflow:hidden;margin:0 0 16px;background:var(--bg)}' +
-      '.fn-article-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}' +
-      '.fn-article-card-body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px}' +
-      '.fn-article-eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.6}' +
-      '.fn-article-title{font-size:20px;line-height:1.25}' +
-      '.fn-article-excerpt{opacity:.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
-      '.fn-article-author{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;flex-wrap:wrap}' +
-      '.fn-article-del{align-self:flex-start;margin-top:6px}' +
+      '.fn-article-card,.scorp-article-card.fn-art{position:relative;display:block;width:100%;box-sizing:border-box;' +
+      'text-align:left;cursor:pointer;border:1px solid var(--border,#2f3336);border-radius:18px;overflow:hidden;' +
+      'margin:0 0 16px;background:#14171a;color:#fff}' +
+      '.scorp-article-card.fn-art{margin:4px 0 12px}' +
+      '.fn-art-cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}' +
+      '.fn-art-shade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,12,14,.05) 0%,' +
+      'rgba(10,12,14,.45) 38%,rgba(13,16,19,.96) 62%,#101317 100%)}' +
+      '.fn-art-nocover .fn-art-shade{background:linear-gradient(180deg,#23272c,#101317)}' +
+      '.fn-article-card-body,.fn-art-body{position:relative;display:flex;flex-direction:column;gap:6px;' +
+      'padding:16px;padding-top:34%}' +
+      '.fn-art-nocover .fn-article-card-body,.fn-art-nocover .fn-art-body{padding-top:20px}' +
+      '.fn-article-eyebrow,.fn-art-seal{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;' +
+      'color:#d6dade!important;letter-spacing:0;text-transform:none}' +
+      '.fn-art-seal svg{width:15px;height:19px;flex:0 0 auto}' +
+      '.fn-article-title,.fn-art-title{font-size:21px!important;font-weight:800!important;line-height:1.15!important;color:#fff!important;' +
+      'display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:0}' +
+      '.fn-article-excerpt,.fn-art-desc{font-size:15.5px!important;line-height:1.35!important;color:#b8bec4!important;' +
+      'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.fn-article-author{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:14px;flex-wrap:wrap;color:#d6dade}' +
+      '.fn-article-del{align-self:flex-start;margin-top:8px}' +
       '.fn-article-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:48px 24px}' +
       '.fn-article-empty strong{font-size:20px}.fn-article-empty span{opacity:.7;max-width:320px}' +
       '.fn-article-read-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#000;margin-bottom:16px}' +
@@ -464,6 +479,9 @@
       '.fn-article-read-body{font-size:17px;line-height:1.6}.fn-article-read-body p{margin:0 0 16px}';
     document.head.appendChild(artStyle);
   }
+  var SCORP_MARK = '<svg viewBox="0 0 340 440" aria-hidden="true"><path fill="#fff1e7" stroke="#000" ' +
+    'stroke-width="14" stroke-linejoin="bevel" d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 ' +
+    'L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/></svg>';
 
   function openModal(title, bodyHtml, actions) {
     closeModal();
@@ -569,17 +587,19 @@
         if (!p.article) rawBody = rawBody.split('\n').slice(1).join('\n').trim() || rawBody;
         var excerpt = rawBody.replace(/\s+/g, ' ').slice(0, 180);
         var cover = artCover(p);
-        return '<article class="fn-article-card" data-read-article="' + esc(p.id) +
+        return '<article class="fn-article-card' + (cover ? '' : ' fn-art-nocover') +
+          '" data-read-article="' + esc(p.id) +
           '" role="button" tabindex="0" aria-label="Ler artigo: ' + esc(title) + '">' +
-          (cover ? '<img class="fn-article-cover" src="' + esc(cover) + '" alt="" loading="lazy" ' +
+          (cover ? '<img class="fn-art-cover" src="' + esc(cover) + '" alt="" loading="lazy" ' +
             'onerror="this.remove()">' : '') +
+          '<div class="fn-art-shade"></div>' +
           '<div class="fn-article-card-body">' +
-          '<span class="fn-article-eyebrow">ARTIGO · ' + artMeta(p) + ' MIN DE LEITURA</span>' +
+          '<span class="fn-art-seal">' + SCORP_MARK + 'Artigo · ' + artMeta(p) + ' min de leitura</span>' +
           '<strong class="fn-article-title">' + esc(title) + '</strong>' +
-          (excerpt ? '<span class="fn-article-excerpt">' + esc(excerpt) + '…</span>' : '') +
+          (excerpt ? '<span class="fn-article-excerpt">' + esc(excerpt) + '</span>' : '') +
           '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="24" height="24" ' +
           'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
-          '<strong>' + esc(a.name) + '</strong> <span style="opacity:.65">' + esc(a.handle) + ' · ' +
+          '<strong>' + esc(a.name) + '</strong> <span style="opacity:.75">' + esc(a.handle) + ' · ' +
           new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span></span>' +
           (user && p.authorId === user.id
             ? '<button type="button" class="x-btn x-btn-sm x-btn-outline fn-article-del" data-del-article="' +
@@ -844,7 +864,7 @@
           '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>' +
           '</div></header><div class="scorp-subpage-body">' +
           (cover ? '<img class="fn-article-read-cover" src="' + esc(cover) + '" alt="" onerror="this.remove()">' : '') +
-          '<span class="fn-article-eyebrow">ARTIGO · ' + mins + ' MIN DE LEITURA</span>' +
+          '<span class="fn-art-seal" style="color:inherit">' + SCORP_MARK + 'Artigo · ' + mins + ' min de leitura</span>' +
           '<h1 class="fn-article-read-title">' + esc(title) + '</h1>' +
           '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="40" height="40" ' +
           'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
@@ -1030,8 +1050,8 @@
   var ICONS = {
     artigos: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
     historia: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
-    aovivo: '<path d="M4.93 19.07a10 10 0 0 1 0-14.14"/><path d="M7.76 16.24a6 6 0 0 1 0-8.49"/><circle cx="12" cy="12" r="2"/><path d="M16.24 7.76a6 6 0 0 1 0 8.49"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>',
-    gorjetas: '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>',
+    aovivo: '<path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.1 19.1 19"/>',
+    gorjetas: '<rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/>',
     shorts: '<polygon points="6 3 20 12 6 21 6 3"/>',
     listas: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
     baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
@@ -1090,7 +1110,108 @@
       else template.parentNode.appendChild(clone);
     });
   }
-  new MutationObserver(function () { injectMenu(); })
+
+  /* Ícones do menu/nav: família única Lucide, 24px, traço 2, slot fixo.
+     O bundle misturava traços (1.9/2/2.2) e repetia o ícone de Spaces
+     em Ao vivo; S9 era coração em vez de cédula. Troca por rótulo. */
+  var MENU_ICONS = {
+    'Perfil': '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    'Vídeos': '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/>',
+    'Comunidades': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'Spaces': '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+    'Itens salvos': '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>',
+    'Premium': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+    'Artigos': ICONS.artigos, 'História': ICONS.historia, 'Ao vivo': ICONS.aovivo,
+    'S9 · Gorjetas': ICONS.gorjetas, 'Listas': ICONS.listas,
+    'Baixar o app': ICONS.baixar, 'Sobre': ICONS.sobre,
+    'Configurações e privacidade': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    'Trocar de conta': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
+    'Página Inicial': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    'Explorar': '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    'Notificações': '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+    'Mensagens': '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>'
+  };
+  function unifyIcons() {
+    document.querySelectorAll('.x-mobile-drawer .x-drawer-item, .x-left-nav .x-nav-item')
+      .forEach(function (item) {
+        if (item.dataset.fnIcon) return;
+        var label = (item.getAttribute('aria-label') || item.textContent || '').trim();
+        var path = MENU_ICONS[label];
+        var svg = item.querySelector('svg');
+        if (!path || !svg) return;
+        item.dataset.fnIcon = '1';
+        svg.setAttribute('width', '24'); svg.setAttribute('height', '24');
+        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+        svg.innerHTML = path;
+      });
+  }
+
+  /* Card de artigo no feed (print do X): o bundle mostra caixinha com
+     título e a capa solta embaixo como mídia. Junta os dois num card
+     só: capa com degradê, selo Scørp, título grande, descrição. */
+  var artDescCache = null;
+  function articleDescriptions() {
+    if (artDescCache) return artDescCache;
+    artDescCache = state(false).then(function (st) {
+      var map = {};
+      (st.posts || []).forEach(function (p) {
+        var title = (p.article && p.article.title) || String(p.content || '').split('\n')[0];
+        var body = (p.article && p.article.body) ||
+          String(p.content || '').split('\n').slice(1).join('\n').trim();
+        if (title && body) map[title.trim()] = body.replace(/\s+/g, ' ').slice(0, 200);
+      });
+      return map;
+    }).catch(function () { return {}; });
+    return artDescCache;
+  }
+  function enhanceFeedArticles() {
+    document.querySelectorAll('.scorp-article-card:not(.fn-art)').forEach(function (card) {
+      card.classList.add('fn-art');
+      var titleEl = card.querySelector('.scorp-article-card-title');
+      var eyebrow = card.querySelector('.scorp-article-eyebrow');
+      var mins = eyebrow ? (eyebrow.textContent.match(/(\d+)\s*min/i) || [])[1] : null;
+      /* capa: grade de mídia irmã logo depois do card */
+      var coverSrc = '';
+      var sib = card.nextElementSibling;
+      if (sib && sib.classList.contains('x-media-grid')) {
+        var img = sib.querySelector('img');
+        if (img && img.src && img.src.indexOf('blob:') !== 0) {
+          coverSrc = img.src;
+          sib.style.display = 'none';
+        }
+      }
+      if (!coverSrc) card.classList.add('fn-art-nocover');
+      var body = document.createElement('div');
+      body.className = 'fn-art-body';
+      var seal = document.createElement('span');
+      seal.className = 'fn-art-seal';
+      seal.innerHTML = SCORP_MARK + 'Artigo' + (mins ? ' · ' + mins + ' min de leitura' : '');
+      body.appendChild(seal);
+      if (titleEl) {
+        titleEl.classList.add('fn-art-title');
+        body.appendChild(titleEl);
+      }
+      var desc = document.createElement('span');
+      desc.className = 'fn-art-desc';
+      body.appendChild(desc);
+      if (eyebrow) eyebrow.remove();
+      card.innerHTML = (coverSrc
+        ? '<img class="fn-art-cover" alt="" src="' + coverSrc.replace(/"/g, '&quot;') + '">'
+        : '') + '<div class="fn-art-shade"></div>';
+      card.appendChild(body);
+      if (titleEl) {
+        var t = titleEl.textContent.trim();
+        articleDescriptions().then(function (map) {
+          if (map[t]) desc.textContent = map[t];
+          else desc.remove();
+        });
+      } else desc.remove();
+    });
+  }
+
+  new MutationObserver(function () { injectMenu(); unifyIcons(); enhanceFeedArticles(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 
   if (document.readyState === 'loading')
