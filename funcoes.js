@@ -992,6 +992,17 @@
         '>' + body + '</div>' +
       '</section>';
     page.scrollTop = 0;
+    /* Rota propria no hash (QA 17:48): o bundle reseta hash
+       desconhecido p/ #home; replaceState nao dispara hashchange,
+       entao reafirma a rota sem o bundle reagir. */
+    var assertHash = function () {
+      if (document.getElementById('scorp-funcoes-page') &&
+          location.hash !== '#' + route) {
+        try { history.replaceState(null, '',
+          location.pathname + location.search + '#' + route); } catch (e) {}
+      }
+    };
+    assertHash(); setTimeout(assertHash, 700); setTimeout(assertHash, 1800);
     var fnBack = document.getElementById('fn-back');
     if (fnBack) fnBack.addEventListener('click', function () {
       /* O bundle já resetou o hash p/ #home: só trocar o hash não
@@ -2263,6 +2274,18 @@
     input.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); form.requestSubmit(); }
     });
+    /* Post enviado p/ IA analisar (botao ao lado dos tres pontinhos):
+       pergunta ja carregada, envia sozinha ao abrir a pagina. */
+    if (pendingOscixPrompt) {
+      setTimeout(function () {
+        /* a pagina pode renderizar 2x (hashchange): so consome o
+           pedido quando o formulario esta conectado de verdade */
+        if (!form.isConnected || !pendingOscixPrompt) return;
+        var prompt = pendingOscixPrompt; pendingOscixPrompt = null;
+        input.value = prompt;
+        form.requestSubmit();
+      }, 600);
+    }
   }
 
   /* ---------- perfil @oscix (seed que reaparece após reset) ---------- */
@@ -2441,6 +2464,140 @@
       img.style.objectFit = 'cover'; img.style.borderRadius = '50%';
     });
   }
+  /* ---------- botao IA analisar + FAB que muda por pagina ---------- */
+  var pendingOscixPrompt = null;
+  function injectAnalyzeBtns() {
+    document.querySelectorAll('button[aria-label="Mais opções"]').forEach(function (dots) {
+      if (dots.dataset.fnAnalyze || !dots.parentNode) return;
+      if (dots.closest('#scorp-funcoes-page, #scorp-funcoes-modal')) return;
+      dots.dataset.fnAnalyze = '1';
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'fn-analyze-btn';
+      btn.setAttribute('aria-label', 'Enviar post para a IA analisar');
+      btn.title = 'IA analisar';
+      btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+        'stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1' +
+        'M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>' +
+        '<circle cx="12" cy="12" r="3.2"/></svg>';
+      btn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        var post = dots.closest('article') || dots.closest('[class*="post"]') ||
+          dots.parentNode.parentNode;
+        var textEl = post && post.querySelector(
+          '.x-post-text, [class*="post-text"], .x-post-article-title, [class*="article-title"]');
+        var excerptEl = post && post.querySelector(
+          '[class*="article-excerpt"], [class*="article-desc"], [class*="article-body"]');
+        var text = textEl ? textEl.innerText.trim() +
+            (excerptEl ? '\n' + excerptEl.innerText.trim() : '')
+          : (post ? post.innerText.replace(/\s+/g, ' ').slice(0, 600) : '');
+        var authorEl = post && post.querySelector('[class*="author"], [class*="display-name"]');
+        var author = authorEl ? authorEl.innerText.trim().split('\n')[0] : '';
+        pendingOscixPrompt = 'Analisa este post da Scørp' +
+          (author ? ' de ' + author : '') +
+          ': resume o que ele diz, o contexto e comenta com fonte se precisar pesquisar.\n\n"' +
+          text.slice(0, 800) + '"';
+        openOscix();
+      });
+      dots.parentNode.insertBefore(btn, dots);
+    });
+  }
+  function myHandle() {
+    try {
+      var st = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+      var meId = st && (st.currentUserId || st.meId);
+      var u = st && (st.users || []).find(function (x) { return x.id === meId; });
+      return u ? u.username : null;
+    } catch (e) { return null; }
+  }
+  function syncFab() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    var profile = h.match(/^profile\/([\w.]+)/);
+    var isDm = h === 'messages' || h.indexOf('messages/') === 0;
+    var fab = document.getElementById('fn-fab');
+    var mode = null;
+    if (profile && profile[1] !== myHandle()) mode = 'mention';
+    else if (isDm) mode = 'dm';
+    if (!mode) { if (fab) fab.remove(); return; }
+    if (!fab) {
+      fab = document.createElement('button');
+      fab.id = 'fn-fab'; fab.type = 'button';
+      document.body.appendChild(fab);
+    }
+    if (fab.dataset.mode === mode && fab.dataset.handle === (profile ? profile[1] : '')) return;
+    fab.dataset.mode = mode;
+    fab.dataset.handle = profile ? profile[1] : '';
+    if (mode === 'mention') {
+      fab.setAttribute('aria-label', 'Postar mencionando @' + profile[1]);
+      fab.innerHTML = '<span class="fn-fab-at">@</span>';
+      fab.onclick = function () {
+        var handle = fab.dataset.handle;
+        location.hash = '#home';
+        var tries = 0;
+        var timer = setInterval(function () {
+          tries++;
+          var homeFab = document.querySelector('.scorp-android-fab');
+          if (homeFab) {
+            clearInterval(timer); homeFab.click();
+            var t2 = 0;
+            var timer2 = setInterval(function () {
+              t2++;
+              var ta = document.querySelector(
+                '.x-compose-page textarea, [class*="compose"] textarea');
+              if (ta) {
+                clearInterval(timer2);
+                var setter = Object.getOwnPropertyDescriptor(
+                  window.HTMLTextAreaElement.prototype, 'value').set;
+                setter.call(ta, '@' + handle + ' ');
+                ta.dispatchEvent(new Event('input', { bubbles: true }));
+                ta.focus();
+                try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) {}
+              } else if (t2 > 20) clearInterval(timer2);
+            }, 250);
+          } else if (tries > 20) clearInterval(timer);
+        }, 250);
+      };
+    } else {
+      fab.setAttribute('aria-label', 'Nova mensagem: procurar pessoas para conversar');
+      fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
+        'stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7' +
+        ' 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6' +
+        ' 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' +
+        '<path d="M12 8v6M9 11h6"/></svg>';
+      fab.onclick = function () { location.hash = '#new-message'; };
+    }
+  }
+  window.addEventListener('hashchange', function () { setTimeout(syncFab, 350); });
+  /* Hash de Videos (QA 17:48): overlay de curtos aberto = #videos,
+     fechou = volta #home. replaceState nao dispara o bundle. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button, .x-drawer-item, .x-nav-item');
+    if (!b) return;
+    var label = (b.getAttribute('aria-label') || b.textContent || '').trim();
+    if (label !== 'Vídeos') return;
+    [600, 1600].forEach(function (ms) {
+      setTimeout(function () {
+        if (document.querySelector('.scorp-shorts-overlay') &&
+            location.hash !== '#videos') {
+          try { history.replaceState(null, '',
+            location.pathname + location.search + '#videos'); } catch (err) {}
+        }
+      }, ms);
+    });
+    var watch = setInterval(function () {
+      if (!document.querySelector('.scorp-shorts-overlay')) {
+        clearInterval(watch);
+        if (location.hash === '#videos') {
+          try { history.replaceState(null, '',
+            location.pathname + location.search + '#home'); } catch (err) {}
+        }
+      }
+    }, 800);
+    setTimeout(function () { clearInterval(watch); }, 120000);
+  }, true);
+
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -2456,7 +2613,7 @@
     requestAnimationFrame(function () {
       fnObsScheduled = false;
       injectMenu(); unifyIcons(); enhanceFeedArticles();
-      injectOscixNav(); fixBadgeFallbacks();
+      injectOscixNav(); fixBadgeFallbacks(); injectAnalyzeBtns(); syncFab();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 

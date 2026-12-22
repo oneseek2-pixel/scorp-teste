@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222h" defer></script>
-    <script src="./funcoes.js?v=20261222q" defer></script>
+    <script src="./funcoes.js?v=20261222r" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -547,6 +547,44 @@
     html:not(#_):not(#_) .x-verified-icon{flex:0 0 auto!important}
     html:not(#_):not(#_) .x-verified-icon svg{width:1.05em!important;height:1.05em!important;
       min-width:15px!important;min-height:15px!important;display:block!important}
+    /* Botao pequeno IA analisar ao lado dos tres pontinhos (dono
+       17:53): outline, sem contorno, alinhado com o ⋯ */
+    .fn-analyze-btn{width:32px!important;height:32px!important;flex:0 0 32px!important;
+      display:inline-flex!important;align-items:center!important;justify-content:center!important;
+      background:transparent!important;color:inherit!important;border:none!important;
+      outline:none!important;box-shadow:none!important;opacity:.75;cursor:pointer;padding:0!important}
+    .fn-analyze-btn:active{opacity:1}
+    /* FAB que muda por pagina (dono 17:53): perfil = @ mencionando,
+       DM = mensagem com + p/ procurar pessoas. Mesmo lugar/tamanho
+       do FAB de publicar; na IA nao aparece (so perfil/DM). */
+    #fn-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));
+      width:52px;height:52px;border-radius:50%;z-index:115;cursor:pointer;
+      display:flex;align-items:center;justify-content:center;
+      background:var(--btn-primary-bg,#fff);color:var(--btn-primary-text,#000);
+      border:none!important;outline:none!important;box-shadow:0 8px 22px rgba(0,0,0,.28)}
+    #fn-fab .fn-fab-at{font-size:26px;font-weight:400;line-height:1}
+    @media (min-width:768px){#fn-fab{bottom:24px;right:24px}}
+    body:has(#scorp-funcoes-page) #fn-fab{display:none!important}
+    /* Topbar do perfil OPACA (dono 17:54): era transparente com o
+       banner/conteudo vazando atras; cor do tema, nome legivel */
+    html:not(#_):not(#_) .scorp-profile-sticky,
+    html:not(#_):not(#_) .scorp-profile-sticky.has-banner{
+      background:var(--bg)!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important}
+    html:not(#_):not(#_) .scorp-profile-sticky-bg{display:none!important}
+    html:not(#_):not(#_) .scorp-profile-sticky.has-banner .x-header-title,
+    html:not(#_):not(#_) .scorp-profile-sticky.has-banner .x-icon-btn{
+      color:var(--text-primary)!important;text-shadow:none!important}
+    /* Barra de visitante nao cobre rodape do Perfil (QA 17:48):
+       conteudo ganha respiro da altura dela */
+    body:has(.scorp-guest-web-bar) .x-main{
+      padding-bottom:calc(168px + env(safe-area-inset-bottom,0px))!important}
+    @media (min-width:768px){
+      body:has(.scorp-guest-web-bar) .x-main{padding-bottom:110px!important}}
+    /* Botao Criar comunidade sem corte na direita (QA 17:48) */
+    html:not(#_):not(#_) [class*="communit"] .x-btn-primary{
+      max-width:calc(100vw - 32px)!important;box-sizing:border-box!important;
+      white-space:nowrap!important}
     </style>
   </head>
   <body>
