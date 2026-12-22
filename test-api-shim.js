@@ -48,6 +48,13 @@
     var idx = u.pathname.indexOf('/api/');
     if (idx < 0) return origFetch(input, init);
     var path = u.pathname.slice(idx) + (u.search || '');
+    // Trust & Safety não existe no servidor de teste: responde vazio
+    // em vez de 404 no console a cada abertura.
+    if (path.indexOf('/api/trust/') === 0 && (!init || !init.method || init.method === 'GET')) {
+      return new Response(JSON.stringify({ ok: true, test: true, standing: null,
+        staff: null, myTickets: [], myReports: [], myAppeals: [], safetyControls: null }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     // SSE local não é necessário: o polling de estado sincroniza tudo.
     if (path.split('?')[0] === '/api/events') {
       return new Response(JSON.stringify({ ok: true, test: true }),
@@ -80,6 +87,11 @@
   // de mostrar o ícone de imagem quebrada com o nome da conta.
   function fixImg(img) {
     var src = img.getAttribute('src') || '';
+    // blob: salvo de outra origem (estado antigo) nunca carrega aqui.
+    if (src.indexOf('blob:') === 0 && src.indexOf('blob:' + location.origin) !== 0) {
+      img.src = './assets/default_avatar.svg';
+      return;
+    }
     var i = src.indexOf('/api/uploads/');
     if (i >= 0 && src.indexOf(API) !== 0) img.src = API + src.slice(i);
   }
@@ -101,6 +113,11 @@
         else if (node.querySelectorAll) {
           var imgs = node.querySelectorAll('img');
           for (var k = 0; k < imgs.length; k++) fixImg(imgs[k]);
+          var vids = node.querySelectorAll('video[src^="blob:"], source[src^="blob:"]');
+          for (var v = 0; v < vids.length; v++) {
+            var vs = vids[v].getAttribute('src') || '';
+            if (vs.indexOf('blob:' + location.origin) !== 0) vids[v].removeAttribute('src');
+          }
         }
       }
     }

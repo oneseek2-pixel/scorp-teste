@@ -129,3 +129,22 @@ calendário da duração, cards de placar e seleção de grupo dependem do
 bundle fechado para existir como fluxo/dado; a camada acerta
 apresentação e comportamento leve onde as telas já existem. Controles
 do vídeo e sheets só se provam de verdade no aparelho.
+
+## Rodada 4 (2026-12-22) — configurações uma a uma, DM conversa, ilustrações
+- DM: caixa vazia com ilustração de balão outline, sugeridos com botão; conversa vazia com cabeçalho centralizado (avatar grande, nome em pílula, @, desde, contadores, Ver Perfil), chips de resposta rápida, campo em pílula com microfone, menu + de anexos em card arredondado (agendar/emoji/GIF/arquivo), painel de emoji.
+- Configurações: modal grande cantos 24 sobre scrim, cabeçalho em faixa, busca em pílula, linhas ícone+título+descrição+chevron; subpáginas no mesmo modal com chevron de volta. Categorias: conta, segurança, privacidade, chat, explorar, notificações, espaços, esportes, acessibilidade, aparência, idiomas, uso de dados, recursos adicionais.
+- Premium: fileira de ícones ilustrativos no topo, segmentado de planos, benefícios com tooltip, cards de preço.
+- Atalhos: diálogo centralizado com tabela de teclas. Tradução: sheet com switch.
+- Ilustrações: balão DM, cadeado, ícones Premium, logo Grok, cards de Space, estados vazios com ícone outline, skeleton/spinner.
+
+Implementado em `referencia-x4.js` (ciclo de auditoria 2026-12-22):
+configurações com linhas compactas e título sem quebrar; DM com busca
+em pílula única, ilustração grande de estado vazio (também
+notificações/comunidades/listas) e conversa com cabeçalho/cartão/campo
+conferidos; Premium com fileira de ícones ilustrativos; tema fora do
+menu lateral (só em Configurações) com Baixar o app e Sobre no lugar;
+estrela ao lado de Editar perfil removida; chip "Ao Vivo" oculto em
+Space encerrado; páginas próprias para #articles, #history, #live,
+#about e #download (antes caíam na home); compor sem caixa de texto;
+editar perfil sem borrão na capa. Shim: /api/trust/* vazio no teste e
+blob: de outra origem não quebra imagem/vídeo.
