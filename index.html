@@ -286,6 +286,20 @@
       --border-strong:rgba(15,20,25,.14)!important;
       --border-subtle:rgba(15,20,25,.05)!important;
       --delta-hairline:rgba(15,20,25,.08)!important}
+    /* Menu colado na esquerda, menos respiro, sem divisoria
+       (dono 17:15): botoes grandes continuam, um abaixo do outro */
+    .x-mobile-drawer .x-drawer-divider{display:none!important}
+    html:not(#_):not(#_) .x-mobile-drawer{padding-left:0!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item{
+      min-height:54px!important;padding:10px 12px!important;gap:14px!important;
+      margin:0!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item.secondary{
+      min-height:50px!important;padding:9px 12px!important}
+    html:not(#_):not(#_) .x-left-nav{padding-left:0!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-item{
+      min-height:52px!important;padding:10px 12px!important;gap:14px!important;
+      margin:0!important}
+    .x-left-nav .x-nav-top{border:none!important}
     html,body{overflow-x:clip}
     </style>
   </head>
