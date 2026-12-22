@@ -35,8 +35,8 @@
     if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261222e"></script>
-    <script src="./funcoes.js?v=20261222f"></script>
+    <script src="./test-api-shim.js?v=20261222g"></script>
+    <script src="./funcoes.js?v=20261222g"></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222b" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -83,6 +83,27 @@
     .x-mobile-drawer .scorp-theme-seg,.x-mobile-drawer .x-drawer-theme-section{display:none!important}
     /* Indicador de aba ativa sem azul-marinho: neutro, segue o tema */
     .scorp-tab-glider{background:currentColor!important}
+    /* TOPBAR (leva 2026-12-22): banner ABRIR escondido, mas o bundle
+       seguia ligando has-scorp-install-bar e empurrando a topbar 56px
+       para baixo — vão no topo com o feed rolando por cima dela. */
+    html.has-scorp-install-bar .x-sticky-header,
+    html.has-scorp-install-bar .x-m4a-profile-page .scorp-profile-sticky,
+    html.has-scorp-install-bar .x-m4a-profile-page.scorp-profile-floating-header .scorp-profile-sticky{
+      top:env(safe-area-inset-top,0px)!important}
+    html.has-scorp-install-bar .x-shell{padding-top:0!important}
+    html.has-scorp-install-bar .x-left-nav{top:0!important;height:100vh!important}
+    html.has-scorp-install-bar .x-right-sticky{top:0!important}
+    /* Azul que restava na topbar/busca/cadastro: neutro, segue o tema */
+    .x-tab.active:after{background:currentColor!important}
+    .scorp-wizard-seg.active,.scorp-wizard-seg.done{background:currentColor!important}
+    .x-search-box.is-expanded .x-search-input-wrap,
+    .x-search-box .x-search-input-wrap:focus-within{
+      box-shadow:inset 0 0 0 1.5px var(--border-strong,#536471)!important}
+    .x-search-box.is-expanded .x-search-icon,
+    .x-search-box .x-search-input-wrap:focus-within .x-search-icon{color:inherit!important}
+    .scorp-search-icon-circle.is-query{color:inherit!important;background:rgba(127,127,127,.18)!important}
+    /* Altura da topbar de notificações igual às outras (era 58px) */
+    @media (max-width:767px){.x-notif-header-bar{padding-top:0!important;padding-bottom:0!important}}
     /* Modal de opções cinza opaco (padrão), não preto */
     html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet{background:#2a2d31!important;color:#f5f7fa!important}
     .scorp-options-item{background:transparent!important;color:inherit!important}

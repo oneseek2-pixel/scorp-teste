@@ -443,6 +443,28 @@
   }
   window.__SCORP_TOAST__ = toast;
 
+  /* Artigos (layout X, identidade Scørp): card, capa, leitura, vazio. */
+  if (!document.getElementById('fn-article-style')) {
+    var artStyle = document.createElement('style');
+    artStyle.id = 'fn-article-style';
+    artStyle.textContent =
+      '.fn-article-card{display:block;width:100%;box-sizing:border-box;text-align:left;cursor:pointer;' +
+      'border:1px solid var(--border,#2f3336);border-radius:16px;overflow:hidden;margin:0 0 16px;background:var(--bg)}' +
+      '.fn-article-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;background:#000}' +
+      '.fn-article-card-body{display:flex;flex-direction:column;gap:6px;padding:14px 16px 16px}' +
+      '.fn-article-eyebrow{font-size:11px;font-weight:700;letter-spacing:.08em;opacity:.6}' +
+      '.fn-article-title{font-size:20px;line-height:1.25}' +
+      '.fn-article-excerpt{opacity:.75;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.fn-article-author{display:flex;align-items:center;gap:8px;margin-top:4px;font-size:14px;flex-wrap:wrap}' +
+      '.fn-article-del{align-self:flex-start;margin-top:6px}' +
+      '.fn-article-empty{display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;padding:48px 24px}' +
+      '.fn-article-empty strong{font-size:20px}.fn-article-empty span{opacity:.7;max-width:320px}' +
+      '.fn-article-read-cover{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:16px;background:#000;margin-bottom:16px}' +
+      '.fn-article-read-title{font-size:28px;line-height:1.2;margin:6px 0 12px}' +
+      '.fn-article-read-body{font-size:17px;line-height:1.6}.fn-article-read-body p{margin:0 0 16px}';
+    document.head.appendChild(artStyle);
+  }
+
   function openModal(title, bodyHtml, actions) {
     closeModal();
     var backdrop = document.createElement('div');
@@ -521,26 +543,61 @@
       var articles = posts.filter(function (p) {
         return p.article || String(p.content || '').length > 280; });
       var mine = user ? articles.filter(function (p) { return p.authorId === user.id; }) : [];
+      /* Artigos no layout observado do X (referência salva): card com
+         capa quando há, título, descrição, autor com avatar, data e
+         tempo de leitura; Escrever fica na topbar (ver header abaixo). */
+      var artMeta = function (p) {
+        var text = (p.article && p.article.body) || String(p.content || '');
+        var words = text.trim() ? text.trim().split(/\s+/).length : 0;
+        return Math.max(1, Math.ceil(words / 200));
+      };
+      var artCover = function (p) {
+        var c = p.article && p.article.cover;
+        if (c && /^https?:\/\//.test(c)) return c;
+        var media = Array.isArray(p.media) ? p.media : [];
+        for (var i = 0; i < media.length; i++) {
+          var m = media[i];
+          if (m && m.type !== 'video' && m.url && m.url.indexOf('blob:') !== 0)
+            return m.url.charAt(0) === '/' ? 'https://scorp-teste-api.onrender.com' + m.url : m.url;
+        }
+        return '';
+      };
       var artRow = function (p) {
         var a = userName(st, p.authorId);
         var title = (p.article && p.article.title) || String(p.content || '').split('\n')[0].slice(0, 90);
-        var excerpt = ((p.article && p.article.body) || String(p.content || '')).slice(0, 180);
-        return '<div class="scorp-subpage-section"><strong>' + esc(title) + '</strong>' +
-          '<span>' + esc(a.name) + ' · ' + esc(a.handle) + ' · ' +
-          new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span>' +
-          '<span>' + esc(excerpt) + '…</span>' +
-          '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-read-article="' + esc(p.id) + '">Ler artigo</button>' +
+        var rawBody = (p.article && p.article.body) || String(p.content || '');
+        if (!p.article) rawBody = rawBody.split('\n').slice(1).join('\n').trim() || rawBody;
+        var excerpt = rawBody.replace(/\s+/g, ' ').slice(0, 180);
+        var cover = artCover(p);
+        return '<article class="fn-article-card" data-read-article="' + esc(p.id) +
+          '" role="button" tabindex="0" aria-label="Ler artigo: ' + esc(title) + '">' +
+          (cover ? '<img class="fn-article-cover" src="' + esc(cover) + '" alt="" loading="lazy" ' +
+            'onerror="this.remove()">' : '') +
+          '<div class="fn-article-card-body">' +
+          '<span class="fn-article-eyebrow">ARTIGO · ' + artMeta(p) + ' MIN DE LEITURA</span>' +
+          '<strong class="fn-article-title">' + esc(title) + '</strong>' +
+          (excerpt ? '<span class="fn-article-excerpt">' + esc(excerpt) + '…</span>' : '') +
+          '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="24" height="24" ' +
+          'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
+          '<strong>' + esc(a.name) + '</strong> <span style="opacity:.65">' + esc(a.handle) + ' · ' +
+          new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span></span>' +
           (user && p.authorId === user.id
-            ? '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-del-article="' + esc(p.id) + '">Excluir</button>' : '') +
-          '</div>';
+            ? '<button type="button" class="x-btn x-btn-sm x-btn-outline fn-article-del" data-del-article="' +
+              esc(p.id) + '">Excluir</button>' : '') +
+          '</div></article>';
       };
-      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-write-article">Escrever artigo</button>' +
-        '<label class="scorp-subpage-field">Buscar artigos<input class="x-input" id="fn-article-search" type="search" placeholder="Título ou texto"></label>' +
+      var emptyHtml = '<div class="fn-article-empty"><strong>Nenhum artigo ainda</strong>' +
+        '<span>Artigos são textos longos, com capa e tempo de leitura. Escreva o primeiro.</span>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary fn-write-article">Escrever artigo</button></div>';
+      body = '<label class="scorp-subpage-field">Buscar artigos<input class="x-input" id="fn-article-search" type="search" placeholder="Título ou texto"></label>' +
         '<div class="scorp-subpage-chip-row">' +
         '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-article-tab="all">Todos (' + articles.length + ')</button>' +
         '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-article-tab="mine">Meus (' + mine.length + ')</button></div>' +
         '<div id="fn-article-list">' +
-        (articles.length ? articles.map(artRow).join('') : '<p>Nenhum artigo ainda. Escreva o primeiro.</p>') + '</div>';
+        (articles.length ? articles.map(artRow).join('') : emptyHtml) + '</div>';
+      window.__FN_ART_EMPTY__ = emptyHtml;
+      window.__FN_ART_META__ = artMeta;
+      window.__FN_ART_COVER__ = artCover;
       setTimeout(function () {
         var current = articles;
         var draw = function () {
@@ -553,8 +610,11 @@
               author.handle.toLowerCase().indexOf(q) >= 0 ||
               String(p.content || '').toLowerCase().indexOf(q) >= 0; });
           document.getElementById('fn-article-list').innerHTML = list.length
-            ? list.map(artRow).join('') : '<p>Nenhum artigo encontrado.</p>';
+            ? list.map(artRow).join('')
+            : '<div class="fn-article-empty"><strong>Nenhum artigo encontrado</strong>' +
+              '<span>Tente outro título ou autor.</span></div>';
           bindArticleRows(st, user);
+          bindWriteButtons(user);
         };
         document.getElementById('fn-article-search').addEventListener('input', draw);
         document.querySelectorAll('[data-article-tab]').forEach(function (btn) {
@@ -708,9 +768,15 @@
     page.innerHTML =
       '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
       'overflow-wrap:anywhere">' +
-        '<header class="scorp-subpage-header"><div class="x-header-bar">' +
+        /* x-sticky-header: safe-area + fundo opaco + z da topbar do
+           bundle (sem ele o header grudava sob o notch ao rolar).
+           Artigos: botão Escrever na direita da topbar, como no X. */
+        '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
           '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
-          '<span class="x-header-title">' + esc(ROUTES[route]) + '</span>' +
+          '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>' +
+          (route === 'articles'
+            ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
+            : '') +
         '</div></header>' +
         '<div class="scorp-subpage-body">' + body + '</div>' +
       '</section>';
@@ -757,28 +823,107 @@
   }
   function bindArticleRows(st, user) {
     document.querySelectorAll('[data-read-article]').forEach(function (b) {
-      b.onclick = function () {
+      var open = function () {
         var p = (st.posts || []).find(function (x) { return x.id === b.dataset.readArticle; });
         if (!p) return;
+        /* Leitura em página (não modal), como no X: capa, título,
+           autor, data/tempo, corpo; Voltar retorna à lista. */
         var a = userName(st, p.authorId);
-        var title = (p.article && p.article.title) || 'Artigo';
+        var title = (p.article && p.article.title) ||
+          String(p.content || '').split('\n')[0] || 'Artigo';
         var text = (p.article && p.article.body) || String(p.content || '');
-        openModal(title, '<p><strong>' + esc(a.name) + '</strong> ' + esc(a.handle) + '</p>' +
-          text.split('\n').map(function (line) { return '<p>' + esc(line) + '</p>'; }).join(''),
-          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
-          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-open-original">Abrir post original</button>');
-        var open = document.getElementById('fn-open-original');
-        if (open) open.addEventListener('click', function () {
-          closeModal(); location.hash = '#post/' + p.id;
+        var cover = window.__FN_ART_COVER__ ? window.__FN_ART_COVER__(p) : '';
+        var mins = window.__FN_ART_META__ ? window.__FN_ART_META__(p) : 1;
+        var page = document.getElementById('scorp-funcoes-page');
+        if (!page) return;
+        page.innerHTML =
+          '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;overflow-wrap:anywhere">' +
+          '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
+          '<button type="button" class="x-icon-btn" id="fn-article-back" aria-label="Voltar">←</button>' +
+          '<span class="x-header-title" style="flex:1">Artigo</span>' +
+          '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>' +
+          '</div></header><div class="scorp-subpage-body">' +
+          (cover ? '<img class="fn-article-read-cover" src="' + esc(cover) + '" alt="" onerror="this.remove()">' : '') +
+          '<span class="fn-article-eyebrow">ARTIGO · ' + mins + ' MIN DE LEITURA</span>' +
+          '<h1 class="fn-article-read-title">' + esc(title) + '</h1>' +
+          '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="40" height="40" ' +
+          'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
+          '<span><strong>' + esc(a.name) + '</strong><br><span style="opacity:.65">' + esc(a.handle) +
+          ' · ' + new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span></span></span>' +
+          '<div class="fn-article-read-body" style="margin-top:20px">' +
+          text.split(/\n+/).filter(Boolean).map(function (line) {
+            return '<p>' + esc(line) + '</p>'; }).join('') + '</div>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-open-original">Abrir post original</button>' +
+          '</div></section>';
+        page.scrollTop = 0;
+        document.getElementById('fn-article-back').addEventListener('click', function () {
+          renderPage('articles');
+        });
+        document.getElementById('fn-open-original').addEventListener('click', function () {
+          closePage(); location.hash = '#post/' + p.id;
+        });
+        bindWriteButtons(user);
+      };
+      b.onclick = open;
+      b.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } };
+    });
+    document.querySelectorAll('[data-del-article]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        var modal = openModal('Excluir artigo?',
+          '<p>Este artigo some para todo mundo. Não dá para desfazer.</p>',
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
+          '<button type="button" class="x-btn x-btn-md" id="fn-del-confirm" ' +
+          'style="background:#e5484d;color:#fff;border:none">Excluir</button>');
+        modal.querySelector('#fn-del-confirm').addEventListener('click', async function () {
+          var ok = await sync({ deletedPostIds: [b.dataset.delArticle] });
+          closeModal();
+          toast(ok ? 'Artigo excluído.' : 'Não foi possível excluir.');
+          if (ok) renderPage('articles');
         });
       };
     });
-    document.querySelectorAll('[data-del-article]').forEach(function (b) {
-      b.onclick = async function () {
-        if (!confirm('Excluir este artigo?')) return;
-        var ok = await sync({ deletedPostIds: [b.dataset.delArticle] });
-        toast(ok ? 'Artigo excluído.' : 'Não foi possível excluir.');
-        if (ok) renderPage('articles');
+  }
+  function bindWriteButtons(user) {
+    document.querySelectorAll('.fn-write-article').forEach(function (write) {
+      write.onclick = function () {
+        if (!user) { toast('Faça login para escrever.'); return; }
+        var draft = {};
+        try { draft = JSON.parse(localStorage.getItem('scorp_article_draft') || '{}'); } catch (e) {}
+        var modal = openModal('Escrever artigo',
+          '<label class="scorp-subpage-field">Capa (URL da imagem, opcional)' +
+          '<input class="x-input" id="fn-article-cover" type="url" placeholder="https://…"></label>' +
+          '<label class="scorp-subpage-field">Título<input class="x-input" id="fn-article-title" type="text" maxlength="120"></label>' +
+          '<label class="scorp-subpage-field">Texto<textarea class="x-textarea" id="fn-article-body" rows="8"></textarea></label>',
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-article-draft">Salvar rascunho</button>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-article-publish">Publicar</button>');
+        modal.querySelector('#fn-article-cover').value = draft.cover || '';
+        modal.querySelector('#fn-article-title').value = draft.title || '';
+        modal.querySelector('#fn-article-body').value = draft.body || '';
+        var read = function () {
+          return { cover: modal.querySelector('#fn-article-cover').value.trim(),
+            title: modal.querySelector('#fn-article-title').value.trim(),
+            body: modal.querySelector('#fn-article-body').value.trim() };
+        };
+        modal.querySelector('#fn-article-draft').addEventListener('click', function () {
+          try { localStorage.setItem('scorp_article_draft', JSON.stringify(read())); } catch (e) {}
+          closeModal(); toast('Rascunho salvo neste aparelho.');
+        });
+        modal.querySelector('#fn-article-publish').addEventListener('click', async function () {
+          var d = read();
+          if (!d.title || !d.body) { toast('Preencha título e texto.'); return; }
+          if (d.cover && !/^https?:\/\//.test(d.cover)) { toast('Capa precisa ser uma URL válida.'); return; }
+          var post = { id: uid('p'), authorId: user.id, content: d.title + '\n\n' + d.body,
+            article: { title: d.title, body: d.body, cover: d.cover || undefined },
+            createdAt: new Date().toISOString(),
+            likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [],
+            likesCount: 0, repostsCount: 0, repliesCount: 0, viewsCount: 0 };
+          var ok = await sync({ posts: [post] });
+          if (ok) { try { localStorage.removeItem('scorp_article_draft'); } catch (e) {} }
+          closeModal();
+          toast(ok ? 'Artigo publicado.' : 'Não foi possível publicar.');
+          if (ok) renderPage('articles');
+        });
       };
     });
   }
@@ -788,30 +933,7 @@
     });
   }
   function bindPageActions(route, user) {
-    if (route === 'articles') {
-      var write = document.getElementById('fn-write-article');
-      if (write) write.addEventListener('click', function () {
-        if (!user) { toast('Faça login para escrever.'); return; }
-        var modal = openModal('Escrever artigo',
-          '<label class="scorp-subpage-field">Título<input class="x-input" id="fn-article-title" type="text" maxlength="120"></label>' +
-          '<label class="scorp-subpage-field">Texto<textarea class="x-textarea" id="fn-article-body" rows="8"></textarea></label>',
-          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
-          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-article-publish">Publicar</button>');
-        modal.querySelector('#fn-article-publish').addEventListener('click', async function () {
-          var title = modal.querySelector('#fn-article-title').value.trim();
-          var text = modal.querySelector('#fn-article-body').value.trim();
-          if (!title || !text) { toast('Preencha título e texto.'); return; }
-          var post = { id: uid('p'), authorId: user.id, content: title + '\n\n' + text,
-            article: { title: title, body: text }, createdAt: new Date().toISOString(),
-            likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [],
-            likesCount: 0, repostsCount: 0, repliesCount: 0, viewsCount: 0 };
-          var ok = await sync({ posts: [post] });
-          closeModal();
-          toast(ok ? 'Artigo publicado.' : 'Não foi possível publicar.');
-          if (ok) renderPage('articles');
-        });
-      });
-    }
+    if (route === 'articles') bindWriteButtons(user);
     if (route === 'about') {
       var terms = document.getElementById('fn-terms');
       var privacy = document.getElementById('fn-privacy');

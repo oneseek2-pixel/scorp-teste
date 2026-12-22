@@ -86,6 +86,37 @@
       try { opts.body = await input.clone().arrayBuffer(); } catch (e) {}
     }
     var res = await forward(path, opts);
+    // Estado: post de autor fantasma (registro parcial pós-reset, sem
+    // nome/@) virava card sem autor no feed; mídia blob: de outra
+    // sessão nunca carrega e virava caixa preta. Limpa só a leitura —
+    // nada é apagado no servidor.
+    if (path.split('?')[0] === '/api/state' && res.ok) {
+      try {
+        var st = await res.clone().json();
+        var root = st && st.state ? st.state : st;
+        if (root && Array.isArray(root.users) && Array.isArray(root.posts)) {
+          var byId = {};
+          root.users.forEach(function (u) {
+            if (u && !(u.name || '').trim() && (u.username || '').trim())
+              u.name = u.username;
+            if (u) byId[u.id] = u;
+          });
+          root.posts = root.posts.filter(function (p) {
+            var a = p && byId[p.authorId];
+            return !!a && (a.name || '').trim() && (a.username || '').trim();
+          }).map(function (p) {
+            if (Array.isArray(p.media))
+              p.media = p.media.filter(function (m) {
+                return !(m && typeof m.url === 'string' &&
+                  m.url.indexOf('blob:') === 0);
+              });
+            return p;
+          });
+          return new Response(JSON.stringify(st), { status: res.status,
+            headers: { 'Content-Type': 'application/json' } });
+        }
+      } catch (e) {}
+    }
     // Upload: URL relativa do servidor vira absoluta para a imagem carregar.
     var ct = res.headers.get('content-type') || '';
     if (ct.indexOf('application/json') >= 0 &&
