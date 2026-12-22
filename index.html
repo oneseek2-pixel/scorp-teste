@@ -35,8 +35,8 @@
     if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261222d"></script>
-    <script src="./funcoes.js?v=20261222e"></script>
+    <script src="./test-api-shim.js?v=20261222e"></script>
+    <script src="./funcoes.js?v=20261222f"></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222b" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -74,10 +74,15 @@
        layout-fixo.js (wheel/touch), aqui só overscroll */
     body:has(.x-modal-backdrop,.scorp-options-backdrop,.x-mobile-drawer-scrim.is-open,
       #scorp-funcoes-modal,#scorp-funcoes-page){overscroll-behavior:none!important}
-    /* Banner ABRIR azul cobria menu/Voltar: fora (instalar fica em Baixar o app) */
-    .scorp-top-install-banner{display:none!important}
-    /* Tema só em Configurações, nunca no menu lateral */
-    .x-mobile-drawer .scorp-theme-seg{display:none!important}
+    /* Banner ABRIR azul cobria menu/Voltar e o cabeçalho das páginas:
+       fora (instalar fica em Baixar o app). Classe real do bundle é
+       .scorp-top-install-wrap/-bar, não -banner (bateria 2026-12-22). */
+    html:not(#_):not(#_) aside.scorp-top-install-wrap.scorp-top-install-bar,
+    html:not(#_):not(#_) .scorp-top-install-banner{display:none!important}
+    /* Tema só em Configurações, nunca no menu lateral (nem o rótulo TEMA órfão) */
+    .x-mobile-drawer .scorp-theme-seg,.x-mobile-drawer .x-drawer-theme-section{display:none!important}
+    /* Indicador de aba ativa sem azul-marinho: neutro, segue o tema */
+    .scorp-tab-glider{background:currentColor!important}
     /* Modal de opções cinza opaco (padrão), não preto */
     html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet{background:#2a2d31!important;color:#f5f7fa!important}
     .scorp-options-item{background:transparent!important;color:inherit!important}

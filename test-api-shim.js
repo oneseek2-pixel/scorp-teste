@@ -130,7 +130,13 @@
         var isAvatar = /avatar/i.test(t.className || '') ||
           (t.closest && t.closest('[class*="avatar" i]'));
         if (isAvatar) t.src = './assets/default_avatar.svg';
-        else t.style.visibility = 'hidden'; // mídia quebrada não vira avatar
+        else {
+          /* mídia quebrada (upload sumiu no reset): some com a caixa
+             vazia inteira, não só a imagem (bateria 2026-12-22) */
+          var item = t.closest && t.closest('.x-media-item');
+          if (item) item.style.display = 'none';
+          else t.style.display = 'none';
+        }
       }
     }
   }, true);

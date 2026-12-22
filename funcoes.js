@@ -469,21 +469,21 @@
     if (document.getElementById('scorp-funcoes-modal')) closeModal();
     else {
       var page = document.getElementById('scorp-funcoes-page');
-      if (page) { renderSeq++; page.remove(); location.hash = '#home'; }
+      if (page) { closePage(); location.hash = '#home'; }
     }
   });
   document.addEventListener('click', function (e) {
     var nav = e.target.closest && e.target.closest(
       '.delta-dock button, .x-mobile-bottom-nav button, .x-drawer-item:not([data-fn-menu])');
     if (!nav) return;
-    var page = document.getElementById('scorp-funcoes-page');
-    if (page) { renderSeq++; page.remove(); }
+    closePage();
     closeModal();
   }, true);
 
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
-    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos' };
+    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos',
+    videos: 'Vídeos curtos' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
@@ -500,10 +500,17 @@
       esc(text) + '</span></button>';
   }
 
-  var renderSeq = 0, lastRouteAt = 0;
+  var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null;
+  function closePage() {
+    var page = document.getElementById('scorp-funcoes-page');
+    if (page) { renderSeq++; page.remove(); }
+    if (titleBeforePage !== null) { document.title = titleBeforePage; titleBeforePage = null; }
+  }
   async function renderPage(route) {
     var seq = ++renderSeq;
     lastRouteAt = Date.now();
+    if (titleBeforePage === null) titleBeforePage = document.title;
+    document.title = ROUTES[route] + ' · Scørp';
     var st = await state(true).catch(function () { return { posts: [], users: [], spaces: [] }; });
     var user = await me();
     if (seq !== renderSeq) return; /* hash pode ser resetado pelo bundle */
@@ -617,15 +624,19 @@
         '<h3>Gravações (' + recorded.length + ')</h3>' +
         (recorded.length ? recorded.map(function (s) { return spaceRow(s, 'Ouvir gravação'); }).join('')
           : '<p>Nenhuma gravação ainda.</p>');
-    } else if (route === 'shorts') {
+    } else if (route === 'shorts' || route === 'videos') {
       var seenVideo = {};
       var videos = posts.filter(function (p) {
         var key = p.id || JSON.stringify(p.media || p.mediaUrl || '');
         if (seenVideo[key]) return false;
         seenVideo[key] = 1;
-        return JSON.stringify(p.media || p.attachments || p.mediaUrl || '').indexOf('video') >= 0 || /\.mp4|\.webm/.test(String(p.mediaUrl || '')) ||
-          /\.mp4/.test(String(p.content || '')); });
-      var videoUrl = function (p) {
+        var hasVideo = JSON.stringify(p.media || p.attachments || p.mediaUrl || '').indexOf('video') >= 0 || /\.mp4|\.webm/.test(String(p.mediaUrl || '')) ||
+          /\.mp4/.test(String(p.content || ''));
+        if (!hasVideo) return false;
+        /* blob: de outra sessão nunca carrega aqui: não lista caixa preta */
+        var u = videoUrlOf(p);
+        return !!u && u.indexOf('blob:') !== 0; });
+      function videoUrlOf(p) {
         var media = p.media || p.attachments || (p.mediaUrl ? [{ type: 'video', url: p.mediaUrl }] : []);
         if (typeof media === 'string') media = [media];
         for (var i = 0; i < media.length; i++) {
@@ -635,14 +646,16 @@
         }
         var match = String(p.content || '').match(/https?:\/\/\S+\.mp4\S*/);
         return match ? match[0] : '';
-      };
+      }
+      var videoUrl = videoUrlOf;
       body = '<button type="button" class="x-btn x-btn-md x-btn-primary" data-compose="1">Publicar vídeo curto</button>' +
         (videos.length ? videos.map(function (p) {
           var url = videoUrl(p);
           return '<div class="scorp-subpage-section">' +
             (url && url.indexOf('blob:') !== 0 ? '<video controls playsinline preload="metadata" src="' +
-              esc(url.charAt(0) === '/' ? location.origin + url : url) +
-              '" style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
+              esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.onrender.com' + url : url) +
+              '" onerror="this.outerHTML=\'<p>Não foi possível carregar este vídeo.</p>\'"' +
+              ' style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
             postRow(st, p) + '</div>';
         }).join('') : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>');
     } else if (route === 'about') {
@@ -705,7 +718,7 @@
     document.getElementById('fn-back').addEventListener('click', function () {
       /* O bundle já resetou o hash p/ #home: só trocar o hash não
          dispara hashchange e o Voltar morria. Fecha a página direto. */
-      renderSeq++; page.remove(); location.hash = '#home';
+      closePage(); location.hash = '#home';
     });
     page.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () { location.hash = b.dataset.go; });
@@ -728,7 +741,7 @@
     });
     var composeBtn = page.querySelector('[data-compose]');
     if (composeBtn) composeBtn.addEventListener('click', function () {
-      renderSeq++; page.remove(); location.hash = '#home';
+      closePage(); location.hash = '#home';
       var tries = 0;
       var timer = setInterval(function () {
         tries++;
@@ -883,7 +896,7 @@
        hash de outra rota conhecida. */
     if ((location.hash === '#home' || location.hash === '') &&
         Date.now() - lastRouteAt < 2500) return;
-    if (page) { renderSeq++; page.remove(); }
+    if (page) closePage();
   }
   window.addEventListener('hashchange', onHash);
   if (currentRoute()) renderPage(currentRoute());
@@ -903,7 +916,7 @@
     sobre: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
   };
   var MENU = [['Artigos', '#articles', ICONS.artigos], ['História', '#history', ICONS.historia],
-    ['Ao vivo', '#live', ICONS.aovivo], ['Vídeos curtos', '#shorts', ICONS.shorts],
+    ['Ao vivo', '#live', ICONS.aovivo], /* sem 'Vídeos curtos' clonado: o item original Vídeos já abre os curtos */
     ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
     ['Listas', '#lists', ICONS.listas],
     ['Baixar o app', '#download', ICONS.baixar], ['Sobre', '#about', ICONS.sobre]];
