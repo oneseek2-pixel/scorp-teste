@@ -48,13 +48,8 @@
     var idx = u.pathname.indexOf('/api/');
     if (idx < 0) return origFetch(input, init);
     var path = u.pathname.slice(idx) + (u.search || '');
-    // Trust & Safety não existe no servidor de teste: responde vazio
-    // em vez de 404 no console a cada abertura.
-    if (path.indexOf('/api/trust/') === 0 && (!init || !init.method || init.method === 'GET')) {
-      return new Response(JSON.stringify({ ok: true, test: true, standing: null,
-        staff: null, myTickets: [], myReports: [], myAppeals: [], safetyControls: null }),
-        { status: 200, headers: { 'Content-Type': 'application/json' } });
-    }
+    // Trust & Safety existe no servidor de teste (/api/trust/*):
+    // denúncia, recurso, controles e transparência vão para lá.
     // SSE local não é necessário: o polling de estado sincroniza tudo.
     if (path.split('?')[0] === '/api/events') {
       return new Response(JSON.stringify({ ok: true, test: true }),

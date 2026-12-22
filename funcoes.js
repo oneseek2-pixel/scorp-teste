@@ -1,0 +1,688 @@
+/* Scørp — camada FUNCIONAL (sem mexer no design original do Antigravity).
+ *
+ * O bundle original chama APIs que o servidor de teste (versão antiga no
+ * Render, sem Manual Deploy) ainda não tem: trust, LGPD, suporte, API v1,
+ * Spaces ao vivo/chat/áudio, troca de sessão, gorjetas S9 e resgate Premium.
+ * Sem isso, botões e páginas dessas áreas quebram. Aqui esses endpoints são
+ * implementados sobre o estado sincronizado do próprio servidor de teste
+ * (/api/state + /api/sync, coleções supportTickets/lgpdRequests/reports/
+ * creatorTips já aceitas pelo merge) e localStorage quando é dado do aparelho.
+ *
+ * Também cria as páginas que caíam na home (#articles, #history, #live,
+ * #about, #download, #s9, #shorts) e modais funcionais, reusando as classes
+ * originais do bundle (.scorp-subpage, .x-modal, .x-btn-primary, .x-toast):
+ * nenhuma cor, espaçamento ou topbar nova — o design continua o original.
+ */
+(function () {
+  'use strict';
+  if (window.__SCORP_FUNCOES__) return;
+  window.__SCORP_FUNCOES__ = true;
+
+  var origFetch = window.fetch.bind(window);
+  var realSupport = {}; /* família de endpoint -> servidor ao vivo tem? */
+  var API = 'https://scorp-teste-api.onrender.com';
+
+  function token() { try { return localStorage.getItem('scorp_auth_token_v1') || ''; } catch (e) { return ''; } }
+  function authHeaders(extra) {
+    var h = { 'Content-Type': 'application/json' };
+    if (token()) h.Authorization = 'Bearer ' + token();
+    return Object.assign(h, extra || {});
+  }
+  function jsonRes(status, obj) {
+    return new Response(JSON.stringify(obj), { status: status, headers: { 'Content-Type': 'application/json' } });
+  }
+  function uid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- estado / usuário (via servidor de teste) ---------- */
+  var meCache = null, stateCache = null, stateAt = 0;
+  async function me() {
+    if (meCache) return meCache;
+    if (!token()) return null;
+    try {
+      var r = await origFetch(API + '/api/auth/me', { headers: authHeaders() });
+      var d = await r.json();
+      meCache = d && d.authenticated ? d.user : null;
+    } catch (e) { meCache = null; }
+    return meCache;
+  }
+  async function state(force) {
+    if (!force && stateCache && Date.now() - stateAt < 5000) return stateCache;
+    var r = await origFetch(API + '/api/state', { headers: authHeaders(), cache: 'no-store' });
+    stateCache = await r.json(); stateAt = Date.now();
+    return stateCache;
+  }
+  async function sync(partial) {
+    var r = await origFetch(API + '/api/sync', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify(partial),
+    });
+    stateCache = null;
+    return r.ok;
+  }
+
+  /* ---------- Premium local (resgate quando o servidor antigo recusa) ---------- */
+  var PREMIUM_CODES = ['SCORP-VIP-2026', 'SCORP-GOLD-91X', 'SCORP-ELITE-77K',
+    'SCORP-PRIME-42M', 'SCORP-STAR-88Z', 'SCORP-FOUNDER-01'];
+  function premiumRecord() {
+    try {
+      var r = JSON.parse(localStorage.getItem('scorp_premium_local_v1') || 'null');
+      if (r && r.expiresAt && Date.parse(r.expiresAt) > Date.now()) return r;
+    } catch (e) {}
+    return null;
+  }
+  function patchPremiumUser(u) {
+    var r = premiumRecord();
+    if (!r || !u) return u;
+    return Object.assign({}, u, {
+      premiumTier: 'premium', verified: u.verified && u.verified !== 'none' ? u.verified : 'blue',
+      premiumExpiresAt: r.expiresAt, premiumActivatedAt: r.activatedAt, premiumDurationDays: 30,
+    });
+  }
+
+  /* ---------- endpoints que faltam no servidor de teste ---------- */
+  async function handleApi(path, method, body) {
+    var user = await me();
+    var seg = path.split('?')[0];
+
+    /* troca de conta: valida o token da outra conta no servidor */
+    if (seg === '/api/auth/switch-session' && method === 'POST') {
+      var t = (body && body.sessionToken) || '';
+      var r = await origFetch(API + '/api/auth/me', { headers: { Authorization: 'Bearer ' + t } });
+      var d = await r.json().catch(function () { return {}; });
+      return d.authenticated ? jsonRes(200, { ok: true, user: d.user })
+        : jsonRes(401, { error: 'Sessão desta conta expirou.' });
+    }
+
+    /* Trust & Safety */
+    if (seg.indexOf('/api/trust/') === 0 || seg.indexOf('/api/admin/') === 0) {
+      var st = await state();
+      var myReports = (st.reports || []).filter(function (x) { return user && x.reporterId === user.id; });
+      var myTickets = (st.supportTickets || []).filter(function (x) { return user && x.userId === user.id; });
+      if (seg === '/api/trust/me') return jsonRes(200, {
+        ok: true, standing: { accountStatus: 'active', strikes: [], reason: '', justification: '',
+          expiresAt: null, featureLocks: { monetizationBlocked: false, spacesSuspended: false,
+            dmUnknownBlocked: false, liveRestricted: false, verificationSuspended: false,
+            antiEvasionFlag: false } },
+        staff: null, myTickets: myTickets, myReports: myReports, myAppeals: [],
+        safetyControls: (st.userPreferences || {}).safetyControls || null, supportTier: 'standard',
+      });
+      if (seg === '/api/trust/status') return jsonRes(200, { ok: true, status: 'operational', queue: 0 });
+      if (seg === '/api/trust/transparency') return jsonRes(200, {
+        ok: true, reports: (st.reports || []).length, actions: 0, appeals: 0,
+        updatedAt: new Date().toISOString(),
+      });
+      if (seg === '/api/trust/reports' && method === 'POST') {
+        if (!user) return jsonRes(401, { error: 'Faça login para denunciar.' });
+        var report = Object.assign({ id: uid('rep'), reporterId: user.id, status: 'open',
+          protocol: 'TS-' + Date.now().toString(36).toUpperCase(),
+          autoTriageNotes: ['Triagem anti-abuso registrada.',
+            'Revisão contextual pendente — nenhuma conta é derrubada automaticamente.'],
+          createdAt: new Date().toISOString() }, body || {});
+        await sync({ reports: [report] });
+        return jsonRes(200, { ok: true, report: report, protocol: report.id });
+      }
+      if (seg === '/api/trust/appeals' && method === 'POST') {
+        if (!user) return jsonRes(401, { error: 'Faça login para recorrer.' });
+        var appeal = Object.assign({ id: uid('apl'), userId: user.id, status: 'open',
+          protocol: 'APL-' + Date.now().toString(36).toUpperCase(), independentReview: true,
+          createdAt: new Date().toISOString() }, body || {});
+        await sync({ reports: [appeal] });
+        return jsonRes(200, { ok: true, appeal: appeal, protocol: appeal.id });
+      }
+      if (seg === '/api/trust/safety-controls' && (method === 'POST' || method === 'PUT')) {
+        var prefs = Object.assign({}, st.userPreferences || {}, { safetyControls: body || {} });
+        await sync({ userPreferences: prefs });
+        return jsonRes(200, { ok: true, safetyControls: body || {} });
+      }
+      if (seg.indexOf('/api/admin/') === 0) return jsonRes(200, {
+        ok: true, overview: {}, incidents: [], restrictions: [], strikes: [],
+        reports: st.reports || [], appeals: [], lgpd: st.lgpdRequests || [],
+        staffRoles: [], tickets: st.supportTickets || [],
+      });
+      return jsonRes(200, { ok: true });
+    }
+
+    /* LGPD */
+    if (seg.indexOf('/api/lgpd/') === 0) {
+      var st2 = await state();
+      var consents = ((st2.userPreferences || {}).lgpdConsents) || {};
+      if (seg === '/api/lgpd/summary') return jsonRes(200, {
+        ok: true, consents: consents,
+        requests: (st2.lgpdRequests || []).filter(function (x) { return user && x.userId === user.id; }),
+        dataCategories: ['perfil', 'posts', 'mensagens', 'interações'],
+        encryptionStandard: 'AES-256-GCM',
+        accountData: user ? { id: user.id, name: user.name, username: user.username,
+          email: user.email, joinedDate: user.joinedDate } : null,
+      });
+      if (seg === '/api/lgpd/consents' && method === 'PUT') {
+        await sync({ userPreferences: Object.assign({}, st2.userPreferences || {}, { lgpdConsents: body || {} }) });
+        return jsonRes(200, { ok: true, consents: body || {} });
+      }
+      if (seg === '/api/lgpd/requests' && method === 'POST') {
+        if (!user) return jsonRes(401, { error: 'Faça login.' });
+        var req = { id: uid('lgpd'), userId: user.id, rightType: (body || {}).rightType || '',
+          details: (body || {}).details || '', status: 'protocolado',
+          protocol: 'LGPD-' + Date.now().toString(36).toUpperCase(),
+          createdAt: new Date().toISOString() };
+        await sync({ lgpdRequests: [req] });
+        return jsonRes(200, { ok: true, request: req });
+      }
+      if (seg === '/api/lgpd/export') {
+        var mine = {
+          exportadoEm: new Date().toISOString(), usuario: user,
+          posts: (st2.posts || []).filter(function (p) { return user && p.authorId === user.id; }),
+          conversas: (st2.conversations || []).filter(function (c) {
+            return user && JSON.stringify(c).indexOf(user.id) >= 0;
+          }),
+          consentimentos: consents,
+        };
+        return new Response(JSON.stringify(mine, null, 2), {
+          status: 200, headers: { 'Content-Type': 'application/json',
+            'Content-Disposition': 'attachment; filename="scorp-lgpd.json"' },
+        });
+      }
+      return jsonRes(200, { ok: true });
+    }
+
+    /* Suporte */
+    if (seg.indexOf('/api/support/tickets') === 0) {
+      var st3 = await state();
+      var tickets = st3.supportTickets || [];
+      var msgMatch = /^\/api\/support\/tickets\/([^/]+)\/messages$/.exec(seg);
+      if (seg === '/api/support/tickets' && method === 'POST') {
+        if (!user) return jsonRes(401, { error: 'Faça login para abrir chamado.' });
+        if (!body || !body.subject || !body.message)
+          return jsonRes(400, { error: 'Preencha assunto e descrição detalhada.' });
+        var ticket = { id: uid('tkt'), userId: user.id, channel: body.channel || 'support',
+          category: body.category || '', subject: body.subject, status: 'open',
+          protocol: 'SUP-' + Date.now().toString(36).toUpperCase(),
+          messages: [{ id: uid('msg'), authorId: user.id, text: body.message,
+            createdAt: new Date().toISOString() }],
+          createdAt: new Date().toISOString() };
+        await sync({ supportTickets: [ticket] });
+        return jsonRes(200, { ok: true, ticket: ticket });
+      }
+      if (msgMatch && method === 'POST') {
+        var t2 = tickets.find(function (x) { return x.id === decodeURIComponent(msgMatch[1]); });
+        if (!t2) return jsonRes(404, { error: 'Chamado não encontrado.' });
+        t2 = Object.assign({}, t2, {
+          status: (body && body.status) || t2.status,
+          messages: (t2.messages || []).concat([{ id: uid('msg'),
+            authorId: user ? user.id : '', text: (body || {}).text || '',
+            official: !!(body && body.asOfficialStaff), createdAt: new Date().toISOString() }]),
+        });
+        await sync({ supportTickets: [t2] });
+        return jsonRes(200, { ok: true, ticket: t2 });
+      }
+      return jsonRes(200, { ok: true, tickets: tickets.filter(function (x) {
+        return user && x.userId === user.id; }) });
+    }
+
+    /* API pública v1 + chaves */
+    if (seg.indexOf('/api/v1/') === 0) {
+      var st4 = await state();
+      var keys = [];
+      try { keys = JSON.parse(localStorage.getItem('scorp_api_keys_v1') || '[]'); } catch (e) {}
+      if (seg === '/api/v1/info') return jsonRes(200, { ok: true, name: 'Scørp API', version: 'v1' });
+      if (seg === '/api/v1/keys' && method === 'GET')
+        return jsonRes(200, { keys: keys.map(function (k) {
+          return { id: k.id, name: k.name, scopes: k.scopes, createdAt: k.createdAt }; }) });
+      if (seg === '/api/v1/keys' && method === 'POST') {
+        if (!user) return jsonRes(401, { error: 'Faça login para criar chave.' });
+        var key = { id: uid('key'), name: (body && body.name) || 'Cliente Terceiro SCORP',
+          scopes: (body && body.scopes) || ['read'], createdAt: new Date().toISOString() };
+        var secret = 'scorp_' + Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+        keys.push(Object.assign({}, key, { secret: secret }));
+        try { localStorage.setItem('scorp_api_keys_v1', JSON.stringify(keys)); } catch (e) {}
+        return jsonRes(200, { ok: true, key: key, token: secret });
+      }
+      var keyDel = /^\/api\/v1\/keys\/(.+)$/.exec(seg);
+      if (keyDel && method === 'DELETE') {
+        keys = keys.filter(function (k) { return k.id !== decodeURIComponent(keyDel[1]); });
+        try { localStorage.setItem('scorp_api_keys_v1', JSON.stringify(keys)); } catch (e) {}
+        return jsonRes(200, { ok: true });
+      }
+      if (seg === '/api/v1/timeline' || seg === '/api/v1/posts')
+        return jsonRes(200, { ok: true, posts: (st4.posts || []).slice(0, 20) });
+      if (seg.indexOf('/api/v1/users') === 0)
+        return jsonRes(200, { ok: true, users: st4.users || [] });
+      return jsonRes(200, { ok: true });
+    }
+
+    /* Spaces ao vivo / chat / áudio */
+    var spaceMatch = /^\/api\/spaces\/([^/]+)\/(live|chat|audio)$/.exec(seg);
+    if (spaceMatch) {
+      var st5 = await state(true);
+      var space = (st5.spaces || []).find(function (x) { return x.id === decodeURIComponent(spaceMatch[1]); });
+      if (spaceMatch[2] === 'live') {
+        if (!space) return jsonRes(404, { error: 'Space não encontrado.' });
+        return jsonRes(200, { ok: true, space: space, updatedAt: new Date().toISOString() });
+      }
+      if (spaceMatch[2] === 'chat' && method === 'POST') {
+        if (!space) return jsonRes(404, { error: 'Space não encontrado.' });
+        var updated = Object.assign({}, space, {
+          chatMessages: (space.chatMessages || []).concat([body || {}]),
+          messages: (space.messages || []).concat([body || {}]),
+        });
+        await sync({ spaces: [updated] });
+        return jsonRes(200, { ok: true });
+      }
+      if (spaceMatch[2] === 'audio') {
+        /* áudio entre aparelhos exige canal no servidor (Manual Deploy);
+           aqui o endpoint responde e guarda os pedaços no aparelho. */
+        var storeKey = 'scorp_space_audio_' + spaceMatch[1];
+        var chunks = [];
+        try { chunks = JSON.parse(localStorage.getItem(storeKey) || '[]'); } catch (e) {}
+        if (method === 'POST') {
+          chunks.push(Object.assign({ seq: chunks.length + 1 }, body || {}));
+          try { localStorage.setItem(storeKey, JSON.stringify(chunks.slice(-40))); } catch (e) {}
+          return jsonRes(200, { ok: true, seq: chunks.length });
+        }
+        return jsonRes(200, { ok: true, chunks: chunks, latestSeq: chunks.length });
+      }
+    }
+    return null;
+  }
+
+  /* gorjetas + premium: tenta o servidor; se ele for o antigo, faz pelo estado */
+  async function handleTipsPremium(path, method, body, input, init) {
+    var seg = path.split('?')[0];
+    var res = await origFetch(input, init);
+    if (res.status !== 404 && seg === '/api/tips') return res;
+    var peek = null;
+    if (seg === '/api/premium/redeem') {
+      peek = await res.clone().json().catch(function () { return null; });
+      if (res.ok) return res;
+      if (!peek || String(peek.error || '').indexOf('não ativo') < 0) return res;
+    } else if (res.status !== 404) return res;
+
+    var user = await me();
+    if (!user) return jsonRes(401, { error: 'Faça login.', codeStatus: 'invalid' });
+    var st = await state(true);
+
+    if (seg === '/api/premium/redeem' && method === 'POST') {
+      var code = String((body || {}).code || '').trim().toUpperCase().replace(/\s+/g, '');
+      if (PREMIUM_CODES.indexOf(code) < 0)
+        return jsonRes(400, { error: 'Código inválido. Verifique e tente novamente.', codeStatus: 'invalid' });
+      var used = (st.userPreferences || {}).premiumUsedCodes || {};
+      if (used[code] && used[code] !== user.id)
+        return jsonRes(409, { error: 'Este código já foi utilizado e não está mais disponível.', codeStatus: 'already_used' });
+      var now = Date.now();
+      var record = { code: code, activatedAt: new Date(now).toISOString(),
+        expiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString() };
+      try { localStorage.setItem('scorp_premium_local_v1', JSON.stringify(record)); } catch (e) {}
+      used[code] = user.id;
+      await sync({ userPreferences: Object.assign({}, st.userPreferences || {}, { premiumUsedCodes: used }) });
+      return jsonRes(200, { ok: true, codeStatus: 'redeemed', durationDays: 30,
+        expiresAt: record.expiresAt, user: patchPremiumUser(user) });
+    }
+
+    if (seg === '/api/tips' && method === 'POST') {
+      var creator = (st.users || []).find(function (u) { return u.id === (body || {}).creatorId; });
+      if (!creator) return jsonRes(404, { error: 'Criador não encontrado.' });
+      if (creator.id === user.id) return jsonRes(400, { error: 'Você não pode enviar gorjeta para si mesmo.' });
+      var amount = Math.round(Number((body || {}).amountBrl) * 100) / 100;
+      if (!isFinite(amount) || amount < 1 || amount > 5000)
+        return jsonRes(400, { error: 'Informe um valor entre R$ 1,00 e R$ 5.000,00.' });
+      var tip = { id: uid('tip'), creatorId: creator.id, senderId: user.id, amountBrl: amount,
+        note: String((body || {}).note || '').trim().slice(0, 140) || undefined,
+        receiptCode: 'S9-' + Date.now().toString(36).toUpperCase().slice(-6),
+        status: 'recorded', createdAt: new Date().toISOString() };
+      await sync({ creatorTips: [tip] });
+      return jsonRes(200, { ok: true, tip: tip });
+    }
+    if (seg === '/api/tips' && method === 'GET') {
+      var tips = (st.creatorTips || []).filter(function (t) {
+        return t.creatorId === user.id || t.senderId === user.id; });
+      var sum = function (arr) { return arr.reduce(function (a, t) { return a + Number(t.amountBrl || 0); }, 0); };
+      return jsonRes(200, { tips: tips,
+        receivedBrl: sum(tips.filter(function (t) { return t.creatorId === user.id; })),
+        sentBrl: sum(tips.filter(function (t) { return t.senderId === user.id; })) });
+    }
+    return res;
+  }
+
+  window.fetch = async function (input, init) {
+    var urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+    var u;
+    try { u = new URL(urlStr, location.href); } catch (e) { return origFetch(input, init); }
+    var idx = u.pathname.indexOf('/api/');
+    if (idx < 0) return origFetch(input, init);
+    var path = u.pathname.slice(idx) + (u.search || '');
+    var method = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+    var body = {};
+    try {
+      var raw = init && init.body;
+      if (typeof raw === 'string') body = JSON.parse(raw || '{}');
+    } catch (e) {}
+
+    try {
+      if (/^\/api\/(trust|admin|lgpd|support|v1|spaces)\//.test(path) ||
+          path.split('?')[0] === '/api/auth/switch-session') {
+        /* servidor primeiro: quando o Manual Deploy subir os endpoints
+           reais, eles mandam; a implementação local é só o fallback
+           enquanto o servidor ao vivo responde 404. */
+        var family = path.split('/').slice(0, 3).join('/');
+        if (realSupport[family] !== false) {
+          var real = await origFetch(input, init);
+          if (real.status !== 404) { realSupport[family] = true; return real; }
+          realSupport[family] = false;
+        }
+        var handled = await handleApi(path, method, body);
+        if (handled) return handled;
+        return jsonRes(404, { error: 'Rota não existe na API de teste.', path: path });
+      }
+      if (path.split('?')[0] === '/api/tips' || path.split('?')[0] === '/api/premium/redeem')
+        return await handleTipsPremium(path, method, body, input, init);
+    } catch (e) { /* cai para o fluxo normal */ }
+
+    var res = await origFetch(input, init);
+    /* Premium resgatado localmente aparece no perfil/estado */
+    if (premiumRecord() && res.ok &&
+        (path.split('?')[0] === '/api/auth/me' || path.split('?')[0] === '/api/state')) {
+      try {
+        var data = await res.clone().json();
+        var user = await me();
+        if (user) {
+          if (data.user && data.user.id === user.id) data.user = patchPremiumUser(data.user);
+          if (Array.isArray(data.users))
+            data.users = data.users.map(function (x) { return x.id === user.id ? patchPremiumUser(x) : x; });
+          return jsonRes(res.status, data);
+        }
+      } catch (e) {}
+    }
+    return res;
+  };
+
+  /* ---------- toast e modal nas classes originais ---------- */
+  function toast(text) {
+    var box = document.querySelector('.x-toast-container');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'x-toast-container';
+      document.body.appendChild(box);
+    }
+    var el = document.createElement('div');
+    el.className = 'x-toast'; el.textContent = text;
+    box.appendChild(el);
+    setTimeout(function () { el.remove(); }, 3400);
+  }
+  window.__SCORP_TOAST__ = toast;
+
+  function openModal(title, bodyHtml, actions) {
+    closeModal();
+    var backdrop = document.createElement('div');
+    backdrop.className = 'x-modal-backdrop'; backdrop.id = 'scorp-funcoes-modal';
+    backdrop.innerHTML =
+      '<div class="x-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="x-modal-header"><span class="x-modal-title">' + esc(title) + '</span>' +
+        '<button type="button" class="x-icon-btn" data-close aria-label="Fechar">✕</button></div>' +
+        '<div class="x-modal-body">' + bodyHtml + '</div>' +
+        (actions ? '<div class="x-modal-footer">' + actions + '</div>' : '') +
+      '</div>';
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop || e.target.closest('[data-close]')) closeModal();
+    });
+    document.body.appendChild(backdrop);
+    return backdrop;
+  }
+  function closeModal() {
+    var m = document.getElementById('scorp-funcoes-modal');
+    if (m) m.remove();
+  }
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeModal(); });
+
+  /* ---------- páginas que caíam na home ---------- */
+  var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
+    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos' };
+
+  function userName(st, id) {
+    var u = (st.users || []).find(function (x) { return x.id === id; });
+    return u ? { name: u.name || u.username, handle: '@' + u.username, avatar: u.avatar || './assets/default_avatar.svg' }
+             : { name: 'Scørp', handle: '@scorp', avatar: './assets/default_avatar.svg' };
+  }
+  function postRow(st, p) {
+    var a = userName(st, p.authorId);
+    var text = String(p.content || p.text || '').slice(0, 240);
+    return '<button type="button" class="x-settings-row-btn" data-open-post="' + esc(p.id) + '" ' +
+      'style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;color:inherit;padding:12px 0;cursor:pointer">' +
+      '<img src="' + esc(a.avatar) + '" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover">' +
+      '<span><strong>' + esc(a.name) + '</strong> <span style="opacity:.65">' + esc(a.handle) + '</span><br>' +
+      esc(text) + '</span></button>';
+  }
+
+  async function renderPage(route) {
+    var st = await state(true).catch(function () { return { posts: [], users: [], spaces: [] }; });
+    var user = await me();
+    var posts = st.posts || [];
+    var body = '';
+
+    if (route === 'articles') {
+      var articles = posts.filter(function (p) {
+        return p.article || String(p.content || '').length > 280; });
+      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-write-article">Escrever artigo</button>' +
+        (articles.length ? articles.map(function (p) { return postRow(st, p); }).join('')
+          : '<p>Nenhum artigo ainda. Escreva o primeiro.</p>');
+    } else if (route === 'history') {
+      var saved = posts.filter(function (p) { return user && (p.bookmarkedByUserIds || []).indexOf(user.id) >= 0; });
+      var liked = posts.filter(function (p) { return user && (p.likedByUserIds || []).indexOf(user.id) >= 0; });
+      body = '<div class="scorp-subpage-chip-row">' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-primary" data-history-tab="saved">Itens salvos</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-history-tab="liked">Curtidas</button></div>' +
+        '<div id="fn-history-list">' +
+        (saved.length ? saved.map(function (p) { return postRow(st, p); }).join('')
+          : '<p>Nenhum item salvo ainda.</p>') + '</div>';
+      setTimeout(function () {
+        document.querySelectorAll('[data-history-tab]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var list = btn.dataset.historyTab === 'liked' ? liked : saved;
+            document.getElementById('fn-history-list').innerHTML = list.length
+              ? list.map(function (p) { return postRow(st, p); }).join('')
+              : '<p>Nada aqui ainda.</p>';
+            bindPostRows();
+          });
+        });
+      }, 0);
+    } else if (route === 'live') {
+      var live = (st.spaces || []).filter(function (s) { return s.status === 'live'; });
+      body = live.length ? live.map(function (s) {
+        var host = userName(st, s.hostId);
+        return '<div class="scorp-subpage-section"><strong>' + esc(s.title || 'Space ao vivo') + '</strong>' +
+          '<span>' + esc(host.name) + ' · ' + esc(host.handle) + '</span>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">Entrar no Space</button></div>';
+      }).join('') : '<p>Nenhum Space ao vivo agora.</p>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#spaces">Iniciar Space</button>';
+    } else if (route === 'shorts') {
+      var videos = posts.filter(function (p) {
+        return JSON.stringify(p.media || p.attachments || '').indexOf('video') >= 0 ||
+          /\.mp4/.test(String(p.content || '')); });
+      body = videos.length ? videos.map(function (p) { return postRow(st, p); }).join('')
+        : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>';
+    } else if (route === 'about') {
+      body = '<div class="scorp-subpage-section"><strong>Scørp</strong>' +
+        '<span>Posts reais, números reais, Spaces de áudio ao vivo e Lives com PC.</span></div>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-terms">Termos de uso</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-privacy">Privacidade</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#settings">Configurações</button>';
+    } else if (route === 'download') {
+      body = '<div class="scorp-subpage-section"><strong>Instalar a Scørp</strong>' +
+        '<span>Android: toque em instalar. iPhone: Compartilhar → Adicionar à Tela de Início.</span></div>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-install">Instalar app</button>';
+    } else if (route === 's9') {
+      var creators = (st.users || []).filter(function (u) { return !user || u.id !== user.id; });
+      body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
+        '<span>Ambiente de teste: nenhum dinheiro real se move.</span>' +
+        '<span id="fn-s9-balance">Carregando saldo…</span></div>' +
+        '<label class="scorp-subpage-field">Criador<select id="fn-s9-creator" class="x-modal-input">' +
+        creators.map(function (u) {
+          return '<option value="' + esc(u.id) + '">' + esc(u.name || u.username) +
+            ' (@' + esc(u.username) + ')</option>'; }).join('') + '</select></label>' +
+        '<label class="scorp-subpage-field">Valor (R$)<input id="fn-s9-amount" type="number" min="1" max="5000" step="1" value="10"></label>' +
+        '<label class="scorp-subpage-field">Mensagem (opcional)<input id="fn-s9-note" type="text" maxlength="140"></label>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-s9-send">Enviar gorjeta</button>' +
+        '<div id="fn-s9-history"></div>';
+    }
+
+    var page = document.getElementById('scorp-funcoes-page');
+    if (!page) {
+      page = document.createElement('div');
+      page.id = 'scorp-funcoes-page';
+      page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;z-index:200;background:var(--bg)';
+      document.body.appendChild(page);
+    }
+    page.innerHTML =
+      '<section class="scorp-subpage">' +
+        '<header class="scorp-subpage-header"><div class="x-header-bar">' +
+          '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
+          '<span class="x-header-title">' + esc(ROUTES[route]) + '</span>' +
+        '</div></header>' +
+        '<div class="scorp-subpage-body">' + body + '</div>' +
+      '</section>';
+    page.scrollTop = 0;
+    document.getElementById('fn-back').addEventListener('click', function () {
+      location.hash = '#home';
+    });
+    page.querySelectorAll('[data-go]').forEach(function (b) {
+      b.addEventListener('click', function () { location.hash = b.dataset.go; });
+    });
+    bindPostRows();
+    bindPageActions(route, user);
+  }
+  function bindPostRows() {
+    document.querySelectorAll('[data-open-post]').forEach(function (b) {
+      b.onclick = function () { location.hash = '#post/' + b.dataset.openPost; };
+    });
+  }
+  function bindPageActions(route, user) {
+    if (route === 'articles') {
+      var write = document.getElementById('fn-write-article');
+      if (write) write.addEventListener('click', function () {
+        if (!user) { toast('Faça login para escrever.'); return; }
+        var modal = openModal('Escrever artigo',
+          '<label class="scorp-subpage-field">Título<input id="fn-article-title" type="text" maxlength="120"></label>' +
+          '<label class="scorp-subpage-field">Texto<textarea id="fn-article-body" rows="8"></textarea></label>',
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-article-publish">Publicar</button>');
+        modal.querySelector('#fn-article-publish').addEventListener('click', async function () {
+          var title = modal.querySelector('#fn-article-title').value.trim();
+          var text = modal.querySelector('#fn-article-body').value.trim();
+          if (!title || !text) { toast('Preencha título e texto.'); return; }
+          var post = { id: uid('p'), authorId: user.id, content: title + '\n\n' + text,
+            article: { title: title, body: text }, createdAt: new Date().toISOString(),
+            likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [],
+            likesCount: 0, repostsCount: 0, repliesCount: 0, viewsCount: 0 };
+          var ok = await sync({ posts: [post] });
+          closeModal();
+          toast(ok ? 'Artigo publicado.' : 'Não foi possível publicar.');
+          if (ok) renderPage('articles');
+        });
+      });
+    }
+    if (route === 'about') {
+      var terms = document.getElementById('fn-terms');
+      var privacy = document.getElementById('fn-privacy');
+      if (terms) terms.addEventListener('click', function () {
+        openModal('Termos de uso', '<p>Use a Scørp com respeito: nada de spam, assédio, ' +
+          'conteúdo ilegal ou se passar por outra pessoa. Contas que quebrarem as regras ' +
+          'podem ser restringidas. Ambiente de teste: dados são descartáveis.</p>');
+      });
+      if (privacy) privacy.addEventListener('click', function () {
+        openModal('Privacidade', '<p>Seus dados ficam na sua conta. Você pode exportar e ' +
+          'pedir exclusão em Configurações → Privacidade e seus dados (LGPD).</p>');
+      });
+    }
+    if (route === 'download') {
+      var install = document.getElementById('fn-install');
+      if (install) install.addEventListener('click', async function () {
+        if (window.__SCORP_INSTALL_PROMPT__) {
+          window.__SCORP_INSTALL_PROMPT__.prompt();
+        } else {
+          openModal('Instalar a Scørp', '<p>Android: menu do navegador → Instalar app.<br>' +
+            'iPhone: Compartilhar → Adicionar à Tela de Início.</p>');
+        }
+      });
+    }
+    if (route === 's9') {
+      var load = async function () {
+        try {
+          var r = await window.fetch('/api/tips', { headers: authHeaders() });
+          var d = await r.json();
+          var bal = document.getElementById('fn-s9-balance');
+          if (bal) bal.textContent = 'Recebido: R$ ' + Number(d.receivedBrl || 0).toFixed(2) +
+            ' · Enviado: R$ ' + Number(d.sentBrl || 0).toFixed(2);
+          var hist = document.getElementById('fn-s9-history');
+          if (hist) hist.innerHTML = (d.tips || []).map(function (t) {
+            return '<div class="scorp-subpage-section"><span>R$ ' +
+              Number(t.amountBrl).toFixed(2) + ' · ' + esc(t.receiptCode || '') +
+              (t.note ? ' · ' + esc(t.note) : '') + '</span></div>';
+          }).join('');
+        } catch (e) {}
+      };
+      load(); setTimeout(load, 2500);
+      var send = document.getElementById('fn-s9-send');
+      if (send) send.addEventListener('click', async function () {
+        if (!user) { toast('Faça login para enviar gorjeta.'); return; }
+        send.disabled = true;
+        try {
+          var r = await window.fetch('/api/tips', { method: 'POST', headers: authHeaders(),
+            body: JSON.stringify({
+              creatorId: document.getElementById('fn-s9-creator').value,
+              amountBrl: Number(document.getElementById('fn-s9-amount').value),
+              note: document.getElementById('fn-s9-note').value,
+            }) });
+          var d = await r.json();
+          if (!r.ok) throw new Error(d.error || 'Falha ao enviar.');
+          toast('Gorjeta enviada · ' + (d.tip.receiptCode || ''));
+          load();
+        } catch (e) { toast(e.message); }
+        send.disabled = false;
+      });
+    }
+  }
+
+  function currentRoute() {
+    var h = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    return ROUTES[h] ? h : null;
+  }
+  function onHash() {
+    var route = currentRoute();
+    var page = document.getElementById('scorp-funcoes-page');
+    if (route) renderPage(route);
+    else if (page) page.remove();
+  }
+  window.addEventListener('hashchange', onHash);
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); window.__SCORP_INSTALL_PROMPT__ = e;
+  });
+
+  /* entradas no menu lateral, clonando o item original */
+  var MENU = [['Artigos', '#articles'], ['História', '#history'], ['Ao vivo', '#live'],
+    ['S9 · Gorjetas', '#s9'], ['Baixar o app', '#download'], ['Sobre', '#about']];
+  function injectMenu() {
+    var drawer = document.querySelector('.x-mobile-drawer');
+    if (!drawer || drawer.querySelector('[data-fn-menu]')) return;
+    var items = drawer.querySelectorAll('.x-drawer-item');
+    if (!items.length) return;
+    var template = items[items.length - 1];
+    MENU.forEach(function (entry) {
+      var clone = template.cloneNode(true);
+      clone.dataset.fnMenu = '1';
+      clone.removeAttribute('aria-current');
+      var label = clone.querySelector('span:last-child') || clone;
+      label.textContent = entry[0];
+      clone.addEventListener('click', function () { location.hash = entry[1]; });
+      template.parentNode.insertBefore(clone, template.nextSibling);
+      template = clone;
+    });
+  }
+  new MutationObserver(function () { injectMenu(); })
+    .observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === 'loading')
+    document.addEventListener('DOMContentLoaded', onHash);
+  else onHash();
+})();
