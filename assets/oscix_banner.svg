@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 300">
+  <defs>
+    <linearGradient id="oscix-bn-bg" x1="0" y1="0" x2="900" y2="300" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b3d91"/>
+      <stop offset="100%" stop-color="#1d9bf0"/>
+    </linearGradient>
+  </defs>
+  <rect width="900" height="300" fill="url(#oscix-bn-bg)"/>
+  <circle cx="450" cy="150" r="46" fill="none" stroke="#ffffff" stroke-width="11"/>
+  <path d="M417 183 L483 117" stroke="#ffffff" stroke-width="11" stroke-linecap="round"/>
+</svg>
