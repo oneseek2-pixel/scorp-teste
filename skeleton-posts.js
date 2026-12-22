@@ -1,7 +1,10 @@
-/* Skeleton Loading dos posts (pedido do Italo, 2026-12-22):
+/* Skeleton Loading dos posts (pedido do Italo, 2026-12-22; correção no
+   mesmo dia: skeleton NÃO é página nem modal — é acoplado na página):
    nada de spinner — os posts já nascem pré-carregados como esqueletos
    (avatar, nome, linhas de texto, mídia, ações) subindo com shimmer,
-   e o conteúdo real entra no lugar sem salto.
+   renderizados INLINE dentro do fluxo da home, abaixo do header/topbar
+   real e acima da barra inferior real, e o conteúdo real entra no
+   lugar sem salto. Sem overlay, sem cobrir a tela, sem bloquear toque.
    Camada sobre o design original; identidade Scørp (cinza/preto/branco). */
 (function () {
   var css = [
@@ -25,14 +28,11 @@
     /* Post real entrando no lugar do esqueleto: sobe suave, sem salto */
     'html:not(#_) .x-post-card.sk-rise-in{animation:sk-rise .5s cubic-bezier(.22,1,.36,1) both}',
 
-    /* ===== Boot pré-carregado: feed de esqueletos desde a abertura ===== */
-    '#scorp-skeleton-boot{position:fixed;inset:0;z-index:99998;background:var(--bg,#0b0c0e);overflow:hidden;transition:opacity .28s ease,transform .28s ease}',
-    '#scorp-skeleton-boot.is-gone{opacity:0;transform:translateY(-10px);pointer-events:none}',
-    '.sk-boot-inner{max-width:600px;margin:0 auto;height:100%}',
-    '.sk-boot-top{display:flex;align-items:center;gap:12px;padding:12px 16px}',
-    '.sk-boot-logo{width:34px;height:34px;border-radius:50%;flex:none}',
-    '.sk-boot-tabs{display:flex;gap:28px;padding:6px 16px 0}',
-    '.sk-boot-tab{height:14px;border-radius:999px}',
+    /* ===== Boot pré-carregado acoplado na home (inline, sem overlay) ===== */
+    '.sk-boot-inline{width:100%;max-width:600px;margin:0 auto;padding-bottom:24px;pointer-events:none;align-self:stretch;flex:none}',
+    /* Conteúdo da página espera escondido no mesmo lugar; header/topbar
+       reais continuam visíveis e a barra inferior nunca é tocada. */
+    '.sk-boot-loading>*:not(.sk-boot-inline):not(.x-sticky-header):not(.x-dm-list-header):not(.x-dm-chat-header){display:none!important}',
     '.sk-post{display:flex;gap:12px;padding:14px 16px;animation:sk-rise .6s cubic-bezier(.22,1,.36,1) both}',
     '.sk-avatar{width:40px;height:40px;border-radius:50%;flex:none}',
     '.sk-col{flex:1;min-width:0;display:flex;flex-direction:column;gap:9px;padding-top:2px}',
@@ -93,38 +93,83 @@
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  /* ===== Boot: só na home, só se os posts ainda não chegaram ===== */
+  /* ===== Boot: só na home, só se os posts ainda não chegaram.
+     Esqueleto acoplado dentro da própria home, abaixo do header real —
+     nunca uma tela/overlay por cima do app. ===== */
   var hash = (location.hash || '').replace(/^#\/?/, '');
   var isHome = hash === '' || hash === 'home' || hash.indexOf('home/') === 0;
   if (!isHome) return;
   if (document.querySelector('.x-post-card')) return;
 
   var boot = document.createElement('div');
-  boot.id = 'scorp-skeleton-boot';
+  boot.className = 'sk-boot-inline';
   boot.setAttribute('role', 'status');
   boot.setAttribute('aria-busy', 'true');
   boot.setAttribute('aria-label', 'Carregando publicações');
-  boot.innerHTML = '<div class="sk-boot-inner">' +
-    '<div class="sk-boot-top"><div class="sk-boot-logo sk-shimmer"></div>' +
-    '<span class="sk-bar sk-shimmer" style="width:92px;height:14px"></span></div>' +
-    '<div class="sk-boot-tabs"><span class="sk-boot-tab sk-shimmer" style="width:64px"></span>' +
-    '<span class="sk-boot-tab sk-shimmer" style="width:72px"></span></div>' +
+  boot.innerHTML =
     skPost(196, 2, 0) + skPost(0, 3, 0.08) + skPost(230, 2, 0.16) +
-    skPost(0, 2, 0.24) + skPost(170, 3, 0.32) +
-    '</div>';
-  document.body.appendChild(boot);
-  /* O splash de logo sai: quem carrega agora é o esqueleto dos posts. */
-  if (window.__SCORP_HIDE_BOOT__) window.__SCORP_HIDE_BOOT__();
+    skPost(0, 2, 0.24) + skPost(170, 3, 0.32);
+
+  var bootContainer = null;
+  var bootActive = true;
+  function stillHome() {
+    var h = (location.hash || '').replace(/^#\/?/, '');
+    return h === '' || h === 'home' || h.indexOf('home/') === 0;
+  }
+  var splashHidden = false;
+  function hideSplash() {
+    if (splashHidden) return;
+    splashHidden = true;
+    /* O splash de logo sai: quem carrega agora é o esqueleto acoplado. */
+    if (window.__SCORP_HIDE_BOOT__) window.__SCORP_HIDE_BOOT__();
+  }
+
+  /* Acopla no fluxo da home: dentro da seção da rota, imediatamente
+     abaixo do header/topbar real. Sem header, no topo da seção/main. */
+  function mountBoot() {
+    if (!stillHome()) return false; /* saiu da home: boot não segue junto */
+    if (document.contains(boot)) return true;
+    var main = document.querySelector('.x-main');
+    if (!main) return false; /* home ainda montando; tenta de novo no tick */
+    var header = main.querySelector('.x-sticky-header, .x-dm-list-header, .x-dm-chat-header');
+    var container, after = null;
+    if (header && header.parentNode) {
+      container = header.parentNode;
+      after = header;
+    } else {
+      var route = main.querySelector('.delta-route-view');
+      container = (route && route.firstElementChild) || main;
+    }
+    if (bootContainer && bootContainer !== container) {
+      bootContainer.classList.remove('sk-boot-loading');
+    }
+    bootContainer = container;
+    if (after && after.nextSibling) container.insertBefore(boot, after.nextSibling);
+    else if (after) container.appendChild(boot);
+    else container.insertBefore(boot, container.firstChild);
+    container.classList.add('sk-boot-loading');
+    hideSplash();
+    return true;
+  }
+
+  /* Se a seção da página for substituída, remonta na nova sem piscar. */
+  new MutationObserver(function () {
+    if (!bootActive) return;
+    if (!stillHome()) { finish(); return; }
+    if (!document.contains(boot)) mountBoot();
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
   var started = Date.now();
   var done = false;
   function finish() {
     if (done) return;
     done = true;
+    bootActive = false;
     clearInterval(check);
+    hideSplash();
+    if (bootContainer) bootContainer.classList.remove('sk-boot-loading');
+    if (boot.parentNode) boot.parentNode.removeChild(boot);
     riseInPosts(document);
-    boot.classList.add('is-gone');
-    setTimeout(function () { if (boot.parentNode) boot.parentNode.removeChild(boot); }, 320);
   }
   function ready() {
     if (document.querySelector('.x-post-card')) return true;
@@ -142,7 +187,9 @@
     }
     return false;
   }
+  mountBoot();
   var check = setInterval(function () {
-    if (ready() || Date.now() - started > 30000) finish();
-  }, 120);
+    if (!stillHome() || ready() || Date.now() - started > 30000) { finish(); return; }
+    if (!document.contains(boot)) mountBoot();
+  }, 60);
 })();
