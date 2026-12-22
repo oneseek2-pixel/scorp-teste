@@ -138,10 +138,36 @@
   // reescreve para o servidor de teste e, se ainda assim falhar
   // (servidor descartável resetou), cai para o avatar padrão em vez
   // de mostrar o ícone de imagem quebrada com o nome da conta.
+  // blob: só vale se nasceu NESTA sessão (preview de upload recém-feito).
+  // blob: salvo no estado/cache — mesmo da mesma origem — é de uma
+  // sessão morta e nunca carrega: virava caixa preta "Não foi possível
+  // carregar este vídeo" no feed (QA 2026-12-22 15:23).
+  var sessionBlobs = {};
+  if (window.URL && URL.createObjectURL) {
+    var origCreate = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = function (obj) {
+      var u = origCreate(obj);
+      sessionBlobs[u] = 1;
+      return u;
+    };
+  }
+  function isDeadBlob(src) {
+    return !!src && src.indexOf('blob:') === 0 && !sessionBlobs[src];
+  }
+  function hideVideoBox(v) {
+    var item = v.closest && v.closest('.x-media-item');
+    if (item) item.style.display = 'none';
+    else v.style.display = 'none';
+  }
+  function killDeadVideo(v) {
+    var src = v.getAttribute('src') || '';
+    if (!isDeadBlob(src)) return;
+    v.removeAttribute('src');
+    hideVideoBox(v);
+  }
   function fixImg(img) {
     var src = img.getAttribute('src') || '';
-    // blob: salvo de outra origem (estado antigo) nunca carrega aqui.
-    if (src.indexOf('blob:') === 0 && src.indexOf('blob:' + location.origin) !== 0) {
+    if (isDeadBlob(src)) {
       if (/avatar/i.test(img.className || '') ||
           (img.closest && img.closest('[class*="avatar" i]')))
         img.src = './assets/default_avatar.svg';
@@ -173,20 +199,32 @@
   }, true);
   new MutationObserver(function (muts) {
     for (var m = 0; m < muts.length; m++) {
-      var nodes = muts[m].addedNodes;
+      var mut = muts[m];
+      // src pode entrar DEPOIS da inserção (React): observar atributo.
+      if (mut.type === 'attributes' && mut.target) {
+        if (mut.target.tagName === 'IMG') fixImg(mut.target);
+        else if (mut.target.tagName === 'VIDEO') killDeadVideo(mut.target);
+        else if (mut.target.tagName === 'SOURCE' &&
+                 isDeadBlob(mut.target.getAttribute('src') || '')) {
+          mut.target.removeAttribute('src');
+          var pv = mut.target.closest && mut.target.closest('video');
+          if (pv) hideVideoBox(pv);
+        }
+        continue;
+      }
+      var nodes = mut.addedNodes;
       for (var n = 0; n < nodes.length; n++) {
         var node = nodes[n];
         if (node.tagName === 'IMG') fixImg(node);
+        else if (node.tagName === 'VIDEO') killDeadVideo(node);
         else if (node.querySelectorAll) {
           var imgs = node.querySelectorAll('img');
           for (var k = 0; k < imgs.length; k++) fixImg(imgs[k]);
-          var vids = node.querySelectorAll('video[src^="blob:"], source[src^="blob:"]');
-          for (var v = 0; v < vids.length; v++) {
-            var vs = vids[v].getAttribute('src') || '';
-            if (vs.indexOf('blob:' + location.origin) !== 0) vids[v].removeAttribute('src');
-          }
+          var vids = node.querySelectorAll('video[src^="blob:"]');
+          for (var v = 0; v < vids.length; v++) killDeadVideo(vids[v]);
         }
       }
     }
-  }).observe(document.documentElement, { childList: true, subtree: true });
+  }).observe(document.documentElement,
+    { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
 })();
