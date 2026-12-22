@@ -38,7 +38,9 @@
     /* --- Todos os modais/sheets: cinza opaco, backdrop escurecido+blur --- */
     'html:not(#_) [class*="backdrop"]{background:rgba(0,0,0,.62)!important;-webkit-backdrop-filter:blur(8px)!important;backdrop-filter:blur(8px)!important}',
     'html[data-theme="light"]:not(#_) [class*="backdrop"]{background:rgba(15,20,25,.45)!important}',
-    'html:not(#_) ' + SURFACES.split(',').join(',html:not(#_) ') + '{background:#202327!important;border:none!important;opacity:1!important;color:var(--text-primary)!important}',
+    /* Sem opacity!important: ele matava o fade de abertura dos modais
+       (o fundo cinza opaco já garante que nada fica transparente). */
+    'html:not(#_) ' + SURFACES.split(',').join(',html:not(#_) ') + '{background:#202327!important;border:none!important;color:var(--text-primary)!important}',
     'html[data-theme="dim"]:not(#_) ' + SURFACES.split(',').join(',html[data-theme="dim"]:not(#_) ') + '{background:#24282f!important}',
     'html[data-theme="light"]:not(#_) ' + SURFACES.split(',').join(',html[data-theme="light"]:not(#_) ') + '{background:#eef1f3!important}',
     /* botões/itens dentro dos modais: cinza sem contorno */
