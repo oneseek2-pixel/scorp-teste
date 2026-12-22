@@ -81,8 +81,11 @@
     html:not(#_):not(#_) .scorp-top-install-banner{display:none!important}
     /* Tema só em Configurações, nunca no menu lateral (nem o rótulo TEMA órfão) */
     .x-mobile-drawer .scorp-theme-seg,.x-mobile-drawer .x-drawer-theme-section{display:none!important}
-    /* Indicador de aba ativa sem azul-marinho: neutro, segue o tema */
-    .scorp-tab-glider{background:currentColor!important}
+    /* Indicador de aba ativa sem azul-marinho: neutro, segue o tema.
+       Fora a pílula do perfil (.scorp-pill-glider): ela é o fundo da aba
+       ativa (branca no preto, escura no branco) — achatar/pintar ela
+       deixa o rótulo preto sobre preto (QA 2026-12-22 15:33). */
+    .scorp-tab-glider:not(.scorp-pill-glider){background:currentColor!important}
     /* TOPBAR (leva 2026-12-22): banner ABRIR escondido, mas o bundle
        seguia ligando has-scorp-install-bar e empurrando a topbar 56px
        para baixo — vão no topo com o feed rolando por cima dela. */
@@ -149,7 +152,7 @@
       width:20px!important;height:20px!important}
     /* Abas da topbar: texto 15.5, sublinhado grosso arredondado neutro */
     html:not(#_):not(#_) .x-tab{font-size:15.5px!important}
-    html:not(#_):not(#_) .scorp-tab-glider{height:4px!important;border-radius:9999px!important;background:currentColor!important}
+    html:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){height:4px!important;border-radius:9999px!important;background:currentColor!important}
     /* Dock: ícones 24 uniformes, espaçamento igual */
     html:not(#_):not(#_) .delta-dock button svg,html:not(#_):not(#_) .x-mobile-bottom-nav button svg{
       width:24px!important;height:24px!important}
