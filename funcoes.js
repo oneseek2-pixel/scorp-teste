@@ -50,24 +50,54 @@
   }
 
   /* ---------- estado / usuário (via servidor de teste) ---------- */
-  var meCache = null, meCacheToken = '', stateCache = null, stateAt = 0;
+  var meCache = null, meCacheToken = '', stateCache = null, stateAt = 0,
+      stateInFlight = null;
+  function sessionSnapshot() {
+    try {
+      var snap = JSON.parse(localStorage.getItem('scorp_session_snapshot_v1') || 'null');
+      if (snap && snap.user && snap.user.id && snap.user.username) return snap;
+    } catch (e) {}
+    return null;
+  }
   async function me() {
     var tk = token();
-    if (meCache && meCacheToken === tk) return meCache;
-    if (!tk) { meCache = null; meCacheToken = ''; return null; }
-    meCacheToken = tk;
+    var snap = sessionSnapshot();
+    if (!tk && snap && snap.authToken) {
+      /* bundle guarda o token no snapshot; sem ele a camada achava
+         que estava deslogado mesmo logado (bug do agente, 17:04) */
+      try { localStorage.setItem('scorp_auth_token_v1', snap.authToken); } catch (e) {}
+      tk = snap.authToken;
+    }
+    if (meCache && meCacheToken === tk && tk) return meCache;
+    if (!tk) return snap ? snap.user : null;
     try {
       var r = await origFetch(API + '/api/auth/me', { headers: authHeaders() });
-      var d = await r.json();
-      meCache = d && d.authenticated ? d.user : null;
-    } catch (e) { meCache = null; }
-    return meCache;
+      var d = await r.json().catch(function () { return null; });
+      if (d && d.authenticated && d.user) {
+        meCache = d.user; meCacheToken = tk;
+        return meCache;
+      }
+      /* servidor de teste resetou e o token morreu, mas o bundle
+         segue logado pelo snapshot: vale a sessao da tela, sem
+         erro falso de "nao logado". Nao cacheia a falha. */
+      return snap ? snap.user : null;
+    } catch (e) {
+      return snap ? snap.user : null;
+    }
   }
   async function state(force) {
     if (!force && stateCache && Date.now() - stateAt < 5000) return stateCache;
-    var r = await origFetch(API + '/api/state', { headers: authHeaders(), cache: 'no-store' });
-    stateCache = await r.json(); stateAt = Date.now();
-    return stateCache;
+    /* dedupe: varias frentes pedindo o estado (1,8 MB) ao mesmo tempo
+       dividem UMA requisicao — era parte do lag para aparecer */
+    if (stateInFlight) return stateInFlight;
+    stateInFlight = (async function () {
+      try {
+        var r = await origFetch(API + '/api/state', { headers: authHeaders(), cache: 'no-store' });
+        stateCache = await r.json(); stateAt = Date.now();
+        return stateCache;
+      } finally { stateInFlight = null; }
+    })();
+    return stateInFlight;
   }
   async function sync(partial) {
     var r = await origFetch(API + '/api/sync', {
@@ -432,16 +462,22 @@
 
   /* ---------- toast e modal nas classes originais ---------- */
   function toast(text) {
-    var box = document.querySelector('.x-toast-container');
-    if (!box) {
-      box = document.createElement('div');
-      box.className = 'x-toast-container';
-      document.body.appendChild(box);
-    }
-    var el = document.createElement('div');
-    el.className = 'x-toast'; el.textContent = text;
-    box.appendChild(el);
-    setTimeout(function () { el.remove(); }, 3400);
+    /* Sem barrinha do sistema (dono 17:04): nada de toast com erro
+       cru. Aviso humano e discreto dentro do modal aberto ou da
+       pagina de funcoes; fora disso, silencio. */
+    var host = document.querySelector('#scorp-funcoes-modal .x-modal-body') ||
+      document.querySelector('#scorp-funcoes-page .scorp-subpage-body');
+    if (!host) return;
+    var old = host.querySelector('.fn-inline-note');
+    if (old) old.remove();
+    var el = document.createElement('p');
+    el.className = 'fn-inline-note';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'margin:12px 2px 0;font-size:14px;opacity:.8;line-height:1.45';
+    el.textContent = String(text || '')
+      .replace(/HTTP \d+/g, '').replace(/\s+/g, ' ').trim();
+    host.appendChild(el);
+    setTimeout(function () { el.remove(); }, 5000);
   }
   window.__SCORP_TOAST__ = toast;
 
@@ -500,7 +536,10 @@
       '<div class="x-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
         '<div class="x-modal-header"><span class="x-modal-title">' + esc(title) + '</span>' +
         '<button type="button" class="x-icon-btn" data-close aria-label="Fechar" ' +
-        'style="width:44px;height:44px;flex:0 0 44px">✕</button></div>' +
+        'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;align-items:center;' +
+        'justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+        '<path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
         '<div class="x-modal-body">' + bodyHtml + '</div>' +
         (actions ? '<div class="x-modal-footer">' + actions + '</div>' : '') +
       '</div>';
@@ -508,15 +547,20 @@
       if (e.target === backdrop || e.target.closest('[data-close]')) closeModal();
     });
     document.body.appendChild(backdrop);
-    var first = backdrop.querySelector('input, select, textarea, ' +
-      '.x-modal-body button, .x-modal-footer button');
+    var first = backdrop.querySelector('input, select, textarea');
     if (first) setTimeout(function () { try { first.focus(); } catch (e) {} }, 30);
     return backdrop;
   }
   function closeModal(fromPop) {
     var m = document.getElementById('scorp-funcoes-modal');
     if (!m) return;
-    m.remove();
+    /* fade out limpo, sem deslize; remove apos a transicao curta */
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && !m.classList.contains('fn-fade-out')) {
+      m.classList.add('fn-fade-out');
+      setTimeout(function () { m.remove(); }, 180);
+    } else m.remove();
     if (modalReturnFocus && modalReturnFocus.focus) {
       try { modalReturnFocus.focus(); } catch (e) {}
     }
@@ -596,6 +640,12 @@
   }
   function closePage() {
     syncNavActive(false);
+    /* QA 17:03: apos Voltar, URL/titulo ficavam da pagina fechada */
+    if (currentRoute()) {
+      try { history.replaceState(null, '', location.pathname + location.search + '#home'); }
+      catch (e) {}
+    }
+    document.title = 'Scørp';
     restoreMain();
     var modal = document.getElementById('scorp-funcoes-modal');
     if (modal) { modal.remove(); modalPushed = false; modalReturnFocus = null; }
@@ -616,8 +666,19 @@
     lastRouteAt = Date.now();
     if (titleBeforePage === null) titleBeforePage = document.title;
     document.title = ROUTES[route] + ' · Scørp';
-    var st = await state(true).catch(function () { return { posts: [], users: [], spaces: [] }; });
-    var user = await me();
+    /* Lag para aparecer (dono, 17:00): a pagina esperava o estado
+       inteiro do servidor (1,8 MB, Render dormindo = segundos) antes
+       de pintar. Oscix nao precisa de estado: pinta ja e o usuario
+       resolve em paralelo. Outras paginas usam o cache de 5s. */
+    var st, user;
+    if (route === 'oscix') {
+      st = stateCache || { posts: [], users: [], spaces: [] };
+      user = meCache;
+      me().then(function (u) { user = u; });
+    } else {
+      st = await state(false).catch(function () { return { posts: [], users: [], spaces: [] }; });
+      user = await me();
+    }
     if (seq !== renderSeq) return; /* hash pode ser resetado pelo bundle */
     var posts = st.posts || [];
     var body = '';
@@ -656,7 +717,7 @@
           '" data-read-article="' + esc(p.id) +
           '" role="button" tabindex="0" aria-label="Ler artigo: ' + esc(title) + '">' +
           (cover ? '<img class="fn-art-cover" src="' + esc(cover) + '" alt="" loading="lazy" ' +
-            'onerror="this.remove()">' : '') +
+            'onerror="this.remove();this.closest(\'.fn-article-card\').classList.add(\'fn-art-nocover\')">' : '') +
           '<div class="fn-art-shade"></div>' +
           '<div class="fn-article-card-body">' +
           '<span class="fn-art-seal">' + SCORP_MARK + 'Artigo · ' + artMeta(p) + ' min de leitura</span>' +
@@ -1076,7 +1137,7 @@
   }
   function bindPageActions(route, user) {
     if (route === 'articles') bindWriteButtons(user);
-    if (route === 'oscix') bindOscix(user);
+    if (route === 'oscix') bindOscix(function () { return user; });
     if (route === 'about') {
       var terms = document.getElementById('fn-terms');
       var privacy = document.getElementById('fn-privacy');
@@ -1141,7 +1202,7 @@
           if (!r.ok) throw new Error(d.error || 'Falha ao enviar.');
           toast('Gorjeta enviada · ' + (d.tip.receiptCode || ''));
           load();
-        } catch (e) { toast(e.message); }
+        } catch (e) { toast('Não foi possível enviar agora. Tenta de novo em instantes.'); }
         send.disabled = false;
       });
     }
@@ -1322,8 +1383,14 @@
       body.appendChild(desc);
       if (eyebrow) eyebrow.remove();
       card.innerHTML = (coverSrc
-        ? '<img class="fn-art-cover" alt="" src="' + coverSrc.replace(/"/g, '&quot;') + '">'
+        ? '<img class="fn-art-cover" alt="" loading="lazy" src="' +
+          coverSrc.replace(/"/g, '&quot;') + '">'
         : '') + '<div class="fn-art-shade"></div>';
+      var coverImg = card.querySelector('.fn-art-cover');
+      if (coverImg) coverImg.addEventListener('error', function () {
+        coverImg.remove();
+        card.classList.add('fn-art-nocover');
+      });
       card.appendChild(body);
       if (titleEl) {
         var t = titleEl.textContent.trim();
@@ -1357,6 +1424,10 @@
       '.fn-oscix-msg.me{align-self:flex-end;background:rgba(127,127,127,.18)}' +
       '.fn-oscix-msg.ox{align-self:flex-start;background:transparent;padding-left:2px;max-width:100%}' +
       '.fn-oscix-msg .fn-oscix-src{display:block;margin-top:8px;font-size:13px;opacity:.7}' +
+      '.fn-oscix-meta{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:600;' +
+      'opacity:.85;margin-bottom:6px;white-space:normal}' +
+      '.fn-oscix-meta time{font-weight:400;opacity:.65}' +
+      '.fn-oscix-meta .fn-provider-ico{border-radius:5px}' +
       '.fn-oscix-box{flex:0 0 auto;position:sticky;bottom:0;border:1px solid var(--border,#2f3336);border-radius:26px;padding:14px 16px 12px;' +
       'background:var(--bg);box-shadow:0 4px 24px rgba(0,0,0,.08)}' +
       '.fn-oscix-input{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;background:transparent;' +
@@ -1389,15 +1460,21 @@
      marca de terceiro identificada pelo nome ao lado). Se nao
      carregar, cai para monograma limpo — nunca quadradinho. */
   var PROVIDER_DOMAINS = { pesquisa: 'duckduckgo.com', pollinations: 'pollinations.ai',
-    llm7: 'llm7.io', gemini: 'gemini.google.com', chatgpt: 'openai.com',
-    duck: 'duck.ai' };
+    llm7: 'llm7.io', kilo: 'kilo.ai', ovh: 'ovhcloud.com',
+    gemini: 'gemini.google.com', chatgpt: 'openai.com', duck: 'duck.ai' };
+  var PROVIDER_LABELS = { oscix: 'Oscix', pesquisa: 'Pesquisa', kilo: 'Kilo',
+    pollinations: 'Pollinations', llm7: 'LLM7', ovh: 'OVHcloud',
+    gemini: 'Gemini', chatgpt: 'ChatGPT', duck: 'Duck.ai' };
   function providerIcon(id, size) {
     var s = size || 20;
     if (PROVIDER_DOMAINS[id]) {
       var letter = id.charAt(0).toUpperCase();
+      /* icone real servido do proprio site (antes vinha do Google a
+         cada abertura de modal: lag e dependencia externa) */
       return '<img class="fn-provider-ico" width="' + s + '" height="' + s + '" alt="" ' +
-        'style="width:' + s + 'px;height:' + s + 'px" src="https://www.google.com/s2/favicons?domain=' +
-        PROVIDER_DOMAINS[id] + '&sz=64" onerror="this.outerHTML=\'<span class=&quot;fn-provider-ico&quot; ' +
+        'loading="lazy" decoding="async" ' +
+        'style="width:' + s + 'px;height:' + s + 'px" src="./assets/providers/' +
+        PROVIDER_DOMAINS[id] + '.png" onerror="this.outerHTML=\'<span class=&quot;fn-provider-ico&quot; ' +
         'style=&quot;display:inline-flex;align-items:center;justify-content:center;font-weight:700;width:' +
         s + 'px;height:' + s + 'px&quot;>' + letter + '</span>\'">';
     }
@@ -1409,13 +1486,20 @@
   /* Só opções que funcionam SEM chave (ordem do dono: nada de pedir
      chave). Pollinations/LLM7 são IAs públicas grátis; se caírem ou
      baterem limite, cai para Pesquisa com fonte, sem modal de chave. */
+  /* Seletor so com o que funciona SEM chave (dono: "ta pedindo
+     chave"). Gemini/ChatGPT nao tem rota oficial gratis sem chave
+     do usuario: ficam como conectar opcional no menu tres
+     pontinhos, nunca no caminho. Nenhuma chave de terceiro e
+     embutida — isso seria usar a conta alheia. */
   var OSCIX_PROVIDERS = [
     { id: 'oscix', label: 'Oscix', desc: 'IA grátis automática, sem chave', kind: 'auto' },
-    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, com fonte', kind: 'pesquisa' },
+    { id: 'kilo', label: 'Kilo', desc: 'Modelos grátis sem chave (kilo-auto/free)', kind: 'kilo' },
     { id: 'pollinations', label: 'Pollinations', desc: 'IA pública grátis, sem chave', kind: 'pollinations' },
     { id: 'llm7', label: 'LLM7', desc: 'IA pública grátis, sem chave', kind: 'llm7' },
-    { id: 'gemini', label: 'Gemini', desc: 'Google · nível grátis com sua chave do AI Studio (opcional)', kind: 'gemini' },
-    { id: 'chatgpt', label: 'ChatGPT', desc: 'OpenAI · API paga, com sua chave (opcional)', kind: 'chatgpt' }
+    { id: 'ovh', label: 'OVHcloud', desc: 'IA pública grátis, sem chave', kind: 'ovh' },
+    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, com fonte', kind: 'pesquisa' },
+    { id: 'gemini', label: 'Gemini', desc: 'Google · sua chave do AI Studio', kind: 'gemini', optional: true },
+    { id: 'chatgpt', label: 'ChatGPT', desc: 'OpenAI · sua chave', kind: 'chatgpt', optional: true }
   ];
   function providerKey(id) {
     try { return localStorage.getItem('scorp_oscix_key_' + id) || ''; } catch (e) { return ''; }
@@ -1456,10 +1540,13 @@
           encodeURIComponent(hit.title.replace(/ /g, '_')));
         var sj = await sum.json();
         if (sj && sj.extract) {
+          var pageUrl = (sj.content_urls && sj.content_urls.desktop && sj.content_urls.desktop.page) ||
+            'https://' + langs[li] + '.wikipedia.org/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_'));
           return { text: sj.extract.slice(0, 900),
             source: 'Wikipedia (' + langs[li].toUpperCase() + ') · ' + hit.title,
-            url: (sj.content_urls && sj.content_urls.desktop && sj.content_urls.desktop.page) ||
-              'https://' + langs[li] + '.wikipedia.org/wiki/' + encodeURIComponent(hit.title.replace(/ /g, '_')) };
+            url: pageUrl,
+            sources: [{ title: hit.title + ' — Wikipedia', url: pageUrl,
+              excerpt: sj.extract.slice(0, 280) }] };
         }
       } catch (e) {}
     }
@@ -1467,9 +1554,14 @@
       var dd = await origFetch('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=' +
         encodeURIComponent(clean));
       var dj = await dd.json();
-      if (dj && dj.AbstractText) return { text: dj.AbstractText.slice(0, 900),
-        source: 'DuckDuckGo' + (dj.AbstractSource ? ' · ' + dj.AbstractSource : ''),
-        url: dj.AbstractURL || 'https://duckduckgo.com/?q=' + encodeURIComponent(clean) };
+      if (dj && dj.AbstractText) {
+        var ddUrl = dj.AbstractURL || 'https://duckduckgo.com/?q=' + encodeURIComponent(clean);
+        return { text: dj.AbstractText.slice(0, 900),
+          source: 'DuckDuckGo' + (dj.AbstractSource ? ' · ' + dj.AbstractSource : ''),
+          url: ddUrl,
+          sources: [{ title: (dj.Heading || clean) + ' — ' + (dj.AbstractSource || 'DuckDuckGo'),
+            url: ddUrl, excerpt: dj.AbstractText.slice(0, 280) }] };
+      }
     } catch (e) {}
     return null;
   }
@@ -1489,11 +1581,45 @@
     }, function (e) { if (timer) clearTimeout(timer); throw e; });
   }
   var OSCIX_SYS = 'Você é o Oscix, IA da rede social Scørp. Responda em português, direto e curto.';
+  function oscixSys() { return OSCIX_SYS + skillInstruction(); }
+  async function askKilo(q) {
+    /* Kilo Gateway: modelos :free anonimos, sem chave, CORS aberto.
+       Provado em 2026-12-22: kilo-auto/free respondeu em portugues. */
+    var r = await fetchTimeout('https://api.kilo.ai/api/gateway/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'kilo-auto/free', max_tokens: 600, messages: [
+        { role: 'system', content: oscixSys() }, { role: 'user', content: q }] })
+    }, 45000);
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var c = d && d.choices && d.choices[0] && d.choices[0].message &&
+      d.choices[0].message.content;
+    if (!c) throw new Error('resposta vazia');
+    return { text: c.trim(), model: (d && d.model) || 'kilo-auto/free' };
+  }
+  async function askOvh(q) {
+    /* OVHcloud AI Endpoints: tier anonimo sem chave, CORS aberto;
+       limite anonimo apertado (429 no IP de prova). */
+    var r = await fetchTimeout('https://oai.endpoints.kepler.ai.cloud.ovh.net/v1/chat/completions', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'Qwen3.5-9B', max_tokens: 500, messages: [
+        { role: 'system', content: oscixSys() }, { role: 'user', content: q }] })
+    }, 45000);
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var c = d && d.choices && d.choices[0] && d.choices[0].message &&
+      d.choices[0].message.content;
+    if (!c) throw new Error('resposta vazia');
+    return { text: c.trim(), model: 'Qwen3.5-9B' };
+  }
   async function askPollinations(q) {
+    /* alias 'openai-fast' esta quebrado do lado deles (400 modelo
+       invalido, provado 2026-12-22); 'openai' e a rota que responde,
+       com limite anonimo de 1 resposta/45s por rede. */
     var r = await fetchTimeout('https://text.pollinations.ai/openai', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ model: 'openai-fast', messages: [
-        { role: 'system', content: OSCIX_SYS }, { role: 'user', content: q }] })
+      body: JSON.stringify({ model: 'openai', messages: [
+        { role: 'system', content: oscixSys() }, { role: 'user', content: q }] })
     }, 30000);
     var txt = await r.text();
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1513,7 +1639,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer unused' },
       body: JSON.stringify({ model: 'mistral-Nemo-Instruct-2407', max_tokens: 500,
-        messages: [{ role: 'system', content: OSCIX_SYS },
+        messages: [{ role: 'system', content: oscixSys() },
           { role: 'user', content: q }] })
     }, 30000);
     var d = await r.json().catch(function () { return null; });
@@ -1528,7 +1654,7 @@
       'gemini-3.8-flash:generateContent', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': providerKey('gemini') },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: OSCIX_SYS }] },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: oscixSys() }] },
         contents: [{ role: 'user', parts: [{ text: q }] }] })
     }, 45000);
     var d = await r.json().catch(function () { return null; });
@@ -1545,7 +1671,7 @@
       headers: { 'Content-Type': 'application/json',
         Authorization: 'Bearer ' + providerKey('chatgpt') },
       body: JSON.stringify({ model: 'gpt-6-luna', max_tokens: 600,
-        messages: [{ role: 'system', content: OSCIX_SYS },
+        messages: [{ role: 'system', content: oscixSys() },
           { role: 'user', content: q }] })
     }, 45000);
     var d = await r.json().catch(function () { return null; });
@@ -1561,32 +1687,52 @@
         q.trim().length < 30)
       return { text: 'Oi! Sou o Oscix, a IA da Scørp. Pergunta qualquer coisa que eu ' +
         'respondo — e também respondo quando me marcam com @oscix nos comentários.',
-        source: '' };
-    var chain = p.kind === 'auto' ? ['pollinations', 'llm7']
-      : p.kind === 'pollinations' ? ['pollinations']
-      : p.kind === 'llm7' ? ['llm7']
-      : p.kind === 'gemini' ? ['gemini']
-      : p.kind === 'chatgpt' ? ['chatgpt'] : [];
+        source: '', provider: 'oscix' };
+    var chain = p.kind === 'auto' ? ['kilo', 'pollinations', 'llm7', 'ovh']
+      : ['kilo', 'pollinations', 'llm7', 'ovh', 'gemini', 'chatgpt'].indexOf(p.kind) >= 0
+        ? [p.kind] : [];
     var lastErr = '';
     for (var i = 0; i < chain.length; i++) {
       try {
-        var text = chain[i] === 'pollinations' ? await askPollinations(q)
-          : chain[i] === 'llm7' ? await askLlm7(q)
-          : chain[i] === 'gemini' ? await askGemini(q) : await askChatGpt(q);
-        return { text: text,
-          source: chain[i] === 'pollinations' ? 'Pollinations · IA grátis sem chave'
-            : chain[i] === 'llm7' ? 'LLM7 · IA grátis sem chave'
-            : chain[i] === 'gemini' ? 'Gemini · sua chave' : 'ChatGPT · sua chave' };
+        var got = chain[i] === 'kilo' ? await askKilo(q)
+          : chain[i] === 'ovh' ? await askOvh(q)
+          : { text: chain[i] === 'pollinations' ? await askPollinations(q)
+              : chain[i] === 'llm7' ? await askLlm7(q)
+              : chain[i] === 'gemini' ? await askGemini(q) : await askChatGpt(q) };
+        var label = PROVIDER_LABELS[chain[i]] || chain[i];
+        return { text: got.text, provider: chain[i], model: got.model || '',
+          source: label + (got.model ? ' · ' + got.model : '') +
+            (chain[i] === 'gemini' || chain[i] === 'chatgpt'
+              ? ' · sua chave' : ' · IA grátis sem chave') };
       } catch (e) { lastErr = e.message; }
     }
     var found = await oscixResearch(q);
     if (found) {
+      found.provider = 'pesquisa';
       if (chain.length) found.source += ' (IA grátis fora do ar agora)';
       return found;
     }
     return { text: 'Pesquisei e não achei uma resposta confiável para isso agora' +
       (chain.length ? ' — a IA grátis também não respondeu (' + lastErr + ')' : '') +
-      '. Tenta reformular com o nome do assunto.', source: '' };
+      '. Tenta reformular com o nome do assunto.', source: '', provider: 'pesquisa' };
+  }
+
+  /* ---------- Skills de pesquisa (dono 17:06) ---------- */
+  function loadSkills() {
+    try { return JSON.parse(localStorage.getItem('scorp_oscix_skills') || '[]'); }
+    catch (e) { return []; }
+  }
+  function saveSkills(list) {
+    try { localStorage.setItem('scorp_oscix_skills', JSON.stringify(list)); } catch (e) {}
+  }
+  function activeSkill() {
+    var id = '';
+    try { id = localStorage.getItem('scorp_oscix_skill_active') || ''; } catch (e) {}
+    return loadSkills().find(function (x) { return x.id === id && x.active; }) || null;
+  }
+  function skillInstruction() {
+    var sk = activeSkill();
+    return sk ? ' Skill ativa "' + sk.name + '": ' + sk.instruction : '';
   }
 
   /* ---------- agentes ---------- */
@@ -1639,7 +1785,17 @@
     });
   }
   function openCreateAgent(user) {
-    if (!user) { toast('Faça login para criar agente.'); return; }
+    if (!user) {
+      var m0 = openModal('Criar agente',
+        '<p style="opacity:.85;line-height:1.5">Você não está logado neste aparelho. ' +
+        'Entre na sua conta para criar agentes — eles ficam ligados a ela.</p>',
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Agora não</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-login">Entrar</button>');
+      m0.querySelector('#fn-agent-login').onclick = function () {
+        closeModal(); closePage(); location.hash = '#home';
+      };
+      return;
+    }
     var modal = openModal('Criar agente',
       '<label class="scorp-subpage-field">Nome do agente' +
       '<input class="x-input" id="fn-agent-name" type="text" maxlength="40" placeholder="Ex.: Responde aí"></label>' +
@@ -1663,13 +1819,122 @@
         tone: modal.querySelector('#fn-agent-tone').value.trim(),
         active: true, createdAt: new Date().toISOString() });
       saveAgents(list, user);
-      closeModal(); renderAgents(user);
+      var m3 = openModal('Meus agentes', '<div id="fn-agent-list"></div>',
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-new3">Criar agente</button>');
+      renderAgents(user);
+      m3.querySelector('#fn-agent-new3').onclick = function () { openCreateAgent(user); };
       toast('Agente "' + name + '" criado e ativo.');
     });
   }
 
+  function openSkillsModal(onDone) {
+    var list = loadSkills();
+    var act = activeSkill();
+    var rows = list.length ? list.map(function (sk) {
+      var isAct = act && act.id === sk.id;
+      return '<div class="fn-agent-row"><span class="fn-oscix-nav-mark">Ø</span>' +
+        '<div class="fn-agent-info"><strong>' + esc(sk.name) + '</strong>' +
+        '<small>' + esc(sk.description || sk.instruction) + '</small></div>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-skill-use="' +
+        esc(sk.id) + '">' + (isAct ? 'Em uso' : 'Usar') + '</button>' +
+        '<button type="button" class="x-btn x-btn-sm x-btn-outline" data-skill-del="' +
+        esc(sk.id) + '">Apagar</button></div>';
+    }).join('') : '<p style="opacity:.7">Nenhuma Skill ainda. Crie uma para guiar ' +
+      'pesquisas: notícias, comparar preços, resumir com fontes…</p>';
+    var modal = openModal('Minhas Skills', rows,
+      '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
+      '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-skill-new">Criar Skill</button>');
+    modal.querySelectorAll('[data-skill-use]').forEach(function (b) {
+      b.onclick = function () {
+        var cur = activeSkill();
+        var next = cur && cur.id === b.dataset.skillUse ? '' : b.dataset.skillUse;
+        try { localStorage.setItem('scorp_oscix_skill_active', next); } catch (e) {}
+        saveSkills(loadSkills().map(function (x) {
+          return Object.assign({}, x, { active: x.id === next });
+        }));
+        openSkillsModal(onDone);
+        if (onDone) onDone();
+      };
+    });
+    modal.querySelectorAll('[data-skill-del]').forEach(function (b) {
+      b.onclick = function () {
+        saveSkills(loadSkills().filter(function (x) { return x.id !== b.dataset.skillDel; }));
+        try {
+          if (localStorage.getItem('scorp_oscix_skill_active') === b.dataset.skillDel)
+            localStorage.removeItem('scorp_oscix_skill_active');
+        } catch (e) {}
+        openSkillsModal(onDone);
+      };
+    });
+    modal.querySelector('#fn-skill-new').onclick = function () {
+      var m2 = openModal('Criar Skill',
+        '<label class="scorp-subpage-field">Nome' +
+        '<input class="x-input" id="fn-skill-name" type="text" maxlength="40" ' +
+        'placeholder="Ex.: Notícias com fonte"></label>' +
+        '<label class="scorp-subpage-field">O que ela faz' +
+        '<input class="x-input" id="fn-skill-desc" type="text" maxlength="90" ' +
+        'placeholder="Ex.: resume o fato e cita a fonte"></label>' +
+        '<label class="scorp-subpage-field">Como pesquisar / responder' +
+        '<textarea class="x-textarea" id="fn-skill-inst" rows="4" maxlength="400" ' +
+        'placeholder="Ex.: pesquise o assunto, responda curto em tópicos e cite fontes confiáveis"></textarea></label>',
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-skill-create">Criar e usar</button>');
+      m2.querySelector('#fn-skill-create').onclick = function () {
+        var name = m2.querySelector('#fn-skill-name').value.trim();
+        var inst = m2.querySelector('#fn-skill-inst').value.trim();
+        if (!name || !inst) { toast('Dá um nome e diz como a Skill pesquisa.'); return; }
+        var sk = { id: uid('skill'), name: name,
+          description: m2.querySelector('#fn-skill-desc').value.trim(),
+          instruction: inst, active: true, createdAt: new Date().toISOString() };
+        saveSkills(loadSkills().map(function (x) {
+          return Object.assign({}, x, { active: false });
+        }).concat([sk]));
+        try { localStorage.setItem('scorp_oscix_skill_active', sk.id); } catch (e) {}
+        openSkillsModal(onDone);
+        if (onDone) onDone();
+      };
+    };
+  }
+  function openConnectProvider(id, onDone) {
+    var p = OSCIX_PROVIDERS.find(function (x) { return x.id === id; });
+    if (!p) return;
+    var isGemini = p.kind === 'gemini';
+    var m2 = openModal('Conectar ' + p.label + ' (opcional)',
+      '<p style="opacity:.8;font-size:14px;line-height:1.5">' +
+      (isGemini
+        ? 'O Gemini tem nível grátis: entre em aistudio.google.com/apikey com sua ' +
+          'conta Google, crie a chave grátis e cole aqui. Ela fica só neste aparelho.'
+        : 'A API do ChatGPT (OpenAI) não tem nível grátis: precisa de créditos ' +
+          'pagos na platform.openai.com. Se você já tem chave, cole aqui; ela ' +
+          'fica só neste aparelho.') + '</p>' +
+      '<label class="scorp-subpage-field">Sua chave' +
+      '<input class="x-input" id="fn-ox-key" type="password" autocomplete="off" ' +
+      'placeholder="Cole a chave aqui"></label>' +
+      '<p style="opacity:.65;font-size:13px">Sem chave, o Oscix continua grátis ' +
+      'com IA pública e pesquisa com fonte.</p>',
+      '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-ox-back">Voltar ao Oscix grátis</button>' +
+      '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-ox-save">Salvar neste aparelho</button>');
+    m2.querySelector('#fn-ox-back').onclick = function () { closeModal(); };
+    m2.querySelector('#fn-ox-save').onclick = function () {
+      var k = m2.querySelector('#fn-ox-key').value.trim();
+      if (!k) { toast('Cole a chave ou volte ao Oscix grátis.'); return; }
+      try {
+        localStorage.setItem('scorp_oscix_key_' + p.id, k);
+        localStorage.setItem('scorp_oscix_provider', p.id);
+      } catch (e) {}
+      closeModal(); if (onDone) onDone();
+      toast(p.label + ' conectado neste aparelho.');
+    };
+  }
+
   /* ---------- chat ---------- */
-  function bindOscix(user) {
+  function bindOscix(getUser) {
+    var user = typeof getUser === 'function' ? null : getUser;
+    var refreshUser = function () {
+      if (typeof getUser === 'function') user = getUser() || user;
+      return user;
+    };
     var chat = document.getElementById('fn-oscix-chat');
     var form = document.getElementById('fn-oscix-form');
     var input = document.getElementById('fn-oscix-q');
@@ -1685,7 +1950,9 @@
         '<path d="M6 20v-6M12 20V10M18 20V4"/></svg> Uso · ' + count; }
     function paintModel() {
       var p = oscixProvider();
-      modelBtn.innerHTML = providerIcon(p.id, 18) + '<span>' + p.label + '</span>' +
+      var sk = activeSkill();
+      modelBtn.innerHTML = providerIcon(p.id, 18) + '<span>' + p.label +
+        (sk ? ' · ' + esc(sk.name) : '') + '</span>' +
         '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
         'stroke-width="2" stroke-linecap="round" stroke-linejoin="round">' +
         '<path d="m6 9 6 6 6-6"/></svg>';
@@ -1697,14 +1964,71 @@
         return;
       }
       chat.innerHTML = history.map(function (m) {
-        return '<div class="fn-oscix-msg ' + (m.role === 'me' ? 'me' : 'ox') + '">' + esc(m.text) +
-          (m.source ? '<span class="fn-oscix-src">Fonte: ' + esc(m.source) +
-            (m.url ? ' · <a href="' + esc(m.url) + '" target="_blank" rel="noopener">abrir</a>' : '') +
-            '</span>' : '') + '</div>';
+        var meta = '';
+        if (m.role !== 'me') {
+          var pid = m.provider || (/Pollinations/.test(m.source || '') ? 'pollinations'
+            : /LLM7/.test(m.source || '') ? 'llm7'
+            : /Wikipedia|DuckDuckGo/.test(m.source || '') ? 'pesquisa' : 'oscix');
+          var when = m.at ? new Date(m.at).toLocaleTimeString('pt-BR',
+            { hour: '2-digit', minute: '2-digit' }) : '';
+          meta = '<span class="fn-oscix-meta">' + providerIcon(pid, 18) +
+            '<span>' + esc(PROVIDER_LABELS[pid] || 'Oscix') +
+            (m.model ? ' · ' + esc(m.model) : '') + '</span>' +
+            (when ? '<time>' + when + '</time>' : '') + '</span>';
+        }
+        var srcIcons = '';
+        var srcs = Array.isArray(m.sources) && m.sources.length ? m.sources
+          : (m.url ? [{ title: m.source || 'Fonte', url: m.url, excerpt: '' }] : []);
+        if (m.role !== 'me' && srcs.length) {
+          srcIcons = '<span class="fn-oscix-sources" style="display:flex;gap:8px;' +
+            'align-items:center;margin-top:10px">' +
+            '<span style="font-size:12px;opacity:.65">Fontes</span>' +
+            srcs.map(function (src, i) {
+              var domain = '';
+              try { domain = new URL(src.url).hostname; } catch (e) {}
+              return '<button type="button" data-source="' + esc(src.url) + '" ' +
+                'data-source-title="' + esc(src.title || domain) + '" ' +
+                'data-source-excerpt="' + esc(src.excerpt || '') + '" ' +
+                'aria-label="Fonte: ' + esc(src.title || domain) + '" ' +
+                'style="width:36px;height:36px;border:none;border-radius:10px;cursor:pointer;' +
+                'background:rgba(127,127,127,.16);display:inline-flex;align-items:center;' +
+                'justify-content:center;padding:0">' +
+                (domain ? '<img width="20" height="20" alt="" loading="lazy" ' +
+                  'style="border-radius:5px" src="https://www.google.com/s2/favicons?domain=' +
+                  encodeURIComponent(domain) + '&sz=64" ' +
+                  'onerror="this.outerHTML=\'<svg width=&quot;18&quot; height=&quot;18&quot; viewBox=&quot;0 0 24 24&quot; fill=&quot;none&quot; stroke=&quot;currentColor&quot; stroke-width=&quot;2&quot;><circle cx=&quot;11&quot; cy=&quot;11&quot; r=&quot;7&quot;/><path d=&quot;m21 21-4.3-4.3&quot;/></svg>\'">'
+                  : '') + '</button>';
+            }).join('') + '</span>';
+        }
+        var bodyHtml = m.loading
+          ? '<span class="fn-oscix-loading" aria-label="Oscix pensando"><i></i><i></i><i></i></span>'
+          : esc(m.text);
+        return '<div class="fn-oscix-msg ' + (m.role === 'me' ? 'me' : 'ox') + '">' + meta + bodyHtml +
+          srcIcons + '</div>';
       }).join('');
       chat.scrollTop = chat.scrollHeight;
     }
     paint(); paintModel(); paintUso();
+    chat.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('[data-source]');
+      if (!b) return;
+      var url = b.dataset.source;
+      var domain = '';
+      try { domain = new URL(url).hostname; } catch (err) {}
+      openModal('Fonte',
+        '<div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">' +
+        (domain ? '<img width="36" height="36" alt="" style="border-radius:9px" ' +
+          'src="https://www.google.com/s2/favicons?domain=' + encodeURIComponent(domain) +
+          '&sz=64" onerror="this.remove()">' : '') +
+        '<div style="min-width:0"><strong>' + esc(b.dataset.sourceTitle || domain) +
+        '</strong><br><small style="opacity:.7;overflow-wrap:anywhere">' + esc(domain) +
+        '</small></div></div>' +
+        (b.dataset.sourceExcerpt
+          ? '<p style="opacity:.85;line-height:1.55">' + esc(b.dataset.sourceExcerpt) + '</p>' : '') +
+        '<p style="opacity:.65;font-size:13px;overflow-wrap:anywhere">' + esc(url) + '</p>',
+        '<a class="x-btn x-btn-md x-btn-primary" href="' + esc(url) + '" target="_blank" ' +
+        'rel="noopener" style="text-decoration:none">Abrir fonte</a>');
+    });
     /* topbar e barra de navegação continuam visíveis no chat:
        a página encaixa entre as duas em vez de cobrir a tela */
     (function fitOscixPage() {
@@ -1725,7 +2049,7 @@
       paint(); input.focus();
     };
     document.getElementById('fn-agent-new').onclick = function () {
-      openCreateAgent(user);
+      me().then(function (u) { user = u; openCreateAgent(refreshUser()); });
     };
     /* tres pontinhos em cima: opcoes do chat em modal cinza opaco */
     document.getElementById('fn-oscix-dots').onclick = function () {
@@ -1740,7 +2064,9 @@
       var modal = openModal('Oscix',
         opt('fn-ox-new', 'Novo chat', 'Limpa a conversa atual') +
         opt('fn-ox-agents', 'Meus agentes', 'Criar e gerenciar agentes que respondem comentários') +
-        opt('fn-ox-model', 'Escolher IA', 'Oscix, Pesquisa, Pollinations, LLM7, Gemini, ChatGPT') +
+        opt('fn-ox-model', 'Escolher IA', 'Oscix, Kilo, Pollinations, LLM7, OVHcloud, Pesquisa — grátis, sem chave') +
+        opt('fn-ox-skills', 'Minhas Skills', 'Habilidades de pesquisa reutilizáveis') +
+        opt('fn-ox-connect', 'Conectar Gemini/ChatGPT (opcional)', 'Só se você tiver chave própria; sem isso o Oscix segue grátis') +
         '<a href="https://duck.ai/" target="_blank" rel="noopener" ' +
         'class="x-btn x-btn-md x-btn-outline" style="display:flex;width:100%;min-height:56px;' +
         'align-items:center;gap:10px;justify-content:flex-start;text-align:left;' +
@@ -1759,18 +2085,40 @@
       modal.querySelector('#fn-ox-model').onclick = function () {
         closeModal(); modelBtn.click();
       };
+      modal.querySelector('#fn-ox-skills').onclick = function () {
+        openSkillsModal(paintModel);
+      };
+      modal.querySelector('#fn-ox-connect').onclick = function () {
+        var opts = OSCIX_PROVIDERS.filter(function (x) { return x.optional; });
+        var m3 = openModal('Conectar IA (opcional)',
+          opts.map(function (x) {
+            return '<button type="button" class="x-btn x-btn-md x-btn-outline" data-connect="' +
+              x.id + '" style="display:flex;width:100%;min-height:56px;align-items:center;gap:10px;' +
+              'justify-content:flex-start;text-align:left;white-space:normal;margin-bottom:8px">' +
+              providerIcon(x.id, 24) + '<span style="flex:1;min-width:0"><strong>' + x.label +
+              '</strong><br><small style="opacity:.7">' + esc(x.desc) + '</small></span></button>';
+          }).join('') +
+          '<p style="opacity:.7;font-size:14px">Sem conectar nada, o Oscix responde grátis ' +
+          'e sem chave. A chave, se conectar, fica só neste aparelho.</p>');
+        m3.querySelectorAll('[data-connect]').forEach(function (b) {
+          b.onclick = function () { openConnectProvider(b.dataset.connect, paintModel); };
+        });
+      };
       modal.querySelector('#fn-ox-agents').onclick = function () {
         var m2 = openModal('Meus agentes',
           '<div id="fn-agent-list"></div>',
           '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
           '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-new2">Criar agente</button>');
-        renderAgents(user);
-        m2.querySelector('#fn-agent-new2').onclick = function () { openCreateAgent(user); };
+        renderAgents(refreshUser());
+        m2.querySelector('#fn-agent-new2').onclick = function () {
+          me().then(function (u) { user = u; openCreateAgent(refreshUser()); }); };
       };
     };
     modelBtn.onclick = function () {
       var modal = openModal('Escolher IA',
-        OSCIX_PROVIDERS.map(function (p) {
+        OSCIX_PROVIDERS.filter(function (p) {
+          return !p.optional || providerKey(p.id);
+        }).map(function (p) {
           return '<button type="button" class="x-btn x-btn-md x-btn-outline" data-provider="' + p.id +
             '" style="display:flex;width:100%;min-height:56px;align-items:center;gap:10px;' +
             'justify-content:flex-start;text-align:left;white-space:normal;margin-bottom:8px">' +
@@ -1787,41 +2135,13 @@
         providerIcon('duck', 24) +
         '<span style="flex:1;min-width:0"><strong>Duck.ai ↗</strong><br>' +
         '<small style="opacity:.7">Chat do DuckDuckGo, serviço externo, abre em outra aba</small></span></a>' +
-        '<p style="opacity:.7;font-size:14px">O padrão é grátis e sem chave. Gemini tem ' +
-        'nível grátis com sua chave do Google AI Studio; a API do ChatGPT é paga. ' +
-        'Chave é opcional e fica só neste aparelho.</p>');
+        '<p style="opacity:.7;font-size:14px">Tudo aqui é grátis e sem chave. ' +
+        'Gemini/ChatGPT com chave própria ficam no menu ⋯, opcionais.</p>');
       modal.querySelectorAll('[data-provider]').forEach(function (b) {
         b.onclick = function () {
           var p = OSCIX_PROVIDERS.find(function (x) { return x.id === b.dataset.provider; });
-          if (p && (p.kind === 'gemini' || p.kind === 'chatgpt') && !providerKey(p.id)) {
-            /* conectar opcional: nunca bloqueia, volta facil ao padrao */
-            var isGemini = p.kind === 'gemini';
-            var m2 = openModal('Conectar ' + p.label + ' (opcional)',
-              '<p style="opacity:.8;font-size:14px;line-height:1.5">' +
-              (isGemini
-                ? 'O Gemini tem nível grátis: entre em aistudio.google.com/apikey com sua ' +
-                  'conta Google, crie a chave grátis e cole aqui. Ela fica só neste aparelho.'
-                : 'A API do ChatGPT (OpenAI) não tem nível grátis: precisa de créditos ' +
-                  'pagos na platform.openai.com. Se você já tem chave, cole aqui; ela ' +
-                  'fica só neste aparelho.') + '</p>' +
-              '<label class="scorp-subpage-field">Sua chave' +
-              '<input class="x-input" id="fn-ox-key" type="password" autocomplete="off" ' +
-              'placeholder="Cole a chave aqui"></label>' +
-              '<p style="opacity:.65;font-size:13px">Sem chave, o Oscix continua grátis ' +
-              'com IA pública e pesquisa com fonte.</p>',
-              '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-ox-back">Voltar ao Oscix grátis</button>' +
-              '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-ox-save">Salvar neste aparelho</button>');
-            m2.querySelector('#fn-ox-back').onclick = function () { closeModal(); };
-            m2.querySelector('#fn-ox-save').onclick = function () {
-              var k = m2.querySelector('#fn-ox-key').value.trim();
-              if (!k) { toast('Cole a chave ou volte ao Oscix grátis.'); return; }
-              try {
-                localStorage.setItem('scorp_oscix_key_' + p.id, k);
-                localStorage.setItem('scorp_oscix_provider', p.id);
-              } catch (e) {}
-              closeModal(); paintModel();
-              toast(p.label + ' conectado neste aparelho.');
-            };
+          if (p && p.optional && !providerKey(p.id)) {
+            openConnectProvider(p.id, paintModel);
             return;
           }
           try { localStorage.setItem('scorp_oscix_provider', b.dataset.provider); } catch (e) {}
@@ -1835,7 +2155,7 @@
       if (!q) return;
       input.value = '';
       history.push({ role: 'me', text: q });
-      history.push({ role: 'ox', text: 'Pesquisando…' });
+      history.push({ role: 'ox', text: '', loading: true });
       paint();
       var reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1854,21 +2174,29 @@
         /* resposta montada (pesquisa): exibe fluida, palavra a palavra,
            sem fingir streaming da API */
         var words = ans.text.split(/(\s+)/);
-        var shown = '';
         await new Promise(function (resolve) {
           var i = 0;
           var step = function () {
             var el = liveEl();
-            var chunk = words.slice(i, i + 6).join('');
-            i += 6; shown += chunk;
-            if (el) { el.textContent = shown; scrollFollow(); }
+            if (el) {
+              if (i === 0) el.innerHTML = '';
+              var span = document.createElement('span');
+              span.className = 'fn-oscix-word';
+              span.textContent = words.slice(i, i + 6).join('');
+              el.appendChild(span);
+              scrollFollow();
+            }
+            i += 6;
             if (i < words.length) setTimeout(step, 24);
             else resolve();
           };
           step();
         });
       }
-      history[history.length - 1] = { role: 'ox', text: ans.text, source: ans.source, url: ans.url };
+      history[history.length - 1] = { role: 'ox', text: ans.text, source: ans.source,
+        url: ans.url, sources: ans.sources || [],
+        provider: ans.provider || 'oscix', model: ans.model || '',
+        at: new Date().toISOString() };
       history = history.slice(-40);
       count++;
       try {
@@ -1914,7 +2242,7 @@
   /* ---------- watcher: @oscix e agentes respondem de verdade ---------- */
   var oscixBusy = false;
   async function oscixWatcher() {
-    if (oscixBusy || !token()) return;
+    if (oscixBusy || !token() || document.hidden) return;
     oscixBusy = true;
     try {
       var meUser = await me();
@@ -1960,8 +2288,10 @@
         var job = jobs[i];
         var ans = await oscixAsk(job.question);
         var prefix = job.kind === 'agent' ? '🤖 ' + job.agent.name + ' (agente): ' : '';
+        var modelTag = PROVIDER_LABELS[ans.provider || 'oscix'] || 'Oscix';
         var content = prefix + ans.text +
-          (ans.source ? '\n\nFonte: ' + ans.source + (ans.url ? ' · ' + ans.url : '') : '');
+          '\n\nØ via ' + modelTag + (ans.model ? ' · ' + ans.model : '') +
+          (ans.source ? ' · Fonte: ' + ans.source + (ans.url ? ' · ' + ans.url : '') : '');
         var reply = { id: uid('p'),
           authorId: job.kind === 'oscix' ? ox.id : meUser.id,
           content: content.slice(0, 900),
@@ -1970,6 +2300,8 @@
           createdAt: new Date().toISOString(),
           likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [],
           likesCount: 0, repostsCount: 0, repliesCount: 0, viewsCount: 0 };
+        reply.oscixProvider = ans.provider || 'oscix';
+        reply.oscixModel = ans.model || '';
         if (job.kind === 'oscix') reply.oscixReplyTo = job.post.id;
         else { reply.agentReplyTo = job.post.id; reply.agentId = job.agent.id; }
         await sync({ posts: [reply] });
@@ -2046,8 +2378,24 @@
       img.style.objectFit = 'cover'; img.style.borderRadius = '50%';
     });
   }
-  new MutationObserver(function () { injectMenu(); unifyIcons(); enhanceFeedArticles(); injectOscixNav(); fixBadgeFallbacks(); })
-    .observe(document.documentElement, { childList: true, subtree: true });
+  /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
+     mutacao (feed, digitacao, streaming) — lag visivel no celular.
+     Agora no maximo 1x por frame, e pula mutacao so dentro da
+     pagina/modal de funcoes (chat nao precisa de menu/icone). */
+  var fnObsScheduled = false;
+  new MutationObserver(function (muts) {
+    var relevant = muts.some(function (m) {
+      var t = m.target;
+      return !(t.closest && t.closest('#scorp-funcoes-page, #scorp-funcoes-modal'));
+    });
+    if (!relevant || fnObsScheduled) return;
+    fnObsScheduled = true;
+    requestAnimationFrame(function () {
+      fnObsScheduled = false;
+      injectMenu(); unifyIcons(); enhanceFeedArticles();
+      injectOscixNav(); fixBadgeFallbacks();
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true });
 
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', onHash);

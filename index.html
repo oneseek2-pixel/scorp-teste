@@ -26,6 +26,8 @@
     <link rel="apple-touch-startup-image" media="screen and (device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1290x2796.png" />
     <link rel="apple-touch-startup-image" media="screen and (device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="./icons/splash/splash-1320x2868.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://scorp-teste-api.onrender.com" crossorigin />
+    <link rel="preconnect" href="https://api.kilo.ai" crossorigin />
     <title>Scørp</title>
     <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}#scorp-instant-boot{z-index:99999;background:#000;justify-content:center;align-items:center;width:100vw;height:100dvh;min-height:-webkit-fill-available;transition:opacity .12s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#scorp-instant-boot.is-gone{opacity:0;pointer-events:none}</style>
     <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
@@ -35,8 +37,8 @@
     if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261222h"></script>
-    <script src="./funcoes.js?v=20261222o"></script>
+    <script src="./test-api-shim.js?v=20261222h" defer></script>
+    <script src="./funcoes.js?v=20261222p" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -111,7 +113,10 @@
     html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet{background:#2a2d31!important;color:#f5f7fa!important}
     .scorp-options-item{background:transparent!important;color:inherit!important}
     /* Popover Mais: largura p/ nao truncar "Configuracoes e privacidade" */
-    .x-left-more-popover{width:288px!important;max-width:calc(100vw - 24px)!important}
+    /* Popover Mais dentro da tela, sem invadir a coluna (QA 17:03) */
+    .x-left-more-popover{width:min(288px,calc(100vw - 24px))!important;
+      max-width:calc(100vw - 24px)!important;left:12px!important;
+      max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}
     .x-left-more-popover .x-popover-item{white-space:normal!important}
     /* Modal das paginas novas: cinza opaco em todos os temas, X visivel
        (QA 16:38: translucido com conteudo vazando atras) */
@@ -119,7 +124,22 @@
       border:1px solid rgba(255,255,255,.14)!important;opacity:1!important}
     #scorp-funcoes-modal .x-modal-header,#scorp-funcoes-modal .x-modal-title{color:#f5f7fa!important}
     #scorp-funcoes-modal [data-close]{color:#f5f7fa!important;opacity:1!important;font-size:18px}
-    #scorp-funcoes-modal .x-btn-outline{color:#f5f7fa!important;border-color:rgba(255,255,255,.25)!important}
+    /* Botoes de modal sem contorno (ordem do dono 17:00): cinza
+       preenchido, sem borda e sem anel; foco so por teclado,
+       limpo e neutro, nunca azul */
+    #scorp-funcoes-modal .x-btn-outline,.x-modal .x-btn-outline,
+    .scorp-options-panel .x-btn-outline,.scorp-options-sheet .x-btn-outline{
+      color:#f5f7fa!important;border:none!important;outline:none!important;
+      background:rgba(255,255,255,.09)!important;box-shadow:none!important}
+    #scorp-funcoes-modal .x-btn,.x-modal .x-btn{border:none!important;box-shadow:none!important}
+    #scorp-funcoes-modal .x-btn:focus:not(:focus-visible),
+    .x-modal .x-btn:focus:not(:focus-visible){outline:none!important}
+    #scorp-funcoes-modal .x-btn:focus-visible,.x-modal .x-btn:focus-visible{
+      outline:2px solid rgba(245,247,250,.85)!important;outline-offset:2px!important}
+    [data-theme="light"] .x-modal .x-btn-outline{
+      color:#111!important;background:rgba(0,0,0,.07)!important}
+    [data-theme="light"] .x-modal .x-btn:focus-visible{
+      outline-color:rgba(17,17,17,.8)!important}
     #scorp-funcoes-modal .x-input,#scorp-funcoes-modal .x-select{background:#1d1f23!important;color:#f5f7fa!important}
     /* Abas roláveis sem corte seco */
     .x-tabs,.x-home-tabs-row,.x-m4a-profile-tabs,.scorp-subpage-tabs,.sp-tabs{
@@ -134,7 +154,7 @@
     html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item{
       min-height:52px!important;padding:12px 16px!important;gap:16px!important;
       align-items:center!important;border-radius:0!important}
-    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item>svg{
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item svg{
       width:24px!important;height:24px!important;flex:0 0 24px!important}
     html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item>span{
       line-height:1.25!important}
@@ -183,6 +203,51 @@
       width:22px!important;height:22px!important}
     html:not(#_):not(#_) .x-composer-submit,html:not(#_):not(#_) .x-reply-submit-pill{
       min-height:40px!important;padding:0 20px!important;border-radius:9999px!important}
+    /* Barrinha de notificacao do sistema fora (dono 17:04): erro
+       tecnico nao vira toast na tela. Aviso de acao fica discreto
+       dentro da propria pagina/modal. */
+    .x-toast-container,.x-toast,.delta-toast{display:none!important}
+    /* Pagina de IA fixa, sem deslize (dono 17:04): nada de animacao
+       de entrada/saida nem transform; so a conversa rola por dentro
+       e a barra de escrever fica fixa embaixo. */
+    #scorp-funcoes-page,#scorp-funcoes-page .scorp-subpage,
+    .fn-oscix-wrap,.fn-oscix-chat,.fn-oscix-msg,.fn-oscix-box{
+      animation:none!important;transition:none!important;transform:none!important}
+    #scorp-funcoes-page{overscroll-behavior:none!important}
+    .fn-oscix-chat{overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch}
+    /* Fade minimalista da IA (dono 17:07): so opacidade, sem
+       deslize; Reduce Motion desliga */
+    @keyframes fn-fade-in{from{opacity:0}to{opacity:1}}
+    @keyframes fn-dot{0%,80%,100%{opacity:.25;transform:scale(.8)}40%{opacity:1;transform:scale(1)}}
+    .fn-oscix-msg.ox{animation:fn-fade-in .45s ease both}
+    .fn-oscix-word{animation:fn-fade-in .5s ease both}
+    .fn-oscix-loading{display:inline-flex;gap:6px;align-items:center;padding:4px 0}
+    .fn-oscix-loading i{width:7px;height:7px;border-radius:50%;background:currentColor;
+      animation:fn-dot 1.2s ease-in-out infinite}
+    .fn-oscix-loading i:nth-child(2){animation-delay:.15s}
+    .fn-oscix-loading i:nth-child(3){animation-delay:.3s}
+    #scorp-funcoes-modal{animation:fn-fade-in .22s ease both}
+    #scorp-funcoes-modal.fn-fade-out{opacity:0;transition:opacity .18s ease}
+    @media (prefers-reduced-motion: reduce){
+      .fn-oscix-msg.ox,.fn-oscix-word,#scorp-funcoes-modal{animation:none!important}
+      .fn-oscix-loading i{animation:none!important;opacity:.6}}
+    /* Menu lateral (dono 17:11): sem seguidores/seguindo, botoes
+       maiores, mais para a esquerda, um abaixo do outro */
+    .x-mobile-drawer .x-drawer-stats{display:none!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item{
+      min-height:60px!important;padding:14px 16px!important;gap:18px!important;
+      justify-content:flex-start!important;text-align:left!important;
+      font-size:18px!important;width:100%!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item svg{
+      width:27px!important;height:27px!important;flex:0 0 27px!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item.secondary{
+      min-height:56px!important;font-size:17px!important;padding:12px 16px!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-item{
+      min-height:56px!important;padding:12px 14px!important;gap:18px!important;
+      justify-content:flex-start!important;text-align:left!important;
+      font-size:18px!important;width:100%!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-item svg{
+      width:27px!important;height:27px!important;flex:0 0 27px!important}
     html,body{overflow-x:clip}
     </style>
   </head>
