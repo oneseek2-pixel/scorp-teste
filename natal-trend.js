@@ -31,7 +31,7 @@
       img.className = 'scorp-natal-bengalas';
       img.width = 18;
       img.height = 18;
-      img.style.cssText = 'width:18px;height:18px;margin-left:6px;vertical-align:-3px;border-radius:4px;object-fit:cover;display:inline-block';
+      img.style.cssText = 'width:18px;height:18px;margin-left:6px;vertical-align:-3px;border-radius:50%;object-fit:cover;display:inline-block';
       topic.appendChild(img);
     }
   }

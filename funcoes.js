@@ -566,7 +566,37 @@
   }
 
   var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null, fnPushed = false;
+  function syncNavActive(oscix) {
+    document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
+      b.classList.toggle('active', !!oscix);
+      b.classList.toggle('is-active', !!oscix);
+      if (oscix) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
+    });
+    if (oscix) {
+      document.querySelectorAll('.x-left-nav .x-nav-item:not([data-oscix-nav]), ' +
+        '.delta-dock button:not([data-oscix-nav])').forEach(function (b) {
+        b.classList.remove('active', 'is-active');
+      });
+    } else if (!location.hash || location.hash === '#home') {
+      document.querySelectorAll('.x-left-nav .x-nav-item, .delta-dock button')
+        .forEach(function (b) {
+          var home = (b.getAttribute('aria-label') || '').trim() === 'Página Inicial';
+          b.classList.toggle('active', home);
+          b.classList.toggle('is-active', home);
+        });
+    }
+  }
+  var mainHidden = [];
+  function restoreMain() {
+    mainHidden.forEach(function (x) { x.el.style.display = x.display; });
+    mainHidden = [];
+    var main = document.querySelector('main.x-main');
+    if (main) { main.style.height = ''; main.style.overflow = ''; }
+  }
   function closePage() {
+    syncNavActive(false);
+    restoreMain();
     var modal = document.getElementById('scorp-funcoes-modal');
     if (modal) { modal.remove(); modalPushed = false; modalReturnFocus = null; }
     var page = document.getElementById('scorp-funcoes-page');
@@ -800,13 +830,19 @@
       /* Chat no layout do print do dono: tela limpa, título central no
          vazio, caixa grande arredondada embaixo, seletor de IA e botão
          circular preto de enviar. */
-      body = '<div class="fn-oscix-top">' +
+      body = '<div class="fn-oscix-wrap">' +
+        '<div class="fn-oscix-top">' +
         '<button type="button" class="x-icon-btn" id="fn-oscix-new" aria-label="Novo chat">' +
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>' +
         '<span class="fn-oscix-uso" id="fn-oscix-uso"></span>' +
         '<span class="fn-oscix-privado"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg> Privado</span></div>' +
+        'stroke="currentColor" stroke-width="2" stroke-dasharray="3 3"><circle cx="12" cy="12" r="9"/></svg> Privado</span>' +
+        '<button type="button" class="x-icon-btn" id="fn-oscix-dots" aria-label="Opções do chat" ' +
+        'aria-haspopup="dialog" style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
+        'align-items:center;justify-content:center"><svg width="22" height="22" viewBox="0 0 24 24" ' +
+        'fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/>' +
+        '<circle cx="19" cy="12" r="1.8"/></svg></button></div>' +
         '<div id="fn-oscix-chat" class="fn-oscix-chat" aria-live="polite"></div>' +
         '<form id="fn-oscix-form" class="fn-oscix-box">' +
         '<textarea id="fn-oscix-q" class="fn-oscix-input" rows="2" autocomplete="off" ' +
@@ -819,17 +855,7 @@
         '<button type="submit" class="fn-oscix-send" aria-label="Enviar">' +
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>' +
-        '</div></form>' +
-        '<p class="fn-oscix-note">Grátis e sem chave: o Oscix tenta IA pública e, se ela ' +
-        'não responder, pesquisa na Wikipedia/DuckDuckGo e responde com a fonte. ' +
-        'Marque <strong>@oscix</strong> num comentário que ele responde no fio.</p>' +
-        '<p class="fn-oscix-note"><a href="https://duck.ai/" target="_blank" rel="noopener" ' +
-        'class="x-btn x-btn-sm x-btn-outline" style="display:inline-flex;align-items:center;gap:8px;' +
-        'min-height:44px;text-decoration:none">Abrir Duck.ai ↗</a> ' +
-        '<span>chat do DuckDuckGo, serviço externo — abre em outra aba.</span></p>' +
-        '<div class="fn-oscix-agents-head"><h3>Meus agentes</h3>' +
-        '<button type="button" class="x-btn x-btn-sm x-btn-primary" id="fn-agent-new2">Criar agente</button></div>' +
-        '<div id="fn-agent-list"></div>';
+        '</div></form></div>';
     } else if (route === 's9') {
       var creators = (st.users || []).filter(function (u) { return !user || u.id !== user.id; });
       body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
@@ -852,28 +878,52 @@
       }
       page = document.createElement('div');
       page.id = 'scorp-funcoes-page';
-      page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
-        'background:var(--bg);box-sizing:border-box;' +
-        'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
-      document.body.appendChild(page);
+      if (route === 'oscix') {
+        /* Pagina propria (ordem do dono 16:49): nao abre na frente do
+           feed. Entra na coluna central, o conteudo do feed sai de
+           cena (navegou), topbar do site e barra/menu continuam. */
+        var main = document.querySelector('main.x-main');
+        page.style.cssText = 'position:relative;overflow:hidden;box-sizing:border-box;' +
+          'background:var(--bg);width:100%';
+        if (main) {
+          Array.prototype.forEach.call(main.children, function (el) {
+            if (!el.classList.contains('x-sticky-header')) {
+              mainHidden.push({ el: el, display: el.style.display });
+              el.style.display = 'none';
+            }
+          });
+          main.style.height = '100dvh';
+          main.style.overflow = 'hidden';
+          main.appendChild(page);
+        } else document.body.appendChild(page);
+      } else {
+        page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
+          'background:var(--bg);box-sizing:border-box;' +
+          'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+        document.body.appendChild(page);
+      }
     }
     page.innerHTML =
       '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
-      'overflow-wrap:anywhere">' +
+      'overflow-wrap:anywhere' + (route === 'oscix' ? ';height:100%;display:flex;flex-direction:column' : '') + '">' +
         /* x-sticky-header: safe-area + fundo opaco + z da topbar do
            bundle (sem ele o header grudava sob o notch ao rolar).
            Artigos: botão Escrever na direita da topbar, como no X. */
+        (route === 'oscix' ? '' :
         '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
           '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
           '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>' +
           (route === 'articles'
             ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
             : '') +
-        '</div></header>' +
-        '<div class="scorp-subpage-body">' + body + '</div>' +
+        '</div></header>') +
+        '<div class="scorp-subpage-body"' +
+        (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:12px"' : '') +
+        '>' + body + '</div>' +
       '</section>';
     page.scrollTop = 0;
-    document.getElementById('fn-back').addEventListener('click', function () {
+    var fnBack = document.getElementById('fn-back');
+    if (fnBack) fnBack.addEventListener('click', function () {
       /* O bundle já resetou o hash p/ #home: só trocar o hash não
          dispara hashchange e o Voltar morria. Fecha a página direto. */
       closePage(); location.hash = '#home';
@@ -1294,18 +1344,20 @@
     var oxStyle = document.createElement('style');
     oxStyle.id = 'fn-oscix-style';
     oxStyle.textContent =
-      '.fn-oscix-top{display:flex;align-items:center;gap:14px;padding:4px 0 10px}' +
+      '.fn-oscix-top{display:flex;align-items:center;gap:10px;padding:2px 0 8px;flex:0 0 auto}' +
+      '.fn-provider-ico{width:24px;height:24px;border-radius:7px;object-fit:contain;flex:0 0 24px;background:rgba(127,127,127,.14)}' +
       '#fn-oscix-new{width:44px;height:44px;flex:0 0 44px;display:inline-flex;align-items:center;justify-content:center}' +
       '.fn-oscix-uso{margin-left:auto;font-size:14px;opacity:.75}' +
       '.fn-oscix-privado{font-size:14px;opacity:.75;display:inline-flex;align-items:center;gap:6px}' +
-      '.fn-oscix-chat{display:flex;flex-direction:column;gap:14px;min-height:38vh;padding:10px 0 18px}' +
+      '.fn-oscix-wrap{display:flex;flex-direction:column;height:100%;min-height:0}' +
+      '.fn-oscix-chat{display:flex;flex-direction:column;gap:14px;flex:1;min-height:0;overflow-y:auto;padding:10px 2px 18px}' +
       '.fn-oscix-empty{margin:auto;text-align:center;font-size:27px;font-weight:700;line-height:1.25;padding:40px 10px}' +
       '.fn-oscix-empty span{display:block;font-size:15px;font-weight:400;opacity:.65;margin-top:10px}' +
       '.fn-oscix-msg{max-width:88%;padding:12px 16px;border-radius:20px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}' +
       '.fn-oscix-msg.me{align-self:flex-end;background:rgba(127,127,127,.18)}' +
       '.fn-oscix-msg.ox{align-self:flex-start;background:transparent;padding-left:2px;max-width:100%}' +
       '.fn-oscix-msg .fn-oscix-src{display:block;margin-top:8px;font-size:13px;opacity:.7}' +
-      '.fn-oscix-box{border:1px solid var(--border,#2f3336);border-radius:26px;padding:14px 16px 12px;' +
+      '.fn-oscix-box{flex:0 0 auto;position:sticky;bottom:0;border:1px solid var(--border,#2f3336);border-radius:26px;padding:14px 16px 12px;' +
       'background:var(--bg);box-shadow:0 4px 24px rgba(0,0,0,.08)}' +
       '.fn-oscix-input{width:100%;box-sizing:border-box;border:none;outline:none;resize:none;background:transparent;' +
       'color:inherit;font:inherit;font-size:17px}' +
@@ -1333,8 +1385,23 @@
     pollinations: '<circle cx="12" cy="12" r="3"/><circle cx="12" cy="5" r="2.4"/><circle cx="18.1" cy="8.5" r="2.4"/><circle cx="18.1" cy="15.5" r="2.4"/><circle cx="12" cy="19" r="2.4"/><circle cx="5.9" cy="15.5" r="2.4"/><circle cx="5.9" cy="8.5" r="2.4"/>',
     llm7: '<path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/>'
   };
+  /* Icones reais de cada provedor (favicon oficial do dominio,
+     marca de terceiro identificada pelo nome ao lado). Se nao
+     carregar, cai para monograma limpo — nunca quadradinho. */
+  var PROVIDER_DOMAINS = { pesquisa: 'duckduckgo.com', pollinations: 'pollinations.ai',
+    llm7: 'llm7.io', gemini: 'gemini.google.com', chatgpt: 'openai.com',
+    duck: 'duck.ai' };
   function providerIcon(id, size) {
-    return '<svg width="' + (size || 20) + '" height="' + (size || 20) + '" viewBox="0 0 24 24" ' +
+    var s = size || 20;
+    if (PROVIDER_DOMAINS[id]) {
+      var letter = id.charAt(0).toUpperCase();
+      return '<img class="fn-provider-ico" width="' + s + '" height="' + s + '" alt="" ' +
+        'style="width:' + s + 'px;height:' + s + 'px" src="https://www.google.com/s2/favicons?domain=' +
+        PROVIDER_DOMAINS[id] + '&sz=64" onerror="this.outerHTML=\'<span class=&quot;fn-provider-ico&quot; ' +
+        'style=&quot;display:inline-flex;align-items:center;justify-content:center;font-weight:700;width:' +
+        s + 'px;height:' + s + 'px&quot;>' + letter + '</span>\'">';
+    }
+    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 24 24" ' +
       'fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
       'stroke-linejoin="round" aria-hidden="true" style="flex:0 0 auto">' +
       (PROVIDER_ICONS[id] || PROVIDER_ICONS.oscix) + '</svg>';
@@ -1346,13 +1413,22 @@
     { id: 'oscix', label: 'Oscix', desc: 'IA grátis automática, sem chave', kind: 'auto' },
     { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, com fonte', kind: 'pesquisa' },
     { id: 'pollinations', label: 'Pollinations', desc: 'IA pública grátis, sem chave', kind: 'pollinations' },
-    { id: 'llm7', label: 'LLM7', desc: 'IA pública grátis, sem chave', kind: 'llm7' }
+    { id: 'llm7', label: 'LLM7', desc: 'IA pública grátis, sem chave', kind: 'llm7' },
+    { id: 'gemini', label: 'Gemini', desc: 'Google · nível grátis com sua chave do AI Studio (opcional)', kind: 'gemini' },
+    { id: 'chatgpt', label: 'ChatGPT', desc: 'OpenAI · API paga, com sua chave (opcional)', kind: 'chatgpt' }
   ];
+  function providerKey(id) {
+    try { return localStorage.getItem('scorp_oscix_key_' + id) || ''; } catch (e) { return ''; }
+  }
   function oscixProvider() {
     var id = 'oscix';
     try { id = localStorage.getItem('scorp_oscix_provider') || 'oscix'; } catch (e) {}
-    /* provedor antigo com chave (ChatGPT/Claude/...) não existe mais:
-       volta para o Oscix automático, sem pedir chave */
+    /* provedor desconhecido volta para o Oscix automático;
+       Gemini/ChatGPT sem chave conectada também voltam (nunca
+       bloqueia pedindo chave ao abrir) */
+    var found = OSCIX_PROVIDERS.find(function (p) { return p.id === id; });
+    if (found && (found.kind === 'gemini' || found.kind === 'chatgpt') &&
+        !providerKey(found.id)) return OSCIX_PROVIDERS[0];
     return OSCIX_PROVIDERS.find(function (p) { return p.id === id; }) || OSCIX_PROVIDERS[0];
   }
 
@@ -1447,6 +1523,38 @@
     if (!c) throw new Error('resposta vazia');
     return c.trim();
   }
+  async function askGemini(q) {
+    var r = await fetchTimeout('https://generativelanguage.googleapis.com/v1beta/models/' +
+      'gemini-3.8-flash:generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': providerKey('gemini') },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: OSCIX_SYS }] },
+        contents: [{ role: 'user', parts: [{ text: q }] }] })
+    }, 45000);
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var parts = d && d.candidates && d.candidates[0] && d.candidates[0].content &&
+      d.candidates[0].content.parts;
+    var c = parts && parts.map(function (x) { return x.text || ''; }).join('');
+    if (!c) throw new Error('resposta vazia');
+    return c.trim();
+  }
+  async function askChatGpt(q) {
+    var r = await fetchTimeout('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + providerKey('chatgpt') },
+      body: JSON.stringify({ model: 'gpt-6-luna', max_tokens: 600,
+        messages: [{ role: 'system', content: OSCIX_SYS },
+          { role: 'user', content: q }] })
+    }, 45000);
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    var c = d && d.choices && d.choices[0] && d.choices[0].message &&
+      d.choices[0].message.content;
+    if (!c) throw new Error('resposta vazia');
+    return c.trim();
+  }
   async function oscixAsk(q, onChunk) {
     var p = oscixProvider();
     if (/^(oi|olá|ola|e aí|e ai|bom dia|boa tarde|boa noite)\b/i.test(q.trim()) &&
@@ -1456,15 +1564,19 @@
         source: '' };
     var chain = p.kind === 'auto' ? ['pollinations', 'llm7']
       : p.kind === 'pollinations' ? ['pollinations']
-      : p.kind === 'llm7' ? ['llm7'] : [];
+      : p.kind === 'llm7' ? ['llm7']
+      : p.kind === 'gemini' ? ['gemini']
+      : p.kind === 'chatgpt' ? ['chatgpt'] : [];
     var lastErr = '';
     for (var i = 0; i < chain.length; i++) {
       try {
-        var text = chain[i] === 'pollinations'
-          ? await askPollinations(q) : await askLlm7(q);
+        var text = chain[i] === 'pollinations' ? await askPollinations(q)
+          : chain[i] === 'llm7' ? await askLlm7(q)
+          : chain[i] === 'gemini' ? await askGemini(q) : await askChatGpt(q);
         return { text: text,
-          source: (chain[i] === 'pollinations' ? 'Pollinations' : 'LLM7') +
-            ' · IA grátis sem chave' };
+          source: chain[i] === 'pollinations' ? 'Pollinations · IA grátis sem chave'
+            : chain[i] === 'llm7' ? 'LLM7 · IA grátis sem chave'
+            : chain[i] === 'gemini' ? 'Gemini · sua chave' : 'ChatGPT · sua chave' };
       } catch (e) { lastErr = e.message; }
     }
     var found = await oscixResearch(q);
@@ -1590,49 +1702,79 @@
             (m.url ? ' · <a href="' + esc(m.url) + '" target="_blank" rel="noopener">abrir</a>' : '') +
             '</span>' : '') + '</div>';
       }).join('');
-      var page = document.getElementById('scorp-funcoes-page');
-      if (page) page.scrollTop = page.scrollHeight;
+      chat.scrollTop = chat.scrollHeight;
     }
     paint(); paintModel(); paintUso();
-    renderAgents(user);
     /* topbar e barra de navegação continuam visíveis no chat:
        a página encaixa entre as duas em vez de cobrir a tela */
     (function fitOscixPage() {
       var page = document.getElementById('scorp-funcoes-page');
       if (!page) return;
-      var header = document.querySelector('.x-sticky-header');
+      var header = document.querySelector('main.x-main .x-sticky-header');
       var dock = document.querySelector('.delta-dock, .x-mobile-bottom-nav');
-      /* No PC a dock mobile existe no DOM mas escondida (rect zerado):
-         sem guarda, bottom virava a altura inteira e a página colapsava
-         invisível atrás do feed (bug QA 16:23). Só desconta barra
-         realmente visível na tela. */
-      var hRect = header ? header.getBoundingClientRect() : null;
+      var hH = header ? header.getBoundingClientRect().height : 0;
       var dRect = dock ? dock.getBoundingClientRect() : null;
-      var top = hRect && hRect.height > 0 && hRect.bottom > 0 && hRect.top < window.innerHeight
-        ? Math.max(0, hRect.bottom) : 0;
-      var bottom = dRect && dRect.height > 0 && dRect.top > window.innerHeight / 2 &&
-        dRect.top < window.innerHeight
-        ? Math.max(0, window.innerHeight - dRect.top) : 0;
-      page.style.top = top + 'px';
-      page.style.bottom = bottom + 'px';
-      page.style.height = 'auto';
+      var dockH = dRect && dRect.height > 0 && dRect.top > window.innerHeight / 2
+        ? dRect.height : 0;
+      page.style.height = Math.max(320, window.innerHeight - hH - dockH) + 'px';
     })();
+    syncNavActive(true);
     document.getElementById('fn-oscix-new').onclick = function () {
       history = [];
       try { localStorage.removeItem('scorp_oscix_chat'); } catch (e) {}
       paint(); input.focus();
     };
-    ['fn-agent-new', 'fn-agent-new2'].forEach(function (id) {
-      var b = document.getElementById(id);
-      if (b) b.onclick = function () { openCreateAgent(user); };
-    });
+    document.getElementById('fn-agent-new').onclick = function () {
+      openCreateAgent(user);
+    };
+    /* tres pontinhos em cima: opcoes do chat em modal cinza opaco */
+    document.getElementById('fn-oscix-dots').onclick = function () {
+      var opt = function (id, label, desc) {
+        return '<button type="button" class="x-btn x-btn-md x-btn-outline" id="' + id +
+          '" style="display:flex;width:100%;min-height:56px;align-items:center;gap:10px;' +
+          'justify-content:flex-start;text-align:left;white-space:normal;margin-bottom:8px">' +
+          '<span style="flex:1;min-width:0"><strong>' + label + '</strong>' +
+          (desc ? '<br><small style="opacity:.7">' + desc + '</small>' : '') +
+          '</span></button>';
+      };
+      var modal = openModal('Oscix',
+        opt('fn-ox-new', 'Novo chat', 'Limpa a conversa atual') +
+        opt('fn-ox-agents', 'Meus agentes', 'Criar e gerenciar agentes que respondem comentários') +
+        opt('fn-ox-model', 'Escolher IA', 'Oscix, Pesquisa, Pollinations, LLM7, Gemini, ChatGPT') +
+        '<a href="https://duck.ai/" target="_blank" rel="noopener" ' +
+        'class="x-btn x-btn-md x-btn-outline" style="display:flex;width:100%;min-height:56px;' +
+        'align-items:center;gap:10px;justify-content:flex-start;text-align:left;' +
+        'white-space:normal;text-decoration:none;box-sizing:border-box;margin-bottom:8px">' +
+        providerIcon('duck', 24) +
+        '<span style="flex:1;min-width:0"><strong>Abrir Duck.ai ↗</strong><br>' +
+        '<small style="opacity:.7">Chat do DuckDuckGo, serviço externo, abre em outra aba</small></span></a>' +
+        '<p style="opacity:.7;font-size:14px">Grátis e sem chave no padrão: IA pública e, ' +
+        'se ela cair, pesquisa na Wikipedia/DuckDuckGo com fonte. Marque @oscix num ' +
+        'comentário que ele responde no fio.</p>');
+      modal.querySelector('#fn-ox-new').onclick = function () {
+        history = [];
+        try { localStorage.removeItem('scorp_oscix_chat'); } catch (e) {}
+        closeModal(); paint(); input.focus();
+      };
+      modal.querySelector('#fn-ox-model').onclick = function () {
+        closeModal(); modelBtn.click();
+      };
+      modal.querySelector('#fn-ox-agents').onclick = function () {
+        var m2 = openModal('Meus agentes',
+          '<div id="fn-agent-list"></div>',
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Fechar</button>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-new2">Criar agente</button>');
+        renderAgents(user);
+        m2.querySelector('#fn-agent-new2').onclick = function () { openCreateAgent(user); };
+      };
+    };
     modelBtn.onclick = function () {
       var modal = openModal('Escolher IA',
         OSCIX_PROVIDERS.map(function (p) {
           return '<button type="button" class="x-btn x-btn-md x-btn-outline" data-provider="' + p.id +
             '" style="display:flex;width:100%;min-height:56px;align-items:center;gap:10px;' +
             'justify-content:flex-start;text-align:left;white-space:normal;margin-bottom:8px">' +
-            providerIcon(p.id, 22) +
+            providerIcon(p.id, 24) +
             '<span style="flex:1;min-width:0"><strong>' + p.label + '</strong><br>' +
             '<small style="opacity:.7">' + esc(p.desc) + '</small></span>' +
             '<span aria-hidden="true">' + (oscixProvider().id === p.id ? '✓' : '') +
@@ -1642,15 +1784,46 @@
         'class="x-btn x-btn-md x-btn-outline" style="display:flex;width:100%;min-height:56px;' +
         'align-items:center;gap:10px;justify-content:flex-start;text-align:left;' +
         'white-space:normal;text-decoration:none;box-sizing:border-box">' +
-        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-        'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex:0 0 auto">' +
-        '<circle cx="11" cy="10" r="6"/><path d="M15.5 13.5 21 12l-3.8 3.6"/><path d="M7 20c1.5 1 6.5 1 8 0"/></svg>' +
+        providerIcon('duck', 24) +
         '<span style="flex:1;min-width:0"><strong>Duck.ai ↗</strong><br>' +
         '<small style="opacity:.7">Chat do DuckDuckGo, serviço externo, abre em outra aba</small></span></a>' +
-        '<p style="opacity:.7;font-size:14px">Tudo grátis e sem chave. Se a IA pública ' +
-        'cair ou bater o limite, o Oscix pesquisa e responde com a fonte.</p>');
+        '<p style="opacity:.7;font-size:14px">O padrão é grátis e sem chave. Gemini tem ' +
+        'nível grátis com sua chave do Google AI Studio; a API do ChatGPT é paga. ' +
+        'Chave é opcional e fica só neste aparelho.</p>');
       modal.querySelectorAll('[data-provider]').forEach(function (b) {
         b.onclick = function () {
+          var p = OSCIX_PROVIDERS.find(function (x) { return x.id === b.dataset.provider; });
+          if (p && (p.kind === 'gemini' || p.kind === 'chatgpt') && !providerKey(p.id)) {
+            /* conectar opcional: nunca bloqueia, volta facil ao padrao */
+            var isGemini = p.kind === 'gemini';
+            var m2 = openModal('Conectar ' + p.label + ' (opcional)',
+              '<p style="opacity:.8;font-size:14px;line-height:1.5">' +
+              (isGemini
+                ? 'O Gemini tem nível grátis: entre em aistudio.google.com/apikey com sua ' +
+                  'conta Google, crie a chave grátis e cole aqui. Ela fica só neste aparelho.'
+                : 'A API do ChatGPT (OpenAI) não tem nível grátis: precisa de créditos ' +
+                  'pagos na platform.openai.com. Se você já tem chave, cole aqui; ela ' +
+                  'fica só neste aparelho.') + '</p>' +
+              '<label class="scorp-subpage-field">Sua chave' +
+              '<input class="x-input" id="fn-ox-key" type="password" autocomplete="off" ' +
+              'placeholder="Cole a chave aqui"></label>' +
+              '<p style="opacity:.65;font-size:13px">Sem chave, o Oscix continua grátis ' +
+              'com IA pública e pesquisa com fonte.</p>',
+              '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-ox-back">Voltar ao Oscix grátis</button>' +
+              '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-ox-save">Salvar neste aparelho</button>');
+            m2.querySelector('#fn-ox-back').onclick = function () { closeModal(); };
+            m2.querySelector('#fn-ox-save').onclick = function () {
+              var k = m2.querySelector('#fn-ox-key').value.trim();
+              if (!k) { toast('Cole a chave ou volte ao Oscix grátis.'); return; }
+              try {
+                localStorage.setItem('scorp_oscix_key_' + p.id, k);
+                localStorage.setItem('scorp_oscix_provider', p.id);
+              } catch (e) {}
+              closeModal(); paintModel();
+              toast(p.label + ' conectado neste aparelho.');
+            };
+            return;
+          }
           try { localStorage.setItem('scorp_oscix_provider', b.dataset.provider); } catch (e) {}
           closeModal(); paintModel();
         };
@@ -1670,10 +1843,7 @@
         var msgs = chat.querySelectorAll('.fn-oscix-msg.ox');
         return msgs[msgs.length - 1];
       };
-      var scrollFollow = function () {
-        var page = document.getElementById('scorp-funcoes-page');
-        if (page) page.scrollTop = page.scrollHeight;
-      };
+      var scrollFollow = function () { chat.scrollTop = chat.scrollHeight; };
       var streamed = '';
       var ans = await oscixAsk(q, reduceMotion ? null : function (full) {
         streamed = full;
@@ -1863,7 +2033,20 @@
     });
   }
 
-  new MutationObserver(function () { injectMenu(); unifyIcons(); enhanceFeedArticles(); injectOscixNav(); })
+  function fixBadgeFallbacks() {
+    document.querySelectorAll('.scorp-linked-mini-badge img').forEach(function (img) {
+      if (img.dataset.fnBadgeFix) return;
+      var dead = img.style.display === 'none' || img.dataset.scorpImgFallback;
+      if (!dead && img.complete && img.naturalWidth > 0) return;
+      if (!dead && !img.complete) return;
+      img.dataset.fnBadgeFix = '1';
+      img.src = './assets/default_avatar.svg';
+      img.style.display = 'block';
+      img.style.width = '100%'; img.style.height = '100%';
+      img.style.objectFit = 'cover'; img.style.borderRadius = '50%';
+    });
+  }
+  new MutationObserver(function () { injectMenu(); unifyIcons(); enhanceFeedArticles(); injectOscixNav(); fixBadgeFallbacks(); })
     .observe(document.documentElement, { childList: true, subtree: true });
 
   if (document.readyState === 'loading')

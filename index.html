@@ -36,7 +36,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222h"></script>
-    <script src="./funcoes.js?v=20261222m"></script>
+    <script src="./funcoes.js?v=20261222o"></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -110,6 +110,17 @@
     /* Modal de opções cinza opaco (padrão), não preto */
     html:not(#_):not(#_) .scorp-options-panel,html:not(#_):not(#_) .scorp-options-sheet{background:#2a2d31!important;color:#f5f7fa!important}
     .scorp-options-item{background:transparent!important;color:inherit!important}
+    /* Popover Mais: largura p/ nao truncar "Configuracoes e privacidade" */
+    .x-left-more-popover{width:288px!important;max-width:calc(100vw - 24px)!important}
+    .x-left-more-popover .x-popover-item{white-space:normal!important}
+    /* Modal das paginas novas: cinza opaco em todos os temas, X visivel
+       (QA 16:38: translucido com conteudo vazando atras) */
+    #scorp-funcoes-modal .x-modal{background:#2a2d31!important;color:#f5f7fa!important;
+      border:1px solid rgba(255,255,255,.14)!important;opacity:1!important}
+    #scorp-funcoes-modal .x-modal-header,#scorp-funcoes-modal .x-modal-title{color:#f5f7fa!important}
+    #scorp-funcoes-modal [data-close]{color:#f5f7fa!important;opacity:1!important;font-size:18px}
+    #scorp-funcoes-modal .x-btn-outline{color:#f5f7fa!important;border-color:rgba(255,255,255,.25)!important}
+    #scorp-funcoes-modal .x-input,#scorp-funcoes-modal .x-select{background:#1d1f23!important;color:#f5f7fa!important}
     /* Abas roláveis sem corte seco */
     .x-tabs,.x-home-tabs-row,.x-m4a-profile-tabs,.scorp-subpage-tabs,.sp-tabs{
       overflow-x:auto!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
