@@ -51,3 +51,37 @@ Produção Vercel pausada, intocada.
   comportamento leve, não reescreve páginas. Pílula "Mostrar N posts",
   zoom interativo e grade de mídia do perfil dependem do bundle.
 - Barra recolhendo e autoplay só se provam de verdade no aparelho.
+
+## Segunda leva (2026-12-22, navegação profunda no X)
+
+Observado: Space preview em sheet cantos 24 com grade de participantes,
+selo REC, CTA largo e ouvir anonimamente; Space por dentro em tela
+cheia com minimizar/sair, barra solicitação/convidados/reagir/corte/
+respostas, diálogos de boas-vindas em sequência, convidados por
+seções, miniplayer em pílula flutuante com onda, card do Space no
+post com botão Escutando, ordenar respostas com menu ancorado; DM com
+busca em pílula, chip de filtro com menu, nova mensagem com próxima
+desabilitada e criar grupo, estado vazio; Listas fixadas/suas vazias,
+criar lista com capa, campos com contador e switch de privada;
+Comunidades com chips de categoria, capa, chip, membros/online,
+ingressar, abas em alta/recentes/sobre com regras e moderadores;
+Premium com segmentado de planos, benefícios e cards de preço;
+Artigos com rascunhos, editor capa/título/corpo, excluir em vermelho,
+confirmação e toast em pílula; História salvos/curtidas com diálogo
+explicativo; menus ancorados, skeleton pulsante, toast translúcido.
+
+Implementado em `referencia-x2.js` sobre as classes reais do bundle:
+sheet e card do Space, miniplayer em pílula translúcida acima da
+barra com onda animada, DM (busca/filtro/conversas/bolhas/compor/
+reações), Listas (seções/linhas/criar/switch/detalhe), Comunidades
+(grade/card/hero/sobre/regras/moderadores), Premium (segmentado em
+pílula e seções), Artigos (editor/badge/confirmação com botões
+empilhados e perigo dessaturado), História (pastas em pílula, busca,
+estado vazio), menus ancorados com entrada suave, reply sheet com
+handle, skeleton em linhas e toast em pílula (`__SCORP_TOAST__`).
+Reduce Motion respeitado.
+
+Limites: grade de participantes do Space, diálogos de boas-vindas,
+segmentado de planos e editor de artigos dependem do bundle fechado
+para existir como fluxo; a camada acerta apresentação onde as telas
+já existem. Miniplayer e toast só se provam no aparelho.
