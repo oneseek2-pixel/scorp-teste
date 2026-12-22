@@ -121,6 +121,9 @@
        (QA 16:38: translucido com conteudo vazando atras) */
     #scorp-funcoes-modal .x-modal{background:#2a2d31!important;color:#f5f7fa!important;
       border:1px solid rgba(255,255,255,.14)!important;opacity:1!important}
+    /* QA 17:38: barra de visitante cobria o compositor do Oscix
+       (Enviar/Criar agente escondidos) e o rodape do modal */
+    body:has(#scorp-funcoes-page) .scorp-guest-web-bar{display:none!important}
     #scorp-funcoes-modal .x-modal-header,#scorp-funcoes-modal .x-modal-title{color:#f5f7fa!important}
     #scorp-funcoes-modal [data-close]{color:#f5f7fa!important;opacity:1!important;font-size:18px}
     /* Botoes de modal sem contorno (ordem do dono 17:00): cinza
