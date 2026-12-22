@@ -37,8 +37,8 @@
     if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261222h" defer></script>
-    <script src="./funcoes.js?v=20261222r" defer></script>
+    <script src="./test-api-shim.js?v=20261222i" defer></script>
+    <script src="./funcoes.js?v=20261222s" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -114,9 +114,8 @@
     /* Popover Mais: largura p/ nao truncar "Configuracoes e privacidade" */
     /* Popover Mais dentro da tela, sem invadir a coluna (QA 17:03) */
     .x-left-more-popover{width:min(288px,calc(100vw - 24px))!important;
-      max-width:calc(100vw - 24px)!important;left:12px!important;
+      max-width:calc(100vw - 24px)!important;
       max-height:calc(100dvh - 24px)!important;overflow-y:auto!important}
-    .x-left-more-popover .x-popover-item{white-space:normal!important}
     /* Modal das paginas novas: cinza opaco em todos os temas, X visivel
        (QA 16:38: translucido com conteudo vazando atras) */
     #scorp-funcoes-modal .x-modal{background:#2a2d31!important;color:#f5f7fa!important;
@@ -554,6 +553,9 @@
       background:transparent!important;color:inherit!important;border:none!important;
       outline:none!important;box-shadow:none!important;opacity:.75;cursor:pointer;padding:0!important}
     .fn-analyze-btn:active{opacity:1}
+    /* Mesmo Ø da IA na barra, pequeno e sem negrito (dono 18:02) */
+    .fn-analyze-btn .fn-analyze-mark{font-size:19px!important;font-weight:400!important;
+      line-height:1!important}
     /* FAB que muda por pagina (dono 17:53): perfil = @ mencionando,
        DM = mensagem com + p/ procurar pessoas. Mesmo lugar/tamanho
        do FAB de publicar; na IA nao aparece (so perfil/DM). */
@@ -585,6 +587,119 @@
     html:not(#_):not(#_) [class*="communit"] .x-btn-primary{
       max-width:calc(100vw - 32px)!important;box-sizing:border-box!important;
       white-space:nowrap!important}
+    /* ===== QA 17:58-18:03 + icone Ø (dono 18:02) ===== */
+    /* Compositor do Oscix cortado em janela baixa (647px): main
+       ganhava padding-bottom de visitante (110 PC) e a secao tinha
+       min-height:100dvh do bundle -> caixa abaixo da dobra, sem
+       rolagem p/ revelar. Pagina de funcoes ocupa so a tela. */
+    html:not(#_):not(#_) body:has(#scorp-funcoes-page) main.x-main{
+      padding-bottom:0!important}
+    html:not(#_):not(#_) #scorp-funcoes-page .scorp-subpage{
+      min-height:0!important;height:100%!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) #scorp-funcoes-page .scorp-subpage-body{
+      min-height:0!important;overflow:hidden!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .fn-oscix-wrap{height:auto!important;flex:1 1 auto!important;
+      min-height:0!important}
+    html:not(#_):not(#_) .fn-oscix-chat{min-height:0!important}
+    html:not(#_):not(#_) .fn-oscix-box{flex:0 0 auto!important}
+    @media (max-height:700px){
+      html:not(#_):not(#_) .fn-oscix-empty{font-size:22px!important;padding:12px 10px!important}
+      html:not(#_):not(#_) .fn-oscix-top{padding-bottom:2px!important}
+      html:not(#_):not(#_) .fn-oscix-box{padding:10px 14px 8px!important}
+      html:not(#_):not(#_) .fn-oscix-input{font-size:16px!important}}
+    /* Popover Mais: nao estoura p/ esquerda nem quebra
+       "Configuracoes e privacidade" (posicao alinhada ao menu
+       pelo funcoes.js; item numa linha so) */
+    html:not(#_):not(#_) .x-left-more-popover{
+      box-sizing:border-box!important;overflow-x:hidden!important}
+    html:not(#_):not(#_) .x-left-more-popover .x-popover-item{
+      white-space:nowrap!important;font-size:14px!important;font-weight:400!important;
+      padding:10px 12px!important;gap:10px!important;min-height:44px!important;
+      box-sizing:border-box!important;overflow:hidden!important}
+    html:not(#_):not(#_) .x-left-more-popover .x-popover-item svg{
+      width:20px!important;height:20px!important;flex:0 0 20px!important}
+    /* Barra de visitante nao cobre post nem Publicar: compacta,
+       no PC encostada na direita (fora da coluna central), FAB
+       sobe acima dela; fim da lista alcancavel com respiro */
+    html:not(#_):not(#_) .scorp-guest-web-bar{
+      padding:8px 12px!important;gap:10px!important;box-sizing:border-box!important}
+    @media (min-width:768px){
+      html:not(#_):not(#_) .scorp-guest-web-bar{
+        left:auto!important;right:16px!important;transform:none!important;
+        width:min(360px,calc(100vw - 32px))!important;
+        bottom:calc(16px + env(safe-area-inset-bottom,0px))!important}
+      body:has(.scorp-guest-web-bar) .x-main{padding-bottom:24px!important}}
+    body:has(.scorp-guest-web-bar) #fn-fab{
+      bottom:calc(148px + env(safe-area-inset-bottom,0px))!important}
+    @media (min-width:768px){
+      body:has(.scorp-guest-web-bar) #fn-fab{bottom:104px!important}}
+    html{scroll-padding-bottom:180px}
+    /* Topo do video curto cortado: palco 100dvh + viewport 100%
+       estourava a tela e o cover cortava o topo. Palco = tela,
+       viewport flexivel, video inteiro no espaco que sobra. */
+    html:not(#_):not(#_) .scorp-shorts-overlay .scorp-short-stage{
+      height:100%!important;max-height:100%!important;min-height:0!important}
+    html:not(#_):not(#_) .scorp-shorts-overlay .scorp-short-video-viewport{
+      flex:1 1 auto!important;height:auto!important;min-height:0!important;
+      max-height:none!important}
+    html:not(#_):not(#_) .scorp-shorts-overlay .scorp-short-video{
+      max-width:100%!important;max-height:100%!important}
+    html:not(#_):not(#_) .scorp-short-topbar{
+      top:calc(10px + env(safe-area-inset-top,0px))!important}
+    html:not(#_):not(#_) .scorp-short-caption{
+      line-height:1.45!important;padding-top:2px!important}
+    /* Abas do Perfil cabem na coluna (visitante estourava) */
+    html:not(#_):not(#_) .x-m4a-profile-tabs{
+      max-width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;
+      gap:4px!important;padding-left:8px!important;padding-right:8px!important}
+    html:not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
+      flex:1 1 0!important;min-width:0!important;padding:0 4px!important;
+      font-size:13px!important;white-space:nowrap!important;overflow:hidden!important;
+      text-overflow:ellipsis!important}
+    /* Avatar da busca sem preto/vazio: fundo neutro enquanto
+       carrega; morto cai p/ avatar padrao (funcoes.js) */
+    html:not(#_):not(#_) .scorp-search-profile-avatar,
+    html:not(#_):not(#_) .x-avatar{
+      background:rgba(127,127,127,.25)!important;object-fit:cover!important}
+    /* Fantasma da pagina anterior nas transicoes: sem snapshot,
+       sem veil, sem animacao de entrada empurrando a pagina */
+    html:not(#_):not(#_) .scorp-stack-snapshot,
+    html:not(#_):not(#_) .scorp-stack-snapshot-host,
+    html:not(#_):not(#_) .scorp-nav-veil{display:none!important}
+    html:not(#_):not(#_) .x-main>*,
+    html:not(#_):not(#_) .delta-route-view:not(.is-ios-swiping),
+    html:not(#_):not(#_) .delta-subpage-push{
+      animation:none!important;transition:none!important;transform:none!important}
+    /* Botao publicar so onde faz sentido (dono 18:13): feed e
+       conteudo sim; paginas de funcoes (Artigos/S9/Sobre/Baixar/
+       Historia/Ao vivo/IA), modal aberto, video fullscreen,
+       compor e login nao. Perfil=@ e DM=mensagem+ seguem. */
+    body:has(#scorp-funcoes-page) .scorp-android-fab,
+    body:has(#scorp-funcoes-page) [data-testid="scorp-home-fab"],
+    body:has(#scorp-funcoes-page) .scorp-fab-speed-menu,
+    html[data-fn-route] .scorp-android-fab,
+    html[data-fn-route] [data-testid="scorp-home-fab"],
+    html[data-fn-route] .scorp-fab-speed-menu,
+    html[data-fn-route] #fn-fab,
+    body:has(.x-modal-backdrop,.scorp-options-backdrop,.scorp-sheet-backdrop,
+      #scorp-funcoes-modal,.scorp-shorts-overlay,.x-lightbox,
+      .x-compose-page,.delta-auth-screen,.scorp-auth-wizard)
+      :is(.scorp-android-fab,[data-testid="scorp-home-fab"],
+      .scorp-fab-speed-menu,#fn-fab){display:none!important}
+    /* Selo dourado oficial (dono 18:12): tamanho fixo anti-tofu,
+       alinhado ao nome, sem contorno; afiliado mini idem */
+    html:not(#_):not(#_) .x-verified-icon{
+      width:1.05em!important;height:1.05em!important;min-width:15px!important;
+      min-height:15px!important;flex:0 0 auto!important;display:inline-flex!important;
+      align-items:center!important;justify-content:center!important;
+      border:none!important;outline:none!important;box-shadow:none!important;
+      vertical-align:-.12em!important}
+    html:not(#_):not(#_) .scorp-linked-mini-badge{
+      flex:0 0 auto!important;border:none!important;outline:none!important;
+      box-shadow:none!important}
+    html:not(#_):not(#_) .scorp-linked-mini-badge img{
+      width:16px!important;height:16px!important;border-radius:4px!important;
+      object-fit:cover!important;display:block!important}
     </style>
   </head>
   <body>

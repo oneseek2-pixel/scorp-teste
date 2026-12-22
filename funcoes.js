@@ -544,7 +544,23 @@
         (actions ? '<div class="x-modal-footer">' + actions + '</div>' : '') +
       '</div>';
     backdrop.addEventListener('click', function (e) {
-      if (e.target === backdrop || e.target.closest('[data-close]')) closeModal();
+      if (e.target.closest('[data-close]')) { closeModal(); return; }
+      if (e.target !== backdrop) return;
+      /* QA 17:58: com modal aberto, 1o clique em Pagina Inicial so
+         fechava o modal (fundo interceptava). Se o clique foi sobre
+         a navegacao atras do fundo, fecha e navega no mesmo clique. */
+      backdrop.style.pointerEvents = 'none';
+      var under = document.elementFromPoint(e.clientX, e.clientY);
+      backdrop.style.pointerEvents = '';
+      var nav = under && under.closest && under.closest(
+        '.delta-dock button, .x-mobile-bottom-nav button, ' +
+        '.x-left-nav button, .x-drawer-item');
+      if (nav && !nav.hasAttribute('data-oscix-nav')) {
+        closeModal(); closePage();
+        setTimeout(function () { nav.click(); }, 0);
+        return;
+      }
+      closeModal();
     });
     document.body.appendChild(backdrop);
     var first = backdrop.querySelector('input, select, textarea');
@@ -613,6 +629,7 @@
   }
 
   var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null, fnPushed = false;
+  var fnPendingRoute = null, fnPaintedRoute = null;
   function syncNavActive(oscix) {
     document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
       b.classList.toggle('active', !!oscix);
@@ -644,6 +661,8 @@
     document.documentElement.style.removeProperty('--fn-oscix-pad');
   }
   function closePage() {
+    fnPendingRoute = null; fnPaintedRoute = null;
+    delete document.documentElement.dataset.fnRoute;
     syncNavActive(false);
     /* QA 17:03: apos Voltar, URL/titulo ficavam da pagina fechada */
     if (currentRoute()) {
@@ -664,9 +683,17 @@
   window.addEventListener('popstate', function () {
     if (ignoreNextPop) { ignoreNextPop = false; return; }
     if (document.getElementById('scorp-funcoes-modal')) { closeModal(true); return; }
+    /* Bundle volta no historico ao ver hash desconhecido enquanto a
+       pagina ainda carrega: nao e Voltar do usuario, nao fecha. */
+    if (fnPendingRoute && fnPendingRoute !== fnPaintedRoute &&
+        Date.now() - lastRouteAt < 20000) return;
     if (document.getElementById('scorp-funcoes-page')) closePage();
   });
   async function renderPage(route) {
+    /* FAB fora desde o clique, nao so quando a pagina pinta
+       (estado demora e o publicar vazava por cima) */
+    document.documentElement.dataset.fnRoute = route;
+    fnPendingRoute = route;
     var seq = ++renderSeq;
     lastRouteAt = Date.now();
     if (titleBeforePage === null) titleBeforePage = document.title;
@@ -991,6 +1018,7 @@
         (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:var(--fn-oscix-pad,12px)"' : '') +
         '>' + body + '</div>' +
       '</section>';
+    fnPaintedRoute = route; fnPendingRoute = null;
     page.scrollTop = 0;
     /* Rota propria no hash (QA 17:48): o bundle reseta hash
        desconhecido p/ #home; replaceState nao dispara hashchange,
@@ -1241,7 +1269,7 @@
        cancela o render. Navegação real fecha via dock/menu/Escape ou
        hash de outra rota conhecida. */
     if ((location.hash === '#home' || location.hash === '') &&
-        Date.now() - lastRouteAt < 2500) return;
+        Date.now() - lastRouteAt < 20000) return;
     if (page) closePage();
   }
   window.addEventListener('hashchange', onHash);
@@ -2464,6 +2492,50 @@
       img.style.objectFit = 'cover'; img.style.borderRadius = '50%';
     });
   }
+  /* Avatar morto/preto na busca (QA 17:58): blob de sessao antiga,
+     upload sumido no reset ou erro de rede cai p/ avatar padrao */
+  function fixAvatarFallbacks() {
+    document.querySelectorAll(
+      'img.scorp-search-profile-avatar, img.x-avatar, img.x-post-avatar, ' +
+      'img[class*="avatar"]').forEach(function (img) {
+      if (img.dataset.fnAvatarFix) return;
+      var src = img.getAttribute('src') || '';
+      var dead = !src || src.indexOf('blob:') === 0 ||
+        (img.complete && img.naturalWidth === 0);
+      if (!dead && !img.complete) {
+        img.addEventListener('error', function () {
+          if (!img.dataset.fnAvatarFix) {
+            img.dataset.fnAvatarFix = '1';
+            img.src = './assets/default_avatar.svg';
+          }
+        }, { once: true });
+        return;
+      }
+      if (!dead) return;
+      img.dataset.fnAvatarFix = '1';
+      img.src = './assets/default_avatar.svg';
+    });
+  }
+  /* Popover Mais alinhado ao menu (QA 17:58): bundle posiciona a
+     72px, regra antiga forcava left:12 e estourava p/ esquerda
+     cobrindo itens. Alinha na margem do menu, dentro da coluna. */
+  function fixMorePopover() {
+    var pop = document.querySelector('.x-left-more-popover');
+    if (!pop) return;
+    var nav = document.querySelector('.x-left-nav');
+    var navRect = nav && nav.getBoundingClientRect();
+    if (navRect && navRect.width > 0) {
+      var left = Math.round(navRect.left + 8);
+      var width = Math.min(264, Math.round(navRect.width - 16));
+      if (pop.dataset.fnLeft !== String(left)) {
+        pop.dataset.fnLeft = String(left);
+        pop.style.setProperty('left', left + 'px', 'important');
+        pop.style.setProperty('width', width + 'px', 'important');
+        pop.style.setProperty('max-width', width + 'px', 'important');
+        pop.style.setProperty('min-width', '0', 'important');
+      }
+    }
+  }
   /* ---------- botao IA analisar + FAB que muda por pagina ---------- */
   var pendingOscixPrompt = null;
   function injectAnalyzeBtns() {
@@ -2476,11 +2548,8 @@
       btn.className = 'fn-analyze-btn';
       btn.setAttribute('aria-label', 'Enviar post para a IA analisar');
       btn.title = 'IA analisar';
-      btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-        'stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1' +
-        'M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/>' +
-        '<circle cx="12" cy="12" r="3.2"/></svg>';
+      /* Mesmo icone da IA na barra (Ø do Oscix), pequeno (dono 18:02) */
+      btn.innerHTML = '<span class="fn-oscix-nav-mark fn-analyze-mark">Ø</span>';
       btn.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
         var post = dots.closest('article') || dots.closest('[class*="post"]') ||
@@ -2613,7 +2682,8 @@
     requestAnimationFrame(function () {
       fnObsScheduled = false;
       injectMenu(); unifyIcons(); enhanceFeedArticles();
-      injectOscixNav(); fixBadgeFallbacks(); injectAnalyzeBtns(); syncFab();
+      injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
+      fixMorePopover(); injectAnalyzeBtns(); syncFab();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 

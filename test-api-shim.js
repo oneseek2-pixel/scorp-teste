@@ -22,6 +22,37 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
+  /* Perfis oficiais (dono 18:12): selo dourado + afiliados uns aos
+     outros. So contas oficiais que EXISTEM no estado; nenhuma conta
+     nova inventada, nenhuma conta comum ganha selo. @muforce so
+     entra se existir no ambiente (hoje nao existe no teste). */
+  var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, muforce: 1, italoe: 1, italo: 1 };
+  function markOfficials(root) {
+    if (!root || !Array.isArray(root.users)) return root;
+    var officials = root.users.filter(function (u) {
+      return u && OFFICIAL_HANDLES[String(u.username || '').toLowerCase()];
+    });
+    if (!officials.length) return root;
+    var ids = officials.map(function (u) { return u.id; });
+    officials.forEach(function (u) {
+      u.verified = 'gold';
+      var others = ids.filter(function (id) { return id !== u.id; });
+      var cur = Array.isArray(u.affiliatedAccountIds) ? u.affiliatedAccountIds : [];
+      u.affiliatedAccountIds = cur.concat(others.filter(function (id) {
+        return cur.indexOf(id) < 0;
+      }));
+    });
+    return root;
+  }
+  /* Cache local tambem: primeira pintura ja com selo/afiliados */
+  try {
+    var cached = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+    if (cached && Array.isArray(cached.users)) {
+      markOfficials(cached);
+      localStorage.setItem('x_complete_app_state_v1', JSON.stringify(cached));
+    }
+  } catch (e) {}
+
   // Acorda o servidor free já na abertura da página: enquanto a pessoa
   // lê a tela e preenche login/cadastro, o cold start (~50s) já passou.
   // Sem isso, o primeiro clique em Entrar/Criar conta caía no servidor
@@ -96,6 +127,7 @@
         var st = await res.clone().json();
         var root = st && st.state ? st.state : st;
         if (root && Array.isArray(root.users) && Array.isArray(root.posts)) {
+          markOfficials(root);
           var byId = {};
           root.users.forEach(function (u) {
             if (u && !(u.name || '').trim() && (u.username || '').trim())
