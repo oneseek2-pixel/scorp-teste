@@ -67,12 +67,42 @@
     });
     return root;
   }
-  /* Cache local tambem: primeira pintura ja com selo/afiliados */
+  /* Fonte unica da cor do selo (dono 22:57: mesma conta azul numa
+     parte e dourada em outra): QUALQUER objeto com username+verified
+     em qualquer resposta/cache e marcado aqui — dourado so
+     @scorp/@oscix, demais verificados azul. */
+  function markDeep(node, seen) {
+    if (!node || typeof node !== 'object') return false;
+    seen = seen || new WeakSet();
+    if (seen.has(node)) return false;
+    seen.add(node);
+    var changed = false;
+    if (typeof node.username === 'string' && 'verified' in node) {
+      var seal = sealFor(node.username);
+      var next = seal || ((node.verified === 'gold' || node.verified === 'gray')
+        ? 'blue' : node.verified);
+      if (next !== node.verified) { node.verified = next; changed = true; }
+    }
+    Object.keys(node).forEach(function (k) {
+      if (markDeep(node[k], seen)) changed = true;
+    });
+    return changed;
+  }
+  /* Cache local tambem (estado, snapshot de sessao, contas do
+     aparelho): primeira pintura ja com a cor certa */
   try {
-    var cached = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
-    if (cached && Array.isArray(cached.users)) {
-      markOfficials(cached);
-      localStorage.setItem('x_complete_app_state_v1', JSON.stringify(cached));
+    for (var ci = 0; ci < localStorage.length; ci++) {
+      var key = localStorage.key(ci);
+      if (!key || !/scorp|x_complete|session|account/i.test(key)) continue;
+      try {
+        var cached = JSON.parse(localStorage.getItem(key) || 'null');
+        if (cached && typeof cached === 'object') {
+          var wasChanged = markDeep(cached);
+          if (Array.isArray(cached.users)) markOfficials(cached);
+          if (wasChanged || Array.isArray(cached.users))
+            localStorage.setItem(key, JSON.stringify(cached));
+        }
+      } catch (e) {}
     }
   } catch (e) {}
 
@@ -190,16 +220,17 @@
         }
       } catch (e) {}
     }
-    // Selo certo em qualquer resposta com usuario (auth/me,
-    // diretorio, by-handle, sync): igual em toda superficie.
-    if (res.ok && (path.indexOf('/api/auth/') === 0 ||
-        path.indexOf('/api/users/') === 0 || path.indexOf('/api/sync') === 0)) {
+    // Selo certo em QUALQUER resposta JSON da API (auth, diretorio,
+    // sync, busca, DM, notificacoes): uma cor so por conta.
+    if (res.ok && (res.headers.get('content-type') || '').indexOf('application/json') >= 0) {
       try {
         var data2 = await res.clone().json();
-        if (data2 && (data2.user || data2.users || data2.state)) {
-          markOfficials(data2);
-          return new Response(JSON.stringify(data2), { status: res.status,
-            headers: { 'Content-Type': 'application/json' } });
+        if (data2 && typeof data2 === 'object') {
+          var changed2 = markDeep(data2);
+          if (data2.user || data2.users || data2.state) markOfficials(data2);
+          if (changed2 || data2.user || data2.users || data2.state)
+            return new Response(JSON.stringify(data2), { status: res.status,
+              headers: { 'Content-Type': 'application/json' } });
         }
       } catch (e) {}
     }

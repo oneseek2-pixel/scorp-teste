@@ -611,7 +611,7 @@
 
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
-    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix',
+    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads',
     videos: 'Vídeos curtos' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
@@ -920,6 +920,14 @@
         '<span>No Safari: Compartilhar → Adicionar à Tela de Início → Adicionar.</span></div>' +
         '<div class="scorp-subpage-section"><strong>Computador</strong>' +
         '<span>No Chrome/Edge: ícone de instalar na barra de endereço.</span></div>';
+    } else if (route === 'scorp-ads') {
+      var drafts = [];
+      try { drafts = JSON.parse(localStorage.getItem('scorp_ad_drafts_v1') || '[]'); } catch (e) {}
+      body = '<div class="scorp-subpage-section"><strong>SCØRP Ads</strong>' +
+        '<span>Anúncios na Scørp ainda não estão abertos para publicar: hoje só @italo e @scorp podem publicar campanha.</span>' +
+        '<span>' + drafts.length + ' rascunho(s) de anúncio neste aparelho.</span></div>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#affiliates">Empresas</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>';
     } else if (route === 'oscix') {
       /* Chat no layout do print do dono: tela limpa, título central no
          vazio, caixa grande arredondada embaixo, seletor de IA e botão
@@ -1290,11 +1298,32 @@
     baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
     sobre: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
   };
-  var MENU = [['Artigos', '#articles', ICONS.artigos], ['História', '#history', ICONS.historia],
-    ['Ao vivo', '#live', ICONS.aovivo], /* sem 'Vídeos curtos' clonado: o item original Vídeos já abre os curtos */
-    ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
+  /* Menu lateral (dono 22:54): SO estes botoes, nesta ordem.
+     Perfil, Premium, Artigos, Listas, S9, Comunidades, Historia,
+     Creator Studio, Empresas, Ads, Configuracoes e privacidade, Sair.
+     O que estava no menu e nao esta na lista (Videos, Spaces, Itens
+     salvos, Ao vivo, Baixar o app, Sobre, Trocar de conta, Oscix)
+     vai para dentro de Configuracoes (injectSettingsExtras). */
+  ICONS.creator = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3"/><path d="M12 9v7"/><path d="M17 5v11"/>';
+  ICONS.empresas = '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M2 22h20"/><path d="M9 6h1M14 6h1M9 10h1M14 10h1M9 14h1M14 14h1"/>';
+  ICONS.ads = '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>';
+  ICONS.sair = '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>';
+  ICONS.spaces = '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>';
+  ICONS.salvos = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
+  ICONS.videos = '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/>';
+  ICONS.trocar = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
+  var MENU_ORDER = ['Perfil', 'Premium', 'Artigos', 'Listas', 'S9 · Gorjetas',
+    'Comunidades', 'História', 'Creator Studio', 'Empresas', 'Ads',
+    'Configurações e privacidade', 'Sair'];
+  var MENU_NEW = [
+    ['Artigos', '#articles', ICONS.artigos],
     ['Listas', '#lists', ICONS.listas],
-    ['Baixar o app', '#download', ICONS.baixar], ['Sobre', '#about', ICONS.sobre]];
+    ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
+    ['História', '#history', ICONS.historia],
+    ['Creator Studio', '#analytics', ICONS.creator],
+    ['Empresas', '#affiliates', ICONS.empresas],
+    ['Ads', '#scorp-ads', ICONS.ads],
+    ['Sair', '#sair', ICONS.sair]];
   function closeDrawer() {
     var scrim = document.querySelector('.x-mobile-drawer-scrim.is-open') ||
       document.querySelector('.x-mobile-drawer-backdrop');
@@ -1302,46 +1331,191 @@
     if (closeBtn) closeBtn.click();
     else if (scrim) scrim.click();
   }
+  function menuLabel(el) {
+    return String(el.getAttribute('aria-label') || el.textContent || '')
+      .trim().replace(/\s+/g, ' ');
+  }
+  function goMenuTarget(hash) {
+    closePage(); closeModal();
+    setTimeout(function () {
+      location.hash = hash;
+      var route = hash.replace('#', '');
+      if (ROUTES[route]) renderPage(route);
+    }, 120);
+  }
+  function confirmSair() {
+    var modal = openModal('Sair da conta?',
+      '<p>Encerrar a sessão neste aparelho? Você poderá entrar novamente a qualquer momento.</p>',
+      '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
+      '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-sair-confirm">Sair</button>');
+    modal.querySelector('#fn-sair-confirm').addEventListener('click', function () {
+      closeModal(); closePage();
+      /* Fluxo real do bundle: Configuracoes -> Sair da conta ->
+         Confirmar saida (mantem contas do aparelho). */
+      location.hash = '#settings';
+      var tries = 0;
+      var timer = setInterval(function () {
+        tries++;
+        var rows = Array.prototype.slice.call(document.querySelectorAll(
+          '.delta-set-row, .x-settings-row-btn, button'));
+        var confirm = rows.find(function (el) {
+          return menuLabel(el) === 'Confirmar saída'; });
+        if (confirm) { clearInterval(timer); confirm.click(); return; }
+        var sair = rows.find(function (el) {
+          return /^Sair da conta/.test(menuLabel(el)) &&
+            !el.closest('#scorp-funcoes-modal'); });
+        if (sair) sair.click();
+        else if (tries > 24) {
+          clearInterval(timer);
+          try {
+            localStorage.removeItem('scorp_auth_token_v1');
+            localStorage.removeItem('scorp_session_snapshot_v1');
+          } catch (e) {}
+          location.hash = '#home'; location.reload();
+        }
+      }, 250);
+    });
+  }
+  function makeMenuClone(template, entry, cls) {
+    var clone = template.cloneNode(true);
+    clone.dataset.fnMenu = '1';
+    clone.style.display = '';
+    clone.dataset.fnLabel = entry[0];
+    clone.removeAttribute('aria-current');
+    clone.classList.remove('is-active', 'active', 'is-current', 'secondary');
+    if (cls) clone.className = cls;
+    clone.querySelectorAll('.is-active, .active').forEach(function (x) {
+      x.classList.remove('is-active', 'active'); });
+    clone.querySelectorAll('.x-nav-badge, .delta-home-dot').forEach(function (x) { x.remove(); });
+    var label = clone.querySelector('.x-nav-label') ||
+      clone.querySelector('span:last-child') || clone;
+    label.textContent = entry[0];
+    clone.setAttribute('aria-label', entry[0]);
+    var svg = clone.querySelector('svg');
+    if (svg && entry[2]) {
+      svg.setAttribute('width', '24'); svg.setAttribute('height', '24');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
+      svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
+      svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
+      svg.innerHTML = entry[2];
+    }
+    clone.addEventListener('click', function () {
+      closeDrawer();
+      if (entry[1] === '#sair') setTimeout(confirmSair, 140);
+      else goMenuTarget(entry[1]);
+    });
+    return clone;
+  }
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
-    if (!drawer || drawer.querySelector('[data-fn-menu]')) return;
+    if (!drawer) return;
+    var nav = drawer.querySelector('.x-drawer-nav:not(.x-drawer-nav-secondary)') ||
+      drawer.querySelector('.x-drawer-nav');
+    if (!nav) return;
     var items = Array.prototype.slice.call(drawer.querySelectorAll('.x-drawer-item'));
     if (!items.length) return;
-    /* Clona item PRIMÁRIO (Perfil), não o secundário "Trocar de conta";
-       insere na nav primária, antes de Configurações. */
-    var template = items[0];
-    var anchor = items.find(function (el) {
-      return /configura/i.test(el.textContent || ''); }) || null;
-    MENU.forEach(function (entry) {
-      var clone = template.cloneNode(true);
-      clone.dataset.fnMenu = '1';
-      clone.removeAttribute('aria-current');
-      clone.classList.remove('is-active', 'active', 'is-current');
-      clone.querySelectorAll('.is-active, .active').forEach(function (x) {
-        x.classList.remove('is-active', 'active'); });
-      var label = clone.querySelector('span:last-child') || clone;
-      label.textContent = entry[0];
-      var svg = clone.querySelector('svg');
-      if (svg && entry[2]) {
-        svg.setAttribute('width', '24'); svg.setAttribute('height', '24');
-        svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('fill', 'none');
-        svg.setAttribute('stroke', 'currentColor'); svg.setAttribute('stroke-width', '2');
-        svg.setAttribute('stroke-linecap', 'round'); svg.setAttribute('stroke-linejoin', 'round');
-        svg.innerHTML = entry[2];
-      }
-      clone.addEventListener('click', function () {
-        closeDrawer();
-        /* Render direto: o bundle reseta hash desconhecido p/ #home
-           ao fechar o drawer, então não dependemos só do hash. */
-        setTimeout(function () {
-          location.hash = entry[1];
-          if (ROUTES[entry[1].replace('#', '')])
-            renderPage(entry[1].replace('#', ''));
-        }, 120);
-      });
-      if (anchor) anchor.parentNode.insertBefore(clone, anchor);
-      else template.parentNode.appendChild(clone);
+    var template = items.find(function (el) { return menuLabel(el) === 'Perfil'; }) || items[0];
+    /* clones novos, uma vez */
+    MENU_NEW.forEach(function (entry) {
+      if (drawer.querySelector('[data-fn-label="' + entry[0] + '"]')) return;
+      nav.appendChild(makeMenuClone(template, entry));
     });
+    /* originais fora da lista somem do menu (funcao vai p/ Config) */
+    items = Array.prototype.slice.call(drawer.querySelectorAll('.x-drawer-item'));
+    items.forEach(function (el) {
+      var label = el.dataset.fnLabel || menuLabel(el);
+      var keep = MENU_ORDER.indexOf(label) >= 0;
+      el.style.display = keep ? '' : 'none';
+      if (keep && el.parentNode !== nav) nav.appendChild(el);
+      if (keep) el.classList.remove('secondary');
+    });
+    /* ordem exata da lista, so se mudou (sem loop no observer) */
+    var visible = Array.prototype.slice.call(nav.querySelectorAll('.x-drawer-item'))
+      .filter(function (el) { return el.style.display !== 'none'; });
+    var current = visible.map(function (el) { return el.dataset.fnLabel || menuLabel(el); });
+    if (current.join('|') !== MENU_ORDER.join('|')) {
+      MENU_ORDER.forEach(function (label) {
+        var el = visible.find(function (x) {
+          return (x.dataset.fnLabel || menuLabel(x)) === label; });
+        if (el) nav.appendChild(el);
+      });
+    }
+    var secondary = drawer.querySelector('.x-drawer-nav-secondary');
+    if (secondary) secondary.style.display = 'none';
+  }
+  /* PC: o menu e o popover "Mais" da nav esquerda — mesma lista,
+     mesma ordem; Itens salvos/Spaces saem dele p/ Configuracoes. */
+  function injectPcMenu() {
+    var pop = document.querySelector('.x-left-more-popover');
+    if (!pop || pop.dataset.fnMenuDone) return;
+    var items = Array.prototype.slice.call(pop.querySelectorAll('.x-popover-item'));
+    if (!items.length) return;
+    pop.dataset.fnMenuDone = '1';
+    var template = items[0];
+    var keep = {};
+    items.forEach(function (el) {
+      var label = menuLabel(el);
+      if (MENU_ORDER.indexOf(label) >= 0) keep[label] = el;
+      else el.style.display = 'none';
+    });
+    pop.querySelectorAll('.x-popover-divider').forEach(function (d) { d.style.display = 'none'; });
+    var targets = { 'Perfil': '#profile', 'Premium': '#premium',
+      'Comunidades': '#communities',
+      'Configurações e privacidade': '#settings' };
+    MENU_ORDER.forEach(function (label) {
+      var el = keep[label];
+      if (!el) {
+        var entry = MENU_NEW.find(function (e) { return e[0] === label; }) ||
+          [label, targets[label] || '#home',
+           label === 'Perfil' ? MENU_ICONS['Perfil'] :
+           label === 'Comunidades' ? MENU_ICONS['Comunidades'] : null];
+        el = makeMenuClone(template, entry, 'x-popover-item');
+        el.setAttribute('role', 'menuitem');
+      }
+      pop.appendChild(el);
+    });
+  }
+  /* O que saiu do menu continua acessivel dentro de Configuracoes */
+  var SETTINGS_EXTRA = [
+    ['Vídeos', '#videos', ICONS.videos],
+    ['Spaces', '#spaces', ICONS.spaces],
+    ['Itens salvos', '#bookmarks', ICONS.salvos],
+    ['Ao vivo', '#live', ICONS.aovivo],
+    ['Oscix', '#oscix', null],
+    ['Baixar o app', '#download', ICONS.baixar],
+    ['Sobre', '#about', ICONS.sobre],
+    ['Trocar de conta', '#accounts', ICONS.trocar]];
+  function injectSettingsExtras() {
+    if ((location.hash || '') !== '#settings') return;
+    var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
+      document.querySelector('.scorp-settings-page, [class*="settings-page"]');
+    if (root && root.querySelector('.delta-set-subpage')) return;
+    if (!root || root.querySelector('[data-fn-settings-extra]')) return;
+    var existing = String(root.textContent || '');
+    var section = document.createElement('div');
+    section.dataset.fnSettingsExtra = '1';
+    section.className = 'delta-set-card';
+    section.style.cssText = 'margin:16px;padding:8px 0';
+    section.innerHTML = '<div style="padding:8px 16px;font-size:15px;opacity:.75">Mais</div>';
+    SETTINGS_EXTRA.forEach(function (entry) {
+      /* nao duplica o que Configuracoes ja tem (Itens salvos etc.) */
+      if (existing.indexOf(entry[0]) >= 0 && entry[0] !== 'Oscix') return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'delta-set-row';
+      btn.style.cssText = 'display:flex;align-items:center;gap:14px;width:100%;' +
+        'text-align:left;background:none;color:inherit;padding:12px 16px;cursor:pointer;' +
+        'font-size:16px;font-weight:400';
+      btn.innerHTML = (entry[2]
+        ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+          'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+          entry[2] + '</svg>'
+        : '<span style="width:22px;text-align:center" aria-hidden="true">Ø</span>') +
+        '<span>' + esc(entry[0]) + '</span>';
+      btn.addEventListener('click', function () { goMenuTarget(entry[1]); });
+      section.appendChild(btn);
+    });
+    if (section.children.length > 1) root.appendChild(section);
   }
 
   /* Ícones do menu/nav: família única Lucide, 24px, traço 2, slot fixo.
@@ -1357,7 +1531,8 @@
     'Premium': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
     'Artigos': ICONS.artigos, 'História': ICONS.historia, 'Ao vivo': ICONS.aovivo,
     'S9 · Gorjetas': ICONS.gorjetas, 'Listas': ICONS.listas,
-    'Baixar o app': ICONS.baixar, 'Sobre': ICONS.sobre,
+    'Baixar o app': ICONS.baixar, 'Sobre': ICONS.sobre, 'Creator Studio': ICONS.creator,
+    'Empresas': ICONS.empresas, 'Ads': ICONS.ads, 'Sair': ICONS.sair,
     'Configurações e privacidade': '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
     'Trocar de conta': '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>',
     'Página Inicial': '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
@@ -2738,7 +2913,7 @@
       if (mid) dock.insertBefore(clone, mid); else dock.appendChild(clone);
     });
     /* menu lateral + nav do PC */
-    document.querySelectorAll('.x-mobile-drawer, .x-left-nav').forEach(function (nav) {
+    document.querySelectorAll('.x-left-nav').forEach(function (nav) {
       if (nav.querySelector('[data-oscix-nav]')) return;
       var items = nav.querySelectorAll('.x-drawer-item, .x-nav-item');
       if (!items.length) return;
@@ -3029,6 +3204,7 @@
      oficiais continua (shim), so a cor muda. */
   var GOLD_HANDLES = { scorp: 1, oscix: 1 };
   var BLUE_HANDLES = { italoe: 1, italo: 1, muforce: 1 };
+  var VERIFIED_PATH = 'M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z';
   function verifiedSvg(kind, size) {
     var color = kind === 'gold' ? '#e2b719' : '#1d9bf0';
     var title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
@@ -3042,11 +3218,11 @@
     var h = String(handle || '').replace(/^@/, '').toLowerCase();
     if (GOLD_HANDLES[h]) return 'gold';
     if (BLUE_HANDLES[h]) return 'blue';
-    /* So rebaixa dourado/cinza para azul com @ do autor confirmado.
-       Sem @ confirmado mantem o selo que veio: antes a camada lia o
-       primeiro @ do texto (mencao de outra pessoa) e oficial virava
-       azul em post sim, post nao (dono/QA 19:23-19:25). */
-    if (h && (current === 'gold' || current === 'gray' || current === 'blue'))
+    /* Dourado SO com @scorp/@oscix confirmado (dono 22:57: mesma
+       conta azul numa parte e dourada em outra). Selo dourado/cinza
+       sem @ dourado confirmado e azul — a deteccao do @ do autor
+       (handleNearBadge) cobre cabecalho/perfil/link, nunca mencao. */
+    if (current === 'gold' || current === 'gray' || current === 'blue')
       return 'blue';
     return current;
   }
@@ -3064,9 +3240,11 @@
        Em lista, so aceita bloco com UM handle (senao pegava o autor
        do post vizinho e a cor alternava). */
     var node = el;
-    for (var depth = 0; node && depth < 7; depth++, node = node.parentElement) {
+    for (var depth = 0; node && depth < 10; depth++, node = node.parentElement) {
       if (!node.querySelectorAll) continue;
-      var handles = node.querySelectorAll(HANDLE_SEL);
+      var handles = Array.prototype.filter.call(
+        node.querySelectorAll(HANDLE_SEL + ', [class*="handle"]'),
+        function (x) { return handleTextOf(x); });
       if (handles.length === 1) {
         var h = handleTextOf(handles[0]) ||
           (String(handles[0].innerText || '').match(/@([A-Za-z0-9_.]+)/) || [])[1];
@@ -3090,50 +3268,108 @@
     }
     return '';
   }
+  /* Mapa de verificados do estado: selo em TODA superficie onde
+     nome/@ aparece, nao so nas contas garantidas. Dourado so
+     @scorp/@oscix; qualquer outro verificado vira azul. */
+  var verifiedMap = {}, verifiedMapAt = 0;
+  function refreshVerifiedMap() {
+    try {
+      var cached = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+      (cached && cached.users || []).forEach(function (u) {
+        if (u && u.username && u.verified && u.verified !== 'none')
+          verifiedMap[String(u.username).toLowerCase()] = u.verified;
+      });
+    } catch (e) {}
+    if (Date.now() - verifiedMapAt < 30000) return;
+    verifiedMapAt = Date.now();
+    state(false).then(function (st) {
+      var changed = false;
+      (st.users || []).forEach(function (u) {
+        if (u && u.username && u.verified && u.verified !== 'none') {
+          var h = String(u.username).toLowerCase();
+          if (verifiedMap[h] !== u.verified) { verifiedMap[h] = u.verified; changed = true; }
+        }
+      });
+      if (changed) fixVerifiedBadges();
+    }).catch(function () {});
+  }
+  function kindForHandle(h) {
+    h = String(h || '').replace(/^@/, '').toLowerCase();
+    if (!h) return '';
+    if (GOLD_HANDLES[h]) return 'gold';
+    if (BLUE_HANDLES[h]) return 'blue';
+    var v = verifiedMap[h];
+    if (v === 'gold' || v === 'gray' || v === 'blue') return 'blue';
+    return '';
+  }
   function fixVerifiedBadges() {
+    refreshVerifiedMap();
     document.querySelectorAll('.x-verified-icon[data-verified]').forEach(function (b) {
       var kind = badgeKindFor(handleNearBadge(b), b.dataset.verified);
       if (!kind || kind === 'none') return;
+      if (kind === 'purple' || kind === 'gray') {
+        var hk = kindForHandle(handleNearBadge(b));
+        if (hk) kind = hk; else return;
+      }
       b.dataset.verified = kind;
       b.title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
         : 'Conta verificada (Azul)';
       var svg = b.querySelector('svg');
-      if (svg) svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#1d9bf0');
+      if (svg) {
+        /* mesmo modelo/tamanho em toda superficie, so a cor muda */
+        if (svg.dataset.fnCanon !== '1') {
+          svg.dataset.fnCanon = '1';
+          svg.setAttribute('viewBox', '0 0 22 22');
+          svg.innerHTML = '<path d="' + VERIFIED_PATH + '"/>';
+        }
+        svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+        svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#1d9bf0');
+      }
     });
-    /* Conta com selo garantido sem selo em alguma superficie
-       (busca/DM/menu: bundle esconde azul sem Premium e endpoint
-       sem marcacao do shim): injeta ao lado do nome com a cor da
-       regra, uma vez, sem duplicar. So elemento de handle de
-       verdade (texto exato @conta, sem filhos, nao e mencao). */
+    /* Injecao onde o bundle nao mostra (busca/DM/menu/notificacoes/
+       comentarios/comunidades/listas/citados/afiliados): elemento de
+       handle de verdade (texto exato @conta, nao mencao em texto). */
     document.querySelectorAll(HANDLE_SEL + ', [class*="handle"]')
       .forEach(function (handleEl) {
-        if (handleEl.children.length) return;
         if (handleEl.tagName === 'A' || handleEl.tagName === 'BUTTON') return;
+        if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap')) return;
         var h = handleTextOf(handleEl).toLowerCase();
-        var kind = GOLD_HANDLES[h] ? 'gold' : BLUE_HANDLES[h] ? 'blue' : '';
+        var kind = kindForHandle(h);
         if (!kind) return;
         var row = handleEl.parentElement;
         if (!row) return;
-        /* ja tem selo neste bloco? (so o bloco, nao a lista inteira:
-           antes o ancestral com qualquer selo bloqueava a injecao) */
         if (row.querySelector('.x-verified-icon')) return;
         var grand = row.parentElement;
         if (grand && grand.querySelectorAll(HANDLE_SEL).length === 1 &&
             grand.querySelector('.x-verified-icon')) return;
         var nameEl = handleEl.previousElementSibling;
         if (!nameEl || !String(nameEl.textContent || '').trim() ||
-            nameEl.querySelector('.x-verified-icon')) {
+            nameEl.querySelector('.x-verified-icon') || handleTextOf(nameEl)) {
           nameEl = null;
           for (var i = 0; i < row.children.length; i++) {
             var c = row.children[i];
             if (c !== handleEl && String(c.textContent || '').trim() &&
                 !c.querySelector('.x-verified-icon') &&
-                !handleTextOf(c)) { nameEl = c; break; }
+                !handleTextOf(c) && !c.querySelector('img')) { nameEl = c; break; }
           }
         }
-        if (nameEl)
-          nameEl.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 15));
+        if (nameEl) nameEl.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 16));
+        else handleEl.insertAdjacentHTML('beforebegin', verifiedSvg(kind, 16) + ' ');
       });
+    /* Superficies so com nome (DM, notificacoes, membros): link de
+       perfil com nome visivel, sem @ e sem selo no bloco. */
+    document.querySelectorAll('a[href*="#profile/"]').forEach(function (link) {
+      var m = String(link.getAttribute('href') || '').match(/#profile\/([\w.]+)/);
+      if (!m) return;
+      var kind = kindForHandle(m[1]);
+      if (!kind) return;
+      var text = String(link.textContent || '').trim();
+      if (!text || /^@/.test(text) || text.length > 60) return;
+      if (link.querySelector('.x-verified-icon, img')) return;
+      var block = link.parentElement;
+      if (block && block.querySelector('.x-verified-icon')) return;
+      link.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 16));
+    });
     /* nunca dois selos lado a lado no mesmo nome */
     document.querySelectorAll('.scorp-account-badges').forEach(function (box) {
       var icons = box.querySelectorAll('.x-verified-icon');
@@ -3473,7 +3709,7 @@
       'gap:7px;padding:10px 12px;font-size:14px;flex-wrap:wrap">' +
       '<span style="opacity:.65">Vídeo de</span><strong style="font-weight:500">' +
       esc(name || handle || origin) + '</strong>' +
-      (kind === 'gold' || kind === 'blue' ? verifiedSvg(kind, 15) : '') +
+      (kind === 'gold' || kind === 'blue' ? verifiedSvg(kind, 16) : '') +
       (handle ? '<span style="opacity:.7">@' + esc(handle) + '</span>' : '') +
       '<span style="opacity:.55">· ' + esc(origin) + '</span></div>';
   }
@@ -3722,7 +3958,7 @@
     fnObsScheduled = true;
     requestAnimationFrame(function () {
       fnObsScheduled = false;
-      injectMenu(); unifyIcons(); enhanceFeedArticles();
+      injectMenu(); injectPcMenu(); injectSettingsExtras(); unifyIcons(); enhanceFeedArticles();
       injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
       fixMorePopover(); injectAnalyzeBtns(); syncFab(); fixLabels();
       maybeShowFeedSkeleton(); enhanceProfileCta();
