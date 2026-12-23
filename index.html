@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z1" defer></script>
+    <script src="./funcoes.js?v=20261222z2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -425,11 +425,30 @@
     html:not(#_):not(#_) .fn-cta-src-hidden{display:none!important}
     html:not(#_):not(#_) .fn-profile-cta{display:flex;gap:14px;
       padding:18px 18px 26px;box-sizing:border-box;width:100%}
-    /* Respiro entre botoes e abas/categorias do perfil (dono 23:01) */
+    /* Categorias do perfil (dono 23:08): tamanho ORIGINAL, sem
+       aumentar botao; so respiro lado a lado entre as abas. */
     html:not(#_):not(#_) .x-m4a-profile-tabs{margin-top:8px!important;
-      gap:8px!important;padding-top:6px!important;padding-bottom:6px!important}
+      gap:12px!important;padding-left:12px!important;padding-right:12px!important}
     html:not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
-      padding:10px 16px!important;min-height:52px!important}
+      padding:0 12px!important;min-height:46px!important;height:46px!important}
+    /* Selo AO LADO do nome, mesma linha (dono 23:08): a linha do
+       nome quebrava (flex-wrap) e o verificado caia embaixo. Nome
+       encolhe com reticencias, selo nunca desce. Vale perfil e
+       demais linhas de nome. */
+    html:not(#_):not(#_) .x-m4a-profile-name-row,
+    html:not(#_):not(#_) .scorp-hover-card-name-row,
+    html:not(#_):not(#_) .x-connect-name-row,
+    html:not(#_):not(#_) .scorp-cf-name-row,
+    html:not(#_):not(#_) .sr-account-name-row,
+    html:not(#_):not(#_) .x-modal-post-preview-name-row{
+      flex-wrap:nowrap!important;align-items:center!important;min-width:0!important}
+    html:not(#_):not(#_) .x-m4a-profile-name-row .x-m4a-profile-name,
+    html:not(#_):not(#_) .scorp-profile-name-trigger{
+      min-width:0!important;overflow:hidden!important;text-overflow:ellipsis!important;
+      white-space:nowrap!important}
+    html:not(#_):not(#_) .x-m4a-profile-name-row .x-verified-icon,
+    html:not(#_):not(#_) .x-m4a-profile-name-row .scorp-linked-mini-badge{
+      flex:0 0 auto!important}
     html:not(#_):not(#_) .fn-profile-bell[aria-pressed="true"] svg{
       fill:currentColor}
     html:not(#_):not(#_) .fn-profile-cta button{flex:1 1 0;min-width:0;
@@ -698,7 +717,7 @@
     /* Abas do Perfil cabem na coluna (visitante estourava) */
     html:not(#_):not(#_) .x-m4a-profile-tabs{
       max-width:100%!important;box-sizing:border-box!important;overflow-x:auto!important;
-      gap:4px!important;padding-left:8px!important;padding-right:8px!important}
+      gap:12px!important;padding-left:12px!important;padding-right:12px!important}
     html:not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
       flex:1 1 0!important;min-width:0!important;padding:0 4px!important;
       font-size:13px!important;white-space:nowrap!important;overflow:hidden!important;
@@ -979,6 +998,75 @@
     html:not(#_):not(#_) .x-reply-sheet-handle>span,
     html:not(#_):not(#_) .scorp-drag-handle>span{
       background:rgba(255,255,255,.35)!important}
+
+    /* Gravacoes de Space (dono 23:10): cards na horizontal, bem
+       organizados, sem caixa dentro de caixa nem altura exagerada.
+       Player numa fileira so: progresso em cima, transporte embaixo. */
+    html:not(#_):not(#_) .sp-list{gap:12px!important;padding:14px 16px 28px!important}
+    html:not(#_):not(#_) .sp-section-title{font-size:17px!important;font-weight:400!important;
+      letter-spacing:0!important;text-transform:none!important;color:inherit!important}
+    html:not(#_):not(#_) .sp-section-count{font-weight:400!important;opacity:.65}
+    html:not(#_):not(#_) .sp-card.is-recording{gap:9px!important;padding:16px!important;
+      border:none!important;border-radius:20px!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-card-title{
+      font-size:17px!important;font-weight:400!important;line-height:1.3!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-live-eyebrow{
+      font-size:13px!important;font-weight:400!important;opacity:.7}
+    html:not(#_):not(#_) .sp-card.is-recording .x-sp-topic-tag{
+      border:none!important;background:rgba(127,127,127,.16)!important;
+      min-height:30px!important;padding:4px 12px!important;font-weight:400!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-player{
+      border:none!important;background:transparent!important;padding:2px 0 0!important;
+      gap:6px!important;border-radius:0!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-deck-status{opacity:.7}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-speed-btn{
+      border:none!important;background:rgba(127,127,127,.16)!important;
+      font-weight:400!important;min-height:32px!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-transport-row{
+      display:flex!important;align-items:center!important;justify-content:center!important;
+      gap:20px!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-play-btn{
+      width:52px!important;height:52px!important;flex:0 0 52px!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-rec-ctrl-btn{
+      border:none!important;background:transparent!important;font-weight:400!important;
+      min-height:44px!important}
+    html:not(#_):not(#_) .sp-card.is-recording .sp-card-footer{margin-top:2px!important}
+    /* Pagina Ao vivo (#live): gravacao em card horizontal */
+    .fn-rec-list{display:flex;flex-direction:column;gap:12px}
+    .fn-rec-card{display:flex;align-items:center;gap:14px;border-radius:20px;
+      padding:16px;background:rgba(127,127,127,.12);box-sizing:border-box}
+    .fn-rec-play{flex:0 0 52px;width:52px;height:52px;border-radius:50%;border:none;
+      cursor:pointer;display:inline-flex;align-items:center;justify-content:center;
+      background:var(--btn-primary-bg,#eff3f4);color:var(--btn-primary-text,#0f1419)}
+    .fn-rec-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:3px}
+    .fn-rec-title{font-size:16px;line-height:1.3;white-space:nowrap;overflow:hidden;
+      text-overflow:ellipsis}
+    .fn-rec-meta{font-size:13px;opacity:.65;line-height:1.4;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis}
+    .fn-rec-actions{display:flex;flex-direction:column;gap:8px;flex:0 0 auto}
+    .fn-rec-actions .x-btn{min-height:40px;border:none!important;box-shadow:none!important;
+      font-weight:400!important;padding:0 16px}
+    @media (max-width:480px){.fn-rec-actions .x-btn{padding:0 12px}}
+    /* Midia sem veu escuro (dono 23:14): fora blur/escurecimento de
+       cima de video e imagem no feed, curtos, perfil e post aberto.
+       Botao sobreposto mantem fundo proprio pequeno p/ legibilidade. */
+    html:not(#_):not(#_) .scorp-short-top-scrim,
+    html:not(#_):not(#_) .scorp-short-bottom-scrim,
+    html:not(#_):not(#_) .scorp-media-shimmer-overlay,
+    html:not(#_):not(#_) .scorp-post-actions-shimmer-overlay{
+      display:none!important;background:none!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important}
+    html:not(#_):not(#_) .x-lightbox.scorp-media-viewer .scorp-lb-mobile-panel{
+      background:transparent!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important}
+    html:not(#_):not(#_) .x-comm-card-scrim{
+      background:linear-gradient(transparent 55%,rgba(0,0,0,.45))!important}
+    html:not(#_):not(#_) .x-media-item img,html:not(#_):not(#_) .x-media-item video,
+    html:not(#_):not(#_) .scorp-short-video,
+    html:not(#_):not(#_) .x-lightbox-stage img,html:not(#_):not(#_) .x-lightbox-stage video{
+      filter:none!important}
+    html:not(#_):not(#_) .fn-art-shade{
+      background:linear-gradient(180deg,transparent 45%,rgba(13,16,19,.88) 100%)!important}
     </style>
   </head>
   <body>

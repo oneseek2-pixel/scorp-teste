@@ -522,6 +522,190 @@
     'stroke-width="14" stroke-linejoin="bevel" d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 ' +
     'L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/></svg>';
 
+
+
+  /* Empresas (dono 23:05 + video 23:07): pagina Empresarial Premium
+     na organizacao da referencia, design da Scorp, sem marca/texto
+     de terceiro ("Grok Bot" vira Oscix). Selo dourado e beneficio
+     descrito; regra das contas atuais nao muda. Sem cobranca real:
+     Inscreva-se registra o pedido no teste. */
+  if (!document.getElementById('fn-empresas-style')) {
+    var empStyle = document.createElement('style');
+    empStyle.id = 'fn-empresas-style';
+    empStyle.textContent =
+      '.fn-emp{display:flex;flex-direction:column;gap:28px}' +
+      '.fn-emp h2{font-size:30px;line-height:1.18;font-weight:400;margin:0}' +
+      '.fn-emp h2 .fn-emp-dim{opacity:.55}' +
+      '.fn-emp-lead{margin:0;line-height:1.5;opacity:.72;font-size:15px}' +
+      '.fn-emp-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;' +
+      'scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}' +
+      '.fn-emp-carousel::-webkit-scrollbar{display:none}' +
+      '.fn-emp-org{flex:0 0 258px;scroll-snap-align:start;border-radius:18px;overflow:hidden;' +
+      'background:rgba(127,127,127,.12);display:flex;flex-direction:column}' +
+      '.fn-emp-org-banner{height:74px;width:100%;object-fit:cover;display:block;' +
+      'background:linear-gradient(135deg,rgba(127,127,127,.35),rgba(127,127,127,.08))}' +
+      '.fn-emp-org-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:3px}' +
+      '.fn-emp-org-avatar{width:56px;height:56px;border-radius:14px;object-fit:cover;' +
+      'margin-top:-28px;background:rgba(127,127,127,.3);display:flex;align-items:center;' +
+      'justify-content:center;font-size:24px}' +
+      '.fn-emp-org-name{display:flex;align-items:center;gap:5px;font-size:16px;margin-top:8px;' +
+      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.fn-emp-org-handle,.fn-emp-org-followers{opacity:.65;font-size:14px}' +
+      '.fn-emp-org-bio{opacity:.8;font-size:14px;line-height:1.4;margin:5px 0;' +
+      'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
+      '.fn-emp-toggle{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;' +
+      'border-radius:999px;background:rgba(127,127,127,.16)}' +
+      '.fn-emp-toggle button{border:none;cursor:pointer;border-radius:999px;min-height:40px;' +
+      'padding:8px 16px;background:transparent;color:inherit;font-size:15px;font-weight:400;' +
+      'font-family:inherit;display:inline-flex;align-items:center;gap:8px}' +
+      '.fn-emp-toggle button.is-active{background:rgba(127,127,127,.32)}' +
+      '.fn-emp-save{font-size:12px;opacity:.75;letter-spacing:.02em}' +
+      '.fn-emp-plans{display:flex;flex-direction:column;gap:14px}' +
+      '.fn-emp-card{display:flex;flex-direction:column;gap:10px;border-radius:20px;' +
+      'padding:20px;background:rgba(127,127,127,.12)}' +
+      '.fn-emp-card.is-total{background:rgba(127,127,127,.2)}' +
+      '.fn-emp-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px}' +
+      '.fn-emp-card h3{font-size:17px;font-weight:400;margin:0}' +
+      '.fn-emp-popular{font-size:13px;padding:4px 10px;border-radius:999px;' +
+      'background:rgba(127,127,127,.28)}' +
+      '.fn-emp-price{font-size:36px;line-height:1.1}' +
+      '.fn-emp-price small{font-size:15px;opacity:.65}' +
+      '.fn-emp-billing{font-size:14px;opacity:.65;margin-top:-6px}' +
+      '.fn-emp-card .x-btn{min-height:48px;width:100%;border:none!important;' +
+      'box-shadow:none!important;font-weight:400!important;font-size:16px}' +
+      '.fn-emp-includes{font-size:14px;opacity:.65;margin-top:4px}' +
+      '.fn-emp-feats{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:11px}' +
+      '.fn-emp-feats li{display:flex;gap:11px;align-items:flex-start;line-height:1.4;font-size:15px}' +
+      '.fn-emp-feats svg{flex:0 0 20px;margin-top:1px;opacity:.8}' +
+      '.fn-emp-card-note{font-size:13px;opacity:.6;line-height:1.45}' +
+      '.fn-emp-tools{display:flex;flex-direction:column;gap:26px}' +
+      '.fn-emp-tool-art{border-radius:18px;background:rgba(127,127,127,.1);' +
+      'display:flex;align-items:center;justify-content:center;padding:22px 12px;color:inherit}' +
+      '.fn-emp-tool h3{font-size:17px;font-weight:400;margin:14px 0 4px}' +
+      '.fn-emp-tool p{margin:0;opacity:.68;line-height:1.45;font-size:15px}' +
+      '.fn-emp-table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}' +
+      '.fn-emp-table th,.fn-emp-table td{padding:12px 6px;text-align:center;vertical-align:top;' +
+      'border-bottom:1px solid rgba(127,127,127,.22);font-weight:400}' +
+      '.fn-emp-table th:first-child,.fn-emp-table td:first-child{text-align:left;' +
+      'padding-left:0;width:34%}' +
+      '.fn-emp-table th:last-child,.fn-emp-table td:last-child{padding-right:0}' +
+      '.fn-emp-status{border-radius:18px;padding:16px 18px;background:rgba(127,127,127,.16);' +
+      'line-height:1.5}' +
+      '.fn-emp-footer{display:flex;flex-direction:column;align-items:flex-start;gap:14px;' +
+      'border-radius:20px;padding:26px 20px;background:rgba(127,127,127,.12)}' +
+      '.fn-emp-footer h2{font-size:27px}' +
+      '.fn-emp-footer .x-btn{min-height:48px;padding:0 26px;border:none!important;' +
+      'box-shadow:none!important;font-weight:400!important;font-size:16px}' +
+      '.fn-emp-note{margin:0;line-height:1.5;opacity:.62;font-size:13px}' +
+      '.fn-emp-field{display:flex;flex-direction:column;gap:7px;margin-top:14px;font-size:15px}' +
+      '.fn-emp-field .x-input,.fn-emp-field .x-select{min-height:48px;border-radius:12px;' +
+      'padding:0 14px;width:100%;box-sizing:border-box}' +
+      '.fn-emp-field small{opacity:.6;font-size:13px;line-height:1.4}' +
+      '.fn-emp-terms{display:flex;gap:11px;align-items:flex-start;margin-top:16px;' +
+      'font-size:14px;line-height:1.45;opacity:.85;cursor:pointer}' +
+      '.fn-emp-terms input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}';
+    document.head.appendChild(empStyle);
+  }
+  var BUSINESS_PLANS = [
+    { id: 'acesso-total', name: 'Acesso total', popular: true,
+      monthly: 'R$ 5.300', annualMonthly: 'R$ 4.450',
+      monthlyNote: 'Cobrado mensalmente',
+      annualNote: 'R$ 53.400 cobrado anualmente',
+      includes: 'Tudo do Básico, mais:',
+      feats: ['Afilie seus funcionários',
+        'US$ 1.000/mês em crédito de anúncio (US$ 12.000/ano)*',
+        'Identificadores de prioridade de acesso',
+        'Defesa contra conta falsa e roubo de identidade',
+        'Estatísticas avançadas', 'Suporte VIP', 'Radar Pro'],
+      note: 'US$ 50 por conta afiliada adicional.' },
+    { id: 'basico', name: 'Básico',
+      monthly: 'R$ 990', annualMonthly: 'R$ 830',
+      monthlyNote: 'Cobrado mensalmente',
+      annualNote: 'R$ 9.960 cobrado anualmente',
+      includes: 'Para começar:',
+      feats: ['Selo dourado', 'Premium e Oscix',
+        'US$ 200/mês em crédito de anúncio*',
+        'Estatísticas padrão', 'Suporte prioritário', 'Radar Básico'],
+      note: '' },
+    { id: 'grande-porte', name: 'Empresa de grande porte',
+      monthly: 'Personalizado', annualMonthly: 'Personalizado',
+      monthlyNote: 'Plano sob medida', annualNote: 'Plano sob medida',
+      includes: 'Tudo do Acesso total, mais:',
+      feats: ['Pacotes de afiliados', 'Proteção avançada de conta',
+        'Limites máximos de taxa', 'Equipe dedicada',
+        'Acesso antecipado a novos recursos'],
+      note: '', cta: 'Saiba mais' }];
+  var BUSINESS_ROWS = [
+    ['Selo dourado', '✓', '✓', '✓'],
+    ['Premium e Oscix', '✓', '✓', '✓'],
+    ['Crédito anual para anúncios*', 'US$ 2.500', 'US$ 12.000', '✓'],
+    ['Estatísticas', 'Padrão', 'Avançado', 'Avançado'],
+    ['Radar', 'Básico', 'Pro', 'Pro'],
+    ['Suporte', 'Prioridade', 'VIP', 'Equipe dedicada'],
+    ['Afiliadas', '—', '✓', '✓'],
+    ['Pacotes de afiliados', '—', '—', '✓'],
+    ['Identificadores de prioridade', '—', '✓', '✓'],
+    ['Defesa contra conta falsa e roubo de identidade', '—', '✓', '✓'],
+    ['Proteção avançada de conta', '—', '—', '✓'],
+    ['Limites máximos de taxa', '—', '—', '✓'],
+    ['Acesso antecipado a novos recursos', '—', '—', '✓']];
+  function businessPlan(id) {
+    return BUSINESS_PLANS.find(function (x) { return x.id === id; }) || BUSINESS_PLANS[0];
+  }
+  function businessRequest() {
+    try {
+      var r = JSON.parse(localStorage.getItem('scorp_business_plan_v1') || 'null');
+      if (r && r.plan && r.company) return r;
+    } catch (e) {}
+    return null;
+  }
+  function empIcon(path) {
+    return '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      path + '</svg>';
+  }
+  var EMP_FEAT_ICONS = [
+    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+    '<circle cx="12" cy="12" r="9"/><path d="m9 12 2 2 4-4"/>',
+    '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3"/><path d="M12 9v7"/><path d="M17 5v11"/>',
+    '<path d="M4 13a8 8 0 0 1 16 0"/><path d="M4 13v3a2 2 0 0 0 2 2h1v-7H6a2 2 0 0 0-2 2z"/><path d="M20 13v3a2 2 0 0 1-2 2h-1v-7h1a2 2 0 0 1 2 2z"/>',
+    '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><path d="M12 12 18 6"/>'];
+  function empToolArt(kind) {
+    var open = '<svg width="230" height="130" viewBox="0 0 230 130" fill="none" ' +
+      'stroke="currentColor" stroke-width="1.3" aria-hidden="true" style="opacity:.65;max-width:100%">';
+    var art = {
+      afiliados: '<circle cx="115" cy="65" r="17"/><circle cx="45" cy="30" r="9"/>' +
+        '<circle cx="185" cy="30" r="9"/><circle cx="55" cy="105" r="9"/>' +
+        '<circle cx="180" cy="105" r="9"/><path stroke-dasharray="3 4" ' +
+        'd="M53 36 101 55M177 36 129 55M62 98l40-22M172 98l-42-22"/>',
+      estatisticas: '<circle cx="70" cy="55" r="16"/><circle cx="118" cy="42" r="20"/>' +
+        '<circle cx="164" cy="58" r="14"/><rect x="52" y="82" width="36" height="34" ' +
+        'stroke-dasharray="3 4"/><rect x="100" y="72" width="38" height="44" stroke-dasharray="3 4"/>' +
+        '<rect x="148" y="84" width="34" height="32" stroke-dasharray="3 4"/>',
+      radar: '<circle cx="115" cy="65" r="52" stroke-dasharray="3 4"/>' +
+        '<circle cx="115" cy="65" r="34" stroke-dasharray="3 4"/>' +
+        '<circle cx="115" cy="65" r="16" stroke-dasharray="3 4"/>' +
+        '<path d="M115 65 158 30"/><circle cx="115" cy="65" r="3"/>',
+      prioridade: '<rect x="82" y="32" width="66" height="66" transform="rotate(45 115 65)"/>' +
+        '<rect x="48" y="14" width="34" height="24" stroke-dasharray="3 4"/>' +
+        '<rect x="150" y="92" width="34" height="24" stroke-dasharray="3 4"/>' +
+        '<circle cx="115" cy="65" r="4"/><circle cx="100" cy="52" r="2.5"/>' +
+        '<circle cx="130" cy="52" r="2.5"/><circle cx="100" cy="80" r="2.5"/>' +
+        '<circle cx="130" cy="80" r="2.5"/>',
+      defesa: '<rect x="92" y="18" width="46" height="94" rx="8"/>' +
+        '<circle cx="115" cy="46" r="13"/><circle cx="115" cy="88" r="13"/>' +
+        '<path stroke-dasharray="3 4" d="M92 46H48M138 88h44"/>' +
+        '<circle cx="42" cy="46" r="3"/><circle cx="188" cy="88" r="3"/>',
+      suporte: '<circle cx="115" cy="62" r="34"/><path d="M81 62a34 34 0 0 1 68 0"/>' +
+        '<rect x="72" y="58" width="16" height="30" rx="7"/>' +
+        '<rect x="142" y="58" width="16" height="30" rx="7"/>' +
+        '<path d="M150 88v8a12 12 0 0 1-12 12h-14" stroke-dasharray="3 4"/>'
+    };
+    return open + (art[kind] || art.radar) + '</svg>';
+  }
+
   var modalPushed = false, modalReturnFocus = null, ignoreNextPop = false;
   function openModal(title, bodyHtml, actions) {
     var replacing = !!document.getElementById('scorp-funcoes-modal');
@@ -611,7 +795,7 @@
 
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
-    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads',
+    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
     videos: 'Vídeos curtos' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
@@ -711,6 +895,17 @@
     } else {
       st = await state(false).catch(function () { return { posts: [], users: [], spaces: [] }; });
       user = await me();
+    }
+    if (!st.spaces || !st.spaces.length) {
+      /* API sem Spaces (ou fetch falhou): usa o estado que o bundle
+         ja tem no aparelho, senao Gravações mostra 0 a toa. */
+      try {
+        var localSt = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+        if (localSt && localSt.spaces && localSt.spaces.length)
+          st = Object.assign({}, st, { spaces: localSt.spaces,
+            deletedSpaceIds: st.deletedSpaceIds || localSt.deletedSpaceIds,
+            users: (st.users && st.users.length) ? st.users : localSt.users });
+      } catch (e) {}
     }
     if (seq !== renderSeq) return; /* hash pode ser resetado pelo bundle */
     var posts = st.posts || [];
@@ -850,9 +1045,35 @@
           '<button type="button" class="x-btn x-btn-md x-btn-primary" data-open-space="' +
           esc(s.id) + '" data-space-title="' + esc(s.title || '') + '">' + cta + '</button></div>';
       };
+      var recRow = function (s) {
+        var host = userName(st, s.hostId);
+        var secs = Number(s.durationSeconds || 0);
+        var dur = Math.floor(secs / 60) + ':' + ('0' + (secs % 60)).slice(-2);
+        var when = s.endedAt || s.startedAt;
+        return '<article class="fn-rec-card">' +
+          '<button type="button" class="fn-rec-play" data-open-space="' + esc(s.id) +
+          '" data-space-title="' + esc(s.title || '') + '" aria-label="Ouvir gravação ' +
+          esc(s.title || 'Space') + '"><svg width="20" height="20" viewBox="0 0 24 24" ' +
+          'fill="currentColor" aria-hidden="true"><polygon points="7 4 20 12 7 20 7 4"/></svg></button>' +
+          '<div class="fn-rec-main"><span class="fn-rec-title">' +
+          esc(s.title || 'Space') + '</span>' +
+          '<span class="fn-rec-meta">' + esc(host.name) + ' · ' + esc(host.handle) +
+          ' · ' + dur + (when ? ' · ' + new Date(when).toLocaleDateString('pt-BR') : '') +
+          '</span>' +
+          (s.description ? '<span class="fn-rec-meta">' + esc(s.description) + '</span>' : '') +
+          '</div><div class="fn-rec-actions">' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" data-open-space="' +
+          esc(s.id) + '" data-space-title="' + esc(s.title || '') + '">Ouvir</button>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
+          'data-share-space="' + esc(s.id) + '">Compartilhar</button>' +
+          '</div></article>';
+      };
       var live = spaces.filter(function (s) { return s.status === 'live'; });
       var scheduled = spaces.filter(function (s) { return s.status === 'scheduled'; });
-      var recorded = spaces.filter(function (s) { return s.status === 'ended' && s.isRecorded; });
+      var deletedSpaces = st.deletedSpaceIds || [];
+      var recorded = spaces.filter(function (s) {
+        return s.status === 'ended' && s.isRecorded &&
+          deletedSpaces.indexOf(s.id) < 0; });
       body = '<h3>Ao vivo agora (' + live.length + ')</h3>' +
         (live.length ? live.map(function (s) { return spaceRow(s, 'Entrar no Space'); }).join('')
           : '<p>Nenhum Space ao vivo agora.</p>') +
@@ -861,7 +1082,7 @@
         (scheduled.length ? scheduled.map(function (s) { return spaceRow(s, 'Ver Space'); }).join('')
           : '<p>Nenhum Space agendado.</p>') +
         '<h3>Gravações (' + recorded.length + ')</h3>' +
-        (recorded.length ? recorded.map(function (s) { return spaceRow(s, 'Ouvir gravação'); }).join('')
+        (recorded.length ? '<div class="fn-rec-list">' + recorded.map(recRow).join('') + '</div>'
           : '<p>Nenhuma gravação ainda.</p>');
     } else if (route === 'shorts' || route === 'videos') {
       var seenVideo = {};
@@ -926,7 +1147,7 @@
       body = '<div class="scorp-subpage-section"><strong>SCØRP Ads</strong>' +
         '<span>Anúncios na Scørp ainda não estão abertos para publicar: hoje só @italo e @scorp podem publicar campanha.</span>' +
         '<span>' + drafts.length + ' rascunho(s) de anúncio neste aparelho.</span></div>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#affiliates">Empresas</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#empresas">Empresas</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>';
     } else if (route === 'oscix') {
       /* Chat no layout do print do dono: tela limpa, título central no
@@ -958,6 +1179,137 @@
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" ' +
         'stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg></button>' +
         '</div></form></div>';
+    } else if (route === 'empresas') {
+      var req = businessRequest();
+      var goldSeal = function (size) {
+        return verifiedSvg('gold', size || 18)
+          .replace('x-verified-icon', 'fn-emp-seal-icon')
+          .replace(/title="[^"]*"/, 'title="Selo dourado"');
+      };
+      var orgCard = function (org) {
+        return '<article class="fn-emp-org">' +
+          (org.banner
+            ? '<img class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
+              'onerror="this.remove()">'
+            : '<div class="fn-emp-org-banner"></div>') +
+          '<div class="fn-emp-org-body">' +
+          (org.avatar
+            ? '<img class="fn-emp-org-avatar" src="' + esc(org.avatar) + '" alt="" ' +
+              'onerror="this.outerHTML=\'<span class=fn-emp-org-avatar>' +
+              esc(org.name.charAt(0)) + '</span>\'">'
+            : '<span class="fn-emp-org-avatar">' + esc(org.name.charAt(0)) + '</span>') +
+          '<span class="fn-emp-org-name">' + esc(org.name) + goldSeal(16) + '</span>' +
+          '<span class="fn-emp-org-handle">@' + esc(org.handle) + '</span>' +
+          '<span class="fn-emp-org-bio">' + esc(org.bio) + '</span>' +
+          '<span class="fn-emp-org-followers">' + esc(org.followers) + '</span>' +
+          '</div></article>';
+      };
+      var orgFromState = function (handle, fallback) {
+        var u = (st.users || []).find(function (x) {
+          return String(x.username || '').toLowerCase() === handle; });
+        if (!u) return fallback;
+        var count = u.followersCount != null ? u.followersCount
+          : (u.followerIds || []).length;
+        return { name: u.name || fallback.name, handle: u.username,
+          bio: u.bio || fallback.bio, avatar: u.avatar || fallback.avatar,
+          banner: u.banner || fallback.banner,
+          followers: count ? count + ' seguidores' : fallback.followers };
+      };
+      var orgs = [
+        orgFromState('scorp', { name: 'Scørp', handle: 'scorp',
+          bio: 'A rede social feita para posts reais e criadores de verdade.',
+          avatar: './assets/scorpe_avatar.svg', banner: './assets/scorp_banner_official.svg',
+          followers: 'Perfil oficial' }),
+        orgFromState('oscix', { name: 'Oscix', handle: 'oscix',
+          bio: 'Ø IA oficial da Scørp. Pesquiso na internet e respondo com fonte.',
+          avatar: './assets/oscix_avatar.svg', banner: './assets/oscix_banner.svg',
+          followers: 'Perfil oficial' }),
+        { name: 'Blive', handle: 'blivebr',
+          bio: 'Lives, criadores e conversa ao vivo, sem enrolação.',
+          avatar: '', banner: '', followers: 'Projeto parceiro' },
+        { name: 'Sua empresa', handle: 'suaempresa',
+          bio: 'Seu selo dourado, sua equipe afiliada e sua marca em destaque.',
+          avatar: '', banner: '', followers: 'Comece em minutos' }];
+      var planCard = function (plan) {
+        return '<article class="fn-emp-card' + (plan.popular ? ' is-total' : '') + '">' +
+          '<div class="fn-emp-card-top"><h3>' + esc(plan.name) + '</h3>' +
+          (plan.popular ? '<span class="fn-emp-popular">Mais popular</span>' : '') + '</div>' +
+          '<div class="fn-emp-price"><span data-emp-price="' + esc(plan.id) + '">' +
+          esc(plan.monthly) + '</span>' +
+          (plan.monthly === 'Personalizado' ? '' : '<small>/mês</small>') + '</div>' +
+          '<div class="fn-emp-billing" data-emp-billing="' + esc(plan.id) + '">' +
+          esc(plan.monthlyNote) + '</div>' +
+          '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+          'data-business-plan="' + esc(plan.id) + '">' +
+          esc(plan.cta || 'Inscreva-se agora') + '</button>' +
+          '<div class="fn-emp-includes">' + esc(plan.includes) + '</div>' +
+          '<ul class="fn-emp-feats">' + plan.feats.map(function (f, i) {
+            return '<li>' + empIcon(EMP_FEAT_ICONS[i % EMP_FEAT_ICONS.length]) +
+              '<span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
+          (plan.note ? '<div class="fn-emp-card-note">' + esc(plan.note) + '</div>' : '') +
+          '</article>';
+      };
+      var tools = [
+        ['afiliados', 'Afilie seus funcionários',
+          'Sua equipe carrega seu selo em todo post.'],
+        ['estatisticas', 'Estatísticas avançadas',
+          'Veja quais afiliados geram o maior alcance.'],
+        ['radar', 'Radar Pro',
+          'Acompanhe conversas e tendências da sua marca em tempo real.'],
+        ['prioridade', 'Identificadores de prioridade de acesso',
+          'Reivindique um identificador que combine com sua marca, sem custo adicional.'],
+        ['defesa', 'Defesa contra conta falsa e roubo de identidade',
+          'Detectamos e derrubamos perfis que se passam pela sua empresa.'],
+        ['suporte', 'Suporte VIP',
+          'Atendimento prioritário de quem conhece a sua conta.']];
+      body = '<div class="fn-emp">' +
+        '<h2>A maneira mais rápida de crescer na Scørp</h2>' +
+        '<div class="fn-emp-carousel" aria-label="Exemplos de perfis na Scørp">' +
+        orgs.map(orgCard).join('') + '</div>' +
+        '<p class="fn-emp-lead">Organizações usam o Empresarial Premium para crescer ' +
+        'mais rápido na Scørp e acessar recursos exclusivos.</p>' +
+        (req ? '<div class="fn-emp-status" role="status">Pedido registrado: <strong>' +
+          esc(businessPlan(req.plan).name) + '</strong> para ' + esc(req.company) +
+          (req.receiptCode ? ' · ' + esc(req.receiptCode) : '') +
+          '. Sem cobrança real neste ambiente de teste.</div>' : '') +
+        '<h2 id="fn-emp-plans">Crie credibilidade e impulsione o crescimento<br>' +
+        '<span class="fn-emp-dim">Escolha o plano que se adapta ao seu negócio</span></h2>' +
+        '<div class="fn-emp-toggle" role="group" aria-label="Período de cobrança">' +
+        '<button type="button" class="is-active" data-emp-period="mensal" ' +
+        'aria-pressed="true">Mensalmente</button>' +
+        '<button type="button" data-emp-period="anual" aria-pressed="false">Anualmente' +
+        '<span class="fn-emp-save">ECONOMIZE 16%</span></button></div>' +
+        '<div class="fn-emp-plans">' + BUSINESS_PLANS.map(planCard).join('') + '</div>' +
+        '<p class="fn-emp-note">Todos os planos estão sujeitos a impostos e taxas aplicáveis. ' +
+        '* Crédito de anúncio sujeito às condições da campanha. Neste ambiente de teste, ' +
+        'inscrever-se só registra o pedido: nenhum cartão, Pix ou dinheiro real é cobrado.</p>' +
+        '<h2>Aumente sua presença on-line<br>' +
+        '<span class="fn-emp-dim">Ferramentas projetadas para ajudar você a progredir</span></h2>' +
+        '<div class="fn-emp-tools">' + tools.map(function (t) {
+          return '<section class="fn-emp-tool"><div class="fn-emp-tool-art">' +
+            empToolArt(t[0]) + '</div><h3>' + esc(t[1]) + '</h3><p>' + esc(t[2]) +
+            '</p></section>'; }).join('') + '</div>' +
+        '<h2>Comparar planos</h2>' +
+        '<table class="fn-emp-table"><thead><tr><th scope="col">Benefício</th>' +
+        '<th scope="col">Básico</th><th scope="col">Acesso total</th>' +
+        '<th scope="col">Grande porte</th></tr></thead><tbody>' +
+        BUSINESS_ROWS.map(function (row) {
+          return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' + esc(row[1]) +
+            '</td><td>' + esc(row[2]) + '</td><td>' + esc(row[3]) + '</td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="fn-emp-footer">' +
+        '<svg width="220" height="150" viewBox="0 0 220 150" fill="none" aria-hidden="true" ' +
+        'style="max-width:100%"><ellipse cx="110" cy="75" rx="92" ry="46" ' +
+        'transform="rotate(-24 110 75)" stroke="currentColor" stroke-dasharray="3 5" opacity=".55"/>' +
+        '<ellipse cx="110" cy="75" rx="92" ry="46" transform="rotate(38 110 75)" ' +
+        'stroke="currentColor" stroke-dasharray="3 5" opacity=".35"/>' +
+        '<g transform="translate(94 59) scale(1.45)"><path fill="#e2b719" d="' +
+        VERIFIED_PATH + '"/></g></svg>' +
+        '<h2>Junte-se às marcas que crescem mais rápido na Scørp<br>' +
+        '<span class="fn-emp-dim">Comece em minutos</span></h2>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+        'data-business-plan="acesso-total">Começar agora</button></div>' +
+        '</div>';
     } else if (route === 's9') {
       var creators = (st.users || []).filter(function (u) { return !user || u.id !== user.id; });
       body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
@@ -1017,8 +1369,16 @@
            Artigos: botão Escrever na direita da topbar, como no X. */
         (route === 'oscix' ? '' :
         '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
-          '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
-          '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>' +
+          (route === 'empresas'
+            ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
+              'Empresarial Premium' +
+              verifiedSvg('gold', 16).replace('x-verified-icon', 'fn-emp-seal-icon') +
+              '</span>' +
+              '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
+              'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
+              'align-items:center;justify-content:center">✕</button>'
+            : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
+              '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>') +
           (route === 'articles'
             ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
             : '') +
@@ -1219,6 +1579,123 @@
         }
       });
     }
+    if (route === 'live') {
+      document.querySelectorAll('[data-share-space]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          var url = location.origin + location.pathname + '#spaces';
+          try {
+            if (navigator.share) { await navigator.share({ title: 'Space na Scørp', url: url }); return; }
+            throw new Error('sem share');
+          } catch (e) {
+            try { await navigator.clipboard.writeText(url); toast('Link copiado: ' + url); }
+            catch (e2) { toast(url); }
+          }
+        });
+      });
+    }
+    if (route === 'empresas') {
+      var empPeriod = 'mensal';
+      document.querySelectorAll('[data-emp-period]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          empPeriod = btn.dataset.empPeriod;
+          document.querySelectorAll('[data-emp-period]').forEach(function (x) {
+            var active = x === btn;
+            x.classList.toggle('is-active', active);
+            x.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          BUSINESS_PLANS.forEach(function (plan) {
+            var price = document.querySelector('[data-emp-price="' + plan.id + '"]');
+            var note = document.querySelector('[data-emp-billing="' + plan.id + '"]');
+            if (price) price.textContent =
+              empPeriod === 'anual' ? plan.annualMonthly : plan.monthly;
+            if (note) note.textContent =
+              empPeriod === 'anual' ? plan.annualNote : plan.monthlyNote;
+          });
+        });
+      });
+      document.querySelectorAll('[data-business-plan]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var plan = businessPlan(btn.dataset.businessPlan);
+          if (!user) {
+            openModal('Informações da organização',
+              '<p>Faça login para registrar o pedido do plano ' + esc(plan.name) +
+              '. Nenhuma cobrança é feita neste ambiente de teste.</p>',
+              '<button type="button" class="x-btn x-btn-md x-btn-primary" data-close ' +
+              'style="flex:1;min-height:48px">Entendi</button>');
+            return;
+          }
+          var old = businessRequest() || {};
+          var modal = openModal('Informações da organização',
+            '<p style="margin:0;opacity:.75;line-height:1.45">Plano <strong>' +
+            esc(plan.name) + '</strong> · ' +
+            esc(empPeriod === 'anual' ? plan.annualMonthly + '/mês no anual'
+              : plan.monthly + (plan.monthly === 'Personalizado' ? '' : '/mês')) +
+            '. Registrar não cobra nada neste teste.</p>' +
+            '<label class="fn-emp-field">Nome da organização' +
+            '<input class="x-input" id="fn-emp-company" type="text" maxlength="80" ' +
+            'autocomplete="organization" placeholder="Nome da organização"></label>' +
+            '<label class="fn-emp-field">Tipo de organização' +
+            '<select class="x-select" id="fn-emp-type">' +
+            '<option>Empresas</option><option>Agência</option><option>Startup</option>' +
+            '<option>Organização sem fins lucrativos</option></select></label>' +
+            '<label class="fn-emp-field">Site da organização' +
+            '<input class="x-input" id="fn-emp-site" type="url" maxlength="160" ' +
+            'autocomplete="url" placeholder="https://suaempresa.com.br">' +
+            '<small>O site deve estar ao vivo e na bio da sua conta na Scørp.</small></label>' +
+            '<label class="fn-emp-field">Seu nome completo' +
+            '<input class="x-input" id="fn-emp-name" type="text" maxlength="100" ' +
+            'autocomplete="name" placeholder="Seu nome completo"></label>' +
+            '<label class="fn-emp-field">Seu endereço de e-mail' +
+            '<input class="x-input" id="fn-emp-email" type="email" maxlength="120" ' +
+            'autocomplete="email" placeholder="voce@suaempresa.com.br"></label>' +
+            '<label class="fn-emp-terms"><input type="checkbox" id="fn-emp-terms">' +
+            '<span>Ao marcar esta caixa, você indica que leu e concorda com os termos ' +
+            'e condições e consente em receber e-mails de marketing da Scørp, dos quais ' +
+            'você pode cancelar a inscrição a qualquer momento.</span></label>',
+            '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+            'id="fn-emp-confirm" style="flex:1;min-height:48px">Enviar</button>');
+          modal.querySelector('#fn-emp-company').value = old.company || '';
+          modal.querySelector('#fn-emp-type').value = old.type || 'Empresas';
+          modal.querySelector('#fn-emp-site').value = old.site || '';
+          modal.querySelector('#fn-emp-name').value = old.fullName || user.name || '';
+          modal.querySelector('#fn-emp-email').value = old.email || user.email || '';
+          modal.querySelector('#fn-emp-confirm').addEventListener('click', async function () {
+            var company = modal.querySelector('#fn-emp-company').value.trim();
+            var type = modal.querySelector('#fn-emp-type').value;
+            var site = modal.querySelector('#fn-emp-site').value.trim();
+            var fullName = modal.querySelector('#fn-emp-name').value.trim();
+            var email = modal.querySelector('#fn-emp-email').value.trim();
+            if (!company) { toast('Informe o nome da organização.'); return; }
+            if (site && !/^https?:\/\/\S+\.\S+/.test(site)) {
+              toast('Informe um site válido, começando com https://'); return; }
+            if (!fullName) { toast('Informe seu nome completo.'); return; }
+            if (!/^\S+@\S+\.\S+$/.test(email)) {
+              toast('Informe um e-mail válido.'); return; }
+            if (!modal.querySelector('#fn-emp-terms').checked) {
+              toast('Aceite os termos para enviar.'); return; }
+            var confirm = modal.querySelector('#fn-emp-confirm');
+            confirm.disabled = true;
+            var record = { plan: plan.id, period: empPeriod, company: company,
+              type: type, site: site, fullName: fullName, email: email, terms: true,
+              userId: user.id, username: user.username || '',
+              receiptCode: 'EMP-' + Date.now().toString(36).toUpperCase().slice(-6),
+              createdAt: new Date().toISOString() };
+            try { localStorage.setItem('scorp_business_plan_v1', JSON.stringify(record)); }
+            catch (e) {}
+            var saved = false;
+            try {
+              var st = await state(true);
+              saved = await sync({ userPreferences: Object.assign({},
+                st.userPreferences || {}, { businessPlanRequest: record }) });
+            } catch (e) {}
+            closeModal();
+            toast(saved ? 'Pedido registrado · ' + record.receiptCode
+              : 'Pedido registrado neste aparelho · ' + record.receiptCode);
+            renderPage('empresas');
+          });
+        });
+      });
+    }
     if (route === 's9') {
       var load = async function () {
         try {
@@ -1321,7 +1798,7 @@
     ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
     ['História', '#history', ICONS.historia],
     ['Creator Studio', '#analytics', ICONS.creator],
-    ['Empresas', '#affiliates', ICONS.empresas],
+    ['Empresas', '#empresas', ICONS.empresas],
     ['Ads', '#scorp-ads', ICONS.ads],
     ['Sair', '#sair', ICONS.sair]];
   function closeDrawer() {
@@ -1406,6 +1883,13 @@
     });
     return clone;
   }
+  document.addEventListener('click', function (e) {
+    var item = e.target.closest && e.target.closest('.x-drawer-item, .x-popover-item');
+    if (!item || menuLabel(item) !== 'Empresas') return;
+    e.preventDefault(); e.stopPropagation();
+    closeDrawer();
+    goMenuTarget('#empresas');
+  }, true);
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
     if (!drawer) return;
@@ -3332,7 +3816,7 @@
     document.querySelectorAll(HANDLE_SEL + ', [class*="handle"]')
       .forEach(function (handleEl) {
         if (handleEl.tagName === 'A' || handleEl.tagName === 'BUTTON') return;
-        if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap')) return;
+        if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap, #scorp-funcoes-page .fn-emp')) return;
         var h = handleTextOf(handleEl).toLowerCase();
         var kind = kindForHandle(h);
         if (!kind) return;
