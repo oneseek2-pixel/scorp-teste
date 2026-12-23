@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z4" defer></script>
+    <script src="./funcoes.js?v=20261222z5" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1182,6 +1182,52 @@
     html:not(#_):not(#_) .x-home-tabs-row .x-tab.active .fn-feed-tab-icon{
       display:inline-flex!important;
       animation:fn-feed-tab-pop .28s cubic-bezier(.22,1,.36,1) both}
+    /* ZERO deslocamento ao curtir (dono 23:57/23:58): a parte toda
+       subia/descia. Colunas travadas minmax(0,1fr) (conteudo nao
+       expande coluna), botao e barra com altura fixa, contador com
+       largura reservada e digitos tabulares, peso igual ativo/
+       inativo, animacao do coracao so dentro do slot do icone e
+       sem scroll anchoring empurrando o feed no re-render. */
+    html:not(#_):not(#_) body,html:not(#_):not(#_) article{
+      overflow-anchor:none!important}
+    html:not(#_):not(#_) .x-post-actions{
+      display:grid!important;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 72px!important;
+      align-items:center!important;height:52px!important;min-height:52px!important;
+      max-height:52px!important;box-sizing:border-box!important;overflow:visible!important}
+    html:not(#_):not(#_) .x-post-actions>.x-action-btn{
+      justify-self:stretch!important;width:100%!important;min-width:0!important;
+      height:44px!important;min-height:44px!important;max-height:44px!important;
+      padding:0!important;margin:0!important;gap:2px!important;
+      justify-content:flex-start!important;white-space:nowrap!important;
+      font-variant-numeric:tabular-nums!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-btn.active,
+    html:not(#_):not(#_) .x-post-actions .x-action-btn{
+      font-weight:400!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-icon{
+      flex:0 0 34px!important;width:34px!important;height:34px!important;
+      position:relative!important;overflow:visible!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-count,
+    html:not(#_):not(#_) .x-post-actions .scorp-ld-count{
+      display:inline-block!important;min-width:2.2ch!important;text-align:left!important;
+      font-variant-numeric:tabular-nums!important;white-space:nowrap!important;
+      line-height:1!important}
+    html:not(#_):not(#_) .x-post-actions-right{
+      width:72px!important;min-width:72px!important;max-width:72px!important;
+      height:44px!important;justify-self:end!important;justify-content:flex-end!important}
+    html:not(#_):not(#_) .x-post-actions-right .x-action-btn{
+      flex:0 0 34px!important;width:34px!important;min-width:34px!important;
+      height:44px!important;min-height:44px!important;padding:0!important;
+      justify-content:center!important}
+    /* Respostas/comentarios: mesma trava */
+    html:not(#_):not(#_) .x-reply-item-actions{
+      display:grid!important;
+      grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1fr) 72px!important;
+      align-items:center!important;min-height:44px!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .x-reply-item-actions .x-action-btn{
+      min-width:0!important;height:40px!important;min-height:40px!important;
+      white-space:nowrap!important;font-variant-numeric:tabular-nums!important;
+      justify-content:flex-start!important}
     @media (prefers-reduced-motion: reduce){
       html:not(#_):not(#_) .fn-feed-tab-icon{animation:none!important}
       html:not(#_):not(#_) .x-dm-bubble-row.fn-dm-in,
