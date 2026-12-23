@@ -22,26 +22,43 @@
 
   function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
 
-  /* Perfis oficiais (dono 18:12): selo dourado + afiliados uns aos
-     outros. So contas oficiais que EXISTEM no estado; nenhuma conta
-     nova inventada, nenhuma conta comum ganha selo. @muforce so
-     entra se existir no ambiente (hoje nao existe no teste). */
+  /* Perfis oficiais afiliados uns aos outros (dono 18:12). Selo
+     (dono 22:50): SO @scorp e @oscix dourado; @italo, @italoe,
+     @muforce e demais verificados azul; nunca os dois. So contas
+     que EXISTEM no estado; nenhuma conta nova inventada, nenhuma
+     conta comum ganha selo. @muforce so entra se existir. */
   var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, muforce: 1, italoe: 1, italo: 1 };
+  var GOLD_HANDLES = { scorp: 1, oscix: 1 };
+  function sealFor(username) {
+    var h = String(username || '').toLowerCase();
+    if (GOLD_HANDLES[h]) return 'gold';
+    if (OFFICIAL_HANDLES[h]) return 'blue';
+    return null;
+  }
   function markOfficials(root) {
     if (!root) return root;
-    /* Usuario solto (auth/me, by-handle, login): oficial dourado
-       tambem fora do /api/state, senao selo alterna por superficie */
-    if (root.user && OFFICIAL_HANDLES[String(root.user.username || '').toLowerCase()])
-      root.user.verified = 'gold';
+    /* Usuario solto (auth/me, by-handle, login): selo certo tambem
+       fora do /api/state, senao selo alterna por superficie */
+    if (root.user && sealFor(root.user.username))
+      root.user.verified = sealFor(root.user.username);
+    else if (root.user && (root.user.verified === 'gold' ||
+        root.user.verified === 'gray'))
+      root.user.verified = 'blue';
     if (root.state) markOfficials(root.state);
     if (!Array.isArray(root.users)) return root;
+    /* Ninguem fora de @scorp/@oscix fica dourado/cinza no dado */
+    root.users.forEach(function (u) {
+      if (u && !GOLD_HANDLES[String(u.username || '').toLowerCase()] &&
+          (u.verified === 'gold' || u.verified === 'gray'))
+        u.verified = 'blue';
+    });
     var officials = root.users.filter(function (u) {
       return u && OFFICIAL_HANDLES[String(u.username || '').toLowerCase()];
     });
     if (!officials.length) return root;
     var ids = officials.map(function (u) { return u.id; });
     officials.forEach(function (u) {
-      u.verified = 'gold';
+      u.verified = sealFor(u.username);
       var others = ids.filter(function (id) { return id !== u.id; });
       var cur = Array.isArray(u.affiliatedAccountIds) ? u.affiliatedAccountIds : [];
       u.affiliatedAccountIds = cur.concat(others.filter(function (id) {
@@ -173,8 +190,8 @@
         }
       } catch (e) {}
     }
-    // Oficiais dourados em qualquer resposta com usuario (auth/me,
-    // diretorio, by-handle, sync): selo igual em toda superficie.
+    // Selo certo em qualquer resposta com usuario (auth/me,
+    // diretorio, by-handle, sync): igual em toda superficie.
     if (res.ok && (path.indexOf('/api/auth/') === 0 ||
         path.indexOf('/api/users/') === 0 || path.indexOf('/api/sync') === 0)) {
       try {

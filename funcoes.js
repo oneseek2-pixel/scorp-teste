@@ -443,6 +443,7 @@
     } catch (e) { /* cai para o fluxo normal */ }
 
     var res = await origFetch(input, init);
+    if (path.split('?')[0] === '/api/state') noteStateArrived();
     /* Premium resgatado localmente aparece no perfil/estado */
     if (premiumRecord() && res.ok &&
         (path.split('?')[0] === '/api/auth/me' || path.split('?')[0] === '/api/state')) {
@@ -1640,7 +1641,8 @@
     'comunidades, listas, mensagens diretas, notificações, busca e Assuntos',
     'do momento. Premium é por código de uso único (30 dias, selo azul), não é',
     'assinatura comprada. S9 é a área de gorjetas para criadores. Perfis',
-    'oficiais têm selo dourado e são afiliados entre si; @scorp é a conta da',
+    'só @scorp e @oscix têm selo dourado, @italo e demais verificados têm',
+    'selo azul, e os oficiais são afiliados entre si; @scorp é a conta da',
     'plataforma, @muforce é o bot oficial de notícias/memes e @oscix é você.',
     'Agentes e Skills de pesquisa são criados pelo usuário na sua página.',
     'Responda em português brasileiro, tom direto, humano e minimalista:',
@@ -1786,7 +1788,7 @@
     var u = (st.users || []).find(function (x) { return x.id === id; });
     if (!u) return 'usuário da Scørp';
     var selo = u.verified === 'gold' ? ' (selo dourado, perfil oficial)'
-      : u.verified === 'blue' ? ' (selo azul Premium)'
+      : u.verified === 'blue' ? ' (selo azul)'
       : u.verified === 'purple' ? ' (selo roxo de humano real)' : '';
     return (u.name || u.username || 'usuário') + ' (@' + (u.username || '?') + ')' + selo;
   }
@@ -1952,7 +1954,7 @@
       return 'A Scørp é a rede social do Italo: feed "Seu feed" e "Seguindo", ' +
         'posts, vídeos curtos, artigos, Spaces, comunidades e mensagens. ' +
         'Premium é por código de uso único, S9 é gorjeta para criadores e ' +
-        'perfis oficiais têm selo dourado. Eu sou o Oscix, a IA dela.';
+        'só @scorp e eu temos selo dourado e o @italo tem selo azul. Eu sou o Oscix.';
     return null;
   }
   function oscixLooksFactual(q) {
@@ -3021,9 +3023,12 @@
 
   /* ---------- video citado + link de video + selos (dono, 19:06/19:09) ----------
      Correcao de funcao na camada, sem redesenhar: reusa x-quote-card /
-     scorp-link-card do bundle. Selo: pessoal AZUL, oficial Scorp DOURADO,
-     nunca os dois; nada de selo de empresa em conta comum. */
-  var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, italoe: 1, italo: 1, muforce: 1 };
+     scorp-link-card do bundle. Selo (dono 22:50): SO @scorp e @oscix
+     DOURADO; @italo/@italoe/@muforce e demais verificados AZUL; nunca
+     os dois; nada de selo de empresa em conta comum. Afiliacao entre
+     oficiais continua (shim), so a cor muda. */
+  var GOLD_HANDLES = { scorp: 1, oscix: 1 };
+  var BLUE_HANDLES = { italoe: 1, italo: 1, muforce: 1 };
   function verifiedSvg(kind, size) {
     var color = kind === 'gold' ? '#e2b719' : '#1d9bf0';
     var title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
@@ -3035,7 +3040,8 @@
   }
   function badgeKindFor(handle, current) {
     var h = String(handle || '').replace(/^@/, '').toLowerCase();
-    if (OFFICIAL_HANDLES[h]) return 'gold';
+    if (GOLD_HANDLES[h]) return 'gold';
+    if (BLUE_HANDLES[h]) return 'blue';
     /* So rebaixa dourado/cinza para azul com @ do autor confirmado.
        Sem @ confirmado mantem o selo que veio: antes a camada lia o
        primeiro @ do texto (mencao de outra pessoa) e oficial virava
@@ -3044,26 +3050,45 @@
       return 'blue';
     return current;
   }
+  var HANDLE_SEL = '.x-post-handle, .scorp-detail-author-handle, ' +
+    '[class*="profile-handle"], [class*="user-handle"], ' +
+    '[class*="author-handle"], [class*="drawer-handle"]';
+  function handleTextOf(el) {
+    var hm = String((el && (el.innerText || el.textContent)) || '')
+      .trim().match(/^@([A-Za-z0-9_.]+)$/);
+    return hm ? hm[1] : '';
+  }
   function handleNearBadge(el) {
     /* @ do AUTOR, nunca mencao no texto: elemento de handle do
-       cabecalho do post/perfil, ou link de perfil do mesmo bloco. */
+       cabecalho do post/perfil, ou link de perfil do mesmo bloco.
+       Em lista, so aceita bloco com UM handle (senao pegava o autor
+       do post vizinho e a cor alternava). */
     var node = el;
     for (var depth = 0; node && depth < 7; depth++, node = node.parentElement) {
-      if (!node.querySelector) continue;
-      var handleEl = node.querySelector(
-        '.x-post-handle, .scorp-detail-author-handle, [class*="profile-handle"]');
-      if (handleEl) {
-        var hm = String(handleEl.innerText || '').match(/@([A-Za-z0-9_.]+)/);
-        if (hm) return hm[1];
+      if (!node.querySelectorAll) continue;
+      var handles = node.querySelectorAll(HANDLE_SEL);
+      if (handles.length === 1) {
+        var h = handleTextOf(handles[0]) ||
+          (String(handles[0].innerText || '').match(/@([A-Za-z0-9_.]+)/) || [])[1];
+        if (h) return h;
       }
-      var link = node.querySelector('a[href*="#profile/"]');
+      if (handles.length > 1 && depth > 1) break;
+      var link = node.querySelector && node.querySelector('a[href*="#profile/"]');
       if (link && depth < 3) {
         var lm = String(link.getAttribute('href') || '').match(/#profile\/([\w.]+)/);
         if (lm) return lm[1];
       }
     }
-    var hash = location.hash.match(/^#profile\/([\w.]+)/);
-    return hash ? hash[1] : '';
+    /* Cabecalho do perfil aberto: hash manda, mas nunca dentro de
+       post/comentario (autor ali e outra pessoa). */
+    if (el.closest && !el.closest('article') &&
+        el.closest('[class*="profile-header"], [class*="profile-name"], ' +
+          '[class*="profile-info"], [class*="profile-card"], ' +
+          '[class*="drawer-header"], [class*="dm-header"]')) {
+      var hash = location.hash.match(/^#profile\/([\w.]+)/);
+      if (hash) return hash[1];
+    }
+    return '';
   }
   function fixVerifiedBadges() {
     document.querySelectorAll('.x-verified-icon[data-verified]').forEach(function (b) {
@@ -3075,20 +3100,39 @@
       var svg = b.querySelector('svg');
       if (svg) svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#1d9bf0');
     });
-    /* Oficial sem selo em alguma superficie (busca/DM/menu vindos de
-       endpoint sem a marcacao do shim): injeta o dourado ao lado do
-       nome, uma vez, sem duplicar onde ja existe. */
-    document.querySelectorAll('.x-post-handle, [class*="profile-handle"]')
+    /* Conta com selo garantido sem selo em alguma superficie
+       (busca/DM/menu: bundle esconde azul sem Premium e endpoint
+       sem marcacao do shim): injeta ao lado do nome com a cor da
+       regra, uma vez, sem duplicar. So elemento de handle de
+       verdade (texto exato @conta, sem filhos, nao e mencao). */
+    document.querySelectorAll(HANDLE_SEL + ', [class*="handle"]')
       .forEach(function (handleEl) {
-        var hm = String(handleEl.innerText || '').trim().match(/^@([A-Za-z0-9_.]+)$/);
-        if (!hm || !OFFICIAL_HANDLES[hm[1].toLowerCase()]) return;
+        if (handleEl.children.length) return;
+        if (handleEl.tagName === 'A' || handleEl.tagName === 'BUTTON') return;
+        var h = handleTextOf(handleEl).toLowerCase();
+        var kind = GOLD_HANDLES[h] ? 'gold' : BLUE_HANDLES[h] ? 'blue' : '';
+        if (!kind) return;
         var row = handleEl.parentElement;
-        for (var d = 0; row && d < 3; d++, row = row.parentElement) {
-          if (row.querySelector && row.querySelector('.x-verified-icon')) return;
-        }
+        if (!row) return;
+        /* ja tem selo neste bloco? (so o bloco, nao a lista inteira:
+           antes o ancestral com qualquer selo bloqueava a injecao) */
+        if (row.querySelector('.x-verified-icon')) return;
+        var grand = row.parentElement;
+        if (grand && grand.querySelectorAll(HANDLE_SEL).length === 1 &&
+            grand.querySelector('.x-verified-icon')) return;
         var nameEl = handleEl.previousElementSibling;
-        if (nameEl && !nameEl.querySelector('.x-verified-icon'))
-          nameEl.insertAdjacentHTML('beforeend', ' ' + verifiedSvg('gold', 15));
+        if (!nameEl || !String(nameEl.textContent || '').trim() ||
+            nameEl.querySelector('.x-verified-icon')) {
+          nameEl = null;
+          for (var i = 0; i < row.children.length; i++) {
+            var c = row.children[i];
+            if (c !== handleEl && String(c.textContent || '').trim() &&
+                !c.querySelector('.x-verified-icon') &&
+                !handleTextOf(c)) { nameEl = c; break; }
+          }
+        }
+        if (nameEl)
+          nameEl.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 15));
       });
     /* nunca dois selos lado a lado no mesmo nome */
     document.querySelectorAll('.scorp-account-badges').forEach(function (box) {
@@ -3096,6 +3140,129 @@
       for (var i = 1; i < icons.length; i++) icons[i].remove();
     });
   }
+  /* ---------- skeleton shimmer na abertura (dono 22:51) ----------
+     O bundle so mostra skeleton com feed vazio; com cache ele pinta
+     os posts direto e o dono nunca via o shimmer. Na abertura fria
+     do feed, skeleton acoplado no painel (classes do bundle) no
+     lugar dos posts enquanto o estado fresco carrega: minimo
+     900ms p/ o brilho ser visto, sai quando /api/state chega,
+     teto 3,5s (servidor dormindo nao trava a tela). Sem modal,
+     sem bloquear toque (pointer-events none), topbar/abas fora
+     do painel nao se mexem. */
+  var fnSkelDone = false, fnSkelAt = 0, fnStateAt = 0, fnSkelTimer = null;
+  function noteStateArrived() {
+    if (!fnStateAt) fnStateAt = Date.now();
+    maybeHideFeedSkeleton();
+  }
+  function feedSkeletonHtml() {
+    var post = '<div class="scorp-skeleton-post" aria-hidden="true">' +
+      '<div class="scorp-skeleton-avatar scorp-skeleton-shimmer"></div>' +
+      '<div class="scorp-skeleton-col" style="flex:1;min-width:0">' +
+      '<div class="scorp-skeleton-head-row">' +
+      '<span class="scorp-skeleton-bar w-name scorp-skeleton-shimmer"></span>' +
+      '<span class="scorp-skeleton-bar w-handle scorp-skeleton-shimmer"></span></div>' +
+      '<div class="scorp-skeleton-lines">' +
+      '<span class="scorp-skeleton-bar w-full scorp-skeleton-shimmer"></span>' +
+      '<span class="scorp-skeleton-bar w-85 scorp-skeleton-shimmer"></span></div>' +
+      '<div class="scorp-skeleton-media scorp-skeleton-shimmer"></div>' +
+      '</div></div>';
+    return '<div class="scorp-skeleton-list fn-skel" role="status" ' +
+      'aria-label="Carregando publicações" aria-busy="true" ' +
+      'style="pointer-events:none">' + post + post + post + '</div>';
+  }
+  function hideFeedSkeleton() {
+    if (fnSkelTimer) { clearTimeout(fnSkelTimer); fnSkelTimer = null; }
+    document.querySelectorAll('.fn-skel').forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.fn-skel-on').forEach(function (el) {
+      el.classList.remove('fn-skel-on');
+    });
+    fnSkelDone = true;
+  }
+  function maybeHideFeedSkeleton() {
+    if (!fnSkelAt || fnSkelDone) return;
+    var shown = Date.now() - fnSkelAt;
+    if (fnStateAt && shown >= 900) hideFeedSkeleton();
+  }
+  function maybeShowFeedSkeleton() {
+    if (fnSkelDone || fnSkelAt) return;
+    var hash = location.hash || '';
+    if (hash && hash !== '#' && hash !== '#home') { fnSkelDone = true; return; }
+    var panel = document.getElementById('home-feed-panel');
+    if (!panel) return;
+    /* bundle ja esta mostrando o skeleton dele (feed vazio): o
+       shimmer do CSS vale p/ ele tambem, nao duplicar */
+    if (panel.querySelector('.scorp-skeleton-list')) { fnSkelDone = true; return; }
+    if (!panel.children.length) return;
+    panel.insertAdjacentHTML('afterbegin', feedSkeletonHtml());
+    panel.classList.add('fn-skel-on');
+    fnSkelAt = Date.now();
+    fnSkelTimer = setTimeout(hideFeedSkeleton, 3500);
+    setTimeout(maybeHideFeedSkeleton, 950);
+  }
+  window.addEventListener('hashchange', function () {
+    if (fnSkelAt && !fnSkelDone && location.hash !== '#home' && location.hash)
+      hideFeedSkeleton();
+  });
+
+  /* ---------- perfil: Mensagem + Seguir embaixo (dono 22:52) ----------
+     Print dele: dois botoes grandes lado a lado embaixo das
+     informacoes. Os originais (circulo de mensagem e Seguir ao
+     lado do avatar) ficam escondidos e os grandes clicam neles —
+     React continua dono dos originais, nada quebra ao seguir,
+     bloquear ou sair da pagina. ... continua no topo. Perfil
+     proprio (Editar perfil) nao ganha CTA. */
+  function enhanceProfileCta() {
+    var actions = document.querySelector('.x-m4a-profile-actions');
+    var details = document.querySelector('.x-profile-details');
+    var existing = document.querySelector('.fn-profile-cta');
+    if (!actions || !details) { if (existing) existing.remove(); return; }
+    var msgBtn = actions.querySelector(
+      'button[aria-label^="Enviar mensagem para"]');
+    var followBtn = actions.querySelector(
+      '.scorp-follow-morph, .x-m4a-blocked-pill-btn');
+    if (!followBtn && !msgBtn) { if (existing) existing.remove(); return; }
+    if (msgBtn) msgBtn.classList.add('fn-cta-src-hidden');
+    if (followBtn) followBtn.classList.add('fn-cta-src-hidden');
+    var cta = existing;
+    if (!cta) {
+      cta = document.createElement('div');
+      cta.className = 'fn-profile-cta';
+      cta.innerHTML =
+        '<button type="button" class="fn-cta-msg">Mensagem</button>' +
+        '<button type="button" class="fn-cta-follow-btn"></button>';
+      cta.querySelector('.fn-cta-msg').addEventListener('click', function () {
+        var b = document.querySelector(
+          '.x-m4a-profile-actions button[aria-label^="Enviar mensagem para"]');
+        if (b) b.click();
+      });
+      cta.querySelector('.fn-cta-follow-btn').addEventListener('click', function () {
+        var b = document.querySelector(
+          '.x-m4a-profile-actions .scorp-follow-morph, ' +
+          '.x-m4a-profile-actions .x-m4a-blocked-pill-btn');
+        if (b) b.click();
+      });
+    }
+    if (cta.previousElementSibling !== details)
+      details.insertAdjacentElement('afterend', cta);
+    var msgClone = cta.querySelector('.fn-cta-msg');
+    var followClone = cta.querySelector('.fn-cta-follow-btn');
+    msgClone.style.display = msgBtn ? '' : 'none';
+    followClone.style.display = followBtn ? '' : 'none';
+    if (followBtn) {
+      var following = followBtn.classList.contains('x-btn-following');
+      var blocked = followBtn.classList.contains('x-m4a-blocked-pill-btn');
+      followClone.classList.toggle('fn-cta-follow', !following && !blocked);
+      followClone.setAttribute('aria-label',
+        followBtn.getAttribute('aria-label') || '');
+      var label = blocked ? 'Bloqueado'
+        : following
+          ? '<span class="x-follow-default">Seguindo</span>' +
+            '<span class="x-follow-hover">Deixar de seguir</span>'
+          : 'Seguir';
+      if (followClone.innerHTML !== label) followClone.innerHTML = label;
+    }
+  }
+
   function absMediaUrl(url) {
     var u = String(url || '');
     if (!u || u.indexOf('blob:') === 0) return '';
@@ -3298,7 +3465,10 @@
     return null;
   }
   function creatorSealHtml(name, handle, verified, origin) {
-    var kind = badgeKindFor(handle, verified);
+    /* Regra de selo so vale p/ conta da Scorp: @italo no YouTube/X
+       nao ganha selo nosso. */
+    var kind = origin === 'Scørp' ? badgeKindFor(handle, verified)
+      : (verified === 'gold' || verified === 'blue' ? verified : '');
     return '<div class="fn-video-creator" style="display:flex;align-items:center;' +
       'gap:7px;padding:10px 12px;font-size:14px;flex-wrap:wrap">' +
       '<span style="opacity:.65">Vídeo de</span><strong style="font-weight:500">' +
@@ -3457,7 +3627,7 @@
   }
   /* Perfis oficiais (dono, 19:13): @oscix avatar azul com a mesma logo
      Ø e banner na mesma cor; @scorp avatar/banner oficiais no mesmo
-     padrao. So esses dois perfis; selo dourado/afiliacao continuam. */
+     padrao. So esses dois perfis, os unicos de selo dourado. */
   var OFFICIAL_ART = {
     oscix: { avatar: './assets/oscix_avatar.svg', banner: './assets/oscix_banner.svg' },
     scorp: { avatar: './assets/scorpe_avatar.svg', banner: './assets/scorp_banner_official.svg' }
@@ -3555,6 +3725,7 @@
       injectMenu(); unifyIcons(); enhanceFeedArticles();
       injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
       fixMorePopover(); injectAnalyzeBtns(); syncFab(); fixLabels();
+      maybeShowFeedSkeleton(); enhanceProfileCta();
       fixVerifiedBadges(); enhanceQuoteCards(); enhanceVideoLinks();
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
     });
