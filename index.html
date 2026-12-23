@@ -40,7 +40,7 @@
     <script src="./test-api-shim.js?v=20261222m" defer></script>
     <script src="./funcoes.js?v=20261223b1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261223b1" defer></script>
+    <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
     <script type="module" src="./assets/index-BVgQ0ETV.js"></script>
     <link rel="stylesheet" href="./assets/index-DQ-XEMHE.css">
@@ -1521,8 +1521,9 @@
       html:not(#_):not(#_) .scorp-mobile-dock-stack{
         transition:transform .34s cubic-bezier(.32,.72,.24,1)!important;
         will-change:transform}
-      html.fn-dock-hidden:not(#_):not(#_) .scorp-mobile-dock-stack,
-      html:not(#_):not(#_) .scorp-mobile-dock-stack.is-scroll-hidden{
+      /* So fn-dock-hidden (funcoes.js) esconde: o is-scroll-hidden
+         do bundle nunca e removido e a barra nao voltava (01:45). */
+      html.fn-dock-hidden:not(#_):not(#_) .scorp-mobile-dock-stack{
         transform:translateY(calc(100% + env(safe-area-inset-bottom,0px)))!important}
       html.fn-dock-hidden .scorp-android-fab,
       html.fn-dock-hidden [data-testid="scorp-home-fab"],
