@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z5" defer></script>
+    <script src="./funcoes.js?v=20261223a1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -423,8 +423,14 @@
        das informacoes, lado a lado, arredondados, sem contorno azul
        e sem negrito; originais do topo escondidos (funcoes.js) */
     html:not(#_):not(#_) .fn-cta-src-hidden{display:none!important}
-    html:not(#_):not(#_) .fn-profile-cta{display:flex;gap:14px;
-      padding:18px 18px 26px;box-sizing:border-box;width:100%}
+    html:not(#_):not(#_) .fn-profile-cta{display:flex;gap:10px;
+      padding:14px 16px 20px;box-sizing:border-box;width:100%}
+    /* Botao antigo de cima nunca aparece (dono 00:16): la em cima
+       so ⋯ e sino; Mensagem/Seguir vivem embaixo, tamanho certo. */
+    html:not(#_):not(#_) .x-m4a-profile-actions .scorp-follow-morph,
+    html:not(#_):not(#_) .x-m4a-profile-actions .x-m4a-blocked-pill-btn,
+    html:not(#_):not(#_) .x-m4a-profile-actions button[aria-label^="Enviar mensagem para"]{
+      display:none!important}
     /* Categorias do perfil (dono 23:08): tamanho ORIGINAL, sem
        aumentar botao; so respiro lado a lado entre as abas. */
     html:not(#_):not(#_) .x-m4a-profile-tabs{margin-top:8px!important;
@@ -455,9 +461,9 @@
     html:not(#_):not(#_) .fn-profile-bell[aria-pressed="true"] svg{
       fill:currentColor}
     html:not(#_):not(#_) .fn-profile-cta button{flex:1 1 0;min-width:0;
-      height:52px;border-radius:999px;border:none!important;
+      height:44px;border-radius:999px;border:none!important;
       outline:none!important;box-shadow:none!important;cursor:pointer;
-      font-size:16px;font-weight:400!important;font-family:inherit;
+      font-size:15px;font-weight:400!important;font-family:inherit;
       display:inline-flex;align-items:center;justify-content:center;
       background:rgba(127,127,127,.18);color:inherit;
       -webkit-tap-highlight-color:transparent}
@@ -1228,6 +1234,17 @@
       min-width:0!important;height:40px!important;min-height:40px!important;
       white-space:nowrap!important;font-variant-numeric:tabular-nums!important;
       justify-content:flex-start!important}
+    /* Trava extra do card (dono 00:14, ainda mexia no aparelho):
+       contador rolando preso em altura de 1 linha com overflow
+       escondido, barra contida, card sem transicao de tamanho. */
+    html:not(#_):not(#_) .x-post-actions{
+      contain:layout style!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-count,
+    html:not(#_):not(#_) .x-post-actions .scorp-ld-count{
+      height:1.25em!important;max-height:1.25em!important;
+      overflow:hidden!important;vertical-align:middle!important}
+    html:not(#_):not(#_) article.x-post-card{
+      transition:none!important}
     @media (prefers-reduced-motion: reduce){
       html:not(#_):not(#_) .fn-feed-tab-icon{animation:none!important}
       html:not(#_):not(#_) .x-dm-bubble-row.fn-dm-in,

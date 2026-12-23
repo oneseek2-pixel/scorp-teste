@@ -3917,7 +3917,31 @@
   }
   function fixVerifiedBadges() {
     refreshVerifiedMap();
+    /* Demonstracao de selos (dono 00:14): na pagina Premium os
+       modelos tem que mostrar cada cor — azul do assinante,
+       dourado e cinza oficiais. A regra de conta (so @scorp/
+       @oscix dourados) NAO vale para a vitrine. */
+    document.querySelectorAll('.scorp-prem-official-badges .x-verified-icon')
+      .forEach(function (b, i) {
+        var kind = i === 0 ? 'gold' : 'gray';
+        b.dataset.verified = kind;
+        b.dataset.fnDemo = '1';
+        b.title = kind === 'gold' ? 'Selo dourado (oficial)'
+          : 'Selo cinza (oficial)';
+        var svg = b.querySelector('svg');
+        if (svg) {
+          if (svg.dataset.fnCanon !== '1') {
+            svg.dataset.fnCanon = '1';
+            svg.setAttribute('viewBox', '0 0 22 22');
+            svg.innerHTML = '<path d="' + VERIFIED_PATH + '"/>';
+          }
+          svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
+          svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#829aab');
+        }
+      });
     document.querySelectorAll('.x-verified-icon[data-verified]').forEach(function (b) {
+      if (b.dataset.fnDemo === '1') return;
+      if (b.closest('.scorp-prem-bento-ico, .scorp-prem-official-badges')) return;
       var kind = badgeKindFor(handleNearBadge(b), b.dataset.verified);
       if (!kind || kind === 'none') return;
       if (kind === 'purple' || kind === 'gray') {
@@ -4696,8 +4720,11 @@
       var label = String(tab.textContent || '').trim();
       var path = null;
       if (/^Seu feed/.test(label)) {
-        path = '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>' +
-          '<path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+        /* Dono 00:15: 3 cards bem pequenos, um um pouco em cima
+           do outro. */
+        path = '<rect x="2.5" y="9" width="12.5" height="12.5" rx="2.5"/>' +
+          '<path d="M6 9V7A2.5 2.5 0 0 1 8.5 4.5H16A2.5 2.5 0 0 1 18.5 7v7.5A2.5 2.5 0 0 1 16 17h-1"/>' +
+          '<path d="M10 4.5V4A2 2 0 0 1 12 2h7.5A2 2 0 0 1 21.5 4v7.5a2 2 0 0 1-2 2h-1"/>';
       } else if (/^Seguindo/.test(label)) {
         path = '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>' +
           '<circle cx="9" cy="7" r="4"/>' +
