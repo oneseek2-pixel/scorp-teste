@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z" defer></script>
+    <script src="./funcoes.js?v=20261222z1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -423,8 +423,15 @@
        das informacoes, lado a lado, arredondados, sem contorno azul
        e sem negrito; originais do topo escondidos (funcoes.js) */
     html:not(#_):not(#_) .fn-cta-src-hidden{display:none!important}
-    html:not(#_):not(#_) .fn-profile-cta{display:flex;gap:12px;
-      padding:2px 18px 16px;box-sizing:border-box;width:100%}
+    html:not(#_):not(#_) .fn-profile-cta{display:flex;gap:14px;
+      padding:18px 18px 26px;box-sizing:border-box;width:100%}
+    /* Respiro entre botoes e abas/categorias do perfil (dono 23:01) */
+    html:not(#_):not(#_) .x-m4a-profile-tabs{margin-top:8px!important;
+      gap:8px!important;padding-top:6px!important;padding-bottom:6px!important}
+    html:not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
+      padding:10px 16px!important;min-height:52px!important}
+    html:not(#_):not(#_) .fn-profile-bell[aria-pressed="true"] svg{
+      fill:currentColor}
     html:not(#_):not(#_) .fn-profile-cta button{flex:1 1 0;min-width:0;
       height:52px;border-radius:999px;border:none!important;
       outline:none!important;box-shadow:none!important;cursor:pointer;

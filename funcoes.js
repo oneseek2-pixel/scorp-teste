@@ -3447,16 +3447,66 @@
      React continua dono dos originais, nada quebra ao seguir,
      bloquear ou sair da pagina. ... continua no topo. Perfil
      proprio (Editar perfil) nao ganha CTA. */
+  function paintBell(bell, handle, on) {
+    bell.setAttribute('aria-pressed', on ? 'true' : 'false');
+    bell.setAttribute('aria-label', on
+      ? 'Desativar notificações de @' + handle
+      : 'Ativar notificações de @' + handle);
+    bell.title = on ? 'Notificações ativadas' : 'Notificações';
+    bell.innerHTML = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round" aria-hidden="true">' +
+      '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/>' +
+      '<path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>' +
+      (on ? '' : '<path d="M19 2v4M17 4h4"/>') + '</svg>';
+  }
   function enhanceProfileCta() {
     var actions = document.querySelector('.x-m4a-profile-actions');
     var details = document.querySelector('.x-profile-details');
     var existing = document.querySelector('.fn-profile-cta');
-    if (!actions || !details) { if (existing) existing.remove(); return; }
+    if (!actions || !details) {
+      if (existing) existing.remove();
+      var staleBell = document.querySelector('.fn-profile-bell');
+      if (staleBell) staleBell.remove();
+      return;
+    }
     var msgBtn = actions.querySelector(
       'button[aria-label^="Enviar mensagem para"]');
     var followBtn = actions.querySelector(
       '.scorp-follow-morph, .x-m4a-blocked-pill-btn');
-    if (!followBtn && !msgBtn) { if (existing) existing.remove(); return; }
+    if (!followBtn && !msgBtn) {
+      if (existing) existing.remove();
+      var ownBell = actions.querySelector('.fn-profile-bell');
+      if (ownBell) ownBell.remove();
+      return;
+    }
+    /* Sino onde o Seguir ficava la em cima (dono 23:01, print 22:52):
+       ⋯ + sino em circulo; Seguir grande continua embaixo. */
+    var bell = actions.querySelector('.fn-profile-bell');
+    if (!bell) {
+      bell = document.createElement('button');
+      bell.type = 'button';
+      bell.className = 'x-icon-btn x-m4a-profile-circle-btn fn-profile-bell';
+      bell.addEventListener('click', function () {
+        var handle = bell.dataset.handle || '';
+        var map = {};
+        try { map = JSON.parse(localStorage.getItem('scorp_profile_notif_v1') || '{}'); } catch (e) {}
+        map[handle] = !map[handle];
+        try { localStorage.setItem('scorp_profile_notif_v1', JSON.stringify(map)); } catch (e) {}
+        paintBell(bell, handle, !!map[handle]);
+      });
+      actions.appendChild(bell);
+    }
+    var handleEl = details.querySelector('.x-m4a-profile-handle');
+    var hm = String((handleEl && handleEl.textContent) || '').match(/@([\w.]+)/);
+    var profileHandle = hm ? hm[1].toLowerCase()
+      : ((location.hash.match(/^#profile\/([\w.]+)/) || [])[1] || '').toLowerCase();
+    if (bell.dataset.handle !== profileHandle) {
+      bell.dataset.handle = profileHandle;
+      var notifMap = {};
+      try { notifMap = JSON.parse(localStorage.getItem('scorp_profile_notif_v1') || '{}'); } catch (e) {}
+      paintBell(bell, profileHandle, !!notifMap[profileHandle]);
+    }
     if (msgBtn) msgBtn.classList.add('fn-cta-src-hidden');
     if (followBtn) followBtn.classList.add('fn-cta-src-hidden');
     var cta = existing;
