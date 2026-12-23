@@ -3840,6 +3840,7 @@
     return current;
   }
   var HANDLE_SEL = '.x-post-handle, .scorp-detail-author-handle, ' +
+    '.scorp-search-item-sub, ' +
     '[class*="profile-handle"], [class*="user-handle"], ' +
     '[class*="author-handle"], [class*="drawer-handle"]';
   function handleTextOf(el) {
@@ -3968,11 +3969,26 @@
        handle de verdade (texto exato @conta, nao mencao em texto). */
     document.querySelectorAll(HANDLE_SEL + ', [class*="handle"]')
       .forEach(function (handleEl) {
-        if (handleEl.tagName === 'A' || handleEl.tagName === 'BUTTON') return;
         if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap, #scorp-funcoes-page .fn-emp')) return;
         var h = handleTextOf(handleEl).toLowerCase();
         var kind = kindForHandle(h);
         if (!kind) return;
+        /* Post do feed/busca (QA 00:23): o @ e um BOTAO e o bundle
+           nao renderiza o selo do @italoe — so o mini de afiliado.
+           Injeta ao lado do nome, fora do botao. */
+        if (handleEl.tagName === 'BUTTON' || handleEl.tagName === 'A') {
+          var author = handleEl.closest('.x-post-author, .x-post-header') ||
+            handleEl.parentElement;
+          if (!author || author.querySelector('.x-verified-icon')) return;
+          var nameSpan = author.querySelector('.x-post-name');
+          if (nameSpan) {
+            var anchor = nameSpan.closest('button') || nameSpan;
+            anchor.insertAdjacentHTML('afterend', ' ' + verifiedSvg(kind, 16));
+          } else {
+            handleEl.insertAdjacentHTML('beforebegin', verifiedSvg(kind, 16) + ' ');
+          }
+          return;
+        }
         var row = handleEl.parentElement;
         if (!row) return;
         if (row.querySelector('.x-verified-icon')) return;
