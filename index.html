@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z2" defer></script>
+    <script src="./funcoes.js?v=20261222z3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -429,8 +429,11 @@
        aumentar botao; so respiro lado a lado entre as abas. */
     html:not(#_):not(#_) .x-m4a-profile-tabs{margin-top:8px!important;
       gap:12px!important;padding-left:12px!important;padding-right:12px!important}
+    /* Altura ORIGINAL da pilula (bundle: 36-38px), sem esticar
+       pra cima (dono 23:25: estava estendido). */
     html:not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
-      padding:0 12px!important;min-height:46px!important;height:46px!important}
+      padding:0 12px!important;min-height:38px!important;height:38px!important;
+      max-height:38px!important}
     /* Selo AO LADO do nome, mesma linha (dono 23:08): a linha do
        nome quebrava (flex-wrap) e o verificado caia embaixo. Nome
        encolhe com reticencias, selo nunca desce. Vale perfil e
@@ -1065,8 +1068,39 @@
     html:not(#_):not(#_) .scorp-short-video,
     html:not(#_):not(#_) .x-lightbox-stage img,html:not(#_):not(#_) .x-lightbox-stage video{
       filter:none!important}
-    html:not(#_):not(#_) .fn-art-shade{
-      background:linear-gradient(180deg,transparent 45%,rgba(13,16,19,.88) 100%)!important}
+    /* Artigos: design de antes, sem mudar (dono 23:22). O veu do
+       card de artigo fica como era em funcoes.js; a regra de midia
+       sem veu nao alcanca .fn-art-shade. */
+    /* Perfil (dono 23:25): chamada "Assine o Premium" nao ocupa o
+       lugar do selo ao lado do nome; Premium fica no menu/pagina. */
+    html:not(#_):not(#_) .x-m4a-profile-name-row .scorp-profile-get-verified-pill{
+      display:none!important}
+    /* Menu lateral (dono 23:23): SO os 12 botoes da lista. O "+"
+       de trocar/adicionar conta sai do menu (esta em Configuracoes
+       > Mais > Trocar de conta); ficam avatar/nome e o X fechar. */
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-acct-btn{
+      display:none!important}
+    /* Modal da IA/Oscix (dono 23:27): arredondado e DESCOLADO de
+       baixo, flutuando com margem; cinza opaco; botoes dentro sem
+       caixa em volta, limpos e sem contorno. Vale p/ tres
+       pontinhos e demais modais abertos na pagina da IA. */
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal{
+      align-items:flex-end!important;
+      padding:16px 12px calc(18px + env(safe-area-inset-bottom,0px))!important;
+      box-sizing:border-box!important}
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal{
+      border-radius:26px!important;border:none!important;
+      background:#2a2d31!important;color:#f5f7fa!important;
+      max-height:calc(100dvh - 96px)!important;
+      box-shadow:0 18px 50px rgba(0,0,0,.45)!important}
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal-body .x-btn,
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal-body a.x-btn{
+      background:transparent!important;border:none!important;
+      box-shadow:none!important;outline:none!important;border-radius:16px!important}
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal-body .x-btn:active{
+      background:rgba(255,255,255,.08)!important}
+    html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal-footer .x-btn-outline{
+      background:transparent!important;border:none!important;box-shadow:none!important}
     </style>
   </head>
   <body>

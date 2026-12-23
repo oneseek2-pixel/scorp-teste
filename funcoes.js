@@ -537,11 +537,15 @@
       '.fn-emp h2{font-size:30px;line-height:1.18;font-weight:400;margin:0}' +
       '.fn-emp h2 .fn-emp-dim{opacity:.55}' +
       '.fn-emp-lead{margin:0;line-height:1.5;opacity:.72;font-size:15px}' +
-      '.fn-emp-carousel{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;' +
-      'scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px}' +
+      /* Perfis com rolagem automatica (dono 23:22): sem snap
+         obrigatorio (brigava com o avanco suave), pausa ao tocar. */
+      '.fn-emp-carousel{display:flex;gap:12px;overflow-x:auto;' +
+      'scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;cursor:grab}' +
       '.fn-emp-carousel::-webkit-scrollbar{display:none}' +
-      '.fn-emp-org{flex:0 0 258px;scroll-snap-align:start;border-radius:18px;overflow:hidden;' +
-      'background:rgba(127,127,127,.12);display:flex;flex-direction:column}' +
+      '.fn-emp-org{flex:0 0 258px;border-radius:18px;overflow:hidden;' +
+      'background:rgba(127,127,127,.12);display:flex;flex-direction:column;' +
+      'color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}' +
+      '.fn-emp-org:focus-visible{outline:2px solid rgba(127,127,127,.7);outline-offset:2px}' +
       '.fn-emp-org-banner{height:74px;width:100%;object-fit:cover;display:block;' +
       'background:linear-gradient(135deg,rgba(127,127,127,.35),rgba(127,127,127,.08))}' +
       '.fn-emp-org-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:3px}' +
@@ -581,6 +585,29 @@
       '.fn-emp-tools{display:flex;flex-direction:column;gap:26px}' +
       '.fn-emp-tool-art{border-radius:18px;background:rgba(127,127,127,.1);' +
       'display:flex;align-items:center;justify-content:center;padding:22px 12px;color:inherit}' +
+      /* Animacao das linhas (dono 23:22): tracejado fluindo nas
+         ilustracoes das ferramentas, leve e so com a arte visivel
+         (.is-live via IntersectionObserver); parado p/ quem pede
+         menos movimento. */
+      '.fn-emp-tool-art svg{animation:fn-emp-float 6s ease-in-out infinite;' +
+      'animation-play-state:paused;will-change:transform}' +
+      '.fn-emp-tool-art svg path,.fn-emp-tool-art svg circle,' +
+      '.fn-emp-tool-art svg rect{stroke-dasharray:5 5;' +
+      'animation:fn-emp-line-flow 2.6s linear infinite;animation-play-state:paused}' +
+      '.fn-emp-tool-art.is-live svg,.fn-emp-tool-art.is-live svg path,' +
+      '.fn-emp-tool-art.is-live svg circle,.fn-emp-tool-art.is-live svg rect{' +
+      'animation-play-state:running}' +
+      '.fn-emp-tool:nth-child(2) .fn-emp-tool-art svg{animation-delay:-1s}' +
+      '.fn-emp-tool:nth-child(3) .fn-emp-tool-art svg{animation-delay:-2s}' +
+      '.fn-emp-tool:nth-child(4) .fn-emp-tool-art svg{animation-delay:-3s}' +
+      '.fn-emp-tool:nth-child(5) .fn-emp-tool-art svg{animation-delay:-4s}' +
+      '.fn-emp-tool:nth-child(6) .fn-emp-tool-art svg{animation-delay:-5s}' +
+      '@keyframes fn-emp-line-flow{to{stroke-dashoffset:-40}}' +
+      '@keyframes fn-emp-float{0%,100%{transform:translateY(0)}' +
+      '50%{transform:translateY(-4px)}}' +
+      '@media (prefers-reduced-motion:reduce){.fn-emp-tool-art svg,' +
+      '.fn-emp-tool-art svg path,.fn-emp-tool-art svg circle,' +
+      '.fn-emp-tool-art svg rect{animation:none}}' +
       '.fn-emp-tool h3{font-size:17px;font-weight:400;margin:14px 0 4px}' +
       '.fn-emp-tool p{margin:0;opacity:.68;line-height:1.45;font-size:15px}' +
       '.fn-emp-table{width:100%;border-collapse:collapse;font-size:14px;line-height:1.35}' +
@@ -1186,8 +1213,12 @@
           .replace('x-verified-icon', 'fn-emp-seal-icon')
           .replace(/title="[^"]*"/, 'title="Selo dourado"');
       };
-      var orgCard = function (org) {
-        return '<article class="fn-emp-org">' +
+      var orgCard = function (org, clone) {
+        /* Clicar abre o perfil de verdade (dono 23:22). Clone do
+           loop fica fora do teclado/leitor de tela. */
+        return '<a class="fn-emp-org" href="#profile/' + esc(org.handle) + '" ' +
+          'data-emp-profile="' + esc(org.handle) + '"' +
+          (clone ? ' aria-hidden="true" tabindex="-1"' : '') + '>' +
           (org.banner
             ? '<img class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
               'onerror="this.remove()">'
@@ -1202,7 +1233,7 @@
           '<span class="fn-emp-org-handle">@' + esc(org.handle) + '</span>' +
           '<span class="fn-emp-org-bio">' + esc(org.bio) + '</span>' +
           '<span class="fn-emp-org-followers">' + esc(org.followers) + '</span>' +
-          '</div></article>';
+          '</div></a>';
       };
       var orgFromState = function (handle, fallback) {
         var u = (st.users || []).find(function (x) {
@@ -1264,8 +1295,10 @@
           'Atendimento prioritário de quem conhece a sua conta.']];
       body = '<div class="fn-emp">' +
         '<h2>A maneira mais rápida de crescer na Scørp</h2>' +
-        '<div class="fn-emp-carousel" aria-label="Exemplos de perfis na Scørp">' +
-        orgs.map(orgCard).join('') + '</div>' +
+        '<div class="fn-emp-carousel" id="fn-emp-carousel" ' +
+        'aria-label="Exemplos de perfis na Scørp">' +
+        orgs.map(function (o) { return orgCard(o, false); }).join('') +
+        orgs.map(function (o) { return orgCard(o, true); }).join('') + '</div>' +
         '<p class="fn-emp-lead">Organizações usam o Empresarial Premium para crescer ' +
         'mais rápido na Scørp e acessar recursos exclusivos.</p>' +
         (req ? '<div class="fn-emp-status" role="status">Pedido registrado: <strong>' +
@@ -1594,6 +1627,78 @@
       });
     }
     if (route === 'empresas') {
+      /* Linhas animadas so com a arte na tela (FPS). */
+      var arts = document.querySelectorAll('.fn-emp-tool-art');
+      if ('IntersectionObserver' in window) {
+        var artObs = new IntersectionObserver(function (entries) {
+          entries.forEach(function (en) {
+            en.target.classList.toggle('is-live', en.isIntersecting);
+          });
+        }, { threshold: 0.15 });
+        arts.forEach(function (a) { artObs.observe(a); });
+      } else arts.forEach(function (a) { a.classList.add('is-live'); });
+      /* Perfis: rolagem automatica suave em loop (dono 23:22),
+         pausa ao tocar/arrastar/passando o mouse e retoma sozinha;
+         clicar abre o perfil (arrastar nao clica). */
+      var carousel = document.getElementById('fn-emp-carousel');
+      if (carousel) {
+        var reduceMotion = window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        var pausedUntil = 0, dragging = false, dragMoved = 0, lastX = 0;
+        var inView = true, lastTs = 0;
+        if ('IntersectionObserver' in window) {
+          new IntersectionObserver(function (entries) {
+            inView = entries[0].isIntersecting;
+          }, { threshold: 0.1 }).observe(carousel);
+        }
+        var pauseFor = function (ms) {
+          pausedUntil = Math.max(pausedUntil, Date.now() + ms);
+        };
+        carousel.addEventListener('pointerdown', function (e) {
+          dragging = true; dragMoved = 0; lastX = e.clientX; pauseFor(2500);
+        });
+        carousel.addEventListener('pointermove', function (e) {
+          if (!dragging) return;
+          dragMoved += Math.abs(e.clientX - lastX); lastX = e.clientX;
+          pauseFor(2500);
+        });
+        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
+          carousel.addEventListener(ev, function () {
+            dragging = false; pauseFor(2500);
+          });
+        });
+        carousel.addEventListener('mouseenter', function () { pauseFor(60000); });
+        carousel.addEventListener('mouseleave', function () { pausedUntil = 0; });
+        carousel.addEventListener('wheel', function () { pauseFor(2500); },
+          { passive: true });
+        carousel.addEventListener('focusin', function () { pauseFor(60000); });
+        carousel.addEventListener('focusout', function () { pausedUntil = 0; });
+        carousel.querySelectorAll('[data-emp-profile]').forEach(function (card) {
+          card.addEventListener('click', function (e) {
+            e.preventDefault();
+            if (dragMoved > 8) { dragMoved = 0; return; }
+            closePage();
+            location.hash = '#profile/' + card.dataset.empProfile;
+          });
+        });
+        if (!reduceMotion) {
+          var stepCarousel = function (ts) {
+            if (!document.body.contains(carousel)) return;
+            var dt = lastTs ? Math.min(ts - lastTs, 50) : 16;
+            lastTs = ts;
+            if (inView && !document.hidden && !dragging &&
+                Date.now() >= pausedUntil) {
+              carousel.scrollLeft += dt * 0.03; /* ~30px/s, suave */
+              var half = carousel.scrollWidth / 2;
+              if (half > 0 && carousel.scrollLeft >= half) {
+                carousel.scrollLeft -= half;
+              }
+            }
+            requestAnimationFrame(stepCarousel);
+          };
+          requestAnimationFrame(stepCarousel);
+        }
+      }
       var empPeriod = 'mensal';
       document.querySelectorAll('[data-emp-period]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1926,6 +2031,16 @@
     }
     var secondary = drawer.querySelector('.x-drawer-nav-secondary');
     if (secondary) secondary.style.display = 'none';
+    /* Dono 23:23: nenhum outro botao no menu alem dos 12 (avatar/
+       nome e X fechar sao cabecalho). Trocar conta fica em
+       Configuracoes > Mais. */
+    drawer.querySelectorAll('button, a').forEach(function (el) {
+      if (el.classList.contains('x-drawer-item') ||
+          el.classList.contains('x-drawer-close-btn') ||
+          el.classList.contains('x-drawer-avatar-btn') ||
+          el.classList.contains('x-drawer-user-btn')) return;
+      el.style.display = 'none';
+    });
   }
   /* PC: o menu e o popover "Mais" da nav esquerda — mesma lista,
      mesma ordem; Itens salvos/Spaces saem dele p/ Configuracoes. */
@@ -3485,6 +3600,20 @@
         pop.style.setProperty('min-width', '0', 'important');
       }
     }
+    /* QA 23:23: janela baixa (647px), menu Mais abria p/ cima e
+       Perfil/Premium ficavam fora da tela. Sempre dentro da
+       viewport, rolando por dentro quando nao couber. */
+    pop.style.setProperty('max-height', 'calc(100dvh - 24px)', 'important');
+    pop.style.setProperty('overflow-y', 'auto', 'important');
+    var rect = pop.getBoundingClientRect();
+    if (rect.top < 12) {
+      pop.style.setProperty('top', '12px', 'important');
+      pop.style.setProperty('bottom', 'auto', 'important');
+    } else if (rect.bottom > window.innerHeight - 12 &&
+               pop.style.top && pop.style.top !== 'auto') {
+      var maxTop = Math.max(12, window.innerHeight - 12 - rect.height);
+      pop.style.setProperty('top', Math.round(maxTop) + 'px', 'important');
+    }
   }
   /* ---------- botao IA analisar + FAB que muda por pagina ---------- */
   var pendingOscixPrompt = null;
@@ -3853,6 +3982,24 @@
       var block = link.parentElement;
       if (block && block.querySelector('.x-verified-icon')) return;
       link.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 16));
+    });
+    /* Perfil (dono 23:25): selo ao lado do nome sempre que a conta
+       e verificada, tenha Premium ou nao; a chamada de Premium
+       nao ocupa esse lugar (escondida no CSS). */
+    document.querySelectorAll('.x-m4a-profile-name-row').forEach(function (row) {
+      if (row.querySelector('.x-verified-icon')) return;
+      var details = row.closest('.x-profile-details') || row.parentElement;
+      var handleEl = details && details.querySelector('.x-m4a-profile-handle');
+      var hm = handleEl && String(handleEl.innerText || handleEl.textContent || '')
+        .match(/@([A-Za-z0-9_.]+)/);
+      var h = hm ? hm[1] :
+        ((location.hash.match(/^#profile\/([\w.]+)/) || [])[1] || '');
+      var kind = kindForHandle(h);
+      if (!kind) return;
+      var trigger = row.querySelector('.scorp-profile-name-trigger') ||
+        row.querySelector('.x-m4a-profile-name');
+      if (trigger) trigger.insertAdjacentHTML('afterend', verifiedSvg(kind, 16));
+      else row.insertAdjacentHTML('beforeend', verifiedSvg(kind, 16));
     });
     /* nunca dois selos lado a lado no mesmo nome */
     document.querySelectorAll('.scorp-account-badges').forEach(function (box) {
