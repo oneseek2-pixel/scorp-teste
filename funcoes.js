@@ -3524,6 +3524,20 @@
     }
   }, true);
 
+  /* DM (dono 21:45): botoes/reacoes so ao pressionar o texto.
+     No site o clique na bolha era ignorado (so o app nativo
+     abria); agora tocar na mensagem abre o seletor de reacao
+     e as acoes, tocar de novo fecha. Fora disso, conversa limpa
+     (acoes escondidas no CSS). */
+  document.addEventListener('click', function (e) {
+    var bubble = e.target.closest && e.target.closest('.x-dm-bubble');
+    if (!bubble || e.target.closest('a, button')) return;
+    var cluster = bubble.closest('.x-dm-msg-cluster');
+    var reactBtn = cluster && cluster.querySelector(
+      'button[aria-label="Reagir à mensagem"]');
+    if (reactBtn) reactBtn.click();
+  });
+
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da

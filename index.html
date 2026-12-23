@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222k" defer></script>
-    <script src="./funcoes.js?v=20261222v" defer></script>
+    <script src="./funcoes.js?v=20261222w" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -883,6 +883,58 @@
       font-weight:500!important}
     html:not(#_):not(#_) .scorp-short-comments-sheet [class*="handle"],
     html:not(#_):not(#_) .x-reply-sheet [class*="handle"]{
+      background:rgba(255,255,255,.35)!important}
+    /* ===== Dono 21:45: toolbar sem espremer, DM limpa,
+       folha de comentarios sem faixa clara =====
+       1) A regra do Postar (min-width:92px) valia p/ TODOS os
+       botoes da area de envio, incluindo o "+" do fio: ele virou
+       92px e as ferramentas encolheram p/ 21px (16px com texto).
+       "+" volta a 40px; no celular a toolbar quebra em duas
+       fileiras (ferramentas 36px inteiras em cima, contador +
+       "+" + Postar embaixo a direita), nada espremido. */
+    html:not(#_):not(#_) .x-composer-submit-area .x-composer-add-thread,
+    html:not(#_):not(#_) .x-composer-toolbar .x-composer-add-thread{
+      width:40px!important;min-width:40px!important;height:40px!important;
+      padding:0!important;flex:0 0 40px!important;border-radius:999px!important}
+    @media (max-width:767px){
+      html:not(#_):not(#_) .x-composer-toolbar,
+      html:not(#_):not(#_) .x-compose-toolbar{
+        flex-wrap:wrap!important;row-gap:2px!important;overflow:visible!important}
+      html:not(#_):not(#_) .x-composer-tools{
+        flex:1 1 100%!important;order:1!important;overflow:visible!important;
+        display:flex!important;align-items:center!important;gap:2px!important}
+      html:not(#_):not(#_) .x-composer-tools button,
+      html:not(#_):not(#_) .x-composer-toolbar .x-icon-btn{
+        width:36px!important;height:36px!important;flex:0 0 36px!important;
+        min-width:36px!important}
+      html:not(#_):not(#_) .x-composer-submit-area{
+        order:2!important;margin-left:auto!important;display:flex!important;
+        align-items:center!important;gap:8px!important}}
+    /* 2) Codigo na DM fora: barrinha "ECDH P-256 - AES-256-GCM"
+       embaixo do nome nao aparece mais. */
+    html:not(#_):not(#_) .x-dm-e2ee-bar{display:none!important}
+    /* 3) Botoes/reacoes da DM so ao pressionar o texto: no toque
+       o bundle deixava as acoes sempre visiveis (opacity:.85 em
+       hover:none). Agora escondidas; tocar na bolha abre o
+       seletor de reacao e as acoes (.open). */
+    html:not(#_):not(#_) .x-dm-msg-actions{
+      opacity:0!important;pointer-events:none!important}
+    html:not(#_):not(#_) .x-dm-msg-actions.open{
+      opacity:1!important;pointer-events:auto!important}
+    @media (hover:hover){
+      html:not(#_):not(#_) .x-dm-bubble-row:hover .x-dm-msg-actions,
+      html:not(#_):not(#_) .x-dm-bubble-row:focus-within .x-dm-msg-actions{
+        opacity:1!important;pointer-events:auto!important}}
+    /* 4) Folha de comentarios: a faixa clara no topo era o
+       container do handle pintado de branco translucido; so a
+       pilulazinha do meio e clara, o resto acompanha o cinza. */
+    html:not(#_):not(#_) .scorp-short-comments-sheet .x-reply-sheet-handle,
+    html:not(#_):not(#_) .x-reply-sheet .x-reply-sheet-handle,
+    html:not(#_):not(#_) .scorp-short-comments-sheet [class*="handle"],
+    html:not(#_):not(#_) .x-reply-sheet [class*="handle"]{
+      background:transparent!important}
+    html:not(#_):not(#_) .x-reply-sheet-handle>span,
+    html:not(#_):not(#_) .scorp-drag-handle>span{
       background:rgba(255,255,255,.35)!important}
     </style>
   </head>
