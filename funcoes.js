@@ -1880,9 +1880,10 @@
     baixar: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
     sobre: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'
   };
-  /* Menu lateral (dono 22:54): SO estes botoes, nesta ordem.
-     Perfil, Premium, Artigos, Listas, S9, Comunidades, Historia,
-     Creator Studio, Empresas, Ads, Configuracoes e privacidade, Sair.
+  /* Menu lateral (dono 22:54; S9 fora em 2026-12-23 01:38): SO estes
+     botoes, nesta ordem. Perfil, Premium, Artigos, Listas, Comunidades,
+     Historia, Creator Studio, Empresas, Ads, Configuracoes e
+     privacidade, Sair. A pagina #s9 fica sem entrada no menu.
      O que estava no menu e nao esta na lista (Videos, Spaces, Itens
      salvos, Ao vivo, Baixar o app, Sobre, Trocar de conta, Oscix)
      vai para dentro de Configuracoes (injectSettingsExtras). */
@@ -1894,13 +1895,12 @@
   ICONS.salvos = '<path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/>';
   ICONS.videos = '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/>';
   ICONS.trocar = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
-  var MENU_ORDER = ['Perfil', 'Premium', 'Artigos', 'Listas', 'S9 · Gorjetas',
+  var MENU_ORDER = ['Perfil', 'Premium', 'Artigos', 'Listas',
     'Comunidades', 'História', 'Creator Studio', 'Empresas', 'Ads',
     'Configurações e privacidade', 'Sair'];
   var MENU_NEW = [
     ['Artigos', '#articles', ICONS.artigos],
     ['Listas', '#lists', ICONS.listas],
-    ['S9 · Gorjetas', '#s9', ICONS.gorjetas],
     ['História', '#history', ICONS.historia],
     ['Creator Studio', '#analytics', ICONS.creator],
     ['Empresas', '#empresas', ICONS.empresas],
@@ -2031,7 +2031,7 @@
     }
     var secondary = drawer.querySelector('.x-drawer-nav-secondary');
     if (secondary) secondary.style.display = 'none';
-    /* Dono 23:23: nenhum outro botao no menu alem dos 12 (avatar/
+    /* Dono 23:23: nenhum outro botao no menu alem dos 11 (avatar/
        nome e X fechar sao cabecalho). Trocar conta fica em
        Configuracoes > Mais. */
     drawer.querySelectorAll('button, a').forEach(function (el) {
@@ -4757,6 +4757,445 @@
     });
   }
 
+  /* ===== Dono 01:17 (23/12) ===== */
+  /* 1) Dock desce ao rolar p/ baixo, volta ao rolar p/ cima.
+     So marca a classe no html; CSS faz o transform suave. */
+  var dockLastY = 0, dockTick = false;
+  function dockOnScroll() {
+    if (dockTick) return;
+    dockTick = true;
+    requestAnimationFrame(function () {
+      dockTick = false;
+      var y = window.scrollY || document.documentElement.scrollTop || 0;
+      var modal = document.querySelector(
+        '.x-modal-backdrop,.scorp-options-backdrop,#scorp-funcoes-modal');
+      if (modal || y < 90) document.documentElement.classList.remove('fn-dock-hidden');
+      else if (y > dockLastY + 6) document.documentElement.classList.add('fn-dock-hidden');
+      else if (y < dockLastY - 6) document.documentElement.classList.remove('fn-dock-hidden');
+      dockLastY = y;
+    });
+  }
+  window.addEventListener('scroll', dockOnScroll, { passive: true });
+  window.addEventListener('hashchange', function () {
+    dockLastY = 0;
+    document.documentElement.classList.remove('fn-dock-hidden');
+  });
+
+  /* 2) Coracao pulsa aproximando e volta p/ o lugar (so o icone,
+     dentro do botao; card nao mexe). */
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest(
+      '.x-action-btn.like,.scorp-short-rail-btn[aria-label*="Curtir"],' +
+      '.scorp-short-rail-btn[aria-label*="curtir"]');
+    if (!btn) return;
+    btn.classList.remove('fn-heart-pulse');
+    void btn.offsetWidth;
+    btn.classList.add('fn-heart-pulse');
+    setTimeout(function () { btn.classList.remove('fn-heart-pulse'); }, 600);
+  }, true);
+
+  /* 3) Curtos dois toques: so o coracao (anel/burst fora no CSS).
+     Primeira vez neste video encaixa; nas outras so voa. */
+  var shortHeartSeen = {};
+  function enhanceShortHeart() {
+    document.querySelectorAll('.scorp-short-heart-fly:not([data-fn-heart])')
+      .forEach(function (el) {
+        el.dataset.fnHeart = '1';
+        var slide = el.closest('.scorp-short-slide') || el.parentElement;
+        var vid = slide && slide.querySelector('video');
+        var key = (vid && (vid.currentSrc || vid.getAttribute('src'))) ||
+          (slide && slide.textContent || '').slice(0, 80);
+        if (!shortHeartSeen[key]) {
+          shortHeartSeen[key] = 1;
+          el.classList.add('fn-heart-first');
+        } else el.classList.add('fn-heart-next');
+      });
+  }
+
+  /* 7) DM: temas/personalizar + detalhes (design do video).
+     Tema/apelido/silenciar/desaparecer ficam neste aparelho,
+     por conversa; nada fingido de servidor. */
+  var DM_THEMES = [
+    { id: 'padrao', label: 'Padrão', bubble: '', text: '', sw: 'linear-gradient(135deg,#eff3f4 50%,#2a2d31 50%)' },
+    { id: 'azul', label: 'Azul', bubble: '#1d9bf0', text: '#fff', sw: '#1d9bf0' },
+    { id: 'roxo', label: 'Roxo', bubble: '#7856ff', text: '#fff', sw: '#7856ff' },
+    { id: 'rosa', label: 'Rosa', bubble: '#f91880', text: '#fff', sw: '#f91880' },
+    { id: 'verde', label: 'Verde', bubble: '#00ba7c', text: '#fff', sw: '#00ba7c' },
+    { id: 'laranja', label: 'Laranja', bubble: '#ff7a00', text: '#fff', sw: '#ff7a00' },
+    { id: 'cinza', label: 'Cinza', bubble: '#536471', text: '#fff', sw: '#536471' }
+  ];
+  var DM_WALLS = [
+    { id: 'nenhum', label: 'Nenhum', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
+    { id: 'pontos', label: 'Pontos', bg: 'radial-gradient(rgba(127,127,127,.22) 1.2px, transparent 1.3px) 0 0/22px 22px', sw: 'radial-gradient(rgba(127,127,127,.5) 1.5px, transparent 1.6px) 0 0/12px 12px, rgba(127,127,127,.14)' },
+    { id: 'roxo', label: 'Roxo suave', bg: 'linear-gradient(180deg, rgba(120,86,255,.16), transparent 55%)', sw: 'linear-gradient(180deg,#7856ff,#2a2d31)' },
+    { id: 'azul', label: 'Azul suave', bg: 'linear-gradient(180deg, rgba(29,155,240,.16), transparent 55%)', sw: 'linear-gradient(180deg,#1d9bf0,#2a2d31)' },
+    { id: 'rosa', label: 'Rosa suave', bg: 'linear-gradient(180deg, rgba(249,24,128,.14), transparent 55%)', sw: 'linear-gradient(180deg,#f91880,#2a2d31)' }
+  ];
+  function dmPrefs(handle) {
+    try {
+      return JSON.parse(localStorage.getItem('fn_dm_prefs_' + handle) || '{}');
+    } catch (e) { return {}; }
+  }
+  function saveDmPrefs(handle, prefs) {
+    try { localStorage.setItem('fn_dm_prefs_' + handle, JSON.stringify(prefs)); } catch (e) {}
+  }
+  function dmHandle() {
+    var el = document.querySelector('.x-dm-chat-user-handle');
+    var t = el ? String(el.textContent || '').trim().replace(/^@/, '') : '';
+    if (t) return t;
+    var intro = document.querySelector('.x-dm-thread-intro-handle');
+    return intro ? String(intro.textContent || '').trim().replace(/^@/, '') : '';
+  }
+  function dmUser(handle) {
+    try {
+      var st = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+      var users = (st && st.users) || [];
+      for (var i = 0; i < users.length; i++)
+        if (String(users[i].username || '').toLowerCase() === handle.toLowerCase())
+          return users[i];
+    } catch (e) {}
+    return null;
+  }
+  function applyDmTheme() {
+    var layout = document.querySelector('.x-dm-layout');
+    if (!layout) return;
+    var handle = dmHandle();
+    if (!handle) return;
+    var prefs = dmPrefs(handle);
+    var theme = DM_THEMES.filter(function (t) { return t.id === prefs.theme; })[0];
+    var wall = DM_WALLS.filter(function (w) { return w.id === prefs.wall; })[0];
+    if (theme && theme.bubble) {
+      layout.style.setProperty('--fn-dm-bubble', theme.bubble);
+      layout.style.setProperty('--fn-dm-bubble-text', theme.text);
+    } else {
+      layout.style.removeProperty('--fn-dm-bubble');
+      layout.style.removeProperty('--fn-dm-bubble-text');
+    }
+    if (wall && wall.id !== 'nenhum') layout.style.setProperty('--fn-dm-wall', wall.bg);
+    else layout.style.removeProperty('--fn-dm-wall');
+    /* Apelido no cabecalho (sem brigar com o React: so troca o
+       texto quando ele volta ao nome original) */
+    if (prefs.nickname) {
+      var nameEl = document.querySelector('.x-dm-chat-user-name');
+      if (nameEl && nameEl.dataset.fnOrigName === undefined)
+        nameEl.dataset.fnOrigName = nameEl.textContent;
+      if (nameEl && nameEl.textContent !== prefs.nickname)
+        nameEl.textContent = prefs.nickname;
+    }
+  }
+  var DM_ICON = {
+    perfil: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 7 0 0 1 14 0v1"/></svg>',
+    arquivo: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>',
+    buscar: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>',
+    mais: '<svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>',
+    midia: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>',
+    relogio: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+    sino: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
+    tema: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M12 21c4 0 9-2.5 9-6"/></svg>',
+    apelido: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5Z"/></svg>'
+  };
+  function openDmDetails() {
+    var handle = dmHandle();
+    if (!handle) return;
+    var user = dmUser(handle) || {};
+    var prefs = dmPrefs(handle);
+    var headerName = document.querySelector('.x-dm-chat-user-name');
+    var name = prefs.nickname || user.name ||
+      (headerName && headerName.dataset.fnOrigName) ||
+      (headerName && headerName.textContent) || handle;
+    var avatarImg = document.querySelector(
+      '.x-dm-thread-intro .x-avatar, .x-dm-chat-header .x-avatar');
+    var avatar = user.avatar || user.avatarUrl ||
+      (avatarImg && avatarImg.getAttribute('src')) || './assets/default_avatar.svg';
+    var seal = (handle === 'scorp' || handle === 'oscix') ? 'gold'
+      : (user.verified ? 'blue' : '');
+    var sealHtml = seal
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" aria-label="Verificado">' +
+        '<path fill="' + (seal === 'gold' ? '#d4a017' : '#1d9bf0') + '" d="M12 1.7 14.5 4l3.3-.5 1 3.2 3 1.6-1.3 3.1 1.3 3.1-3 1.6-1 3.2-3.3-.5L12 21.3 9.5 19l-3.3.5-1-3.2-3-1.6L3.5 11.6 2.2 8.5l3-1.6 1-3.2 3.3.5Z"/>' +
+        '<path fill="#fff" d="m10.6 15.6-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4Z"/></svg>'
+      : '';
+    var meta = [];
+    if (user.joinedDate) meta.push('Participa desde ' + user.joinedDate);
+    if (typeof user.followersCount === 'number')
+      meta.push(user.followersCount.toLocaleString('pt-BR') + ' seguidores');
+    var disappearLabel = { '': 'Desativado', '24h': '24 horas', '7d': '7 dias', '90d': '90 dias' }[prefs.disappear || ''];
+    var old = document.querySelector('.fn-dm-details');
+    if (old) old.remove();
+    var page = document.createElement('div');
+    page.className = 'fn-dm-details';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', 'Detalhes da conversa');
+    page.innerHTML =
+      '<div class="fn-dm-details-head">' +
+        '<button type="button" data-dm-close aria-label="Voltar">' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>' +
+        '<span style="font-size:17px">Detalhes</span></div>' +
+      '<div class="fn-dm-details-hero">' +
+        '<img class="fn-dm-details-avatar" src="' + esc(avatar) + '" alt="">' +
+        '<span class="fn-dm-details-name">' + esc(name) + sealHtml + '</span>' +
+        '<span class="fn-dm-details-handle">@' + esc(handle) + '</span>' +
+        (user.bio ? '<span class="fn-dm-details-bio">' + esc(user.bio) + '</span>' : '') +
+        (meta.length ? '<span class="fn-dm-details-meta">' + esc(meta.join(' · ')) + '</span>' : '') +
+        '<button type="button" class="fn-dm-ver-perfil" data-dm-profile>Ver Perfil</button>' +
+      '</div>' +
+      '<div class="fn-dm-circles">' +
+        '<button type="button" class="fn-dm-circle" data-dm-profile><i>' + DM_ICON.perfil + '</i>Perfil</button>' +
+        '<button type="button" class="fn-dm-circle" data-dm-media><i>' + DM_ICON.arquivo + '</i>Arquivo</button>' +
+        '<button type="button" class="fn-dm-circle" data-dm-search><i>' + DM_ICON.buscar + '</i>Buscar</button>' +
+        '<button type="button" class="fn-dm-circle" data-dm-more><i>' + DM_ICON.mais + '</i>Mais</button>' +
+      '</div>' +
+      '<div class="fn-dm-opts" id="fn-dm-opts">' +
+        '<button type="button" class="fn-dm-opt" data-dm-media>' + DM_ICON.midia +
+          '<span>Mídia, links e documentos</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-disappear>' + DM_ICON.relogio +
+          '<span>Mensagens que desaparecem<small>Neste aparelho, nesta conversa</small></span>' +
+          '<span class="fn-dm-opt-val">' + esc(disappearLabel) + '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-mute>' + DM_ICON.sino +
+          '<span>Silenciar notificações</span>' +
+          '<span class="fn-dm-opt-val">' + (prefs.muted ? 'Silenciado' : 'Ativado') + '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-theme>' + DM_ICON.tema +
+          '<span>Tema<small>Personalizar esta conversa</small></span>' +
+          '<span class="fn-dm-opt-val">' +
+          esc((DM_THEMES.filter(function (t) { return t.id === prefs.theme; })[0] || DM_THEMES[0]).label) +
+          '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-nick>' + DM_ICON.apelido +
+          '<span>Apelido</span>' +
+          '<span class="fn-dm-opt-val">' + esc(prefs.nickname || 'Definir') + '</span></button>' +
+      '</div>';
+    document.body.appendChild(page);
+    var close = function () { page.remove(); };
+    page.querySelector('[data-dm-close]').addEventListener('click', close);
+    page.querySelectorAll('[data-dm-profile]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        close(); location.hash = '#profile/' + handle;
+      });
+    });
+    page.querySelector('[data-dm-more]').addEventListener('click', function () {
+      var opts = page.querySelector('#fn-dm-opts');
+      if (opts) opts.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+    page.querySelectorAll('[data-dm-media]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var media = [];
+        document.querySelectorAll('.x-dm-messages img, .x-dm-messages video')
+          .forEach(function (m) {
+            var src = m.getAttribute('src') || '';
+            if (src && src.indexOf('default_avatar') < 0) media.push(m);
+          });
+        var links = [];
+        document.querySelectorAll('.x-dm-messages a[href]').forEach(function (a) {
+          if (/^https?:/.test(a.href)) links.push(a.href);
+        });
+        var body = media.length
+          ? '<div class="fn-dm-media-grid">' + media.map(function (m) {
+              return m.tagName === 'VIDEO'
+                ? '<video src="' + esc(m.getAttribute('src')) + '" muted playsinline></video>'
+                : '<img src="' + esc(m.getAttribute('src')) + '" alt="">';
+            }).join('') + '</div>'
+          : '<p style="margin:4px 0;opacity:.75">Nenhuma mídia nesta conversa ainda.</p>';
+        if (links.length)
+          body += links.map(function (l) {
+            return '<p style="margin:10px 0;overflow-wrap:anywhere"><a href="' +
+              esc(l) + '" target="_blank" rel="noopener" style="color:inherit">' +
+              esc(l) + '</a></p>';
+          }).join('');
+        openModal('Mídia, links e documentos', body);
+      });
+    });
+    page.querySelector('[data-dm-search]').addEventListener('click', function () {
+      var m = openModal('Buscar na conversa',
+        '<input class="x-input" id="fn-dm-search-input" type="search" ' +
+        'placeholder="Buscar mensagens" style="width:100%;box-sizing:border-box;min-height:48px">' +
+        '<p id="fn-dm-search-result" style="margin:12px 0 0;opacity:.75"></p>');
+      var input = m.querySelector('#fn-dm-search-input');
+      var result = m.querySelector('#fn-dm-search-result');
+      input.addEventListener('input', function () {
+        var q = input.value.trim().toLowerCase();
+        if (!q) { result.textContent = ''; return; }
+        var hits = Array.prototype.filter.call(
+          document.querySelectorAll('.x-dm-bubble'),
+          function (bub) {
+            return String(bub.textContent || '').toLowerCase().indexOf(q) >= 0;
+          });
+        result.textContent = hits.length
+          ? hits.length + (hits.length === 1 ? ' mensagem encontrada' : ' mensagens encontradas')
+          : 'Nenhuma mensagem encontrada';
+        if (hits.length) hits[0].dataset.fnDmHit = '1';
+      });
+      input.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        var hit = document.querySelector('.x-dm-bubble[data-fn-dm-hit]');
+        if (hit) {
+          closeModal(); close();
+          setTimeout(function () {
+            hit.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 80);
+        }
+      });
+    });
+    page.querySelector('[data-dm-disappear]').addEventListener('click', function () {
+      var opts = [['', 'Desativado'], ['24h', '24 horas'], ['7d', '7 dias'], ['90d', '90 dias']];
+      var m = openModal('Mensagens que desaparecem',
+        '<p style="margin:0 0 8px;opacity:.75">Vale neste aparelho, nesta conversa.</p>' +
+        opts.map(function (o) {
+          return '<button type="button" class="fn-dm-opt" data-disappear="' + o[0] + '">' +
+            '<span>' + o[1] + '</span>' +
+            ((prefs.disappear || '') === o[0] ? '<span class="fn-dm-opt-val">✓</span>' : '') +
+            '</button>';
+        }).join(''));
+      m.querySelectorAll('[data-disappear]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          prefs.disappear = b.dataset.disappear;
+          saveDmPrefs(handle, prefs); closeModal(); openDmDetails();
+        });
+      });
+    });
+    page.querySelector('[data-dm-mute]').addEventListener('click', function () {
+      prefs.muted = !prefs.muted;
+      saveDmPrefs(handle, prefs); openDmDetails();
+    });
+    page.querySelector('[data-dm-theme]').addEventListener('click', function () {
+      var m = openModal('Tema da conversa',
+        '<p style="margin:0 0 6px;opacity:.75">Cor das suas mensagens</p>' +
+        '<div class="fn-dm-swatches">' + DM_THEMES.map(function (t) {
+          return '<button type="button" class="fn-dm-swatch" data-theme="' + t.id +
+            '" aria-label="' + esc(t.label) + '" aria-pressed="' +
+            ((prefs.theme || 'padrao') === t.id) + '" style="background:' + t.sw + '"></button>';
+        }).join('') + '</div>' +
+        '<p style="margin:16px 0 6px;opacity:.75">Fundo da conversa</p>' +
+        '<div class="fn-dm-wall-row">' + DM_WALLS.map(function (w) {
+          return '<button type="button" class="fn-dm-wall" data-wall="' + w.id +
+            '" aria-label="' + esc(w.label) + '" aria-pressed="' +
+            ((prefs.wall || 'nenhum') === w.id) + '" style="background:' + w.sw + '"></button>';
+        }).join('') + '</div>');
+      m.querySelectorAll('[data-theme]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          prefs.theme = b.dataset.theme;
+          saveDmPrefs(handle, prefs); applyDmTheme();
+          m.querySelectorAll('[data-theme]').forEach(function (x) {
+            x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+          });
+        });
+      });
+      m.querySelectorAll('[data-wall]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          prefs.wall = b.dataset.wall;
+          saveDmPrefs(handle, prefs); applyDmTheme();
+          m.querySelectorAll('[data-wall]').forEach(function (x) {
+            x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+          });
+        });
+      });
+    });
+    page.querySelector('[data-dm-nick]').addEventListener('click', function () {
+      var m = openModal('Apelido',
+        '<input class="x-input" id="fn-dm-nick-input" type="text" maxlength="40" ' +
+        'placeholder="Apelido nesta conversa" value="' + esc(prefs.nickname || '') +
+        '" style="width:100%;box-sizing:border-box;min-height:48px">',
+        '<button type="button" class="x-btn x-btn-primary" id="fn-dm-nick-save">Salvar</button>');
+      m.querySelector('#fn-dm-nick-save').addEventListener('click', function () {
+        prefs.nickname = m.querySelector('#fn-dm-nick-input').value.trim();
+        saveDmPrefs(handle, prefs); closeModal(); applyDmTheme(); openDmDetails();
+      });
+    });
+  }
+  function enhanceDmDetails() {
+    applyDmTheme();
+    var header = document.querySelector('.x-dm-chat-header');
+    if (!header || !dmHandle()) return;
+    if (!header.querySelector('[data-fn-dm-details]')) {
+      var actions = header.querySelector('.x-dm-chat-header-actions') || header;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.dataset.fnDmDetails = '1';
+      btn.setAttribute('aria-label', 'Detalhes da conversa');
+      btn.className = 'x-icon-btn';
+      btn.style.cssText = 'width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
+        'align-items:center;justify-content:center;background:transparent;border:none;cursor:pointer;color:inherit';
+      btn.innerHTML = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+        '<circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r=".6" fill="currentColor"/></svg>';
+      btn.addEventListener('click', openDmDetails);
+      actions.appendChild(btn);
+    }
+    var intro = document.querySelector('.x-dm-thread-intro');
+    if (intro && !intro.querySelector('.fn-dm-ver-perfil') &&
+        !Array.prototype.some.call(intro.querySelectorAll('button'), function (b) {
+          return /Ver Perfil/.test(b.textContent || '');
+        })) {
+      var handle = dmHandle();
+      var ver = document.createElement('button');
+      ver.type = 'button';
+      ver.className = 'fn-dm-ver-perfil';
+      ver.textContent = 'Ver Perfil';
+      ver.addEventListener('click', function () {
+        location.hash = '#profile/' + handle;
+      });
+      intro.appendChild(ver);
+    }
+  }
+
+  /* 8) Compartilhar: so as logos dos apps, maiores. Clique abre o
+     compartilhamento do app com o link do post. */
+  var fnShareUrl = '';
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest('.x-action-btn.share');
+    if (!btn) return;
+    var article = btn.closest('article');
+    var link = article && article.querySelector('a[href*="#post/"]');
+    fnShareUrl = link ? new URL(link.getAttribute('href'), location.href).href
+      : location.href;
+  }, true);
+  var SHARE_APPS = [
+    { id: 'whatsapp', label: 'WhatsApp', bg: '#25d366',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>',
+      url: function (u, t) { return 'https://wa.me/?text=' + encodeURIComponent(t + ' ' + u); } },
+    { id: 'telegram', label: 'Telegram', bg: '#229ed9',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 4.4 18.8 19c-.2 1-.8 1.3-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-1 .5l.4-4.7L18 6.9c.4-.3-.1-.5-.6-.2L7.2 13.2 2.8 11.8c-1-.3-1-1 .2-1.4l17.3-6.7c.8-.3 1.5.2 1.6.7Z"/></svg>',
+      url: function (u, t) { return 'https://t.me/share/url?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); } },
+    { id: 'x', label: 'X', bg: '#000',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.9 2H22l-6.8 7.8L23.3 22h-6.3l-4.9-6.4L6.5 22H3.4l7.3-8.3L1 2h6.5l4.4 5.9L18.9 2Zm-1.1 18h1.7L7.6 3.9H5.8L17.8 20Z"/></svg>',
+      url: function (u, t) { return 'https://twitter.com/intent/tweet?url=' + encodeURIComponent(u) + '&text=' + encodeURIComponent(t); } },
+    { id: 'facebook', label: 'Facebook', bg: '#1877f2',
+      svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M14 22v-8h2.7l.4-3.2H14V8.7c0-.9.3-1.6 1.7-1.6h1.5V4.2c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.7H8.3V14H11v8h3Z"/></svg>',
+      url: function (u) { return 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(u); } },
+    { id: 'instagram', label: 'Instagram', bg: 'linear-gradient(45deg,#f09433,#e6683c,#dc2743,#cc2366,#bc1888)',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>',
+      url: function () { return 'https://www.instagram.com/'; } },
+    { id: 'email', label: 'E-mail', bg: '#536471',
+      svg: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg>',
+      url: function (u, t) { return 'mailto:?subject=' + encodeURIComponent(t) + '&body=' + encodeURIComponent(u); } }
+  ];
+  function enhanceShareApps() {
+    document.querySelectorAll('.x-modal').forEach(function (modal) {
+      if (modal.querySelector('.fn-share-apps')) return;
+      var title = modal.querySelector('.x-modal-title');
+      if (!title || !/Compartilhar/.test(title.textContent || '')) return;
+      var body = modal.querySelector('.x-modal-body') || modal;
+      var row = document.createElement('div');
+      row.className = 'fn-share-apps';
+      row.setAttribute('aria-label', 'Compartilhar em');
+      row.innerHTML = SHARE_APPS.map(function (app) {
+        return '<button type="button" class="fn-share-app" data-share-app="' + app.id +
+          '" aria-label="Compartilhar no ' + app.label + '" title="' + app.label +
+          '" style="background:' + app.bg + '">' + app.svg + '</button>';
+      }).join('');
+      body.insertBefore(row, body.firstChild);
+      row.querySelectorAll('[data-share-app]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var app = SHARE_APPS.filter(function (a) {
+            return a.id === btn.dataset.shareApp;
+          })[0];
+          var url = fnShareUrl || location.href;
+          var text = 'Veja na Scørp';
+          if (app.id === 'instagram' && navigator.clipboard)
+            navigator.clipboard.writeText(url).catch(function () {});
+          window.open(app.url(url, text), '_blank', 'noopener');
+        });
+      });
+    });
+  }
+
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -4777,7 +5216,8 @@
       maybeShowFeedSkeleton(); enhanceProfileCta();
       fixVerifiedBadges(); enhanceQuoteCards(); enhanceVideoLinks();
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
-      enhanceDmFluid(); enhanceFeedTabIcon();
+      enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
+      enhanceDmDetails(); enhanceShareApps();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 

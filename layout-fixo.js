@@ -10,10 +10,11 @@
   window.__SCORP_LAYOUT_FIXO__ = true;
 
   function fixDock() {
-    document.querySelectorAll('.scorp-mobile-dock-stack.is-scroll-hidden')
-      .forEach(function (el) { el.classList.remove('is-scroll-hidden'); });
+    /* Dono 01:17: a barra de navegacao DESCE ao rolar p/ baixo e
+       volta ao rolar p/ cima. Nao desfazer mais o is-scroll-hidden
+       nem o transform do dock (funcoes.js controla a direcao);
+       FAB continua sem transform inline do bundle. */
     document.querySelectorAll(
-      '.scorp-mobile-dock-stack,.delta-dock,.x-mobile-bottom-nav,' +
       '[data-testid="scorp-home-fab"],.scorp-android-fab')
       .forEach(function (el) {
         if (el.style.transform) el.style.removeProperty('transform');
