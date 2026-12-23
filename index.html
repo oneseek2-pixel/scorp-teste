@@ -1253,6 +1253,263 @@
       html:not(#_):not(#_) .x-dm-thread-intro,
       html:not(#_):not(#_) .fn-dm-sending{animation:none!important}
       html:not(#_):not(#_) .x-dm-messages{scroll-behavior:auto!important}}
+    /* ===== Dono 01:07: TODOS os modais abrem igual ao modal da
+       pagina da IA (Oscix) =====
+       Mesmo design em modal/folha/popover do site todo: fundo
+       escurecido e borrado, folha cinza opaca #2a2d31 independente
+       do tema, arredondada (26px) e DESCOLADA de baixo flutuando
+       com margem (12 lados / 18 embaixo), botoes limpos dentro sem
+       caixa nem contorno, mesma subida/descida. Fora: lightbox de
+       midia fullscreen, drawer do menu (quadrado aprovado), tela
+       de login e overlay de curtos/Space (nao sao modal). */
+    @keyframes fn-modal-down{from{opacity:1;transform:translateY(0)}
+      to{opacity:0;transform:translateY(56px)}}
+    @keyframes fn-backdrop-out{from{opacity:1}to{opacity:0}}
+    /* Fundo de todos */
+    html:not(#_):not(#_) :is(.x-modal-backdrop,.scorp-sheet-backdrop,
+      .scorp-options-backdrop,.scorp-timelines-backdrop,
+      .x-reply-sheet-backdrop:not(.is-over-short),.sp-create-backdrop,
+      .scorp-linked-sheet-backdrop,.scorp-creator-support-backdrop,
+      .scorp-profile-filter-backdrop,.sp-profile-preview-backdrop,
+      .scorp-short-more-backdrop,.scorp-ios-backdrop,
+      .sds-modal-backdrop:not(:has(.sds-modal-size-full)):not(:has(.sds-modal-size-publication))){
+      align-items:flex-end!important;justify-content:center!important;
+      padding:16px 12px calc(18px + env(safe-area-inset-bottom,0px))!important;
+      box-sizing:border-box!important;
+      background:rgba(0,0,0,.55)!important;
+      backdrop-filter:blur(8px) saturate(1.1)!important;
+      -webkit-backdrop-filter:blur(8px) saturate(1.1)!important}
+    html:not(#_):not(#_) :is(.x-modal-backdrop,.scorp-sheet-backdrop,
+      .scorp-options-backdrop,.scorp-timelines-backdrop,
+      .x-reply-sheet-backdrop:not(.is-over-short),.sp-create-backdrop,
+      .scorp-linked-sheet-backdrop,.scorp-creator-support-backdrop,
+      .scorp-profile-filter-backdrop,.sp-profile-preview-backdrop,
+      .scorp-short-more-backdrop,.scorp-ios-backdrop,
+      .sds-modal-backdrop:not(:has(.sds-modal-size-full)):not(:has(.sds-modal-size-publication))):not(.is-closing){
+      animation:fn-backdrop-in .24s ease both!important}
+    html:not(#_):not(#_) :is(.x-modal-backdrop,.scorp-sheet-backdrop,
+      .scorp-options-backdrop,.scorp-timelines-backdrop,
+      .x-reply-sheet-backdrop:not(.is-over-short),.sp-create-backdrop,
+      .scorp-linked-sheet-backdrop,.scorp-creator-support-backdrop,
+      .scorp-profile-filter-backdrop,.sp-profile-preview-backdrop,
+      .scorp-short-more-backdrop,.scorp-ios-backdrop,
+      .sds-modal-backdrop).is-closing{
+      animation:fn-backdrop-out .2s ease both!important;pointer-events:none!important}
+    /* Folha de todos: cinza opaca, 26px, sombra, variaveis internas
+       remapeadas p/ texto claro legivel nos 3 temas */
+    html:not(#_):not(#_) :is(.x-modal,.x-sheet,.scorp-sheet-card,
+      .scorp-options-sheet,.scorp-repost-sheet,.scorp-timelines-sheet,
+      .scorp-algo-sheet,.scorp-boost-sheet,.scorp-report-sheet,
+      .scorp-switch-sheet,.scorp-linked-sheet,.scorp-profile-share-sheet,
+      .scorp-profile-preview-sheet,.scorp-creator-support-sheet,
+      .scorp-profile-filter-sheet,.scorp-profile-filter-modal,
+      .x-reply-sheet,.sp-create-sheet,.sp-prejoin-sheet,
+      .delta-space-prejoin-sheet,.sp-room,.sp-room-sheet,.sp-sub-modal,
+      .scorp-ios-sheet,.scorp-native-sheet,.scorp-short-more-sheet,
+      .scorp-short-controls-modal,.scorp-link-viewer-sheet,
+      .scorp-tut-mini-sheet,.scorp-pf-sheet,
+      .sds-modal-surface:not(.sds-modal-size-full):not(.sds-modal-size-publication)){
+      background:#2a2d31!important;color:#f5f7fa!important;opacity:1!important;
+      border:none!important;border-radius:26px!important;
+      box-shadow:0 18px 50px rgba(0,0,0,.45)!important;
+      backdrop-filter:none!important;-webkit-backdrop-filter:none!important;
+      max-height:calc(100dvh - 96px)!important;box-sizing:border-box!important;
+      margin-left:auto!important;margin-right:auto!important;
+      --bg-modal:#2a2d31;--bg-elevated:rgba(255,255,255,.08);
+      --bg-hover:rgba(255,255,255,.08);--bg-input:rgba(255,255,255,.08);
+      --text-primary:#f5f7fa;--text-secondary:rgba(245,247,250,.68);
+      --border:transparent;--border-subtle:transparent;
+      --border-strong:transparent;--delta-hairline:transparent;
+      --sds-bg-surface:#2a2d31;--sds-bg-panel:rgba(255,255,255,.06);
+      --sds-bg-elevated:rgba(255,255,255,.08);--sds-bg-input:rgba(255,255,255,.08);
+      --sds-text-primary:#f5f7fa;--sds-border-hairline:transparent;
+      --sds-border-subtle:transparent;--sds-border-strong:transparent;
+      --sp-bg:#2a2d31;--sp-text:#f5f7fa;--sp-border-strong:transparent}
+    /* Larguras de cada um, teto da tela com a margem de 12 */
+    html:not(#_):not(#_) .x-modal{max-width:min(520px,calc(100vw - 24px))!important;
+      overflow:hidden!important}
+    html:not(#_):not(#_) .x-modal.sm{max-width:min(400px,calc(100vw - 24px))!important}
+    html:not(#_):not(#_) .x-modal.x-modal-md{max-width:min(480px,calc(100vw - 24px))!important}
+    html:not(#_):not(#_) .x-modal.x-modal-lg,
+    html:not(#_):not(#_) .x-modal-backdrop.x-m4a-sheet-backdrop .x-modal{
+      max-width:min(560px,calc(100vw - 24px))!important;width:100%!important}
+    html:not(#_):not(#_) .x-modal.x-compose-modal{
+      max-width:min(540px,calc(100vw - 24px))!important;
+      max-height:min(84dvh,660px,calc(100dvh - 96px))!important}
+    html:not(#_):not(#_) :is(.scorp-options-sheet,.scorp-repost-sheet,
+      .scorp-timelines-sheet,.scorp-algo-sheet,.scorp-boost-sheet,
+      .scorp-linked-sheet,.scorp-profile-share-sheet,
+      .scorp-creator-support-sheet,.sp-prejoin-sheet,
+      .scorp-short-more-sheet,.scorp-sheet-card){
+      width:100%!important;max-width:min(520px,calc(100vw - 24px))!important;
+      overflow-y:auto!important;overscroll-behavior:contain}
+    html:not(#_):not(#_) .scorp-report-sheet{width:100%!important;
+      max-width:min(540px,calc(100vw - 24px))!important;overflow-y:auto!important}
+    html:not(#_):not(#_) .x-reply-sheet{width:100%!important;
+      max-width:min(560px,calc(100vw - 24px))!important;
+      max-height:min(80dvh,660px,calc(100dvh - 96px))!important;overflow:hidden!important}
+    html:not(#_):not(#_) :is(.sp-create-sheet,.sp-room,.sp-room-sheet){
+      width:100%!important;max-width:min(560px,calc(100vw - 24px))!important;
+      overflow-y:auto!important;overscroll-behavior:contain}
+    html:not(#_):not(#_) .sp-room{
+      min-height:min(78dvh,calc(100dvh - 96px))!important}
+    html:not(#_):not(#_) .sds-modal-surface:not(.sds-modal-size-full):not(.sds-modal-size-publication){
+      max-width:min(720px,calc(100vw - 24px))!important;overflow:hidden!important}
+    html:not(#_):not(#_) .sds-modal-size-sm{max-width:min(380px,calc(100vw - 24px))!important}
+    html:not(#_):not(#_) .sds-modal-size-md{max-width:min(540px,calc(100vw - 24px))!important}
+    /* Mesma subida da IA; descida igual ao fechar (sem atropelar
+       arrastar p/ fechar: is-dragging segue o dedo) */
+    html:not(#_):not(#_) :is(.x-modal,.x-sheet,.scorp-sheet-card,
+      .scorp-options-sheet,.scorp-repost-sheet,.scorp-timelines-sheet,
+      .scorp-algo-sheet,.scorp-boost-sheet,.scorp-report-sheet,
+      .scorp-switch-sheet,.scorp-linked-sheet,.scorp-profile-share-sheet,
+      .scorp-profile-preview-sheet,.scorp-creator-support-sheet,
+      .scorp-profile-filter-sheet,.scorp-profile-filter-modal,
+      .x-reply-sheet,.sp-create-sheet,.sp-prejoin-sheet,
+      .delta-space-prejoin-sheet,.sp-room,.sp-room-sheet,.sp-sub-modal,
+      .scorp-ios-sheet,.scorp-native-sheet,.scorp-short-more-sheet,
+      .scorp-short-controls-modal,.scorp-link-viewer-sheet,
+      .scorp-tut-mini-sheet,.scorp-pf-sheet,
+      .sds-modal-surface:not(.sds-modal-size-full):not(.sds-modal-size-publication)):not(.is-closing):not(.is-dragging){
+      animation:fn-modal-up .34s cubic-bezier(.32,.72,.24,1) both!important}
+    html:not(#_):not(#_) :is(.x-modal,.scorp-options-sheet,
+      .scorp-repost-sheet,.scorp-timelines-sheet,.scorp-algo-sheet,
+      .scorp-boost-sheet,.scorp-linked-sheet,.scorp-profile-share-sheet,
+      .scorp-profile-filter-sheet,.x-reply-sheet,.sp-create-sheet,
+      .sp-prejoin-sheet,.sp-room,.sds-modal-surface).is-closing{
+      animation:fn-modal-down .2s cubic-bezier(.32,.72,.24,1) both!important;
+      pointer-events:none!important}
+    /* Popovers ancorados: mesma folha cinza arredondada, mesma
+       subida, sem contorno (posicao ancorada nao muda) */
+    html:not(#_):not(#_) :is(.x-popover,.x-left-more-popover,
+      .scorp-hover-card,.scorp-profile-hover-card,.x-media-ai-popover,
+      .x-media-alt-popover,.sp-reaction-popover,.sds-dropdown-menu,
+      .scorp-fab-speed-menu){
+      background:#2a2d31!important;color:#f5f7fa!important;opacity:1!important;
+      border:none!important;border-radius:26px!important;
+      box-shadow:0 18px 50px rgba(0,0,0,.45)!important;
+      --bg-modal:#2a2d31;--bg-elevated:rgba(255,255,255,.08);
+      --text-primary:#f5f7fa;--text-secondary:rgba(245,247,250,.68);
+      --border:transparent;--border-subtle:transparent;
+      --border-strong:transparent;--delta-hairline:transparent;
+      animation:fn-modal-up .34s cubic-bezier(.32,.72,.24,1) both!important}
+    /* Paineis da DM (menu +, GIF/emoji, reagir): folha cinza
+       arredondada descolada, igual ao resto */
+    html:not(#_):not(#_) :is(.x-dm-picker-panel,.scorp-dm-attach-tray,
+      .x-dm-react-picker,.scorp-reply-emoji-tray){
+      background:#2a2d31!important;color:#f5f7fa!important;border:none!important;
+      border-radius:26px!important;box-shadow:0 18px 50px rgba(0,0,0,.45)!important;
+      margin:0 12px 10px!important;box-sizing:border-box!important;
+      --text-primary:#f5f7fa;--text-secondary:rgba(245,247,250,.68);
+      --border:transparent}
+    html:not(#_):not(#_) .x-dm-react-picker{margin:0!important}
+    /* Interior: cabecalho/corpo/rodape na mesma cor da folha,
+       sem faixa de outra cor nem divisoria */
+    html:not(#_):not(#_) :is(.x-modal,.x-sheet,.scorp-options-sheet,
+      .scorp-repost-sheet,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.scorp-linked-sheet,
+      .scorp-creator-support-sheet,.scorp-profile-filter-sheet,
+      .scorp-short-more-sheet,.x-popover,.x-left-more-popover)
+      :is(.x-modal-header,.x-modal-body,.x-modal-footer,
+      .sds-modal-header,.sds-modal-body,.sds-modal-footer,
+      .scorp-options-head,.scorp-options-list,.scorp-repost-sheet-head,
+      .scorp-repost-sheet-preview,.x-reply-sheet-header,
+      .x-reply-sheet-footer,.scorp-pub-right-footer,
+      .scorp-timelines-header,.scorp-algo-sheet-header,
+      .scorp-profile-share-head,.sp-sub-modal-head,.sp-sub-modal-body){
+      background:transparent!important;color:#f5f7fa!important;border:none!important}
+    /* Botoes limpos dentro, sem caixa em volta nem contorno (igual
+       IA); primario segue preenchido, perigo segue vermelho */
+    html:not(#_):not(#_) :is(.x-modal,.x-sheet,.scorp-options-sheet,
+      .scorp-repost-sheet,.scorp-timelines-sheet,.scorp-algo-sheet,
+      .scorp-boost-sheet,.scorp-report-sheet,.scorp-linked-sheet,
+      .scorp-profile-share-sheet,.scorp-creator-support-sheet,
+      .scorp-profile-filter-sheet,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.sp-sub-modal,
+      .scorp-short-more-sheet,.x-popover,.x-left-more-popover,
+      .scorp-hover-card,.x-dm-picker-panel,.scorp-dm-attach-tray)
+      :is(button,.x-btn,.x-popover-item,.scorp-options-item,
+      .scorp-repost-sheet-item,.x-dm-menu-item){
+      border:none!important;outline:none!important;box-shadow:none!important;
+      -webkit-tap-highlight-color:transparent}
+    html:not(#_):not(#_) :is(.x-modal,.scorp-options-sheet,
+      .scorp-repost-sheet,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.scorp-linked-sheet,
+      .scorp-short-more-sheet,.x-popover,.x-left-more-popover)
+      :is(.x-btn:not(.x-btn-primary),.x-btn-outline,.x-popover-item,
+      .scorp-options-item,.scorp-repost-sheet-item,.scorp-options-reason-btn){
+      background:transparent!important;color:#f5f7fa!important;border-radius:16px!important}
+    html:not(#_):not(#_) :is(.x-modal,.scorp-options-sheet,
+      .scorp-repost-sheet,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.scorp-linked-sheet,
+      .scorp-short-more-sheet,.x-popover,.x-left-more-popover)
+      :is(.x-btn:not(.x-btn-primary),.x-popover-item,.scorp-options-item,
+      .scorp-repost-sheet-item):active{
+      background:rgba(255,255,255,.08)!important}
+    @media (hover:hover){
+      html:not(#_):not(#_) :is(.x-modal,.scorp-options-sheet,
+        .scorp-repost-sheet,.x-popover,.x-left-more-popover)
+        :is(.x-btn:not(.x-btn-primary),.x-popover-item,.scorp-options-item,
+        .scorp-repost-sheet-item):hover{
+        background:rgba(255,255,255,.08)!important}}
+    html:not(#_):not(#_) :is(.x-modal,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.scorp-linked-sheet,
+      .scorp-creator-support-sheet,.scorp-profile-filter-sheet)
+      .x-btn-primary{
+      background:#eff3f4!important;color:#0f1419!important;border:none!important;
+      box-shadow:none!important;border-radius:999px!important}
+    /* Campos dentro do modal: fundo suave, sem contorno */
+    html:not(#_):not(#_) :is(.x-modal,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room,.scorp-linked-sheet,
+      .scorp-creator-support-sheet,.scorp-profile-filter-sheet,
+      .scorp-options-sheet,.scorp-repost-sheet)
+      :is(input,select,textarea,.x-input,.x-select){
+      background:rgba(255,255,255,.08)!important;color:#f5f7fa!important;
+      border:none!important;outline:none!important;box-shadow:none!important;
+      border-radius:16px!important}
+    html:not(#_):not(#_) .x-reply-sheet .x-reply-textarea{
+      border-radius:999px!important}
+    html:not(#_):not(#_) :is(.x-modal,.x-reply-sheet,.sds-modal-surface,
+      .sp-create-sheet,.sp-prejoin-sheet,.sp-room)
+      :is(input,textarea)::placeholder{color:rgba(245,247,250,.55)!important}
+    /* Comentarios sobre video minimizado: fundo transparente p/
+       nao borrar o video; a folha flutua descolada igual ao resto */
+    html:not(#_):not(#_) .x-reply-sheet-backdrop.is-over-short{
+      background:transparent!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;padding:0 12px!important;
+      box-sizing:border-box!important;animation:none!important}
+    html:not(#_):not(#_) .x-reply-sheet.is-over-short{
+      margin-bottom:calc(18px + env(safe-area-inset-bottom,0px))!important;
+      height:calc(var(--scorp-vv-height,100dvh) * .62 - 18px)!important;
+      border-radius:26px!important}
+    /* Alca de arrastar: so a pilulazinha clara, sem faixa */
+    html:not(#_):not(#_) :is(.x-reply-sheet-handle,.scorp-sheet-handle,
+      .scorp-repost-sheet-handle,.scorp-modal-drag-handle,
+      .x-sp-sheet-handle-row,.sp-sheet-handle){
+      background:transparent!important;border:none!important}
+    /* Compartilhar: acoes sem caixa em volta, preview suave,
+       busca numa pilula so (sem pilula dentro de pilula) */
+    html:not(#_):not(#_) .x-modal .x-share-action-btn{
+      background:transparent!important;border:none!important;
+      box-shadow:none!important;border-radius:16px!important;color:#f5f7fa!important}
+    html:not(#_):not(#_) .x-modal .x-share-action-btn:active{
+      background:rgba(255,255,255,.08)!important}
+    html:not(#_):not(#_) .x-modal :is(.x-modal-post-preview,
+      .x-share-dm-row,.x-share-dm-item){
+      background:rgba(255,255,255,.06)!important;border:none!important;
+      border-radius:20px!important}
+    html:not(#_):not(#_) .x-modal .x-search-input-wrap{
+      background:rgba(255,255,255,.08)!important;border:none!important;
+      box-shadow:none!important;border-radius:999px!important}
+    html:not(#_):not(#_) .x-modal .x-search-input-wrap input{
+      background:transparent!important}
+    @media (prefers-reduced-motion: reduce){
+      html:not(#_):not(#_) :is(.x-modal-backdrop,.scorp-sheet-backdrop,
+        .x-reply-sheet-backdrop:not(.is-over-short),.sds-modal-backdrop,.sp-create-backdrop,
+        .x-modal,.scorp-options-sheet,.scorp-repost-sheet,.x-reply-sheet,
+        .sds-modal-surface,.sp-create-sheet,.sp-prejoin-sheet,.sp-room,
+        .x-popover,.x-left-more-popover,.scorp-hover-card){
+        animation:none!important;transition:none!important}}
     </style>
   </head>
   <body>
