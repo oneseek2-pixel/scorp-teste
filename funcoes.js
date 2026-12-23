@@ -4625,6 +4625,95 @@
     if (reactBtn) reactBtn.click();
   });
 
+  /* DM fluida (dono 23:45): so a mensagem NOVA entra animada
+     (deslizando/subindo), as antigas nao reanimam ao abrir nem a
+     cada render. Assinatura por conversa: lado + texto da bolha,
+     com contagem p/ textos repetidos. Propria nova ganha
+     "Enviando" embaixo por um instante, como na referencia. */
+  var dmSeen = {}, dmSeenConv = '';
+  function dmSignature(row) {
+    var bubble = row.querySelector('.x-dm-bubble');
+    var text = bubble ? String(bubble.innerText || bubble.textContent || '')
+      .trim().replace(/\s+/g, ' ') : '';
+    if (!text) {
+      var media = row.querySelector('img, video, .x-dm-shared-post, .scorp-dm-audio-bubble');
+      text = media ? '[midia]' : '';
+    }
+    return (row.classList.contains('mine') ? 'm:' : 't:') + text;
+  }
+  function enhanceDmFluid() {
+    var box = document.querySelector('.x-dm-messages');
+    if (!box) { dmSeen = {}; dmSeenConv = ''; return; }
+    var conv = (location.hash.match(/^#messages\/(.+)$/) || [])[1] || 'dm';
+    var rows = Array.prototype.slice.call(box.querySelectorAll('.x-dm-bubble-row'));
+    if (conv !== dmSeenConv) {
+      dmSeenConv = conv; dmSeen = {};
+      rows.forEach(function (row) {
+        var sig = dmSignature(row);
+        dmSeen[sig] = (dmSeen[sig] || 0) + 1;
+        row.dataset.fnDmSeen = '1';
+      });
+      return;
+    }
+    var counts = {}, fresh = [];
+    rows.forEach(function (row) {
+      var sig = dmSignature(row);
+      counts[sig] = (counts[sig] || 0) + 1;
+      if (counts[sig] > (dmSeen[sig] || 0) && !row.dataset.fnDmSeen) fresh.push(row);
+      row.dataset.fnDmSeen = '1';
+    });
+    Object.keys(counts).forEach(function (sig) {
+      dmSeen[sig] = Math.max(dmSeen[sig] || 0, counts[sig]);
+    });
+    if (!fresh.length) return;
+    var reduce = window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    fresh.forEach(function (row) {
+      if (!reduce) row.classList.add('fn-dm-in');
+      if (row.classList.contains('mine') &&
+          !row.querySelector('.fn-dm-sending')) {
+        var sending = document.createElement('span');
+        sending.className = 'fn-dm-sending';
+        sending.textContent = 'Enviando';
+        row.appendChild(sending);
+        setTimeout(function () { sending.remove(); }, 1100);
+      }
+    });
+    var nearBottom = box.scrollHeight - box.scrollTop - box.clientHeight < 240;
+    if (nearBottom) {
+      requestAnimationFrame(function () {
+        box.scrollTo({ top: box.scrollHeight, behavior: reduce ? 'auto' : 'smooth' });
+      });
+    }
+  }
+
+  /* Abas Seu feed/Seguindo (dono 23:50): sem linha indicadora;
+     icone ao lado da aba ATIVA (casa no Seu feed, pessoas no
+     Seguindo), CSS mostra so na ativa. */
+  function enhanceFeedTabIcon() {
+    document.querySelectorAll('.x-home-tabs-row .x-tab').forEach(function (tab) {
+      if (tab.querySelector('.fn-feed-tab-icon')) return;
+      var label = String(tab.textContent || '').trim();
+      var path = null;
+      if (/^Seu feed/.test(label)) {
+        path = '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/>' +
+          '<path d="M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>';
+      } else if (/^Seguindo/.test(label)) {
+        path = '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>' +
+          '<circle cx="9" cy="7" r="4"/>' +
+          '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>';
+      }
+      if (!path) return;
+      var icon = document.createElement('span');
+      icon.className = 'fn-feed-tab-icon';
+      icon.setAttribute('aria-hidden', 'true');
+      icon.innerHTML = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+        'stroke-linejoin="round">' + path + '</svg>';
+      tab.appendChild(icon);
+    });
+  }
+
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -4645,6 +4734,7 @@
       maybeShowFeedSkeleton(); enhanceProfileCta();
       fixVerifiedBadges(); enhanceQuoteCards(); enhanceVideoLinks();
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
+      enhanceDmFluid(); enhanceFeedTabIcon();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 

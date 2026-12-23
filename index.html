@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261222z3" defer></script>
+    <script src="./funcoes.js?v=20261222z4" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261222c" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1101,6 +1101,95 @@
       background:rgba(255,255,255,.08)!important}
     html[data-fn-route="oscix"]:not(#_):not(#_) #scorp-funcoes-modal .x-modal-footer .x-btn-outline{
       background:transparent!important;border:none!important;box-shadow:none!important}
+    /* Shimmer SO nos skeletons (dono 23:45): brilho desliza apenas
+       nas pecas do skeleton; lista/post/coluna e resto da pagina
+       parados, sem animacao junto. */
+    html:not(#_):not(#_) .scorp-skeleton-list,
+    html:not(#_):not(#_) .scorp-skeleton-post,
+    html:not(#_):not(#_) .scorp-skeleton-col{
+      animation:none!important;transform:none!important}
+    html:not(#_):not(#_) .scorp-skeleton-list .scorp-skeleton-shimmer{
+      animation:fn-skel-shimmer 1.3s linear infinite!important}
+    /* DM fluida (dono 23:45, video de referencia): mensagem nova
+       entra deslizando/subindo suave (funcoes.js marca so a nova,
+       nao todas ao abrir), bolha arredondada na cor do tema nosso,
+       caixa pill, paineis sobem como folha. Fluidez primeiro:
+       so transform/opacity. */
+    @keyframes fn-dm-in-mine{from{opacity:0;transform:translate(14px,16px) scale(.96)}
+      to{opacity:1;transform:translate(0,0) scale(1)}}
+    @keyframes fn-dm-in-theirs{from{opacity:0;transform:translate(-14px,16px) scale(.96)}
+      to{opacity:1;transform:translate(0,0) scale(1)}}
+    @keyframes fn-dm-tray-up{from{opacity:0;transform:translateY(28px)}
+      to{opacity:1;transform:translateY(0)}}
+    @keyframes fn-dm-sending-pulse{0%,100%{opacity:.45}50%{opacity:.9}}
+    html:not(#_):not(#_) .x-dm-messages{scroll-behavior:smooth!important;
+      overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+    html:not(#_):not(#_) .x-dm-bubble-row{animation:none!important}
+    html:not(#_):not(#_) .x-dm-bubble-row.fn-dm-in.mine{
+      animation:fn-dm-in-mine .38s cubic-bezier(.22,1,.36,1) both!important;
+      transform-origin:bottom right;will-change:transform,opacity}
+    html:not(#_):not(#_) .x-dm-bubble-row.fn-dm-in.theirs{
+      animation:fn-dm-in-theirs .38s cubic-bezier(.22,1,.36,1) both!important;
+      transform-origin:bottom left;will-change:transform,opacity}
+    html:not(#_):not(#_) .x-dm-bubble{border-radius:20px!important;
+      border:none!important;padding:10px 15px!important}
+    html:not(#_):not(#_) .x-dm-bubble-row.mine .x-dm-bubble{
+      background:var(--btn-inverse-bg,#eff3f4)!important;
+      color:var(--text-inverse,#0f1419)!important;border-bottom-right-radius:6px!important}
+    html:not(#_):not(#_) .x-dm-bubble-row.theirs .x-dm-bubble{
+      background:rgba(127,127,127,.18)!important;color:inherit!important;
+      border-bottom-left-radius:6px!important}
+    html:not(#_):not(#_) .fn-dm-sending{font-size:11.5px;opacity:.6;
+      margin-top:3px;padding:0 4px;animation:fn-dm-sending-pulse 1s ease-in-out infinite}
+    html:not(#_):not(#_) .x-dm-bubble-row:has(.fn-dm-sending) .x-dm-msg-meta{
+      opacity:0!important}
+    html:not(#_):not(#_) .x-dm-input-pill,html:not(#_):not(#_) .scorp-dm-pill{
+      border-radius:26px!important;border:none!important;
+      background:rgba(127,127,127,.16)!important;
+      transition:background .2s ease!important}
+    html:not(#_):not(#_) .scorp-dm-media-btn{border:none!important;
+      background:rgba(127,127,127,.16)!important}
+    html:not(#_):not(#_) .x-dm-send-btn,html:not(#_):not(#_) .scorp-dm-send-btn{
+      transition:transform .18s cubic-bezier(.22,1,.36,1),opacity .16s ease!important}
+    html:not(#_):not(#_) .x-dm-send-btn:active{transform:scale(.88)!important}
+    html:not(#_):not(#_) .x-dm-composer-icon-btn{
+      transition:transform .18s cubic-bezier(.22,1,.36,1),background .16s ease!important}
+    html:not(#_):not(#_) .x-dm-composer-icon-btn:active{transform:scale(.9)!important}
+    /* Menu + / GIF / emoji: folha arredondada subindo suave */
+    html:not(#_):not(#_) .x-dm-picker-panel,
+    html:not(#_):not(#_) .scorp-dm-attach-tray{
+      background:#2a2d31!important;color:#f5f7fa!important;border:none!important;
+      border-radius:24px 24px 0 0!important;
+      animation:fn-dm-tray-up .34s cubic-bezier(.32,.72,.24,1) both!important}
+    html:not(#_):not(#_) .scorp-dm-attach-tile{border:none!important;
+      background:rgba(255,255,255,.07)!important;color:#f5f7fa!important;
+      border-radius:18px!important;font-weight:400!important}
+    html:not(#_):not(#_) .x-dm-react-picker{background:#2a2d31!important;
+      border:none!important;animation:fn-dm-tray-up .26s cubic-bezier(.22,1,.36,1) both!important}
+    html:not(#_):not(#_) .x-dm-thread-intro{border:none!important;
+      animation:fn-dm-tray-up .4s cubic-bezier(.22,1,.36,1) both!important}
+    html:not(#_):not(#_) .x-dm-conv-item{transition:background .16s ease!important}
+    html:not(#_):not(#_) .x-dm-conv-item:active{background:rgba(127,127,127,.14)!important}
+    /* Abas Seu feed/Seguindo (dono 23:50): fora a linha indicadora,
+       icone ao lado da aba ativa e so dela. */
+    html:not(#_):not(#_) .x-home-tabs-row .scorp-tab-glider,
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab.active:after{
+      display:none!important;content:none!important;opacity:0!important}
+    html:not(#_):not(#_) .fn-feed-tab-icon{display:none;align-items:center;
+      justify-content:center;flex:0 0 auto}
+    @keyframes fn-feed-tab-pop{from{opacity:0;transform:scale(.6) translateY(2px)}
+      to{opacity:1;transform:scale(1) translateY(0)}}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab.active .fn-feed-tab-icon{
+      display:inline-flex!important;
+      animation:fn-feed-tab-pop .28s cubic-bezier(.22,1,.36,1) both}
+    @media (prefers-reduced-motion: reduce){
+      html:not(#_):not(#_) .fn-feed-tab-icon{animation:none!important}
+      html:not(#_):not(#_) .x-dm-bubble-row.fn-dm-in,
+      html:not(#_):not(#_) .x-dm-picker-panel,
+      html:not(#_):not(#_) .scorp-dm-attach-tray,
+      html:not(#_):not(#_) .x-dm-thread-intro,
+      html:not(#_):not(#_) .fn-dm-sending{animation:none!important}
+      html:not(#_):not(#_) .x-dm-messages{scroll-behavior:auto!important}}
     </style>
   </head>
   <body>
