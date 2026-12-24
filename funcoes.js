@@ -6527,9 +6527,37 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       back = document.createElement('div');
       back.id = 'fn-settings-backdrop';
       back.addEventListener('click', function () { closeSettingsSheet(); });
-      document.body.appendChild(back);
     }
+    /* dentro do shell (z=2): no body o backdrop cobre a folha;
+       no main nao cobre o dock (dono 24/12 19:23) */
+    var host = document.querySelector('.x-shell') || document.body;
+    if (host.classList) host.classList.add('fn-settings-open');
+    if (back.parentElement !== host) host.appendChild(back);
     return back;
+  }
+  /* Opcao profunda navega pra rota do bundle e a home some de
+     tras: clona a tela atual como fundo escurecido/borrado. */
+  function fnSettingsBgClone() {
+    fnSettingsBgRemove();
+    var bg = document.createElement('div');
+    bg.id = 'fn-settings-bg';
+    bg.setAttribute('aria-hidden', 'true');
+    Array.prototype.slice.call(document.body.children).forEach(function (el) {
+      if (el.id === 'fn-settings-modal' || el.id === 'fn-settings-backdrop' ||
+          el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
+      var c = el.cloneNode(true);
+      c.removeAttribute('id');
+      c.querySelectorAll('[id]').forEach(function (n) {
+        n.removeAttribute('id'); });
+      bg.appendChild(c);
+    });
+    (document.querySelector('.x-shell') || document.body).appendChild(bg);
+  }
+  function fnSettingsBgRemove() {
+    var bg = document.getElementById('fn-settings-bg');
+    if (bg) bg.remove();
+    var sh = document.querySelector('.x-shell');
+    if (sh) sh.classList.remove('fn-settings-open');
   }
   function closeSettingsSheet(dest) {
     var own = document.getElementById('fn-settings-modal');
@@ -6549,6 +6577,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       document.querySelectorAll('.fn-settings-sheet')
         .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
       if (back) back.remove();
+      fnSettingsBgRemove();
       if (dest) location.hash = dest;
       else if (wasDeep || /^#settings(\/|$)/.test(location.hash || ''))
         location.hash = fnSettingsPrevHash === '#settings'
@@ -6611,6 +6640,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       /* opcao profunda: conteudo real do bundle dentro da folha */
       fnSettingsDeep = true;
       var token = ++fnSettingsToken;
+      fnSettingsBgClone();
       modal.remove();
       fnSettingsBackdrop();
       location.hash = '#settings';
@@ -6694,6 +6724,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
         var bk0 = document.getElementById('fn-settings-backdrop');
         if (bk0) bk0.remove();
+        fnSettingsBgRemove();
         return;
       }
       if (fnSettingsDeep && !fnSettingsClosing) {
@@ -6716,9 +6747,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           page.classList.add('fn-settings-sheet');
           page.setAttribute('role', 'dialog');
           page.setAttribute('aria-modal', 'true');
-          var bk = fnSettingsBackdrop();
-          if (page.parentElement && bk.parentElement !== page.parentElement)
-            page.parentElement.insertBefore(bk, page);
+          fnSettingsBackdrop();
           if (!page.querySelector('#fn-settings-close')) {
             var x2 = document.createElement('button');
             x2.type = 'button'; x2.id = 'fn-settings-close';
@@ -6742,14 +6771,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       document.querySelector('.scorp-settings-page, [class*="settings-page"]');
     if (!root) return;
     root.classList.add('fn-settings-sheet');
+    /* trocou de opcao: folha volta ao topo, sem residuo da
+       pagina anterior (dono 24/12 19:23) */
+    if (root.dataset.fnHash !== location.hash) {
+      root.dataset.fnHash = location.hash;
+      root.scrollTop = 0;
+      root.classList.remove('fn-pers-open');
+      var pp = root.querySelector('#fn-pers-panel');
+      if (pp) pp.hidden = true;
+    }
     /* NAO mover o root pro body: fora do container do React os
-       cliques das opcoes morrem. Backdrop entra como irmao antes
-       da folha, no mesmo contexto, blur atras e folha acima. */
+       cliques das opcoes morrem. Backdrop fica no body. */
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    var back = fnSettingsBackdrop();
-    if (root.parentElement && back.parentElement !== root.parentElement)
-      root.parentElement.insertBefore(back, root);
+    fnSettingsBackdrop();
     var headerRow = root.querySelector('.delta-set-header-row') ||
       root.querySelector('header');
     if (headerRow && !headerRow.querySelector('#fn-settings-close')) {
