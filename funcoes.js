@@ -31,7 +31,7 @@
   function saveRealSupport() {
     try { localStorage.setItem('scorp_real_support_v1', JSON.stringify(realSupport)); } catch (e) {}
   }
-  var API = 'https://scorp-teste-api.onrender.com';
+  var API = 'https://scorp-teste-api.sunset-hip.workers.dev';
 
   function token() { try { return localStorage.getItem('scorp_auth_token_v1') || ''; } catch (e) { return ''; } }
   function authHeaders(extra) {
@@ -987,7 +987,7 @@
         for (var i = 0; i < media.length; i++) {
           var m = media[i];
           if (m && m.type !== 'video' && m.url && m.url.indexOf('blob:') !== 0)
-            return m.url.charAt(0) === '/' ? 'https://scorp-teste-api.onrender.com' + m.url : m.url;
+            return m.url.charAt(0) === '/' ? 'https://scorp-teste-api.sunset-hip.workers.dev' + m.url : m.url;
         }
         return '';
       };
@@ -1170,7 +1170,7 @@
           var url = videoUrl(p);
           return '<div class="scorp-subpage-section">' +
             (url && url.indexOf('blob:') !== 0 ? '<video controls playsinline preload="metadata" src="' +
-              esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.onrender.com' + url : url) +
+              esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.sunset-hip.workers.dev' + url : url) +
               '" onerror="this.outerHTML=\'<p>Não foi possível carregar este vídeo.</p>\'"' +
               ' style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
             postRow(st, p) + '</div>';
