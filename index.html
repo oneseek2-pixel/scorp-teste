@@ -2141,8 +2141,8 @@
       --scorp-thread-line:rgba(255,255,255,.14)!important}
     html[data-theme="dim"] a{color:#1da1f2}
     html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider{
-      background:#1da1f2!important}
-    html[data-theme="dim"] .x-tab.active:after{background:#1da1f2!important}
+      background:var(--fn-accent)!important}
+    html[data-theme="dim"] .x-tab.active:after{background:var(--fn-accent)!important}
 
     /* Linha das abas mais fina e mais larga (dono 01:38), todas
        as abas com indicador; cor segue o tema (azul no Escuro). */
@@ -2155,7 +2155,7 @@
       height:44px!important;min-height:44px!important;padding-top:0!important;
       padding-bottom:0!important}
     html[data-theme="dim"]:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
-      background:#1da1f2!important}
+      background:var(--fn-accent)!important}
 
     /* Creator Studio limpo (dono 01:41) */
     .fn-monet{position:relative!important;clear:both;
@@ -2183,7 +2183,7 @@
       background:var(--tab-indicator,currentColor)!important;
       pointer-events:none!important}
     html[data-theme="dim"]:not(#_):not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
-      background:#1da1f2!important}
+      background:var(--fn-accent)!important}
     /* Spinner iPhone: 12 tracos radiais curtos acendendo em
        passos (antes o anel mascarado lia como circulo azul).
        Vale p/ topo dos posts, pull-to-refresh, botoes, composer
@@ -2604,6 +2604,36 @@
     html[data-theme="dim"]:not(#_):not(#_) #scorp-funcoes-page
       :is(input,textarea,select){background:#fff!important;color:#0f1419!important}
     html:not(#_):not(#_) .fn-emp-org img{max-width:100%!important}
+
+    /* 04:54 graves: aba so no toque, carrossel com snap */
+    html:not(#_):not(#_) :is(.scorp-swipe-panel,.delta-ptr-stage){
+      touch-action:pan-y!important}
+    html:not(#_):not(#_) .fn-emp-org-avatar{position:relative;z-index:1}
+
+    /* 04:59 boas-vindas branco/azul; modal cinza limpo; busca DM */
+    html:not(#_):not(#_) .scorp-welcome-btn-primary{
+      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+    html[data-theme="dim"]:not(#_):not(#_) .scorp-welcome-btn-secondary{
+      background:#fff!important;color:#0f1419!important;border:none!important}
+    html[data-theme="light"]:not(#_):not(#_) .scorp-welcome-btn-secondary{
+      background:#fff!important;color:var(--fn-accent)!important;
+      border:1px solid var(--fn-accent)!important}
+    html:not(#_):not(#_) :is(.x-modal,.fn-modal) :is(.x-btn-outline,
+      .sds-btn-outline,.delta-btn-outline){
+      background:rgba(255,255,255,.09)!important;color:#f5f7fa!important;border:none!important}
+    html:not(#_):not(#_) .fn-search input{background:transparent!important}
+    html:not(#_):not(#_) .x-home-page{overscroll-behavior-y:auto!important}
+    html:not(#_):not(#_):not(#_) .fn-monet-primary{
+      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+
+    html:not(#_):not(#_) :is(.x-post-text,.x-post-name,.delta-set-row){
+      font-size:calc(14px * var(--fn-font-scale,1))!important}
+    html.fn-reduce-motion:not(#_):not(#_) *{
+      transition-duration:.01ms!important;animation-duration:.01ms!important}
+
+    html.fn-dock-hidden:not(#_):not(#_) :is(.scorp-android-fab,
+      [data-testid="scorp-home-fab"],#fn-fab){
+      transform:translateY(150px)!important;opacity:0!important;pointer-events:none!important}
     </style>
   </head>
   <body>
