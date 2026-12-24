@@ -25,7 +25,7 @@
     v=(v==='light')?'light':'dim';
     try{localStorage.setItem('scorp_theme_boot',v);localStorage.setItem('scorp_theme_choice','1')}catch(_){}}},true);
     /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
-       como tema separado/padrao. Escuro=dim (#15202B), Branco=light.
+       como tema separado/padrao. Escuro=dim (preto #000000), Branco=light.
        Quem estava em cinza/preto/Azul migra p/ Escuro; escolha entre
        os dois e respeitada. Bundle sobrescrevia p/ lights-out. */
     if(__th!=='light'&&__th!=='dim')__th='dim';
@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224h1" defer></script>
-    <script src="./funcoes.js?v=20261224h1" defer></script>
+    <script src="./test-api-shim.js?v=20261224i1" defer></script>
+    <script src="./funcoes.js?v=20261224i1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224h1" defer></script>
+    <script src="./layout-fixo.js?v=20261224i1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2072,7 +2072,7 @@
     @keyframes fn-ios-spin{to{transform:rotate(360deg)}}
     .fn-ios-spinner{position:fixed;left:50%;top:calc(var(--fn-topbar-h,86px) + 14px);
       width:26px;height:26px;margin-left:-13px;z-index:130;
-      color:var(--text-secondary,#8899a6);pointer-events:none}
+      color:var(--text-secondary,#9e9e9e);pointer-events:none}
     @media (prefers-reduced-motion:reduce){
       .fn-ios-spinner,.sds-btn-spinner,.x-composer-spinner{animation:none!important}}
     /* Texto do site inteiro um passo menor (dono 01:35) */
@@ -2106,20 +2106,20 @@
     html:not(#_):not(#_) .x-mobile-avatar-trigger img,
     html:not(#_):not(#_) .x-mobile-avatar-trigger .x-avatar{
       width:30px!important;height:30px!important}
-    /* Tema Azul Twitter classico (dim): #15202B fundo, #1D9BF0
+    /* Tema Escuro preto de verdade (dono 03:43): #000000 fundo, #1D9BF0
        identidade, #1DA1F2 classico nos links/ativo. Modal segue
-       cinza opaco #2a2d31 (regra do dono), legivel sobre o azul. */
+       cinza opaco #2a2d31 (regra do dono), legivel sobre o preto. */
     html[data-theme="dim"]{
-      --bg:#15202b!important;--bg-elevated:#1e2732!important;
+      --bg:#000000!important;--bg-elevated:#000000!important;
       --bg-hover:rgba(255,255,255,.04)!important;
       --bg-hover-strong:rgba(255,255,255,.09)!important;
-      --bg-glass:#15202b!important;--bg-input:#253341!important;
-      --bg-modal:#1e2732!important;--bg-backdrop:rgba(21,32,43,.65)!important;
-      --border:#38444d!important;--border-subtle:rgba(255,255,255,.07)!important;
+      --bg-glass:#000000!important;--bg-input:#000000!important;
+      --bg-modal:#000000!important;--bg-backdrop:rgba(0,0,0,.65)!important;
+      --border:rgba(255,255,255,.14)!important;--border-subtle:rgba(255,255,255,.07)!important;
       --border-strong:rgba(255,255,255,.18)!important;
-      --delta-hairline:#38444d!important;
-      --text-primary:#ffffff!important;--text-secondary:#8899a6!important;
-      --text-inverse:#15202b!important;
+      --delta-hairline:rgba(255,255,255,.14)!important;
+      --text-primary:#ffffff!important;--text-secondary:#9e9e9e!important;
+      --text-inverse:#000000!important;
       --btn-primary-bg:#1d9bf0!important;--btn-primary-text:#ffffff!important;
       --btn-primary-hover:#1a8cd8!important;
       --btn-inverse-bg:#eff3f4!important;--btn-inverse-hover:#d7dbdc!important;
@@ -2127,25 +2127,25 @@
       --accent-soft:rgba(29,155,240,.12)!important;
       --accent-ring:rgba(29,155,240,.35)!important;
       --accent-on-solid:#ffffff!important;--tab-indicator:#1da1f2!important;
-      --scorp-blue:#1d9bf0!important;--scorp-logo-cut:#15202b!important;
-      --sds-bg-canvas:#15202b!important;--sds-bg-surface:#1e2732!important;
-      --sds-bg-panel:#1e2732!important;--sds-bg-elevated:#273340!important;
-      --sds-bg-input:#253341!important;--sds-text-primary:#ffffff!important;
-      --sds-text-secondary:#8899a6!important;--sds-cta-bg:#1d9bf0!important;
+      --scorp-blue:#1d9bf0!important;--scorp-logo-cut:#000000!important;
+      --sds-bg-canvas:#000000!important;--sds-bg-surface:#000000!important;
+      --sds-bg-panel:#000000!important;--sds-bg-elevated:#000000!important;
+      --sds-bg-input:#000000!important;--sds-text-primary:#ffffff!important;
+      --sds-text-secondary:#9e9e9e!important;--sds-cta-bg:#1d9bf0!important;
       --sds-cta-bg-hover:#1a8cd8!important;--sds-cta-text:#ffffff!important;
       --sds-blue:#1d9bf0!important;
-      --delta-surface:#1e2732!important;--delta-surface-2:#253341!important;
-      --delta-glass-dock:#15202b!important;
+      --delta-surface:#000000!important;--delta-surface-2:#000000!important;
+      --delta-glass-dock:#000000!important;
       --scorp-modal-bg:#2a2d31!important;--scorp-modal-text:#f5f7fa!important;
       --scorp-modal-field:rgba(255,255,255,.08)!important;
-      --scorp-thread-line:#38444d!important}
+      --scorp-thread-line:rgba(255,255,255,.14)!important}
     html[data-theme="dim"] a{color:#1da1f2}
     html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider{
       background:#1da1f2!important}
     html[data-theme="dim"] .x-tab.active:after{background:#1da1f2!important}
 
     /* Linha das abas mais fina e mais larga (dono 01:38), todas
-       as abas com indicador; cor segue o tema (azul no Azul). */
+       as abas com indicador; cor segue o tema (azul no Escuro). */
     html:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
       height:2.5px!important;width:1.5px!important}
     html:not(#_):not(#_) .x-home-tabs-row .scorp-tab-glider{
@@ -2198,10 +2198,10 @@
       mask:radial-gradient(farthest-side,transparent 52%,#000 54%);
       animation:fn-ios-spin .9s steps(12) infinite!important}
     .delta-ptr-spinner{width:20px!important;height:20px!important;
-      color:var(--text-secondary,#8899a6)!important}
+      color:var(--text-secondary,#9e9e9e)!important}
     .scorp-short-buffering-spinner{width:26px!important;height:26px!important;
       color:#fff!important}
-    /* Tema Azul em todas as superficies (print: barra inferior,
+    /* Tema Escuro preto em todas as superficies (print: barra inferior,
        citado e cards continuavam cinza). Modal segue cinza
        opaco #2a2d31 por regra do dono. */
     html[data-theme="dim"]:not(#_):not(#_) :is(
@@ -2209,27 +2209,27 @@
       .x-sticky-header,.x-left-nav,.x-right-rail,.x-mobile-drawer,
       .x-dm-list-header,.x-dm-chat-header,.x-dm-composer-wrap,
       .x-main,.x-feed-column){
-      background-color:#15202b!important}
+      background-color:#000000!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(
       .x-quote-card,.scorp-link-card,.fn-emp-card,.fn-emp-org,
       .fn-emp-tool,.fn-monet-wallet>div,.fn-monet-warn,
       .scorp-article-card,.x-space-embed){
-      background-color:#1e2732!important;border-color:#38444d!important}
+      background-color:#000000!important;border-color:rgba(255,255,255,.14)!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(
       .fn-monet-field input,.x-input,.x-select,.x-search-input,
       .fn-search input,.x-composer-input){
-      background-color:#253341!important;color:#fff!important;
-      border-color:#38444d!important}
+      background-color:#000000!important;color:#fff!important;
+      border-color:rgba(255,255,255,.14)!important}
     html[data-theme="dim"]:not(#_):not(#_) .fn-monet-btn{
-      background-color:#253341!important;color:#fff!important}
+      background-color:#000000!important;color:#fff!important}
     html[data-theme="dim"]:not(#_):not(#_) .fn-monet-primary{
       background-color:#1d9bf0!important;color:#fff!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(
       article.x-post-card,.x-post,.fn-monet-row){
-      border-color:#38444d!important}
+      border-color:rgba(255,255,255,.14)!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(
       .x-skeleton,.scorp-skeleton-post,.scorp-skeleton-line){
-      background-color:#1e2732!important}
+      background-color:#000000!important}
     /* Carteira (print 01:50): botoes de informacoes alinhados
        com respiro, sem sobrepor/espremer; texto no tamanho novo */
     .fn-wallet-info{display:grid!important;grid-template-columns:1fr;
@@ -2283,7 +2283,7 @@
       border-color:var(--border)!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(.delta-set-card,
       .delta-set-group,.sr-set-section){
-      background-color:#1e2732!important}
+      background-color:#000000!important}
     html:not(#_):not(#_) .fn-emp-carousel{
       padding:4px 16px 12px!important;scroll-padding-left:16px!important;
       box-sizing:border-box!important}
@@ -2295,13 +2295,13 @@
       border-bottom:1px solid var(--border)!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(article.x-post-card,
       .x-home-tabs-row,.x-tabs,.fn-monet-row){
-      border-bottom-color:#38444d!important}
+      border-bottom-color:rgba(255,255,255,.14)!important}
     /* Sem cinza (dono 02:18): temas Azul/Preto/Branco; superficies
        seguem o tema. Modal segue cinza opaco por regra dele. */
     html[data-theme="dim"]:not(#_):not(#_) :is(
       .scorp-search-icon-circle,.fn-monet-warn,.fn-monet-wallet>div,
       .x-dm-conv-item:active,.scorp-skeleton-post){
-      background-color:#1e2732!important}
+      background-color:#000000!important}
     /* Quiet Universe fiel ao codigo do dono (03:34) */
     #fn-universe{position:fixed;inset:0;width:100%;height:100%;
       z-index:1;pointer-events:none;background:#020203}
@@ -2465,6 +2465,36 @@
       -webkit-mask:radial-gradient(farthest-side,transparent 52%,#000 54%)!important;
       mask:radial-gradient(farthest-side,transparent 52%,#000 54%)!important;
       animation:fn-ios-spin .9s steps(12) infinite!important}
+
+    /* Escuro preto de verdade (dono 03:43): fundo, superficies,
+       cards, barra e topbar em preto puro, sem cinza/azulado.
+       Azul so identidade/destaque; modal segue cinza opaco. */
+    html[data-theme="dim"] body,html[data-theme="dim"] #root{
+      background-color:#000!important;color:#fff!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .x-main,.x-feed-column,.x-left-nav,.x-right-rail,
+      .x-sticky-header,.x-mobile-bottom-nav,.delta-dock,
+      .scorp-mobile-dock-stack,.x-mobile-drawer,.scorp-subpage,
+      .scorp-subpage-body,.delta-settings-root,.sr-page,
+      .x-dm-layout,.x-dm-list-header,.x-dm-chat-header,
+      .x-dm-composer-wrap,.delta-set-card,.delta-set-group,
+      .sr-set-section,.x-quote-card,.scorp-link-card,
+      .fn-emp-card,.fn-emp-org,.fn-emp-tool,.fn-monet-card,
+      .fn-monet-wallet>div,.fn-monet-warn,.scorp-article-card,
+      article.x-post-card,.x-post,
+      .fn-article-card,.x-space-embed,.scorp-search-icon-circle,
+      .x-skeleton,.scorp-skeleton-post,.scorp-skeleton-line){
+      background-color:#000!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .fn-monet-field input,.x-input,.x-select,.x-search-input,
+      .fn-search input,.x-composer-input,.fn-monet-btn){
+      background-color:#000!important;color:#fff!important;
+      border-color:rgba(255,255,255,.18)!important}
+    html[data-theme="dim"]:not(#_):not(#_) .fn-art-nocover .fn-art-shade{
+      background:#000!important}
+    html[data-theme="dim"]:not(#_):not(#_) .fn-art-shade{
+      background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,
+        rgba(0,0,0,.45) 38%,rgba(0,0,0,.96) 62%,#000 100%)!important}
     </style>
   </head>
   <body>
