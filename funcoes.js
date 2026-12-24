@@ -1437,7 +1437,9 @@
         ['Creator Studio', '—', '✓'],
         ['Artigos e vídeos curtos', '✓', '✓'],
         ['Spaces ao vivo', '✓', '✓']];
-      body = '<div class="fn-emp fn-prem">' + fnIllus('premium') +
+      /* Premium limpa no topo (dono 24/12 16:05): sem icone/
+         ilustracao la em cima; titulo direto. */
+      body = '<div class="fn-emp fn-prem">' +
         '<h2>Seu perfil com selo azul<br>' +
         '<span class="fn-emp-dim">e monetização de criador</span></h2>' +
         '<div class="fn-emp-carousel" aria-label="Benefícios do Premium">' +
@@ -5305,10 +5307,15 @@
       '.scorp-short-rail-btn[aria-label*="curtir"]');
     if (!btn) return;
     var becomingLiked = !btn.classList.contains('active');
+    /* Bug curtida (dono 24/12 16:05): pulso so ao CURTIR (antes
+       pulsava tambem ao descurtir) e sem empilhar animacao. */
+    if (!becomingLiked) { btn.classList.remove('fn-heart-pulse'); return; }
     btn.classList.remove('fn-heart-pulse');
     void btn.offsetWidth;
     btn.classList.add('fn-heart-pulse');
-    setTimeout(function () { btn.classList.remove('fn-heart-pulse'); }, 600);
+    clearTimeout(btn.__fnPulseT);
+    btn.__fnPulseT = setTimeout(function () {
+      btn.classList.remove('fn-heart-pulse'); }, 600);
   }, true);
 
   /* 3) Curtos dois toques: so o coracao (anel/burst fora no CSS).
@@ -5791,6 +5798,9 @@
      com coracao subindo e pill discreta. Sem circulo. */
   var fnLastTap = { t: 0, x: 0, y: 0, video: null };
   function fnHeartRise(x, y) {
+    /* Um coracao so: toque repetido nao empilha/duplica */
+    document.querySelectorAll('.fn-video-heart').forEach(function (n) {
+      n.remove(); });
     var el = document.createElement('div');
     el.className = 'fn-video-heart';
     el.setAttribute('aria-hidden', 'true');
@@ -5829,10 +5839,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     fnLastTap = { t: 0, x: 0, y: 0, video: null };
     var rect = (stage || video).getBoundingClientRect();
     var rel = rect.width ? (e.clientX - rect.left) / rect.width : .5;
-    fnHeartRise(e.clientX, e.clientY);
-    fnHaptic();
+    var inShorts = !!(stage && stage.closest('.scorp-shorts-overlay'));
     if (rel < .35 || rel > .65) {
-      /* Lateral: seek, sem curtir nem abrir/fechar por engano */
+      /* Lateral (dono 24/12 16:05): voltar/avancar com EMOJI,
+         sem coracao junto (era o coracao bugado nas laterais). */
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       var delta = rel < .35 ? -10 : 10;
       try {
@@ -5840,17 +5850,24 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         video.currentTime = Math.max(0,
           Math.min(dur || 1e9, (video.currentTime || 0) + delta));
       } catch (err) {}
-      /* Icone FIXO no lado dele (dono 23:29): nao segue o dedo */
+      /* Emoji FIXO no lado dele (dono 23:29 + 24/12 16:05):
+         nao segue o dedo, grande e legivel */
+      fnHaptic();
       fnSeekPill(rect.left + rect.width * (delta < 0 ? .18 : .82),
         rect.top + rect.height * .45,
-        delta < 0 ? '⏪ −10s' : '+10s ⏩');
+        delta < 0 ? '⏪\n−10s' : '⏩\n+10s');
       video.dataset.fnSeeked = String(Date.now());
-    } else if (!stage || !stage.closest('.scorp-shorts-overlay')) {
-      /* Centro fora dos curtos: curtir o post (nos curtos o
-         bundle ja curte no dois toques; nao duplicar) */
-      var card = video.closest('article');
-      var like = card && card.querySelector('.x-action-btn.like');
-      if (like && !like.classList.contains('active')) like.click();
+    } else {
+      /* Centro = curtir com coracao subindo. Nos curtos quem
+         mostra o coracao e o bundle; fora deles, o nosso.
+         Nunca os dois juntos (coracao duplicado/bugado). */
+      fnHaptic();
+      if (!inShorts) {
+        fnHeartRise(e.clientX, e.clientY);
+        var card = video.closest('article');
+        var like = card && card.querySelector('.x-action-btn.like');
+        if (like && !like.classList.contains('active')) like.click();
+      }
     }
   }, true);
   /* O clique que acompanha o seek nao abre o post/lightbox */

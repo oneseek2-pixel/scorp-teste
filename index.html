@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224fixo1" defer></script>
-    <script src="./funcoes.js?v=20261224fixo1" defer></script>
+    <script src="./test-api-shim.js?v=20261224fixo2" defer></script>
+    <script src="./funcoes.js?v=20261224fixo2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224fixo1" defer></script>
+    <script src="./layout-fixo.js?v=20261224fixo2" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -1548,9 +1548,12 @@
       0%{transform:scale(1)}30%{transform:scale(1.5)}
       52%{transform:scale(.88)}72%{transform:scale(1.18)}
       100%{transform:scale(1)}}
-    html:not(#_):not(#_) .fn-heart-pulse svg{
+    /* Pulso so no icone do coracao, nunca no botao/contador
+       (card imovel); origem no centro do icone */
+    html:not(#_):not(#_) .fn-heart-pulse .x-action-icon>svg,
+    html:not(#_):not(#_) .fn-heart-pulse>svg{
       animation:fn-heart-pulse .55s cubic-bezier(.22,1,.36,1) both!important;
-      transform-origin:50% 55%}
+      transform-origin:50% 50%;transform-box:fill-box;will-change:transform}
     /* 3) Curtos, dois toques: fora o circulo/anel e o coracao
        branco do centro; so o coracao. Primeira vez encaixa
        (pop, assenta) e voa; nas outras so vai p/ o curtir. */
@@ -1810,10 +1813,15 @@
       22%{opacity:1;transform:translate(-50%,-72%) scale(1.15)}
       45%{opacity:1;transform:translate(-50%,-105%) scale(1)}
       100%{opacity:0;transform:translate(-50%,-190%) scale(.92)}}
+    /* Voltar/avancar com emoji grande (dono 24/12 16:05),
+       sem pill/caixa atras */
     .fn-seek-pill{position:fixed;z-index:400;pointer-events:none;
-      transform:translate(-50%,-50%);background:rgba(20,20,22,.72);
-      color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;
-      font-weight:400;animation:fn-seek-in .8s ease both;white-space:nowrap}
+      transform:translate(-50%,-50%);background:transparent;
+      color:#fff;text-align:center;font-size:16px;line-height:1.2;
+      font-weight:400;white-space:pre;
+      text-shadow:0 2px 14px rgba(0,0,0,.55);
+      animation:fn-seek-in .8s ease both}
+    .fn-seek-pill::first-line{font-size:44px}
     @keyframes fn-seek-in{0%{opacity:0}18%{opacity:1}70%{opacity:1}
       100%{opacity:0}}
     /* 3) Seguir sobe junto com os comentarios e fica acima da
@@ -1873,10 +1881,12 @@
     html:not(#_):not(#_) .scorp-shorts-overlay
       .scorp-short-bottom-bar.scorp-short-bare-actions{
       position:absolute!important;right:10px!important;
-      bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;
+      /* Botoes do video mais pra baixo na lateral (dono 24/12
+         16:05): coluna encosta perto da legenda, sem espremer */
+      bottom:calc(66px + env(safe-area-inset-bottom,0px))!important;
       width:54px!important;flex-direction:column!important;
       align-items:center!important;justify-content:flex-end!important;
-      gap:12px!important;padding:0!important;background:transparent!important;
+      gap:10px!important;padding:0!important;background:transparent!important;
       border:none!important;box-shadow:none!important;z-index:6!important}
     html:not(#_):not(#_) .scorp-shorts-overlay
       .scorp-short-bottom-bar .scorp-short-bar-btn{
