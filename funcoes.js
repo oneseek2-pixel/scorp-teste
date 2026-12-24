@@ -5809,10 +5809,26 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 1000);
   }
-  function fnSeekPill(x, y, label) {
+  /* Indicador voltar/avancar: icone Lucide rotate-ccw/rotate-cw
+     grande, fixo no lado, sem caixa atras e SEM emoji
+     (dono 24/12 16:18: "nao usa emojiiiii"). */
+  function fnSeekPill(x, y, delta) {
+    document.querySelectorAll('.fn-seek-pill').forEach(function (n) {
+      n.remove(); });
     var el = document.createElement('div');
     el.className = 'fn-seek-pill';
-    el.textContent = label;
+    el.setAttribute('aria-hidden', 'true');
+    el.dataset.lucide = delta < 0 ? 'rotate-ccw' : 'rotate-cw';
+    var paths = delta < 0
+      ? '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>' +
+        '<path d="M3 3v5h5"/>'
+      : '<path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>' +
+        '<path d="M21 3v5h-5"/>';
+    el.innerHTML =
+      '<svg width="56" height="56" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round">' + paths + '</svg>' +
+      '<span>' + (delta < 0 ? '\u221210s' : '+10s') + '</span>';
     el.style.left = x + 'px'; el.style.top = y + 'px';
     document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 850);
@@ -5841,8 +5857,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var rel = rect.width ? (e.clientX - rect.left) / rect.width : .5;
     var inShorts = !!(stage && stage.closest('.scorp-shorts-overlay'));
     if (rel < .35 || rel > .65) {
-      /* Lateral (dono 24/12 16:05): voltar/avancar com EMOJI,
-         sem coracao junto (era o coracao bugado nas laterais). */
+      /* Lateral: voltar/avancar com icone Lucide, sem emoji
+         (dono 24/12 16:18) e sem coracao junto. */
       e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
       var delta = rel < .35 ? -10 : 10;
       try {
@@ -5850,12 +5866,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         video.currentTime = Math.max(0,
           Math.min(dur || 1e9, (video.currentTime || 0) + delta));
       } catch (err) {}
-      /* Emoji FIXO no lado dele (dono 23:29 + 24/12 16:05):
-         nao segue o dedo, grande e legivel */
+      /* Icone Lucide FIXO no lado dele: nao segue o dedo,
+         grande e legivel, sem caixa atras */
       fnHaptic();
       fnSeekPill(rect.left + rect.width * (delta < 0 ? .18 : .82),
-        rect.top + rect.height * .45,
-        delta < 0 ? '⏪\n−10s' : '⏩\n+10s');
+        rect.top + rect.height * .45, delta);
       video.dataset.fnSeeked = String(Date.now());
     } else {
       /* Centro = curtir com coracao subindo. Nos curtos quem

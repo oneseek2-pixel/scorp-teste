@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224fixo2" defer></script>
-    <script src="./funcoes.js?v=20261224fixo2" defer></script>
+    <script src="./test-api-shim.js?v=20261224sememoji1" defer></script>
+    <script src="./funcoes.js?v=20261224sememoji1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224fixo2" defer></script>
+    <script src="./layout-fixo.js?v=20261224sememoji1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -1813,15 +1813,17 @@
       22%{opacity:1;transform:translate(-50%,-72%) scale(1.15)}
       45%{opacity:1;transform:translate(-50%,-105%) scale(1)}
       100%{opacity:0;transform:translate(-50%,-190%) scale(.92)}}
-    /* Voltar/avancar com emoji grande (dono 24/12 16:05),
-       sem pill/caixa atras */
+    /* Voltar/avancar com icone Lucide grande (dono 24/12 16:18:
+       sem emoji), sem pill/caixa atras */
     .fn-seek-pill{position:fixed;z-index:400;pointer-events:none;
       transform:translate(-50%,-50%);background:transparent;
-      color:#fff;text-align:center;font-size:16px;line-height:1.2;
-      font-weight:400;white-space:pre;
+      color:#fff;display:flex;flex-direction:column;align-items:center;
+      gap:2px;text-align:center;font-size:16px;line-height:1.2;
+      font-weight:400;
       text-shadow:0 2px 14px rgba(0,0,0,.55);
       animation:fn-seek-in .8s ease both}
-    .fn-seek-pill::first-line{font-size:44px}
+    .fn-seek-pill svg{display:block;
+      filter:drop-shadow(0 2px 14px rgba(0,0,0,.55))}
     @keyframes fn-seek-in{0%{opacity:0}18%{opacity:1}70%{opacity:1}
       100%{opacity:0}}
     /* 3) Seguir sobe junto com os comentarios e fica acima da
