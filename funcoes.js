@@ -6344,7 +6344,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '.delta-set-row, .x-settings-row-btn, .scorp-theme-seg-btn, ' +
       '.delta-settings-root *, .scorp-settings-page *')
       .forEach(function (b) {
-        if (!/Cinza/.test(b.textContent || '')) return;
+        if (!/Cinza/.test(b.textContent || '') || /Selo Cinza/.test(b.textContent || '')) return;
         b.querySelectorAll('*').forEach(function (el) {
           el.childNodes.forEach(function (n) {
             if (n.nodeType === 3 && /Cinza/.test(n.textContent))
