@@ -3862,6 +3862,13 @@
     'stroke="currentColor" stroke-width="15" stroke-linecap="square">' +
     '<circle cx="40" cy="24" r="20"/>' +
     '<path d="M12 86 C14 63 25 52 40 52 C55 52 66 63 68 86"/></g></svg>rp</span>';
+  function syncProfileBar() {
+    var st = document.querySelector('.scorp-profile-sticky');
+    if (!st) { document.body.classList.remove('fn-profile-scrolled'); return; }
+    var y = window.scrollY || document.documentElement.scrollTop || 0;
+    document.body.classList.toggle('fn-profile-scrolled', y > 60);
+  }
+  window.addEventListener('scroll', syncProfileBar, { passive: true });
   function replaceLogo() {
     document.querySelectorAll('.scorp-pure-logo-svg').forEach(function (svg) {
       if (svg.dataset.fnLogo) return;
@@ -6257,7 +6264,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
-      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); replaceLogo();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); replaceLogo(); syncProfileBar();
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });

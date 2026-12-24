@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224d4" defer></script>
+    <script src="./funcoes.js?v=20261224d5" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2271,6 +2271,19 @@
       justify-content:center!important;width:36px!important;
       height:36px!important}
     .fn-oscix-nav-mark svg{width:34px;height:20px;display:block}
+    /* Perfil (dono 02:01): barra do topo so aparece ao rolar;
+       botoes visiveis sem barra no inicio, barra opaca ao descer */
+    body:not(.fn-profile-scrolled):not(#_):not(#_) .scorp-profile-sticky,
+    body:not(.fn-profile-scrolled):not(#_):not(#_) .scorp-profile-sticky-scrim{
+      background:transparent!important;box-shadow:none!important;
+      border-bottom:none!important;transition:background-color .18s ease}
+    html:not(#_):not(#_) .scorp-profile-sticky .x-header-title{
+      opacity:0;transition:opacity .18s ease}
+    body.fn-profile-scrolled .scorp-profile-sticky,
+    body.fn-profile-scrolled .scorp-profile-sticky-scrim{
+      background:var(--bg)!important}
+    body.fn-profile-scrolled:not(#_):not(#_) .scorp-profile-sticky .x-header-title{
+      opacity:1!important}
     </style>
   </head>
   <body>
