@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224launch1" defer></script>
-    <script src="./funcoes.js?v=20261224launch1" defer></script>
+    <script src="./test-api-shim.js?v=20261224campos1" defer></script>
+    <script src="./funcoes.js?v=20261224campos1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224launch1" defer></script>
+    <script src="./layout-fixo.js?v=20261224campos1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2602,7 +2602,7 @@
     /* 04:44 lancamento: sem spinner nenhum, campos visiveis */
     html:not(#_):not(#_) [class*="spinner"]{display:none!important}
     html[data-theme="dim"]:not(#_):not(#_) #scorp-funcoes-page
-      :is(input,textarea,select){background:#fff!important;color:#0f1419!important}
+      :is(input,textarea,select){background:rgba(255,255,255,.08)!important;color:#fff!important}
     html:not(#_):not(#_) .fn-emp-org img{max-width:100%!important}
 
     /* 04:54 graves: aba so no toque, carrossel com snap */
@@ -2634,6 +2634,89 @@
     html.fn-dock-hidden:not(#_):not(#_) :is(.scorp-android-fab,
       [data-testid="scorp-home-fab"],#fn-fab){
       transform:translateY(150px)!important;opacity:0!important;pointer-events:none!important}
+
+    /* 14:08 prints do dono: cards de escrever na cor do tema em
+       todo o site, sem branco fora do tema no Escuro preto e sem
+       retangulo dentro de pill/composer. Campo solto ganha
+       superficie suave do tema; campo dentro de pill/composer
+       fica transparente e quem pinta e o container. */
+    html[data-theme="dim"]{color-scheme:dark}
+    html[data-theme="light"]{color-scheme:light}
+    html[data-theme="dim"]:not(#_):not(#_):not(#_)
+      :is(input,textarea,select):not([type="checkbox"]):not([type="radio"])
+      :not([type="range"]):not([type="color"]):not([type="file"])
+      :not([type="hidden"]){
+      background-color:rgba(255,255,255,.08)!important;color:#fff!important;
+      border:none!important;box-shadow:none!important;caret-color:#fff}
+    html[data-theme="light"]:not(#_):not(#_):not(#_)
+      :is(input,textarea,select):not([type="checkbox"]):not([type="radio"])
+      :not([type="range"]):not([type="color"]):not([type="file"])
+      :not([type="hidden"]){
+      background-color:rgba(15,20,25,.06)!important;color:#0f1419!important;
+      border:none!important;box-shadow:none!important;caret-color:#0f1419}
+    html:not(#_):not(#_):not(#_) :is(.fn-oscix-input,.x-search-input,
+      .fn-search input,.fn-dm-search-input,.x-dm-textarea,
+      .x-composer-input,.x-composer-textarea,.x-reply-textarea,
+      [contenteditable="true"]){
+      background-color:transparent!important;background-image:none!important;
+      border:none!important;box-shadow:none!important}
+    html[data-theme="dim"]:not(#_):not(#_):not(#_)
+      :is(.fn-oscix-input,.x-search-input,.fn-search input,
+      .fn-dm-search-input,.x-dm-textarea,.x-composer-input,
+      .x-composer-textarea,.x-reply-textarea){color:#fff!important}
+    html[data-theme="light"]:not(#_):not(#_):not(#_)
+      :is(.fn-oscix-input,.x-search-input,.fn-search input,
+      .fn-dm-search-input,.x-dm-textarea,.x-composer-input,
+      .x-composer-textarea,.x-reply-textarea){color:#0f1419!important}
+    html[data-theme="dim"] :is(input,textarea)::placeholder{
+      color:rgba(255,255,255,.45)!important;opacity:1}
+    html[data-theme="light"] :is(input,textarea)::placeholder{
+      color:rgba(15,20,25,.45)!important;opacity:1}
+    /* Modal cinza opaco: campo um tom acima do cinza, texto claro */
+    html:not(#_):not(#_):not(#_) :is(.x-modal,.fn-modal,.scorp-sheet)
+      :is(input,textarea,select):not([type="checkbox"]):not([type="radio"]){
+      background-color:rgba(255,255,255,.09)!important;color:#f5f7fa!important;
+      border:none!important;box-shadow:none!important}
+    html:not(#_):not(#_):not(#_) :is(.x-modal,.fn-modal,.scorp-sheet)
+      :is(input,textarea)::placeholder{color:rgba(255,255,255,.55)!important}
+    html[data-theme="dim"] input:-webkit-autofill{
+      -webkit-box-shadow:0 0 0 60px #16181c inset!important;
+      -webkit-text-fill-color:#fff!important}
+    html[data-theme="light"] input:-webkit-autofill{
+      -webkit-box-shadow:0 0 0 60px #f2f4f6 inset!important;
+      -webkit-text-fill-color:#0f1419!important}
+
+    /* 14:08 fio: avatar sempre 34px na coluna dele, sem invadir
+       o texto nem cortar a linha do fio */
+    html:not(#_):not(#_):not(#_) article.x-post-card
+      :is(.x-post-avatar,.x-avatar,.x-post-avatar-btn img){
+      width:34px!important;height:34px!important;flex:0 0 34px!important;
+      object-fit:cover!important;border-radius:50%!important}
+    html:not(#_):not(#_):not(#_) article.x-post-card .x-post-avatar-btn{
+      flex:0 0 34px!important;width:34px!important;height:34px!important;
+      padding:0!important}
+    html:not(#_):not(#_):not(#_) article.x-post-card
+      [class*="avatar-col"]{align-items:center!important}
+    html:not(#_):not(#_):not(#_) .x-thread-line{
+      align-self:center!important;margin-left:auto!important;
+      margin-right:auto!important}
+
+    /* 14:08 perfil: sem faixa no topo no inicio; botoes sobre o
+       banner, barra opaca so ao descer */
+    body:not(.fn-profile-scrolled):not(#_):not(#_):not(#_)
+      .scorp-profile-sticky,
+    body:not(.fn-profile-scrolled):not(#_):not(#_):not(#_)
+      .scorp-profile-sticky-scrim,
+    body:not(.fn-profile-scrolled):not(#_):not(#_):not(#_)
+      .scorp-profile-sticky-bg{
+      background:transparent!important;background-color:transparent!important;
+      box-shadow:none!important;border-bottom:none!important}
+    body:not(.fn-profile-scrolled):not(#_):not(#_):not(#_)
+      .scorp-profile-sticky .x-icon-btn{
+      background:rgba(0,0,0,.35)!important;color:#fff!important;
+      border-radius:50%!important}
+    body.fn-profile-scrolled:not(#_):not(#_):not(#_)
+      .scorp-profile-sticky{background:var(--bg)!important}
     </style>
   </head>
   <body>
