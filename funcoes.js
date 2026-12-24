@@ -3870,7 +3870,7 @@
   function syncUniverse() {
     var oscix = location.hash === '#oscix' &&
       document.getElementById('scorp-funcoes-page');
-    var auth = document.querySelector('.delta-auth-screen');
+    var auth = document.querySelector('.delta-auth-screen, .scorp-auth-wizard, .delta-auth-wizard');
     var want = !!(oscix || auth);
     if (!want) {
       if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
@@ -3883,10 +3883,11 @@
     canvas.id = 'fn-universe'; canvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
     var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, stars = [], meteors = [], raf = 0, last = 0;
+    var W = 0, H = 0, stars = [], meteors = [], raf = 0, last = 0, bgCache = null;
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     function resize() {
+      bgCache = null;
       W = canvas.width = Math.min(window.innerWidth, 1600);
       H = canvas.height = Math.min(window.innerHeight, 1200);
       canvas.style.width = window.innerWidth + 'px';
@@ -3898,17 +3899,32 @@
         r: Math.random() * 1.3 + .3, p: Math.random() * 6.28,
         v: Math.random() * .12 + .03 });
     }
-    function draw(ts) {
-      ctx.fillStyle = '#020203'; ctx.fillRect(0, 0, W, H);
-      var neb = ctx.createRadialGradient(W * .72, H * .22, 0, W * .72, H * .22, W * .55);
+    function paintBg(c) {
+      c.fillStyle = '#020203'; c.fillRect(0, 0, W, H);
+      var neb = c.createRadialGradient(W * .72, H * .22, 0, W * .72, H * .22, W * .55);
       neb.addColorStop(0, 'rgba(53,69,189,.20)');
       neb.addColorStop(.55, 'rgba(29,155,240,.07)');
       neb.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
-      var neb2 = ctx.createRadialGradient(W * .18, H * .82, 0, W * .18, H * .82, W * .45);
+      c.fillStyle = neb; c.fillRect(0, 0, W, H);
+      var neb2 = c.createRadialGradient(W * .18, H * .82, 0, W * .18, H * .82, W * .45);
       neb2.addColorStop(0, 'rgba(120,86,255,.12)');
       neb2.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = neb2; ctx.fillRect(0, 0, W, H);
+      c.fillStyle = neb2; c.fillRect(0, 0, W, H);
+      var vin = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35,
+        W / 2, H / 2, Math.max(W, H) * .75);
+      vin.addColorStop(0, 'rgba(0,0,0,0)');
+      vin.addColorStop(1, 'rgba(0,0,0,.55)');
+      c.fillStyle = vin; c.fillRect(0, 0, W, H);
+    }
+    function draw(ts) {
+      /* Perf (03:19): fundo estatico cacheado; por frame so
+         estrelas e meteoros. */
+      if (!bgCache) {
+        bgCache = document.createElement('canvas');
+        bgCache.width = W; bgCache.height = H;
+        paintBg(bgCache.getContext('2d'));
+      }
+      ctx.drawImage(bgCache, 0, 0);
       stars.forEach(function (st) {
         var a = .35 + .55 * (0.5 + 0.5 * Math.sin(ts / 900 + st.p));
         ctx.globalAlpha = a; ctx.fillStyle = '#e8ecf4';
@@ -3928,11 +3944,6 @@
         ctx.lineTo(m.x - 70, m.y - 46); ctx.stroke();
         m.x -= m.v * .65; m.y += m.v * .45;
       });
-      var vin = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35,
-        W / 2, H / 2, Math.max(W, H) * .75);
-      vin.addColorStop(0, 'rgba(0,0,0,0)');
-      vin.addColorStop(1, 'rgba(0,0,0,.55)');
-      ctx.fillStyle = vin; ctx.fillRect(0, 0, W, H);
     }
     function loop(ts) {
       if (!document.body.contains(canvas)) return;
@@ -4220,6 +4231,16 @@
      abria o post; rotulo honesto. "1 seguidores" -> "1 seguidor".
      Modal de cadastro nao fica aberto sobre outra pagina. */
   function fixLabels() {
+    /* Scorp sem ø nos nomes (dono 02:41): texto visivel do bundle */
+    if (document.body && /Sc\u00f8rp/.test(document.body.textContent || '')) {
+      var walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        if (node.nodeValue.indexOf('Sc\u00f8rp') >= 0 &&
+            !node.parentElement.closest('input,textarea,[contenteditable]'))
+          node.nodeValue = node.nodeValue.replace(/Sc\u00f8rp/g, 'Scorp');
+      }
+    }
     document.querySelectorAll('.x-action-btn.views').forEach(function (b) {
       var label = b.getAttribute('aria-label') || '';
       if (label.indexOf('Ver estatísticas') === 0)
@@ -6316,14 +6337,24 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   /* Tema dim agora e Azul (dono 01:35): rotulo nas Configuracoes */
   function relabelTheme() {
-    document.querySelectorAll('[data-theme-choice="dim"], [data-theme-option="dim"]')
+    /* Temas so Azul/Preto/Branco (dono 02:18): o bundle chama o
+       dim de Cinza em varios lugares; troca o rotulo visivel. */
+    document.querySelectorAll(
+      '[data-theme-choice="dim"], [data-theme-option="dim"], ' +
+      '.delta-set-row, .x-settings-row-btn, .scorp-theme-seg-btn, ' +
+      '.delta-settings-root *, .scorp-settings-page *')
       .forEach(function (b) {
+        if (!/Cinza/.test(b.textContent || '')) return;
+        b.querySelectorAll('*').forEach(function (el) {
+          el.childNodes.forEach(function (n) {
+            if (n.nodeType === 3 && /Cinza/.test(n.textContent))
+              n.textContent = n.textContent.replace('Preto (padrão), Cinza ou Branco','Azul (padrão), Preto ou Branco').replace(/Cinza/g, 'Azul');
+          });
+        });
         b.childNodes.forEach(function (n) {
           if (n.nodeType === 3 && /Cinza/.test(n.textContent))
-            n.textContent = n.textContent.replace('Cinza', 'Azul');
+            n.textContent = n.textContent.replace('Preto (padrão), Cinza ou Branco','Azul (padrão), Preto ou Branco').replace(/Cinza/g, 'Azul');
         });
-        var sp = b.querySelector('span');
-        if (sp && sp.textContent.trim() === 'Cinza') sp.textContent = 'Azul';
       });
   }
   /* Botoes fora do lugar (dono 01:35): Sobre/Videos/Ao vivo etc.
@@ -6377,7 +6408,22 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
+  /* Sincronia leve (03:16/03:19): fundo estrelado e Gradient Blur
+     nao apareciam porque so rodavam em mutacao "relevante" e as
+     mutacoes dentro da pagina da IA/login eram ignoradas pelo
+     observer. Hash + intervalo curto e barato resolvem; canvas
+     pausa fora de tela e o trabalho por tick e minimo. */
+  function syncChrome() {
+    syncUniverse(); relabelTheme(); guardMenuLeaks();
+    document.body.classList.toggle('fn-gradient-blur-topbar',
+      /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
+  }
+  window.addEventListener('hashchange', function () {
+    setTimeout(syncChrome, 60); setTimeout(syncChrome, 450);
+  });
+  setInterval(function () { if (!document.hidden) syncChrome(); }, 900);
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', onHash);
   else onHash();
+  setTimeout(syncChrome, 300);
 })();
