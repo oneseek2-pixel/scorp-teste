@@ -6371,6 +6371,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
       syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse();
+      document.body.classList.toggle('fn-gradient-blur-topbar',
+        /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });

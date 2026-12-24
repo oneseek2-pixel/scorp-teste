@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224e5" defer></script>
+    <script src="./funcoes.js?v=20261224e6" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2360,6 +2360,15 @@
     body.fn-universe-on .delta-auth-screen,
     body.fn-universe-on .delta-auth-backdrop{
       background:transparent!important}
+    /* Gradient Blur nas topbars IA/detalhes/Artigos (02:47) */
+    body.fn-gradient-blur-topbar .x-sticky-header,
+    body.fn-gradient-blur-topbar .fn-oscix-top{
+      background:linear-gradient(180deg,
+        color-mix(in srgb,var(--bg) 82%,transparent),
+        color-mix(in srgb,var(--bg) 45%,transparent))!important;
+      -webkit-backdrop-filter:blur(14px) saturate(1.3);
+      backdrop-filter:blur(14px) saturate(1.3);
+      border-bottom:none!important}
     </style>
   </head>
   <body>
