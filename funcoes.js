@@ -816,8 +816,9 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (document.getElementById('scorp-funcoes-modal')) closeModal();
-    else if (document.querySelector('.fn-settings-sheet') &&
-             /^#settings(\/|$)/.test(location.hash || '')) closeSettingsSheet();
+    else if (document.getElementById('fn-settings-modal') ||
+             (document.querySelector('.fn-settings-sheet') &&
+              /^#settings(\/|$)/.test(location.hash || ''))) closeSettingsSheet();
     else {
       var page = document.getElementById('scorp-funcoes-page');
       if (page) { closePage(); location.hash = '#home'; }
@@ -2309,6 +2310,7 @@
       closeModal(); closePage();
       /* Fluxo real do bundle: Configuracoes -> Sair da conta ->
          Confirmar saida (mantem contas do aparelho). */
+      fnSettingsAllowPage = true; fnSettingsDeep = true;
       location.hash = '#settings';
       var tries = 0;
       var timer = setInterval(function () {
@@ -6483,58 +6485,202 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   function injectPersonalization() { applyPersonalization(); }
 
-  /* Configuracoes como folha modal padrao (dono 24/12 16:53):
-     cinza opaca arredondada flutuando com margem, fundo escurecido
-     e borrado, sobe/desce; opcoes e Personalizar navegam dentro
-     do mesmo modal, sem pagina nova. As opcoes sao as do bundle
-     (subpaginas internas dele), so a casca vira modal. */
+  /* Configuracoes = modal compacto sobre a tela atual (dono
+     24/12 17:05): nao abre mais a pagina de Configuracoes.
+     Tocar no menu abre a folha menor sobre a home, botoes
+     menores; Personalizar e opcoes navegam dentro do modal.
+     Opcao profunda carrega o conteudo do bundle dentro da
+     mesma folha compacta, sem pagina visivel atras. */
   var fnSettingsPrevHash = '#home', fnSettingsClosing = false;
-  window.addEventListener('hashchange', function () {
-    if (!/^#settings(\/|$)/.test(location.hash || ''))
-      fnSettingsPrevHash = location.hash || '#home';
-  });
+  var fnSettingsDeep = false, fnSettingsAllowPage = false;
+  var FN_SET_OPTIONS = [
+    ['account', 'Sua conta', 'Informações e dados da conta'],
+    ['personalizar', 'Personalizar', 'Cor, coração, texto e animações'],
+    ['app-studio', 'Personalização do App', 'Botões, vídeos, qualidade e push'],
+    ['privacy', 'Privacidade', 'Conta privada, DMs e bloqueios'],
+    ['security', 'Segurança e criptografia', 'Criptografia, 2FA e sessões'],
+    ['affiliates', 'Afiliados e conta secundária', 'Perfis afiliados e selos'],
+    ['storage', 'Armazenamento e dados', 'Qualidade, rascunhos e limpeza'],
+    ['open-api', 'API Aberta e Clientes', 'Chaves REST v1'],
+    ['creators-business', 'Premium e negócios', 'Premium e contas empresariais'],
+    ['help-support', 'Ajuda e atendimento', 'Suporte e criadores'],
+    ['trust-safety', 'Segurança e confiança', 'Scorp Trust'],
+    ['privacy-legal', 'Privacidade e jurídico', 'LGPD e biblioteca jurídica'],
+    ['about', 'Instalar App e sobre', 'APK, iPhone, termos e versão']
+  ];
+  function fnSettingsBackdrop() {
+    var back = document.getElementById('fn-settings-backdrop');
+    if (!back) {
+      back = document.createElement('div');
+      back.id = 'fn-settings-backdrop';
+      back.addEventListener('click', function () { closeSettingsSheet(); });
+      document.body.appendChild(back);
+    }
+    return back;
+  }
   function closeSettingsSheet(dest) {
+    var own = document.getElementById('fn-settings-modal');
     var root = document.querySelector('.fn-settings-sheet');
     var back = document.getElementById('fn-settings-backdrop');
     if (fnSettingsClosing) return;
     fnSettingsClosing = true;
+    if (own) own.classList.add('fn-closing');
     if (root) root.classList.add('fn-closing');
     if (back) back.classList.add('fn-closing');
+    var wasDeep = fnSettingsDeep;
+    fnSettingsDeep = false;
     setTimeout(function () {
       fnSettingsClosing = false;
+      if (own) own.remove();
+      if (root && root.parentElement === document.body) root.remove();
       if (back) back.remove();
-      location.hash = dest || (fnSettingsPrevHash === '#settings'
-        ? '#home' : fnSettingsPrevHash);
-    }, 270);
+      if (dest) location.hash = dest;
+      else if (wasDeep || /^#settings(\/|$)/.test(location.hash || ''))
+        location.hash = fnSettingsPrevHash === '#settings'
+          ? '#home' : fnSettingsPrevHash;
+    }, 240);
   }
+  function openSettingsModal() {
+    if (document.getElementById('fn-settings-modal') ||
+        document.querySelector('.fn-settings-sheet')) return;
+    if (!/^#settings(\/|$)/.test(location.hash || ''))
+      fnSettingsPrevHash = location.hash || '#home';
+    fnSettingsBackdrop();
+    var modal = document.createElement('div');
+    modal.id = 'fn-settings-modal';
+    modal.className = 'fn-settings-sheet fn-settings-own';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Configurações');
+    modal.innerHTML =
+      '<div class="fn-set-head"><button type="button" id="fn-set-back" ' +
+      'hidden aria-label="Voltar">‹</button>' +
+      '<strong id="fn-set-title">Configurações</strong>' +
+      '<button type="button" id="fn-settings-close" ' +
+      'aria-label="Fechar configurações">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+      '<path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
+      '<div class="fn-set-list">' + FN_SET_OPTIONS.map(function (o) {
+        return '<button type="button" class="fn-set-row" data-set-opt="' +
+          o[0] + '"><span class="fn-set-row-body"><span>' + o[1] +
+          '</span><small>' + o[2] + '</small></span>' +
+          '<span class="fn-set-chev" aria-hidden="true">›</span></button>';
+      }).join('') + '</div>' +
+      '<div class="fn-set-panel" hidden></div>';
+    document.body.appendChild(modal);
+    var list = modal.querySelector('.fn-set-list');
+    var panel = modal.querySelector('.fn-set-panel');
+    var backBtn = modal.querySelector('#fn-set-back');
+    var title = modal.querySelector('#fn-set-title');
+    modal.querySelector('#fn-settings-close')
+      .addEventListener('click', function () { closeSettingsSheet(); });
+    backBtn.addEventListener('click', function () {
+      panel.hidden = true; panel.innerHTML = ''; list.hidden = false;
+      backBtn.hidden = true; title.textContent = 'Configurações';
+      modal.scrollTop = 0;
+    });
+    list.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-set-opt]'); if (!b) return;
+      var id = b.dataset.setOpt;
+      if (id === 'personalizar') {
+        panel.innerHTML = ''; panel.appendChild(buildPersSection());
+        panel.hidden = false; list.hidden = true; backBtn.hidden = false;
+        title.textContent = 'Personalizar'; modal.scrollTop = 0;
+        return;
+      }
+      /* opcao profunda: conteudo real do bundle dentro da folha */
+      fnSettingsDeep = true;
+      modal.remove();
+      fnSettingsBackdrop();
+      fnSettingsAllowPage = true; fnSettingsDeep = true;
+      location.hash = '#settings';
+      var tries = 0, clicks = 0;
+      var timer = setInterval(function () {
+        tries++;
+        var root = document.querySelector(
+          '[data-testid="settings-root"], .delta-settings-root');
+        if (root) {
+          syncSettingsModal();
+          var inList = !!root.querySelector('.delta-set-search-wrap');
+          if (!inList && clicks > 0) { clearInterval(timer); return; }
+          var row = id === 'account'
+            ? root.querySelector('.delta-set-profile-card')
+            : root.querySelector('[data-settings-section="' + id + '"]');
+          if (!row) {
+            var title = (FN_SET_OPTIONS.find(function (o) {
+              return o[0] === id; }) || [])[1];
+            row = Array.prototype.slice.call(
+              root.querySelectorAll('.delta-set-row')).find(function (r) {
+                var t = r.querySelector('.delta-set-row-title');
+                return t && t.textContent.trim() === title;
+              });
+          }
+          if (row && inList) { clicks++; row.click(); }
+          if (clicks >= 6) clearInterval(timer);
+        }
+        if (tries > 50) clearInterval(timer);
+      }, 350);
+    });
+  }
+  /* Tocar Configuracoes nao navega: abre o modal sobre a tela. */
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest) return;
+    if (e.target.closest('#fn-settings-modal, .fn-settings-sheet')) return;
+    var el = e.target.closest(
+      '[data-go="#settings"], a[href="#settings"], .x-drawer-item, ' +
+      '.x-popover-item, .x-left-nav button, .x-left-nav a');
+    if (!el) return;
+    var label = (el.dataset && el.dataset.fnLabel) ||
+      String(el.getAttribute('aria-label') || el.textContent || '')
+        .trim().replace(/\s+/g, ' ');
+    var isSettings = el.getAttribute('data-go') === '#settings' ||
+      el.getAttribute('href') === '#settings' ||
+      label === 'Configurações e privacidade' || label === 'Configurações';
+    if (!isSettings) return;
+    e.preventDefault(); e.stopPropagation();
+    closeDrawer();
+    setTimeout(openSettingsModal, 60);
+  }, true);
+  window.addEventListener('hashchange', function () {
+    var h = location.hash || '#home';
+    if (!/^#settings(\/|$)/.test(h)) { fnSettingsPrevHash = h; return; }
+    if (fnSettingsDeep || fnSettingsAllowPage) {
+      fnSettingsAllowPage = false; return;
+    }
+    /* link direto #settings: volta pra tela anterior e abre modal */
+    try { history.replaceState(null, '',
+      location.pathname + location.search +
+      (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
+    catch (e) {}
+    setTimeout(openSettingsModal, 60);
+  });
   function syncSettingsModal() {
     if (!/^#settings(\/|$)/.test(location.hash || '')) {
       var b0 = document.getElementById('fn-settings-backdrop');
-      if (b0 && !fnSettingsClosing) b0.remove();
+      if (b0 && !fnSettingsClosing &&
+          !document.getElementById('fn-settings-modal')) b0.remove();
       return;
     }
     var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
       document.querySelector('.scorp-settings-page, [class*="settings-page"]');
     if (!root) return;
     root.classList.add('fn-settings-sheet');
-    /* folha no body: senao o blur do backdrop cobre a folha junto
-       (contexto de empilhamento da pagina) */
-    if (root.parentElement !== document.body) document.body.appendChild(root);
+    /* NAO mover o root pro body: fora do container do React os
+       cliques das opcoes morrem. Backdrop entra como irmao antes
+       da folha, no mesmo contexto, blur atras e folha acima. */
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
-    if (!document.getElementById('fn-settings-backdrop')) {
-      var back = document.createElement('div');
-      back.id = 'fn-settings-backdrop';
-      back.addEventListener('click', function () { closeSettingsSheet(); });
-      document.body.appendChild(back);
-    }
+    var back = fnSettingsBackdrop();
+    if (root.parentElement && back.parentElement !== root.parentElement)
+      root.parentElement.insertBefore(back, root);
     var headerRow = root.querySelector('.delta-set-header-row') ||
       root.querySelector('header');
     if (headerRow && !headerRow.querySelector('#fn-settings-close')) {
       var x = document.createElement('button');
       x.type = 'button'; x.id = 'fn-settings-close';
       x.setAttribute('aria-label', 'Fechar configurações');
-      x.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+      x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
         'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
         '<path d="M18 6 6 18M6 6l12 12"/></svg>';
       x.addEventListener('click', function () { closeSettingsSheet(); });
