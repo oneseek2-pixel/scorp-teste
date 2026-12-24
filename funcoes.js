@@ -6067,8 +6067,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             }).join('')
           : '<p><small>Área restrita à conta oficial/admin. ' +
             'Seus dados não são mostrados para outros usuários.</small></p>');
-      anchor.closest('section,div').parentNode.insertBefore(
-        panel, anchor.closest('section,div').nextSibling);
+      /* Painel dentro da pagina de analytics, abaixo do conteudo
+         (dono 01:41: estava dentro do cabecalho fixo, sobrepondo
+         o card bloqueado e o texto). x-eco-page e o rolavel. */
+      var eco = host.querySelector('.x-eco-page') ||
+        anchor.closest('section');
+      if (eco) eco.appendChild(panel);
+      else host.appendChild(panel);
       panel.addEventListener('click', async function (e) {
         var reviewBtn = e.target.closest('[data-monet-review]');
         var contestBtn = e.target.closest('[data-monet-contest]');
