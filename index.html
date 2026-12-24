@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224e7" defer></script>
+    <script src="./funcoes.js?v=20261224e8" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2378,6 +2378,17 @@
       .sr-set-section,.x-settings-row-btn){
       border:none!important;border-bottom:none!important;
       box-shadow:none!important}
+    /* Cards Empresas iguais (print 02:49): banner sempre,
+       avatar inteiro sobreposto */
+    html:not(#_):not(#_) .fn-emp-org-banner{
+      flex:0 0 74px!important;height:74px!important;width:100%!important;
+      object-fit:cover!important;display:block!important;
+      background:linear-gradient(135deg,#1d9bf0,#3545bd)!important}
+    html:not(#_):not(#_) .fn-emp-org-avatar{
+      position:relative!important;z-index:2!important;flex:0 0 56px!important;
+      width:56px!important;height:56px!important;margin-top:-28px!important;
+      border:3px solid var(--bg)!important;box-sizing:border-box!important}
+    html:not(#_):not(#_) .fn-emp-org{overflow:hidden!important}
     </style>
   </head>
   <body>
