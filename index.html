@@ -31,14 +31,22 @@
     <title>Scørp</title>
     <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}#scorp-instant-boot{z-index:99999;background:#000;justify-content:center;align-items:center;width:100vw;height:100dvh;min-height:-webkit-fill-available;transition:opacity .12s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#scorp-instant-boot.is-gone{opacity:0;pointer-events:none}</style>
     <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
-    var __th=localStorage.getItem('scorp_theme_boot')||(__st&&__st.settings&&__st.settings.theme);
-    document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option]');
-    if(b)try{localStorage.setItem('scorp_theme_boot',b.getAttribute('data-theme-option'))}catch(_){}},true);
-    if(__th==='light'||__th==='dim'||__th==='lights-out'){document.documentElement.setAttribute('data-theme',__th);
-    if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
+    var __th=localStorage.getItem('scorp_theme_boot');
+    document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option],[data-theme-choice]');
+    if(b)try{localStorage.setItem('scorp_theme_boot',b.getAttribute('data-theme-option')||b.getAttribute('data-theme-choice'))}catch(_){}},true);
+    /* Tema Azul (dim) e o PADRAO (dono 01:35): sem escolha salva,
+       migra uma vez p/ azul; escolha feita depois e respeitada. */
+    if(__th!=='light'&&__th!=='dim'&&__th!=='lights-out'){__th='dim';
+      try{localStorage.setItem('scorp_theme_boot','dim');
+      if(__st&&__st.settings){__st.settings.theme='dim';
+        localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}}
+    document.documentElement.setAttribute('data-theme',__th);
+    var __b=document.getElementById('scorp-boot-lock');
+    if(__b){if(__th==='light')__b.textContent=__b.textContent.replace(/#000/g,'#fff');
+      else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224c3" defer></script>
+    <script src="./funcoes.js?v=20261224d1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2047,6 +2055,105 @@
       justify-content:center!important}
     html:not(#_):not(#_) .fn-prem .fn-monet-field input{
       width:100%!important;box-sizing:border-box!important}
+
+    /* ===== Leva 01:35: spinner iOS, texto menor, * maior, sem IA
+       no post, tema Azul padrao, topbar compacta ===== */
+    /* Spinner estilo iPhone: tracos radiais girando em passos */
+    .fn-ios-spinner,.sds-btn-spinner,.x-composer-spinner,
+    .scorp-card-export-spinner{
+      border:none!important;border-radius:50%!important;
+      background:repeating-conic-gradient(from 0deg,
+        currentColor 0deg 9deg,transparent 9deg 30deg)!important;
+      -webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));
+      mask:radial-gradient(farthest-side,transparent calc(100% - 3.5px),#000 calc(100% - 3px));
+      animation:fn-ios-spin .9s steps(12) infinite!important}
+    @keyframes fn-ios-spin{to{transform:rotate(360deg)}}
+    .fn-ios-spinner{position:fixed;left:50%;top:calc(var(--fn-topbar-h,86px) + 14px);
+      width:26px;height:26px;margin-left:-13px;z-index:130;
+      color:var(--text-secondary,#8899a6);pointer-events:none}
+    @media (prefers-reduced-motion:reduce){
+      .fn-ios-spinner,.sds-btn-spinner,.x-composer-spinner{animation:none!important}}
+    /* Texto do site inteiro um passo menor (dono 01:35) */
+    :root{--font-size-base:14px}
+    body{font-size:14px}
+    html:not(#_):not(#_) .x-post-text{font-size:14px!important;line-height:1.4!important}
+    html:not(#_):not(#_) .x-post-author-btn{font-size:13px!important}
+    html:not(#_):not(#_) .x-post-handle{font-size:12.5px!important}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab{font-size:14px!important}
+    html:not(#_):not(#_) .x-mobile-drawer .x-drawer-item{font-size:16.5px!important}
+    html:not(#_):not(#_) .x-left-nav .x-nav-item{font-size:16.5px!important}
+    html:not(#_):not(#_) .x-popover-item{font-size:13.5px!important}
+    html:not(#_):not(#_) .x-header-title{font-size:16px!important}
+    html:not(#_):not(#_) .scorp-article-card .fn-art-title,
+    html:not(#_):not(#_) .x-post-article-title{font-size:16.5px!important}
+    html:not(#_):not(#_) :is(.x-settings-row-btn,.delta-set-row){font-size:14.5px!important}
+    /* * da IA ainda maior na barra de navegacao */
+    html:not(#_):not(#_) .fn-oscix-nav-mark{
+      font-size:42px!important;width:36px!important;height:36px!important;
+      line-height:36px!important}
+    /* Icone da IA fora dos posts (dono 01:35) */
+    .fn-analyze-btn{display:none!important}
+    /* Topbar da home mais compacta (dono 01:35): 107 -> ~86px */
+    :root{--fn-topbar-h:86px}
+    html:not(#_):not(#_) .x-sticky-header .x-header-bar{
+      height:44px!important;min-height:44px!important}
+    html:not(#_):not(#_) .x-home-tabs-row{height:42px!important}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab{height:42px!important}
+    html:not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{
+      width:19px!important;height:24px!important}
+    html:not(#_):not(#_) .x-mobile-avatar-trigger img,
+    html:not(#_):not(#_) .x-mobile-avatar-trigger .x-avatar{
+      width:30px!important;height:30px!important}
+    /* Tema Azul Twitter classico (dim): #15202B fundo, #1D9BF0
+       identidade, #1DA1F2 classico nos links/ativo. Modal segue
+       cinza opaco #2a2d31 (regra do dono), legivel sobre o azul. */
+    html[data-theme="dim"]{
+      --bg:#15202b!important;--bg-elevated:#1e2732!important;
+      --bg-hover:rgba(255,255,255,.04)!important;
+      --bg-hover-strong:rgba(255,255,255,.09)!important;
+      --bg-glass:#15202b!important;--bg-input:#253341!important;
+      --bg-modal:#1e2732!important;--bg-backdrop:rgba(21,32,43,.65)!important;
+      --border:#38444d!important;--border-subtle:rgba(255,255,255,.07)!important;
+      --border-strong:rgba(255,255,255,.18)!important;
+      --delta-hairline:#38444d!important;
+      --text-primary:#ffffff!important;--text-secondary:#8899a6!important;
+      --text-inverse:#15202b!important;
+      --btn-primary-bg:#1d9bf0!important;--btn-primary-text:#ffffff!important;
+      --btn-primary-hover:#1a8cd8!important;
+      --btn-inverse-bg:#eff3f4!important;--btn-inverse-hover:#d7dbdc!important;
+      --accent:#1d9bf0!important;--accent-hover:#1a8cd8!important;
+      --accent-soft:rgba(29,155,240,.12)!important;
+      --accent-ring:rgba(29,155,240,.35)!important;
+      --accent-on-solid:#ffffff!important;--tab-indicator:#1da1f2!important;
+      --scorp-blue:#1d9bf0!important;--scorp-logo-cut:#15202b!important;
+      --sds-bg-canvas:#15202b!important;--sds-bg-surface:#1e2732!important;
+      --sds-bg-panel:#1e2732!important;--sds-bg-elevated:#273340!important;
+      --sds-bg-input:#253341!important;--sds-text-primary:#ffffff!important;
+      --sds-text-secondary:#8899a6!important;--sds-cta-bg:#1d9bf0!important;
+      --sds-cta-bg-hover:#1a8cd8!important;--sds-cta-text:#ffffff!important;
+      --sds-blue:#1d9bf0!important;
+      --delta-surface:#1e2732!important;--delta-surface-2:#253341!important;
+      --delta-glass-dock:#15202b!important;
+      --scorp-modal-bg:#2a2d31!important;--scorp-modal-text:#f5f7fa!important;
+      --scorp-modal-field:rgba(255,255,255,.08)!important;
+      --scorp-thread-line:#38444d!important}
+    html[data-theme="dim"] a{color:#1da1f2}
+    html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider{
+      background:#1da1f2!important}
+    html[data-theme="dim"] .x-tab.active:after{background:#1da1f2!important}
+
+    /* Linha das abas mais fina e mais larga (dono 01:38), todas
+       as abas com indicador; cor segue o tema (azul no Azul). */
+    html:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
+      height:2.5px!important;width:1.5px!important}
+    html:not(#_):not(#_) .x-home-tabs-row .scorp-tab-glider{
+      height:2.5px!important}
+
+    html:not(#_):not(#_) .x-home-mobile-bar{
+      height:44px!important;min-height:44px!important;padding-top:0!important;
+      padding-bottom:0!important}
+    html[data-theme="dim"]:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
+      background:#1da1f2!important}
     </style>
   </head>
   <body>

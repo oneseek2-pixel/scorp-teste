@@ -5803,7 +5803,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     fnLastHaptic = now;
     window.__fnHaptics++;
     try {
-      if (navigator.vibrate) navigator.vibrate(12);
+      /* 20ms: 12ms era curto demais e nao se sentia (dono 01:36).
+         Android/Chrome vibra; iPhone/Safari nao tem navigator.vibrate. */
+      if (navigator.vibrate) navigator.vibrate(20);
     } catch (e) {}
   }
   document.addEventListener('click', function (e) {
@@ -5816,8 +5818,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '.x-sidebar-follow-btn, .scorp-short-rail-btn[aria-label*="urtir"], ' +
       'button[aria-label*="Seguir"], .x-composer-submit, .x-reply-submit-pill, ' +
       '.x-reply-send-btn, .x-dm-send-btn, .fn-oscix-send, ' +
-      'button[aria-label="Postar"], button[aria-label="Publicar"]');
-    if (btn && !btn.classList.contains('like')) fnHaptic();
+      'button[aria-label="Postar"], button[aria-label="Publicar"], ' +
+      '.x-btn-following, .scorp-follow-btn, [data-follow-btn]');
+    /* Curtir vibra tambem (dono 01:36: estava excluido daqui) */
+    if (btn) fnHaptic();
   }, true);
   /* ===== Monetizacao de criadores (dono 23:42) =====
      US$ 0,10 por publicacao aprovada. AMBIENTE DE TESTE: nenhum
@@ -6157,6 +6161,52 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       });
     } finally { monetBusy = false; }
   }
+  /* Spinner iOS acima dos posts (dono 01:35): aparece so com
+     skeleton/carregando, fixo sob a topbar, sem deslocar post. */
+  function syncIosSpinner() {
+    var loading = document.querySelector(
+      '.scorp-skeleton-list, [aria-busy="true"] .scorp-skeleton-post');
+    var el = document.getElementById('fn-ios-spinner');
+    if (loading && !el) {
+      el = document.createElement('div');
+      el.id = 'fn-ios-spinner'; el.className = 'fn-ios-spinner';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-label', 'Carregando');
+      document.body.appendChild(el);
+    } else if (!loading && el) el.remove();
+  }
+  /* Tema dim agora e Azul (dono 01:35): rotulo nas Configuracoes */
+  function relabelTheme() {
+    document.querySelectorAll('[data-theme-choice="dim"], [data-theme-option="dim"]')
+      .forEach(function (b) {
+        b.childNodes.forEach(function (n) {
+          if (n.nodeType === 3 && /Cinza/.test(n.textContent))
+            n.textContent = n.textContent.replace('Cinza', 'Azul');
+        });
+        var sp = b.querySelector('span');
+        if (sp && sp.textContent.trim() === 'Cinza') sp.textContent = 'Azul';
+      });
+  }
+  /* Botoes fora do lugar (dono 01:35): Sobre/Videos/Ao vivo etc.
+     so dentro de Configuracoes > Mais. Fora dela, some do menu,
+     da nav do PC e do popover; secao extra nao sobrevive a troca
+     de pagina. Funcao nao e apagada. */
+  var FN_HIDDEN_LABELS = ['Sobre', 'Sobre a Scørp', 'Vídeos', 'Ao vivo',
+    'Spaces', 'Itens salvos', 'Baixar o app', 'Trocar de conta', 'S9 · Gorjetas'];
+  function guardMenuLeaks() {
+    document.querySelectorAll(
+      '.x-mobile-drawer .x-drawer-item, .x-left-nav .x-nav-item, ' +
+      '.x-left-more-popover .x-popover-item').forEach(function (el) {
+        var label = el.dataset.fnLabel || menuLabel(el);
+        if (FN_HIDDEN_LABELS.indexOf(label) >= 0)
+          el.style.display = 'none';
+      });
+    if ((location.hash || '') !== '#settings')
+      document.querySelectorAll('[data-fn-settings-extra]')
+        .forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.fn-analyze-btn')
+      .forEach(function (el) { el.remove(); });
+  }
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -6173,13 +6223,14 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       fnObsScheduled = false;
       injectMenu(); injectPcMenu(); injectSettingsExtras(); unifyIcons(); enhanceFeedArticles();
       injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
-      fixMorePopover(); injectAnalyzeBtns(); syncFab(); fixLabels();
+      fixMorePopover(); syncFab(); fixLabels();
       maybeShowFeedSkeleton(); enhanceProfileCta();
       fixVerifiedBadges(); enhanceQuoteCards(); enhanceVideoLinks();
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks();
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
