@@ -3989,6 +3989,27 @@
     });
     auth.appendChild(wrap);
   }
+
+  /* Sem deslize p/ trocar aba (dono 02:33): so tocando em
+     Seu feed/Seguindo. Gesto horizontal no feed da home e
+     bloqueado; rolagem vertical continua. */
+  var fnSwipeStart = null;
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches && e.touches[0];
+    fnSwipeStart = t && e.target.closest &&
+      e.target.closest('.x-home-page,.x-home-tabs-row')
+      ? { x: t.clientX, y: t.clientY } : null;
+  }, { capture: true, passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!fnSwipeStart) return;
+    var t = e.touches && e.touches[0];
+    if (!t) return;
+    var dx = Math.abs(t.clientX - fnSwipeStart.x);
+    var dy = Math.abs(t.clientY - fnSwipeStart.y);
+    if (dx > 12 && dx > dy) {
+      e.preventDefault(); e.stopPropagation();
+    }
+  }, { capture: true, passive: false });
   function syncProfileBar() {
     var st = document.querySelector('.scorp-profile-sticky');
     if (!st) { document.body.classList.remove('fn-profile-scrolled'); return; }

@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224e3" defer></script>
+    <script src="./funcoes.js?v=20261224e4" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2366,6 +2366,8 @@
     html:not(#_):not(#_) .x-m4a-thread-continuation-item.has-next .x-thread-line,
     html:not(#_):not(#_) .x-post-card.has-child-connector .x-thread-line{
       margin-bottom:0!important}
+    html:not(#_):not(#_) :is(.x-home-page,.x-home-tabs-row){
+      touch-action:pan-y!important;overflow-x:hidden!important}
     </style>
   </head>
   <body>
