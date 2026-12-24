@@ -20,7 +20,11 @@
 
   var origFetch = window.fetch.bind(window);
   var realSupport = {};
-  try { realSupport = JSON.parse(localStorage.getItem('scorp_real_support_v1') || '{}'); } catch (e) {}
+  /* v2 (2026-12-24): a v1 guardava /api/spaces=false da era Render
+     (404) por 7 dias; com o Worker no ar isso prendia o áudio do
+     Space no fallback local — mudo para todo mundo. Bust total. */
+  try { localStorage.removeItem('scorp_real_support_v1'); } catch (e) {}
+  try { realSupport = JSON.parse(localStorage.getItem('scorp_real_support_v2') || '{}'); } catch (e) {}
   /* Famílias confirmadas 404 no servidor atual: sem sondar (sem 404 no
      console a cada visita). Re-sonda após 7 dias p/ pegar Manual Deploy. */
   var WEEK = 7 * 24 * 60 * 60 * 1000;
@@ -29,7 +33,7 @@
   });
   function supportStale(f) { return Date.now() - (realSupport[f + '_at'] || 0) > WEEK; }
   function saveRealSupport() {
-    try { localStorage.setItem('scorp_real_support_v1', JSON.stringify(realSupport)); } catch (e) {}
+    try { localStorage.setItem('scorp_real_support_v2', JSON.stringify(realSupport)); } catch (e) {}
   }
   var API = 'https://scorp-teste-api.sunset-hip.workers.dev';
 
@@ -322,17 +326,10 @@
         return jsonRes(200, { ok: true });
       }
       if (spaceMatch[2] === 'audio') {
-        /* áudio entre aparelhos exige canal no servidor (Manual Deploy);
-           aqui o endpoint responde e guarda os pedaços no aparelho. */
-        var storeKey = 'scorp_space_audio_' + spaceMatch[1];
-        var chunks = [];
-        try { chunks = JSON.parse(localStorage.getItem(storeKey) || '[]'); } catch (e) {}
-        if (method === 'POST') {
-          chunks.push(Object.assign({ seq: chunks.length + 1 }, body || {}));
-          try { localStorage.setItem(storeKey, JSON.stringify(chunks.slice(-40))); } catch (e) {}
-          return jsonRes(200, { ok: true, seq: chunks.length });
-        }
-        return jsonRes(200, { ok: true, chunks: chunks, latestSeq: chunks.length });
+        /* Áudio NUNCA cai para o aparelho: guardar local fingia
+           transmissão e ninguém ouvia. Servidor fora = erro honesto. */
+        return jsonRes(502, { ok: false,
+          error: 'Áudio do Space indisponível: servidor não respondeu.' });
       }
     }
     return null;
@@ -428,7 +425,21 @@
            reais, eles mandam; a implementação local é só o fallback
            enquanto o servidor ao vivo responde 404. */
         var family = path.split('/').slice(0, 3).join('/');
-        if (realSupport[family] !== false || supportStale(family)) {
+        if (family === '/api/spaces') {
+          /* Space (ao vivo/chat/áudio/gravação) é SEMPRE servidor-
+             primeiro e nunca entra no cache de famílias: um 404
+             antigo não pode prender o áudio no aparelho de novo. */
+          try {
+            var realSpace = await origFetch(input, init);
+            if (realSpace.status !== 404) return realSpace;
+          } catch (e) {
+            if (/\/audio(\?|$)/.test(path) || /\/recording(\?|$)/.test(path))
+              return jsonRes(502, { ok: false,
+                error: 'Áudio do Space indisponível: servidor não respondeu.' });
+          }
+          /* 404 em live/chat: fallback local abaixo; áudio/gravação
+             caem no handleApi, que responde erro honesto. */
+        } else if (realSupport[family] !== false || supportStale(family)) {
           var real = await origFetch(input, init);
           realSupport[family + '_at'] = Date.now();
           if (real.status !== 404) { realSupport[family] = true; saveRealSupport(); return real; }
@@ -6523,6 +6534,195 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* ---------- Gravação de Space: áudio real no player do bundle ----------
+     O player original (N_, data-testid sp-rec-player-*) é só um timer:
+     nenhum som sai. Aqui o clique em play/pause/seek/mudo/velocidade é
+     interceptado e toca os chunks reais persistidos no servidor
+     (GET /api/spaces/:id/recording) em sequência via AudioContext, no
+     gesto do usuário. Sem gravação no servidor: aviso honesto na tela
+     e o timer falso é desligado — nada de fingir que está tocando. */
+  var recPlay = { id: null, ctx: null, gain: null, sources: [], buffers: null,
+    playing: false, muted: false, speed: 1, startedAt: 0, offsetSec: 0,
+    totalSec: 0, truncated: false, syncing: false };
+  window.__SCORP_REC__ = recPlay;
+  function recNote(playerEl, text) {
+    if (!playerEl) return;
+    var old = playerEl.querySelector('.fn-rec-note');
+    if (old) old.remove();
+    if (!text) return;
+    var el = document.createElement('p');
+    el.className = 'fn-rec-note';
+    el.setAttribute('role', 'status');
+    el.style.cssText = 'margin:8px 2px 0;font-size:13px;opacity:.8;line-height:1.4';
+    el.textContent = text;
+    playerEl.appendChild(el);
+  }
+  function recPos() {
+    if (!recPlay.ctx) return recPlay.offsetSec;
+    return Math.min(recPlay.totalSec,
+      recPlay.offsetSec + Math.max(0, recPlay.ctx.currentTime - recPlay.startedAt) * recPlay.speed);
+  }
+  function recStopSources() {
+    recPlay.sources.forEach(function (src) {
+      src.onended = null;
+      try { src.stop(); } catch (e) {}
+      try { src.disconnect(); } catch (e) {}
+    });
+    recPlay.sources = [];
+  }
+  function recSchedule(fromSec) {
+    recStopSources();
+    var ctx = recPlay.ctx;
+    var at = ctx.currentTime + 0.05;
+    var cursor = 0, scheduled = 0;
+    recPlay.buffers.forEach(function (buf, i) {
+      var start = cursor, end = cursor + buf.duration;
+      cursor = end;
+      if (end <= fromSec) return;
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.playbackRate.value = recPlay.speed;
+      src.connect(recPlay.gain);
+      var skip = Math.max(0, fromSec - start);
+      src.start(at + Math.max(0, start - fromSec) / recPlay.speed, skip);
+      scheduled++;
+      if (i === recPlay.buffers.length - 1) {
+        src.onended = function () {
+          recPlay.playing = false; recPlay.offsetSec = 0;
+          var el = document.querySelector('[data-testid="sp-rec-player-' + recPlay.id + '"]');
+          if (el && el.getAttribute('data-playing') === 'true') {
+            recPlay.syncing = true;
+            var btn = el.querySelector('.sp-rec-play-btn');
+            if (btn) btn.click();
+            recPlay.syncing = false;
+          }
+        };
+      }
+      recPlay.sources.push(src);
+    });
+    recPlay.offsetSec = fromSec;
+    recPlay.startedAt = at;
+    recPlay.playing = scheduled > 0;
+  }
+  async function recLoadAndPlay(id, playerEl) {
+    recNote(playerEl, 'Carregando gravação…');
+    await me(); /* restaura o token do snapshot, se preciso */
+    var r = await origFetch(API + '/api/spaces/' + encodeURIComponent(id) + '/recording',
+      { headers: authHeaders(), cache: 'no-store' });
+    if (r.status === 401) throw new Error('Faça login para ouvir a gravação.');
+    if (!r.ok) throw new Error('Não deu para carregar a gravação agora.');
+    var d = await r.json();
+    var chunks = (d && d.chunks) || [];
+    if (!chunks.length)
+      throw new Error('Esta gravação não tem áudio salvo no servidor (Space antigo ou sem fala gravada).');
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) throw new Error('Este aparelho não suporta reprodução de áudio aqui.');
+    if (!recPlay.ctx) {
+      recPlay.ctx = new AC();
+      recPlay.gain = recPlay.ctx.createGain();
+      recPlay.gain.connect(recPlay.ctx.destination);
+    }
+    await recPlay.ctx.resume();
+    var buffers = [];
+    for (var i = 0; i < chunks.length; i++) {
+      var bin = atob(chunks[i].data || '');
+      var bytes = new Uint8Array(bin.length);
+      for (var j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
+      try {
+        buffers.push(await recPlay.ctx.decodeAudioData(
+          bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength)));
+      } catch (e) { /* chunk ilegível neste aparelho: pula, não finge */ }
+    }
+    if (!buffers.length)
+      throw new Error('O áudio salvo não pôde ser lido neste aparelho.');
+    recPlay.id = id;
+    recPlay.buffers = buffers;
+    recPlay.totalSec = buffers.reduce(function (a, b) { return a + b.duration; }, 0);
+    recPlay.truncated = !!d.truncated;
+    recPlay.muted = false;
+    if (recPlay.gain) recPlay.gain.gain.value = 1;
+    var slider = playerEl && playerEl.querySelector('[data-testid="sp-rec-progress-track"]');
+    var from = slider ? Number(slider.getAttribute('aria-valuenow') || 0) : 0;
+    if (!(from > 0 && from < recPlay.totalSec)) from = 0;
+    recSchedule(from);
+    recNote(playerEl, recPlay.truncated
+      ? 'Gravação parcial: o teto de tamanho do servidor foi atingido.' : '');
+  }
+  document.addEventListener('click', function (e) {
+    if (recPlay.syncing) return;
+    var btn = e.target.closest && e.target.closest(
+      '.sp-rec-play-btn, .sp-rec-seek-btn, .sp-rec-mute-btn, .sp-rec-speed-btn');
+    if (!btn) return;
+    var playerEl = btn.closest('[data-testid^="sp-rec-player-"]');
+    if (!playerEl) return;
+    var id = playerEl.getAttribute('data-testid').slice('sp-rec-player-'.length);
+    if (btn.classList.contains('sp-rec-mute-btn')) {
+      if (recPlay.id === id && recPlay.gain) {
+        recPlay.muted = !recPlay.muted;
+        recPlay.gain.gain.value = recPlay.muted ? 0 : 1;
+      }
+      return;
+    }
+    if (btn.classList.contains('sp-rec-speed-btn')) {
+      var speeds = [1, 1.25, 1.5, 2];
+      recPlay.speed = speeds[(speeds.indexOf(recPlay.speed) + 1) % speeds.length];
+      if (recPlay.id === id && recPlay.buffers && recPlay.playing)
+        recSchedule(recPos());
+      return;
+    }
+    if (btn.classList.contains('sp-rec-seek-btn')) {
+      if (recPlay.id === id && recPlay.buffers) {
+        var delta = btn.getAttribute('data-testid') === 'sp-rec-rewind-btn' ? -15 : 15;
+        var target = Math.max(0, Math.min(recPlay.totalSec - 0.1, recPos() + delta));
+        var wasPlaying = recPlay.playing;
+        recSchedule(target);
+        recPlay.playing = wasPlaying;
+        if (!wasPlaying && recPlay.ctx) recPlay.ctx.suspend();
+      }
+      return;
+    }
+    /* play/pause */
+    if (recPlay.id === id && recPlay.buffers) {
+      if (recPlay.playing) {
+        recPlay.playing = false;
+        if (recPlay.ctx) recPlay.ctx.suspend(); /* congela a posição */
+      } else {
+        recPlay.playing = true;
+        if (recPlay.ctx) recPlay.ctx.resume();
+      }
+      return;
+    }
+    recStopSources();
+    recPlay.playing = false;
+    recLoadAndPlay(id, playerEl).catch(function (err) {
+      recPlay.id = null; recPlay.buffers = null; recPlay.playing = false;
+      recNote(playerEl, String(err && err.message || 'Não deu para tocar a gravação.'));
+      /* desliga o timer falso do bundle: sem áudio, sem "ouvindo" */
+      if (playerEl.getAttribute('data-playing') === 'true') {
+        recPlay.syncing = true;
+        btn.click();
+        recPlay.syncing = false;
+      }
+    });
+  }, true);
+  /* scrub na barra: ao soltar, busca de verdade na mesma posição */
+  document.addEventListener('pointerup', function (e) {
+    var track = e.target.closest && e.target.closest('[data-testid="sp-rec-progress-track"]');
+    if (!track) return;
+    var playerEl = track.closest('[data-testid^="sp-rec-player-"]');
+    if (!playerEl) return;
+    var id = playerEl.getAttribute('data-testid').slice('sp-rec-player-'.length);
+    if (recPlay.id !== id || !recPlay.buffers) return;
+    setTimeout(function () {
+      var target = Number(track.getAttribute('aria-valuenow') || 0);
+      if (!(target >= 0)) return;
+      var wasPlaying = recPlay.playing;
+      recSchedule(Math.min(target, Math.max(0, recPlay.totalSec - 0.1)));
+      recPlay.playing = wasPlaying;
+      if (!wasPlaying && recPlay.ctx) recPlay.ctx.suspend();
+    }, 60);
+  }, true);
 
   /* Sincronia leve (03:16/03:19): fundo estrelado e Gradient Blur
      nao apareciam porque so rodavam em mutacao "relevante" e as
