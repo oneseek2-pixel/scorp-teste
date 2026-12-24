@@ -38,9 +38,9 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224c2" defer></script>
+    <script src="./funcoes.js?v=20261224c3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261223c1" defer></script>
+    <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
     <script type="module" src="./assets/index-BVgQ0ETV.js"></script>
     <link rel="stylesheet" href="./assets/index-DQ-XEMHE.css">
@@ -1993,6 +1993,60 @@
     html:not(#_):not(#_) .fn-emp-org-bio{
       display:-webkit-box!important;-webkit-line-clamp:3!important;
       -webkit-box-orient:vertical!important;overflow:hidden!important}
+
+    /* Topbar da home ORIGINAL de volta (dono 00:00 + 01:13: faltava):
+       avatar | logo | sino, abas Seu feed/Seguindo com o indicador
+       embaixo da ativa, sem icone ao lado da aba. So a topbar da
+       home; pesquisa minimizada e demais paginas nao mudam. O
+       indicador volta na cor do tema (sem linha azul, regra dele). */
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab .fn-feed-tab-icon,
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab.active .fn-feed-tab-icon{
+      display:none!important}
+    html:not(#_):not(#_) .x-home-tabs-row .scorp-tab-glider{
+      display:block!important;opacity:1!important;height:4.5px!important;
+      border-radius:999px!important;background:currentColor!important}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab{
+      font-size:15px!important;height:50px!important}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab.active{
+      font-weight:800!important}
+    html:not(#_):not(#_) .x-home-tabs-row .x-tab:not(.active){
+      font-weight:500!important}
+    html:not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{
+      width:22px!important;height:28px!important}
+
+    /* Menu aberto: barra de navegacao FIXA no tamanho normal
+       (dono 01:13: encolhia). O bundle empurra a barra 316px p/
+       direita junto com o drawer (so 98px apareciam). Barra fica
+       inteira, imovel, embaixo; fechou, volta a descer/subir. */
+    html.scorp-drawer-open:not(#_):not(#_) .scorp-mobile-dock-stack,
+    html.scorp-drawer-active:not(#_):not(#_) .scorp-mobile-dock-stack,
+    html.scorp-drawer-closing:not(#_):not(#_) .scorp-mobile-dock-stack,
+    html.scorp-drawer-dragging:not(#_):not(#_) .scorp-mobile-dock-stack,
+    body:has(.x-mobile-drawer.is-open) .scorp-mobile-dock-stack{
+      transform:none!important;transition:none!important;
+      animation:none!important;width:100%!important;left:0!important;
+      right:0!important}
+    html.scorp-drawer-open:not(#_):not(#_) nav.x-mobile-bottom-nav.delta-dock,
+    html.scorp-drawer-active:not(#_):not(#_) nav.x-mobile-bottom-nav.delta-dock,
+    html.scorp-drawer-closing:not(#_):not(#_) nav.x-mobile-bottom-nav.delta-dock,
+    html.scorp-drawer-dragging:not(#_):not(#_) nav.x-mobile-bottom-nav.delta-dock,
+    body:has(.x-mobile-drawer.is-open) nav.x-mobile-bottom-nav.delta-dock{
+      transform:none!important;transition:none!important;
+      animation:none!important;width:100%!important;max-width:100%!important;
+      margin:0!important}
+    html.fn-menu-open:not(#_):not(#_) .scorp-mobile-dock-stack{
+      transform:none!important}
+
+    /* Premium pessoal estilo Empresas, cards proprios (dono 01:13) */
+    html:not(#_):not(#_) .fn-prem-card{flex:0 0 240px!important;
+      min-height:0!important}
+    html:not(#_):not(#_) .fn-prem-banner{flex:0 0 56px!important;
+      height:56px!important}
+    html:not(#_):not(#_) .fn-prem-avatar{
+      display:flex!important;align-items:center!important;
+      justify-content:center!important}
+    html:not(#_):not(#_) .fn-prem .fn-monet-field input{
+      width:100%!important;box-sizing:border-box!important}
     </style>
   </head>
   <body>

@@ -22,6 +22,15 @@
         if (el.style.transform) el.style.removeProperty('transform');
         if (el.style.opacity) el.style.removeProperty('opacity');
       });
+    /* Menu aberto encolhia a barra (dono 01:13): o bundle poe
+       transform inline !important no NAV empurrando 316px; CSS nao
+       vence inline. Desfaz sempre — esconder ao rolar e do stack
+       (fn-dock-hidden), nunca do nav. */
+    document.querySelectorAll('nav.x-mobile-bottom-nav.delta-dock')
+      .forEach(function (el) {
+        if (el.style.transform) el.style.removeProperty('transform');
+        if (el.style.opacity) el.style.removeProperty('opacity');
+      });
     document.querySelectorAll(
       '[data-testid="scorp-home-fab"],.scorp-android-fab')
       .forEach(function (el) {
@@ -33,7 +42,7 @@
   function fixPush() {
     /* Menu aberto não empurra a página: shell fica no lugar. */
     if (!document.querySelector('.x-mobile-drawer.is-open')) return;
-    document.querySelectorAll('#root > div, .is-behind-push, .delta-subpage-push')
+    document.querySelectorAll('#root > div, .x-shell, .is-behind-push, .delta-subpage-push')
       .forEach(function (el) {
         if (el.style && el.style.transform &&
             /translate3d\((?!0px)/.test(el.style.transform))

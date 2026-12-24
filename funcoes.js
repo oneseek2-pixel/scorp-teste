@@ -814,7 +814,7 @@
     var nav = e.target.closest && e.target.closest(
       '.delta-dock button:not([data-oscix-nav]), .x-mobile-bottom-nav button:not([data-oscix-nav]), ' +
       '.x-left-nav button:not([data-oscix-nav]):not([data-fn-menu]), ' +
-      '.x-drawer-item:not([data-fn-menu])');
+      '.x-drawer-item:not([data-fn-menu]), .x-popover-item:not([data-fn-menu])');
     if (!nav) return;
     closePage();
     closeModal();
@@ -823,7 +823,7 @@
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
     about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
-    videos: 'Vídeos curtos', carteira: 'Carteira',
+    videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
@@ -873,6 +873,27 @@
     document.documentElement.style.removeProperty('--fn-vvh');
     document.documentElement.style.removeProperty('--fn-oscix-pad');
   }
+  /* Vazamento entre paginas (dono 01:15): painel injetado numa
+     pagina (monetizacao no Creator Studio, detalhes da DM, Seguir
+     dos comentarios) nao pode sobreviver na proxima. */
+  function cleanupInjected() {
+    if (!/^#analytics/.test(location.hash || '')) {
+      var monet = document.getElementById('fn-monet');
+      if (monet) monet.remove();
+    }
+    if (!/^#(messages|dm)/.test(location.hash || '')) {
+      document.querySelectorAll('.fn-dm-details').forEach(function (el) {
+        el.remove(); });
+      document.body.classList.remove('fn-dm-search-open');
+    }
+    if (!document.querySelector('.scorp-shorts-overlay'))
+      document.querySelectorAll('.fn-comments-follow').forEach(function (el) {
+        el.remove(); });
+    if (document.querySelector('.x-mobile-drawer.is-open'))
+      document.documentElement.classList.remove('fn-dock-hidden');
+  }
+  window.addEventListener('hashchange', function () {
+    setTimeout(cleanupInjected, 60); });
   function closePage() {
     fnPendingRoute = null; fnPaintedRoute = null;
     delete document.documentElement.dataset.fnRoute;
@@ -889,6 +910,7 @@
     var page = document.getElementById('scorp-funcoes-page');
     if (page) { renderSeq++; page.remove(); }
     fnPushed = false;
+    cleanupInjected();
     if (titleBeforePage !== null) { document.title = titleBeforePage; titleBeforePage = null; }
   }
   /* Voltar do navegador fecha o painel e libera o menu (bug QA 16:13):
@@ -898,8 +920,15 @@
     if (document.getElementById('scorp-funcoes-modal')) { closeModal(true); return; }
     /* Bundle volta no historico ao ver hash desconhecido enquanto a
        pagina ainda carrega: nao e Voltar do usuario, nao fecha. */
-    if (fnPendingRoute && fnPendingRoute !== fnPaintedRoute &&
-        Date.now() - lastRouteAt < 20000) return;
+    if (Date.now() - lastRouteAt < 2500 &&
+        (fnPendingRoute || fnPaintedRoute)) {
+      /* Bundle fez history.back() ao ver hash da nossa pagina:
+         nao e Voltar do usuario. Reafirma a rota e fica. */
+      var r0 = fnPendingRoute || fnPaintedRoute;
+      try { history.replaceState(null, '',
+        location.pathname + location.search + '#' + r0); } catch (e) {}
+      return;
+    }
     if (document.getElementById('scorp-funcoes-page')) closePage();
   });
   async function renderPage(route) {
@@ -1344,6 +1373,126 @@
         '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
         'data-business-plan="acesso-total">Começar agora</button></div>' +
         '</div>';
+        } else if (route === 'premium') {
+      /* Premium pessoal (dono 01:13): mêsmo estilo organizado da
+         pagina Empresas (titulo, carrossel, planos, ferramentas,
+         comparar, rodape), mas conteudo e cards proprios. Sem
+         modais de exemplo no fundo, sem hero gigante, sem azul de
+         contorno. Nao se compra: fila gratuita ou código de acesso
+         de 1 mês, usó único. */
+      var blueSeal = function (size) {
+        return verifiedSvg('blue', size || 16)
+          .replace('x-verified-icon', 'fn-emp-seal-icon')
+          .replace(/title="[^"]*"/, 'title="Selo azul"');
+      };
+      var premActive = monetHasPremium(user);
+      var premCards = [
+        ['Selo azul', '@' + (user && user.username || 'você'),
+          'Seu nome com o selo azul de Premium em posts, perfil, busca e comentários.'],
+        ['Monetização', 'US$ 0,10 por publicação',
+          'So quem tem Premium entra no Programa de Criadores e ganha por publicação aprovada.'],
+        ['Oscix', 'IA oficial da Scørp',
+          'Pesquisa na internet, analisa posts e responde menções com fonte.'],
+        ['Creator Studio', 'Seus numeros',
+          'Estatísticas, revisão de publicações, carteira e histórico num lugar so.']];
+      var premTools = [
+        ['radar', 'Selo que aparece em todo lugar',
+          'Um modelo só de selo, ao lado do nome, em todas as paginas.'],
+        ['estatisticas', 'Ganhe pelo que publica',
+          'Revisao automatica por IA, credito na carteira e saque via Pix.'],
+        ['afiliados', 'Feito para criadores pequenos',
+          'Premium não se compra: entra na fila gratuita ou ativa com código.'],
+        ['defesa', 'Conta protegida',
+          'Defesa contra conta falsa e roubo de identidade para quem e Premium.']];
+      var premRows = [
+        ['Selo azul ao lado do nome', '—', '✓'],
+        ['Monetização de criadores', '—', '✓'],
+        ['Carteira e saque via Pix', '—', '✓'],
+        ['Oscix e agentes de pesquisa', 'Básico', 'Completo'],
+        ['Creator Studio', '—', '✓'],
+        ['Artigos e vídeos curtos', '✓', '✓'],
+        ['Spaces ao vivo', '✓', '✓']];
+      body = '<div class="fn-emp fn-prem">' +
+        '<h2>Seu perfil com selo azul<br>' +
+        '<span class="fn-emp-dim">e monetização de criador</span></h2>' +
+        '<div class="fn-emp-carousel" aria-label="Benefícios do Premium">' +
+        premCards.map(function (c) {
+          return '<article class="fn-emp-org fn-prem-card">' +
+            '<div class="fn-emp-org-banner fn-prem-banner"></div>' +
+            '<div class="fn-emp-org-body">' +
+            '<span class="fn-emp-org-avatar fn-prem-avatar">' + blueSeal(26) + '</span>' +
+            '<span class="fn-emp-org-name">' + esc(c[0]) + blueSeal(16) + '</span>' +
+            '<span class="fn-emp-org-handle">' + esc(c[1]) + '</span>' +
+            '<span class="fn-emp-org-bio">' + esc(c[2]) + '</span>' +
+            '</div></article>'; }).join('') + '</div>' +
+        '<p class="fn-emp-lead">O Premium da Scørp não se compra com dinheiro: ' +
+        'você entra na fila de liberação gratuita ou ativa 1 mês na hora ' +
+        'com um código de acessó de usó único.</p>' +
+        (premActive
+          ? '<div class="fn-emp-status" role="status">Premium ativo nesta conta. ' +
+            'Monetização liberada no Creator Studio e na Carteira.</div>'
+          : '') +
+        '<h2>Ative do seu jeito<br>' +
+        '<span class="fn-emp-dim">Fila gratuita ou código de acesso</span></h2>' +
+        '<div class="fn-emp-plans">' +
+        '<article class="fn-emp-card is-total">' +
+        '<div class="fn-emp-card-top"><h3>Código de acesso</h3>' +
+        '<span class="fn-emp-popular">Na hora</span></div>' +
+        '<div class="fn-emp-price">1 mês<small> de Premium</small></div>' +
+        '<div class="fn-emp-billing">Usó único: ativou, acabou</div>' +
+        '<label class="fn-monet-field">Código de acesso' +
+        '<input id="fn-prem-code" type="text" autocomplete="off" ' +
+        'inputmode="numeric"></label>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+        'id="fn-prem-activate">Ativa agora</button>' +
+        '<p id="fn-prem-note" role="status"></p>' +
+        '<div class="fn-emp-includes">Inclui:</div>' +
+        '<ul class="fn-emp-feats">' +
+        ['Selo azul por 1 mês', 'Monetização de criadores liberada',
+         'Carteira com saque via Pix', 'Creator Studio completo']
+          .map(function (f, i) {
+            return '<li>' + empIcon(EMP_FEAT_ICONS[i % EMP_FEAT_ICONS.length]) +
+              '<span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
+        '</article>' +
+        '<article class="fn-emp-card">' +
+        '<div class="fn-emp-card-top"><h3>Fila gratuita</h3></div>' +
+        '<div class="fn-emp-price">30 dias<small> grátis</small></div>' +
+        '<div class="fn-emp-billing">Liberacao em levas, sem cartão</div>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+        'id="fn-prem-queue">Entrar na fila</button>' +
+        '<p id="fn-prem-queue-note" role="status"></p>' +
+        '<div class="fn-emp-includes">Para começar:</div>' +
+        '<ul class="fn-emp-feats">' +
+        ['Selo azul por 30 dias', 'Monetização durante o periodo',
+         'Sem código e sem pagamento']
+          .map(function (f, i) {
+            return '<li>' + empIcon(EMP_FEAT_ICONS[(i + 2) % EMP_FEAT_ICONS.length]) +
+              '<span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
+        '</article></div>' +
+        '<p class="fn-emp-note">Ambiente de teste: nenhum dinheiro real se move. ' +
+        'Código de acessó vale 1 mês a partir da ativação, uma vez por conta ' +
+        'neste aparelho.</p>' +
+        '<h2>O que muda com Premium<br>' +
+        '<span class="fn-emp-dim">Benefícios no seu dia a dia</span></h2>' +
+        '<div class="fn-emp-tools">' + premTools.map(function (t) {
+          return '<section class="fn-emp-tool"><div class="fn-emp-tool-art">' +
+            empToolArt(t[0]) + '</div><h3>' + esc(t[1]) + '</h3><p>' +
+            esc(t[2]) + '</p></section>'; }).join('') + '</div>' +
+        '<h2>Comparar</h2>' +
+        '<table class="fn-emp-table"><thead><tr><th scope="col">Benefício</th>' +
+        '<th scope="col">Grátis</th><th scope="col">Premium</th></tr></thead>' +
+        '<tbody>' + premRows.map(function (row) {
+          return '<tr><th scope="row">' + esc(row[0]) + '</th><td>' +
+            esc(row[1]) + '</td><td>' + esc(row[2]) + '</td></tr>';
+        }).join('') + '</tbody></table>' +
+        '<div class="fn-emp-footer">' +
+        '<h2>Pronto para o selo azul?<br>' +
+        '<span class="fn-emp-dim">Ative com código ou entre na fila</span></h2>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+        'data-go="#carteira">Abrir minha Carteira</button>' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#programa-criadores">Programa de Criadores</button>' +
+        '</div></div>';
     } else if (route === 's9') {
       var creators = (st.users || []).filter(function (u) { return !user || u.id !== user.id; });
       body = '<div class="scorp-subpage-section"><strong>Gorjeta para criadores</strong>' +
@@ -1457,6 +1606,12 @@
     }
 
     var page = document.getElementById('scorp-funcoes-page');
+    if (page && ((route === 'oscix') !==
+        (page.parentNode && page.parentNode.classList &&
+         page.parentNode.classList.contains('x-main')))) {
+      page.remove(); page = null; restoreMain();
+    }
+    cleanupInjected();
     if (!page) {
       if (!fnPushed) {
         try { history.pushState({ fnPage: route }, '', location.href); fnPushed = true; } catch (e) {}
@@ -1500,10 +1655,11 @@
            Artigos: botão Escrever na direita da topbar, como no X. */
         (route === 'oscix' ? '' :
         '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
-          (route === 'empresas'
+          (route === 'empresas' || route === 'premium'
             ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
-              'Empresarial Premium' +
-              verifiedSvg('gold', 16).replace('x-verified-icon', 'fn-emp-seal-icon') +
+              (route === 'premium' ? 'Scørp Premium' : 'Empresarial Premium') +
+              verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
+                .replace('x-verified-icon', 'fn-emp-seal-icon') +
               '</span>' +
               '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
               'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
@@ -1538,7 +1694,18 @@
       closePage(); location.hash = '#home';
     });
     page.querySelectorAll('[data-go]').forEach(function (b) {
-      b.addEventListener('click', function () { location.hash = b.dataset.go; });
+      b.addEventListener('click', function () {
+        var target = (b.dataset.go || '').replace(/^#/, '');
+        if (ROUTES[target]) {
+          try { history.replaceState(null, '',
+            location.pathname + location.search + '#' + target); }
+          catch (e) {}
+          renderPage(target);
+        } else {
+          closePage();
+          location.hash = b.dataset.go;
+        }
+      });
     });
     page.querySelectorAll('[data-open-space]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1712,6 +1879,47 @@
         monetSave(user, d);
         wnote('Saque solicitado/pendente. Nenhum Pix enviado no teste.');
         setTimeout(function () { renderPage('carteira'); }, 900);
+      });
+    }
+
+    if (route === 'premium') {
+      var premNote = function (m) {
+        var n = document.getElementById('fn-prem-note');
+        if (n) n.textContent = m;
+      };
+      var actBtn = document.getElementById('fn-prem-activate');
+      if (actBtn) actBtn.addEventListener('click', async function () {
+        var code = document.getElementById('fn-prem-code').value.trim();
+        if (!code) { premNote('Digite o código de acesso.'); return; }
+        var hash = await monetSha256(code);
+        var used = [];
+        try { used = JSON.parse(localStorage.getItem(
+          'scorp_access_used_v1') || '[]'); } catch (e) {}
+        if (MONET_CODE_HASHES.indexOf(hash) < 0) {
+          premNote('Código inválido.'); return; }
+        if (used.indexOf(hash) >= 0) {
+          premNote('Código já usado.'); return; }
+        used.push(hash);
+        var exp = new Date(Date.now() + 30 * 86400000);
+        try {
+          localStorage.setItem('scorp_access_used_v1', JSON.stringify(used));
+          localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
+            activatedAt: new Date().toISOString(),
+            expiresAt: exp.toISOString(), premiumDurationDays: 30 }));
+        } catch (e) {}
+        premNote('Premium ativo por 1 mês, até ' +
+          exp.toLocaleDateString('pt-BR') + '.');
+        setTimeout(function () { renderPage('premium'); }, 900);
+      });
+      var queueBtn = document.getElementById('fn-prem-queue');
+      if (queueBtn) queueBtn.addEventListener('click', function () {
+        var n = document.getElementById('fn-prem-queue-note');
+        try {
+          localStorage.setItem('scorp_premium_queue_v1',
+            new Date().toISOString());
+        } catch (e) {}
+        if (n) n.textContent = 'Você entrou na fila gratuita neste ' +
+          'aparelho. A liberação acontece em levas.';
       });
     }
     if (route === 'oscix') bindOscix(function () { return user; });
@@ -1987,8 +2195,9 @@
        cancela o render. Navegação real fecha via dock/menu/Escape ou
        hash de outra rota conhecida. */
     if ((location.hash === '#home' || location.hash === '') &&
-        Date.now() - lastRouteAt < 20000) return;
+        Date.now() - lastRouteAt < 2500) return;
     if (page) closePage();
+    cleanupInjected();
   }
   window.addEventListener('hashchange', onHash);
   if (currentRoute()) renderPage(currentRoute());
@@ -2052,9 +2261,12 @@
   function goMenuTarget(hash) {
     closePage(); closeModal();
     setTimeout(function () {
-      location.hash = hash;
       var route = hash.replace('#', '');
-      if (ROUTES[route]) renderPage(route);
+      if (ROUTES[route]) {
+        try { history.replaceState(null, '',
+          location.pathname + location.search + hash); } catch (e) {}
+        renderPage(route);
+      } else location.hash = hash;
     }, 120);
   }
   function confirmSair() {
@@ -2121,11 +2333,24 @@
     return clone;
   }
   document.addEventListener('click', function (e) {
+    var link = e.target.closest &&
+      e.target.closest('a[href="#premium"], button');
+    if (link && !link.closest('#scorp-funcoes-page') &&
+        ((link.getAttribute('href') === '#premium') ||
+         /Ver Scørp Premium/.test(link.textContent || ''))) {
+      e.preventDefault(); e.stopPropagation();
+      goMenuTarget('#premium');
+      return;
+    }
     var item = e.target.closest && e.target.closest('.x-drawer-item, .x-popover-item');
-    if (!item || menuLabel(item) !== 'Empresas') return;
+    if (!item) return;
+    var label = menuLabel(item);
+    if (label !== 'Empresas' && label !== 'Premium') return;
+    /* Premium novo e pagina nossa: sem interceptar, o bundle abre
+       a pagina antiga por baixo (vazamento pagina sobre pagina). */
     e.preventDefault(); e.stopPropagation();
     closeDrawer();
-    goMenuTarget('#empresas');
+    goMenuTarget(label === 'Premium' ? '#premium' : '#empresas');
   }, true);
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
@@ -5955,6 +6180,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
+      cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
