@@ -1,4 +1,4 @@
-/* Scørp — camada FUNCIONAL (sem mexer no design original do Antigravity).
+/* Scorp — camada FUNCIONAL (sem mexer no design original do Antigravity).
  *
  * O bundle original chama APIs que o servidor de teste (versão antiga no
  * Render, sem Manual Deploy) ainda não tem: trust, LGPD, suporte, API v1,
@@ -192,7 +192,7 @@
         return jsonRes(200, { ok: true, safetyControls: body || {} });
       }
       if (seg.indexOf('/api/admin/') === 0)
-        return jsonRes(403, { error: 'Acesso restrito à equipe autorizada do Scørp.' });
+        return jsonRes(403, { error: 'Acesso restrito à equipe autorizada do Scorp.' });
       return jsonRes(404, { error: 'Rota não existe na API de teste.', path: seg });
     }
 
@@ -277,7 +277,7 @@
       var st4 = await state();
       var keys = [];
       try { keys = JSON.parse(localStorage.getItem('scorp_api_keys_v1') || '[]'); } catch (e) {}
-      if (seg === '/api/v1/info') return jsonRes(200, { ok: true, name: 'Scørp API', version: 'v1' });
+      if (seg === '/api/v1/info') return jsonRes(200, { ok: true, name: 'Scorp API', version: 'v1' });
       if (seg === '/api/v1/keys' && method === 'GET')
         return jsonRes(200, { keys: keys.map(function (k) {
           return { id: k.id, name: k.name, scopes: k.scopes, createdAt: k.createdAt }; }) });
@@ -410,7 +410,7 @@
     var u;
     try { u = new URL(urlStr, location.href); } catch (e) { return origFetch(input, init); }
     var idx = u.pathname.indexOf('/api/');
-    /* Só API da Scørp: pesquisa do Oscix (Wikipedia etc.) passa direto */
+    /* Só API da Scorp: pesquisa do Oscix (Wikipedia etc.) passa direto */
     if (idx < 0 || (u.origin !== location.origin && u.origin !== API))
       return origFetch(input, init);
     var path = u.pathname.slice(idx) + (u.search || '');
@@ -484,7 +484,7 @@
 
   /* Artigos no formato do print do X que o dono mandou (2026-12-22):
      card grande, capa no topo com degradê escuro descendo, selo
-     "Artigo" com a marca da Scørp, título negrito grande até 3 linhas,
+     "Artigo" com a marca da Scorp, título negrito grande até 3 linhas,
      descrição cinza até 2 linhas. Sem capa: fundo escuro do tema,
      mesmo layout. Vale no feed (card do bundle) e na lista #articles. */
   if (!document.getElementById('fn-article-style')) {
@@ -822,14 +822,14 @@
 
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
-    about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
+    about: 'Sobre a Scorp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
     return u ? { name: u.name || u.username, handle: '@' + u.username, avatar: u.avatar || './assets/default_avatar.svg' }
-             : { name: 'Scørp', handle: '@scorp', avatar: './assets/default_avatar.svg' };
+             : { name: 'Scorp', handle: '@scorp', avatar: './assets/default_avatar.svg' };
   }
   function postRow(st, p) {
     var a = userName(st, p.authorId);
@@ -903,7 +903,7 @@
       try { history.replaceState(null, '', location.pathname + location.search + '#home'); }
       catch (e) {}
     }
-    document.title = 'Scørp';
+    document.title = 'Scorp';
     restoreMain();
     var modal = document.getElementById('scorp-funcoes-modal');
     if (modal) { modal.remove(); modalPushed = false; modalReturnFocus = null; }
@@ -939,7 +939,7 @@
     var seq = ++renderSeq;
     lastRouteAt = Date.now();
     if (titleBeforePage === null) titleBeforePage = document.title;
-    document.title = ROUTES[route] + ' · Scørp';
+    document.title = ROUTES[route] + ' · Scorp';
     /* Lag para aparecer (dono, 17:00): a pagina esperava o estado
        inteiro do servidor (1,8 MB, Render dormindo = segundos) antes
        de pintar. Oscix nao precisa de estado: pinta ja e o usuario
@@ -1176,7 +1176,7 @@
             postRow(st, p) + '</div>';
         }).join('') : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>');
     } else if (route === 'about') {
-      body = '<div class="scorp-subpage-section"><strong>Scørp</strong>' +
+      body = '<div class="scorp-subpage-section"><strong>Scorp</strong>' +
         '<span>Posts reais, números reais, Spaces de áudio ao vivo e Lives com PC.</span>' +
         '<span>' + (st.users || []).length + ' contas · ' + posts.length + ' posts · ' +
         (st.spaces || []).length + ' Spaces · ' + (st.communities || []).length + ' comunidades</span>' +
@@ -1189,7 +1189,7 @@
     } else if (route === 'download') {
       var ua = navigator.userAgent || '';
       var platform = /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Android/i.test(ua) ? 'Android' : 'Computador';
-      body = '<div class="scorp-subpage-section"><strong>Instalar a Scørp</strong>' +
+      body = '<div class="scorp-subpage-section"><strong>Instalar a Scorp</strong>' +
         '<span>Você está em: ' + platform + '. Instalado, abre em tela cheia, sem barra do navegador.</span></div>' +
         '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-install">Instalar app</button>' +
         '<div class="scorp-subpage-section"><strong>Android</strong>' +
@@ -1202,7 +1202,7 @@
       var drafts = [];
       try { drafts = JSON.parse(localStorage.getItem('scorp_ad_drafts_v1') || '[]'); } catch (e) {}
       body = '<div class="scorp-subpage-section"><strong>SCØRP Ads</strong>' +
-        '<span>Anúncios na Scørp ainda não estão abertos para publicar: hoje só @italo e @scorp podem publicar campanha.</span>' +
+        '<span>Anúncios na Scorp ainda não estão abertos para publicar: hoje só @italo e @scorp podem publicar campanha.</span>' +
         '<span>' + drafts.length + ' rascunho(s) de anúncio neste aparelho.</span></div>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#empresas">Empresas</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>';
@@ -1277,12 +1277,12 @@
           followers: count ? count + ' seguidores' : fallback.followers };
       };
       var orgs = [
-        orgFromState('scorp', { name: 'Scørp', handle: 'scorp',
+        orgFromState('scorp', { name: 'Scorp', handle: 'scorp',
           bio: 'A rede social feita para posts reais e criadores de verdade.',
           avatar: './assets/scorpe_avatar.svg', banner: './assets/scorp_banner_official.svg',
           followers: 'Perfil oficial' }),
         orgFromState('oscix', { name: 'Oscix', handle: 'oscix',
-          bio: 'Ø IA oficial da Scørp. Pesquiso na internet e respondo com fonte.',
+          bio: 'Ø IA oficial da Scorp. Pesquiso na internet e respondo com fonte.',
           avatar: './assets/oscix_avatar.svg', banner: './assets/oscix_banner.svg',
           followers: 'Perfil oficial' }),
         { name: 'Blive', handle: 'blivebr',
@@ -1324,13 +1324,13 @@
         ['suporte', 'Suporte VIP',
           'Atendimento prioritário de quem conhece a sua conta.']];
       body = '<div class="fn-emp">' +
-        '<h2>A maneira mais rápida de crescer na Scørp</h2>' +
+        '<h2>A maneira mais rápida de crescer na Scorp</h2>' +
         '<div class="fn-emp-carousel" id="fn-emp-carousel" ' +
-        'aria-label="Exemplos de perfis na Scørp">' +
+        'aria-label="Exemplos de perfis na Scorp">' +
         orgs.map(function (o) { return orgCard(o, false); }).join('') +
         orgs.map(function (o) { return orgCard(o, true); }).join('') + '</div>' +
         '<p class="fn-emp-lead">Organizações usam o Empresarial Premium para crescer ' +
-        'mais rápido na Scørp e acessar recursos exclusivos.</p>' +
+        'mais rápido na Scorp e acessar recursos exclusivos.</p>' +
         (req ? '<div class="fn-emp-status" role="status">Pedido registrado: <strong>' +
           esc(businessPlan(req.plan).name) + '</strong> para ' + esc(req.company) +
           (req.receiptCode ? ' · ' + esc(req.receiptCode) : '') +
@@ -1368,7 +1368,7 @@
         'stroke="currentColor" stroke-dasharray="3 5" opacity=".35"/>' +
         '<g transform="translate(94 59) scale(1.45)"><path fill="#e2b719" d="' +
         VERIFIED_PATH + '"/></g></svg>' +
-        '<h2>Junte-se às marcas que crescem mais rápido na Scørp<br>' +
+        '<h2>Junte-se às marcas que crescem mais rápido na Scorp<br>' +
         '<span class="fn-emp-dim">Comece em minutos</span></h2>' +
         '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
         'data-business-plan="acesso-total">Começar agora</button></div>' +
@@ -1391,7 +1391,7 @@
           'Seu nome com o selo azul de Premium em posts, perfil, busca e comentários.'],
         ['Monetização', 'US$ 0,10 por publicação',
           'So quem tem Premium entra no Programa de Criadores e ganha por publicação aprovada.'],
-        ['Oscix', 'IA oficial da Scørp',
+        ['Oscix', 'IA oficial da Scorp',
           'Pesquisa na internet, analisa posts e responde menções com fonte.'],
         ['Creator Studio', 'Seus numeros',
           'Estatísticas, revisão de publicações, carteira e histórico num lugar so.']];
@@ -1425,7 +1425,7 @@
             '<span class="fn-emp-org-handle">' + esc(c[1]) + '</span>' +
             '<span class="fn-emp-org-bio">' + esc(c[2]) + '</span>' +
             '</div></article>'; }).join('') + '</div>' +
-        '<p class="fn-emp-lead">O Premium da Scørp não se compra com dinheiro: ' +
+        '<p class="fn-emp-lead">O Premium da Scorp não se compra com dinheiro: ' +
         'você entra na fila de liberação gratuita ou ativa 1 mês na hora ' +
         'com um código de acessó de usó único.</p>' +
         (premActive
@@ -1554,7 +1554,7 @@
         '</div></div>';
     } else if (route === 'programa-criadores') {
       body = '<div class="fn-monet fn-program">' +
-        '<h2>Programa de Criadores da Scørp</h2>' +
+        '<h2>Programa de Criadores da Scorp</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo de qualidade e ganhe ' +
         '<strong>US$ 0,10 por publicação aprovada</strong>, creditado ' +
         'automaticamente na sua Carteira.</p>' +
@@ -1658,7 +1658,7 @@
         '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
           (route === 'empresas' || route === 'premium'
             ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
-              (route === 'premium' ? 'Scørp Premium' : 'Empresarial Premium') +
+              (route === 'premium' ? 'Scorp Premium' : 'Empresarial Premium') +
               verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
                 .replace('x-verified-icon', 'fn-emp-seal-icon') +
               '</span>' +
@@ -1928,7 +1928,7 @@
       var terms = document.getElementById('fn-terms');
       var privacy = document.getElementById('fn-privacy');
       if (terms) terms.addEventListener('click', function () {
-        openModal('Termos de uso', '<p>Use a Scørp com respeito: nada de spam, assédio, ' +
+        openModal('Termos de uso', '<p>Use a Scorp com respeito: nada de spam, assédio, ' +
           'conteúdo ilegal ou se passar por outra pessoa. Contas que quebrarem as regras ' +
           'podem ser restringidas. Ambiente de teste: dados são descartáveis.</p>');
       });
@@ -1943,7 +1943,7 @@
         if (window.__SCORP_INSTALL_PROMPT__) {
           window.__SCORP_INSTALL_PROMPT__.prompt();
         } else {
-          openModal('Instalar a Scørp', '<p>Android: menu do navegador → Instalar app.<br>' +
+          openModal('Instalar a Scorp', '<p>Android: menu do navegador → Instalar app.<br>' +
             'iPhone: Compartilhar → Adicionar à Tela de Início.</p>');
         }
       });
@@ -1953,7 +1953,7 @@
         b.addEventListener('click', async function () {
           var url = location.origin + location.pathname + '#spaces';
           try {
-            if (navigator.share) { await navigator.share({ title: 'Space na Scørp', url: url }); return; }
+            if (navigator.share) { await navigator.share({ title: 'Space na Scorp', url: url }); return; }
             throw new Error('sem share');
           } catch (e) {
             try { await navigator.clipboard.writeText(url); toast('Link copiado: ' + url); }
@@ -2083,7 +2083,7 @@
             '<label class="fn-emp-field">Site da organização' +
             '<input class="x-input" id="fn-emp-site" type="url" maxlength="160" ' +
             'autocomplete="url" placeholder="https://suaempresa.com.br">' +
-            '<small>O site deve estar ao vivo e na bio da sua conta na Scørp.</small></label>' +
+            '<small>O site deve estar ao vivo e na bio da sua conta na Scorp.</small></label>' +
             '<label class="fn-emp-field">Seu nome completo' +
             '<input class="x-input" id="fn-emp-name" type="text" maxlength="100" ' +
             'autocomplete="name" placeholder="Seu nome completo"></label>' +
@@ -2092,7 +2092,7 @@
             'autocomplete="email" placeholder="voce@suaempresa.com.br"></label>' +
             '<label class="fn-emp-terms"><input type="checkbox" id="fn-emp-terms">' +
             '<span>Ao marcar esta caixa, você indica que leu e concorda com os termos ' +
-            'e condições e consente em receber e-mails de marketing da Scørp, dos quais ' +
+            'e condições e consente em receber e-mails de marketing da Scorp, dos quais ' +
             'você pode cancelar a inscrição a qualquer momento.</span></label>',
             '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
             'id="fn-emp-confirm" style="flex:1;min-height:48px">Enviar</button>');
@@ -2339,7 +2339,7 @@
       e.target.closest('a[href="#premium"], button');
     if (link && !link.closest('#scorp-funcoes-page') &&
         ((link.getAttribute('href') === '#premium') ||
-         /Ver Scørp Premium/.test(link.textContent || ''))) {
+         /Ver Scorp Premium/.test(link.textContent || ''))) {
       e.preventDefault(); e.stopPropagation();
       goMenuTarget('#premium');
       return;
@@ -2517,7 +2517,7 @@
 
   /* Card de artigo no feed (print do X): o bundle mostra caixinha com
      título e a capa solta embaixo como mídia. Junta os dois num card
-     só: capa com degradê, selo Scørp, título grande, descrição. */
+     só: capa com degradê, selo Scorp, título grande, descrição. */
   var artDescCache = null;
   function articleDescriptions() {
     if (artDescCache) return artDescCache;
@@ -2713,7 +2713,7 @@
         var hit = sd && sd.query && sd.query.search && sd.query.search[0];
         if (!hit) continue;
         /* relevância: título tem que compartilhar palavra com a pergunta,
-           senão é assunto errado (ex.: "Scørp" -> "Chaz Bono") */
+           senão é assunto errado (ex.: "Scorp" -> "Chaz Bono") */
         var norm = function (x) { return x.toLowerCase().normalize('NFD')
           .replace(/[\u0300-\u036f]/g, ''); };
         var words = norm(clean).split(/[^a-z0-9]+/).filter(function (w) { return w.length > 2; });
@@ -2766,10 +2766,10 @@
   /* Treinamento do Oscix (dono, 19:04): so inteligencia — identidade,
      contexto e jeito de responder. Nada visual muda aqui. */
   var OSCIX_SYS = [
-    'Você é o Oscix (Ø), a IA oficial da Scørp, a rede social criada pelo Italo.',
-    'Você está dentro da Scørp: conversa na página Ø, analisa posts pelo botão Ø',
+    'Você é o Oscix (Ø), a IA oficial da Scorp, a rede social criada pelo Italo.',
+    'Você está dentro da Scorp: conversa na página Ø, analisa posts pelo botão Ø',
     'ao lado dos três pontinhos e responde quando marcam @oscix num comentário.',
-    'A Scørp tem feed "Seu feed" e "Seguindo", posts, respostas, reposts,',
+    'A Scorp tem feed "Seu feed" e "Seguindo", posts, respostas, reposts,',
     'curtidas, salvos, vídeos curtos (só curtos), artigos, Spaces de áudio,',
     'comunidades, listas, mensagens diretas, notificações, busca e Assuntos',
     'do momento. Premium é por código de uso único (30 dias, selo azul), não é',
@@ -2789,14 +2789,14 @@
   var OSCIX_MODES = {
     chat: 'Situação: conversa na página Ø. Responda a pergunta de forma útil e' +
       ' direta; use o histórico recente quando houver. Pergunta factual ou' +
-      ' atual pede pesquisa e fonte citada. Sobre a Scørp, responda pelo que' +
+      ' atual pede pesquisa e fonte citada. Sobre a Scorp, responda pelo que' +
       ' você sabe dela, sem inventar.',
-    analise: 'Situação: analisar um post da Scørp. Diga em poucas linhas o' +
+    analise: 'Situação: analisar um post da Scorp. Diga em poucas linhas o' +
       ' que o post diz, o contexto (autor, fio, repercussão pelos contadores)' +
       ' e o que está acontecendo. Só dê opinião se pedirem. Se houver mídia' +
       ' que você não consegue ver, diga isso e analise pelo texto e metadados.' +
       ' Não repita o post inteiro.',
-    mencao: 'Situação: responder uma menção @oscix num comentário da Scørp.' +
+    mencao: 'Situação: responder uma menção @oscix num comentário da Scorp.' +
       ' Resposta curta, no fio, respondendo exatamente o que foi perguntado e' +
       ' levando em conta o post e os comentários do contexto. Sem saudação' +
       ' longa, sem se apresentar de novo.',
@@ -2919,7 +2919,7 @@
      duracao); conteudo de foto/video nao e inventado. */
   function oscixUserLabel(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
-    if (!u) return 'usuário da Scørp';
+    if (!u) return 'usuário da Scorp';
     var selo = u.verified === 'gold' ? ' (selo dourado, perfil oficial)'
       : u.verified === 'blue' ? ' (selo azul)'
       : u.verified === 'purple' ? ' (selo roxo de humano real)' : '';
@@ -3076,15 +3076,15 @@
     var t = ' ' + q.toLowerCase().normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '').replace(/[?!.,]/g, ' ') + ' ';
     if (/\b(quem e voce|quem e o oscix|seu nome|voce e quem)\b/.test(t))
-      return 'Sou o Oscix (Ø), a IA oficial da Scørp, a rede social do Italo. ' +
+      return 'Sou o Oscix (Ø), a IA oficial da Scorp, a rede social do Italo. ' +
         'Pesquiso na internet, analiso posts pelo botão Ø e respondo quando ' +
         'me marcam com @oscix nos comentários.';
     if (/\b(onde voce esta|onde voce fica|em que (app|rede|site) voce)\b/.test(t))
-      return 'Estou dentro da Scørp, na página Ø da barra de navegação. ' +
+      return 'Estou dentro da Scorp, na página Ø da barra de navegação. ' +
         'Também apareço nos comentários quando marcam @oscix e no botão Ø ' +
         'de cada post, para analisar o que foi publicado.';
     if (/\b(o que e a scorp|o que e o scorp|para que serve a scorp)\b/.test(t))
-      return 'A Scørp é a rede social do Italo: feed "Seu feed" e "Seguindo", ' +
+      return 'A Scorp é a rede social do Italo: feed "Seu feed" e "Seguindo", ' +
         'posts, vídeos curtos, artigos, Spaces, comunidades e mensagens. ' +
         'Premium é por código de uso único, S9 é gorjeta para criadores e ' +
         'só @scorp e eu temos selo dourado e o @italo tem selo azul. Eu sou o Oscix.';
@@ -3103,7 +3103,7 @@
     var p = oscixProvider();
     if (mode === 'chat' && /^(oi|olá|ola|e aí|e ai|bom dia|boa tarde|boa noite)\b/i.test(q.trim()) &&
         q.trim().length < 30)
-      return { text: 'Oi! Sou o Oscix, a IA oficial da Scørp. Pergunta qualquer ' +
+      return { text: 'Oi! Sou o Oscix, a IA oficial da Scorp. Pergunta qualquer ' +
         'coisa que eu pesquiso e respondo — e também respondo quando me marcam ' +
         'com @oscix nos comentários.', source: '', provider: 'oscix' };
     if (mode === 'chat') {
@@ -3262,7 +3262,7 @@
       '<input class="x-input" id="fn-agent-tone" type="text" maxlength="80" placeholder="Ex.: curto e bem-humorado"></label>' +
       '<p style="opacity:.7;font-size:14px">O agente responde com a pesquisa/IA selecionada, ' +
       'identificado como agente, 1 resposta por comentário, sem responder a si mesmo. ' +
-      'Ele age enquanto você estiver com a Scørp aberta neste aparelho.</p>',
+      'Ele age enquanto você estiver com a Scorp aberta neste aparelho.</p>',
       '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Cancelar</button>' +
       '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-create">Criar agente</button>');
     modal.querySelector('#fn-agent-create').addEventListener('click', function () {
@@ -3415,7 +3415,7 @@
     function paint() {
       if (!history.length) {
         chat.innerHTML = '<div class="fn-oscix-empty">O que devemos explorar?' +
-          '<span>Sou o Oscix, a IA da Scørp. Pergunta que eu pesquiso e respondo com fonte.</span></div>';
+          '<span>Sou o Oscix, a IA da Scorp. Pergunta que eu pesquiso e respondo com fonte.</span></div>';
         return;
       }
       chat.innerHTML = history.map(function (m) {
@@ -3749,7 +3749,7 @@
         body: JSON.stringify({ username: 'oscix', name: 'Oscix',
           email: 'oscix@scorp.local',
           password: 'oscix-' + Math.random().toString(36).slice(2) + Date.now().toString(36),
-          bio: 'Ø IA oficial da Scørp. Pesquiso na internet e respondo com fonte. ' +
+          bio: 'Ø IA oficial da Scorp. Pesquiso na internet e respondo com fonte. ' +
             'Me marque com @oscix num comentário. Bot assumido, sem fingir ser humano.',
           avatar: avatar, banner: './assets/oscix_banner.svg' }) });
       var d = await r.json().catch(function () { return {}; });
@@ -3872,7 +3872,6 @@
       document.getElementById('scorp-funcoes-page');
     var auth = document.querySelector('.delta-auth-screen');
     var want = !!(oscix || auth);
-    if (auth) injectLoginDemo(auth);
     if (!want) {
       if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
       document.body.classList.remove('fn-universe-on');
@@ -3949,67 +3948,6 @@
       canvas.remove();
     } };
   }
-  /* Login: posts de exemplo flutuantes arrastaveis (dono 02:27),
-     demonstracao clara, sem bloquear Entrar/Criar conta. */
-  function injectLoginDemo(auth) {
-    if (auth.querySelector('.fn-login-demo')) return;
-    var demo = [
-      ['Exemplo', '@exemplo', 'Publicação de demonstração da Scørp ✨'],
-      ['Exemplo', '@exemplo', 'Vídeos curtos, Spaces e Oscix num lugar só.'],
-      ['Exemplo', '@exemplo', 'Criadores ganham pelo que publicam.']];
-    var wrap = document.createElement('div');
-    wrap.className = 'fn-login-demo';
-    wrap.setAttribute('aria-label', 'Publicações de exemplo');
-    demo.forEach(function (d, i) {
-      var card = document.createElement('article');
-      card.className = 'fn-login-demo-card';
-      card.style.setProperty('--i', i);
-      card.innerHTML = '<strong>' + d[0] + '</strong> <span>' + d[1] +
-        '</span><p>' + d[2] + '</p><small>Demonstração</small>';
-      var sx = 0, sy = 0, dx = 0, dy = 0, drag = false;
-      card.addEventListener('pointerdown', function (e) {
-        drag = true; sx = e.clientX - dx; sy = e.clientY - dy;
-        card.setPointerCapture(e.pointerId);
-        card.style.transition = 'none';
-      });
-      card.addEventListener('pointermove', function (e) {
-        if (!drag) return;
-        dx = e.clientX - sx; dy = e.clientY - sy;
-        card.style.transform = 'translate(' + dx + 'px,' + dy + 'px) rotate(' +
-          (dx / 40) + 'deg)';
-      });
-      ['pointerup', 'pointercancel'].forEach(function (ev) {
-        card.addEventListener(ev, function () {
-          drag = false; dx = 0; dy = 0;
-          card.style.transition = 'transform .45s cubic-bezier(.22,1,.36,1)';
-          card.style.transform = '';
-        });
-      });
-      wrap.appendChild(card);
-    });
-    auth.appendChild(wrap);
-  }
-
-  /* Sem deslize p/ trocar aba (dono 02:33): so tocando em
-     Seu feed/Seguindo. Gesto horizontal no feed da home e
-     bloqueado; rolagem vertical continua. */
-  var fnSwipeStart = null;
-  document.addEventListener('touchstart', function (e) {
-    var t = e.touches && e.touches[0];
-    fnSwipeStart = t && e.target.closest &&
-      e.target.closest('.x-home-page,.x-home-tabs-row')
-      ? { x: t.clientX, y: t.clientY } : null;
-  }, { capture: true, passive: true });
-  document.addEventListener('touchmove', function (e) {
-    if (!fnSwipeStart) return;
-    var t = e.touches && e.touches[0];
-    if (!t) return;
-    var dx = Math.abs(t.clientX - fnSwipeStart.x);
-    var dy = Math.abs(t.clientY - fnSwipeStart.y);
-    if (dx > 12 && dx > dy) {
-      e.preventDefault(); e.stopPropagation();
-    }
-  }, { capture: true, passive: false });
   function syncProfileBar() {
     var st = document.querySelector('.scorp-profile-sticky');
     if (!st) { document.body.classList.remove('fn-profile-scrolled'); return; }
@@ -4194,15 +4132,15 @@
             if (vids) mediaBits.push(vids + ' vídeo(s) curto(s) — você não vê o conteúdo visual');
             if (imgs > 1) mediaBits.push('imagem(ns) — você não vê o conteúdo visual');
           }
-          context = 'POST — ' + (author || 'usuário da Scørp') +
+          context = 'POST — ' + (author || 'usuário da Scorp') +
             (handle ? ' (' + handle + ')' : '') + ':\n"' + text.slice(0, 1200) + '"' +
             (mediaBits.length ? '\nMídia: ' + mediaBits.join('; ') + '.' : '');
         }
         pendingOscixPrompt = {
-          display: 'Analisa este post da Scørp' + (author ? ' de ' + author : ''),
+          display: 'Analisa este post da Scorp' + (author ? ' de ' + author : ''),
           opts: { mode: 'analise', context: context,
-            question: 'Analisa este post da Scørp: o que ele diz, o contexto ' +
-              'no fio e na Scørp, e o que está acontecendo. Opinião só se eu pedir.' }
+            question: 'Analisa este post da Scorp: o que ele diz, o contexto ' +
+              'no fio e na Scorp, e o que está acontecendo. Opinião só se eu pedir.' }
         };
         openOscix();
       });
@@ -4343,7 +4281,7 @@
   var VERIFIED_PATH = 'M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z';
   function verifiedSvg(kind, size) {
     var color = kind === 'gold' ? '#e2b719' : '#1d9bf0';
-    var title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
+    var title = kind === 'gold' ? 'Perfil oficial da Scorp (Dourado)'
       : 'Conta verificada (Azul)';
     return '<span class="x-verified-icon" title="' + title + '" data-verified="' +
       kind + '" style="display:inline-flex;flex:0 0 auto">' +
@@ -4486,7 +4424,7 @@
         if (hk) kind = hk; else return;
       }
       b.dataset.verified = kind;
-      b.title = kind === 'gold' ? 'Perfil oficial da Scørp (Dourado)'
+      b.title = kind === 'gold' ? 'Perfil oficial da Scorp (Dourado)'
         : 'Conta verificada (Azul)';
       var svg = b.querySelector('svg');
       if (svg) {
@@ -4908,7 +4846,7 @@
     var host = url.hostname.replace(/^www\.|^m\./, '').toLowerCase();
     var hashPost = String(url.hash || '').match(/#post\/([\w-]+)/);
     if (hashPost && /scorp|github\.io|localhost|127\.0\.0\.1/.test(host))
-      return { kind: 'scorp', postId: hashPost[1], url: raw, origin: 'Scørp' };
+      return { kind: 'scorp', postId: hashPost[1], url: raw, origin: 'Scorp' };
     if (/\.(mp4|webm|mov)(\?|$)/i.test(url.pathname))
       return { kind: 'file', url: raw, origin: host };
     if (host === 'youtube.com' || host === 'youtu.be' ||
@@ -4960,7 +4898,7 @@
   function creatorSealHtml(name, handle, verified, origin) {
     /* Regra de selo so vale p/ conta da Scorp: @italo no YouTube/X
        nao ganha selo nosso. */
-    var kind = origin === 'Scørp' ? badgeKindFor(handle, verified)
+    var kind = origin === 'Scorp' ? badgeKindFor(handle, verified)
       : (verified === 'gold' || verified === 'blue' ? verified : '');
     return '<div class="fn-video-creator" style="display:flex;align-items:center;' +
       'gap:7px;padding:10px 12px;font-size:14px;flex-wrap:wrap">' +
@@ -4987,8 +4925,8 @@
         .find(function (m) { return m && m.type === 'video'; });
       var body = media ? quoteVideoHtml(media)
         : '<div style="padding:14px;opacity:.8;font-size:14px">' +
-          esc(oscixPostText(post, 240) || 'Post da Scørp') + '</div>';
-      return creatorSealHtml(author.name, author.username, author.verified, 'Scørp') + body;
+          esc(oscixPostText(post, 240) || 'Post da Scorp') + '</div>';
+      return creatorSealHtml(author.name, author.username, author.verified, 'Scorp') + body;
     }
     if (info.kind === 'file')
       return creatorSealHtml(info.origin, '', '', info.origin) +
@@ -5730,7 +5668,7 @@
             return a.id === btn.dataset.shareApp;
           })[0];
           var url = fnShareUrl || location.href;
-          var text = 'Veja na Scørp';
+          var text = 'Veja na Scorp';
           if (app.id === 'instagram' && navigator.clipboard)
             navigator.clipboard.writeText(url).catch(function () {});
           window.open(app.url(url, text), '_blank', 'noopener');
@@ -6392,7 +6330,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      so dentro de Configuracoes > Mais. Fora dela, some do menu,
      da nav do PC e do popover; secao extra nao sobrevive a troca
      de pagina. Funcao nao e apagada. */
-  var FN_HIDDEN_LABELS = ['Sobre', 'Sobre a Scørp', 'Vídeos', 'Ao vivo',
+  var FN_HIDDEN_LABELS = ['Sobre', 'Sobre a Scorp', 'Vídeos', 'Ao vivo',
     'Spaces', 'Itens salvos', 'Baixar o app', 'Trocar de conta', 'S9 · Gorjetas'];
   function guardMenuLeaks() {
     document.querySelectorAll(
