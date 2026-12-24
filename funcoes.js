@@ -5363,7 +5363,11 @@
           '.x-main .x-sticky-header .x-header-bar');
         if (dmBar && !dmBar.contains(wrap)) {
           wrap.classList.add('fn-dm-search');
-          dmBar.appendChild(wrap);
+          /* primeiro na fila de botoes (dono 00:15) */
+          dmBar.insertBefore(wrap, dmBar.firstChild);
+          /* tira o vao onde a barra antiga estava */
+          if (host && host !== wrap.parentElement)
+            host.style.display = 'none';
         }
         function open() {
           if (!wrap.classList.contains('fn-search-min')) return;

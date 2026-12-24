@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261223c8" defer></script>
+    <script src="./funcoes.js?v=20261224c1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -495,7 +495,6 @@
       box-sizing:border-box!important}
     /* Premium minimalista (print 17:31): fora hero (logo com contorno
        azul, pilula, titulo gigante), topo peso normal, sem azul */
-    html:not(#_):not(#_) .scorp-prem-hero-open{display:none!important}
     html:not(#_):not(#_) .scorp-prem-header .x-header-title{font-weight:400!important}
     html:not(#_):not(#_) .scorp-prem-page *{border-color:transparent!important}
     html:not(#_):not(#_) .scorp-prem-page .x-btn,
@@ -1934,9 +1933,9 @@
 
     /* Premium limpa (dono 23:43): sem modais/exemplos no fundo */
     html:not(#_):not(#_) .scorp-prem-page :is(.scorp-prem-bento-grid,
-      .scorp-prem-editorial,.scorp-prem-other-plans,
-      .scorp-prem-official-badges,.scorp-prem-hero-mark,
-      .scorp-prem-animated-icon){display:none!important}
+      .scorp-prem-other-plans,.scorp-prem-official-badges,
+      .scorp-prem-hero-mark,.scorp-prem-animated-icon){
+      display:none!important}
     .fn-monet-btn[disabled]{opacity:.45;cursor:not-allowed}
 
     /* Feed menor de novo (dono 23:56): nomes/textos espremiam os
@@ -1978,6 +1977,22 @@
     html:not(#_):not(#_) .fn-dm-search{flex:0 0 auto!important}
     html:not(#_):not(#_) .fn-dm-search.fn-search-open{
       flex:1 1 auto!important;width:auto!important}
+
+    /* DM busca primeiro, sem espremer (dono 00:15) */
+    html:not(#_):not(#_) .x-dm-list-header-actions{
+      display:flex!important;align-items:center!important;gap:4px!important}
+    html:not(#_):not(#_) .fn-dm-search.fn-search-min{
+      width:44px!important;height:44px!important;flex:0 0 44px!important}
+    /* Empresas: cards de perfil mesma altura, sem card bugado */
+    html:not(#_):not(#_) .fn-emp-carousel{align-items:stretch!important}
+    html:not(#_):not(#_) .fn-emp-org{
+      display:flex!important;flex-direction:column!important;
+      height:auto!important;min-height:248px!important}
+    html:not(#_):not(#_) .fn-emp-org-banner{
+      background:rgba(127,127,127,.25)!important;flex:0 0 74px!important}
+    html:not(#_):not(#_) .fn-emp-org-bio{
+      display:-webkit-box!important;-webkit-line-clamp:3!important;
+      -webkit-box-orient:vertical!important;overflow:hidden!important}
     </style>
   </head>
   <body>
