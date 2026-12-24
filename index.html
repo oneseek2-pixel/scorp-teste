@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261223c2" defer></script>
+    <script src="./funcoes.js?v=20261223c3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1763,13 +1763,15 @@
       font-size:18px!important;line-height:1.25!important}
     /* 4) Ø da IA maior e mais negrito (barra e post) */
     html:not(#_):not(#_) .fn-oscix-nav-mark{
-      font-size:30px!important;font-weight:800!important;
-      width:30px!important;height:30px!important}
+      font-size:34px!important;font-weight:900!important;
+      width:30px!important;height:30px!important;line-height:30px!important;
+      display:inline-flex!important;align-items:center!important;
+      justify-content:center!important}
     html:not(#_):not(#_) .fn-analyze-btn{
       width:34px!important;height:34px!important;flex:0 0 34px!important}
     html:not(#_):not(#_) .fn-analyze-btn .fn-analyze-mark{
-      font-size:23px!important;font-weight:800!important;
-      width:23px!important;height:23px!important}
+      font-size:27px!important;font-weight:900!important;
+      width:23px!important;height:23px!important;line-height:23px!important}
     /* 6) Busca minimizada num canto: so o icone, a direita, com a
        altura reservada (nada embaixo se mexe). Clicar expande com
        animacao ate o campo completo; fechar/blur vazio minimiza. */
@@ -1857,6 +1859,54 @@
       animation:none!important}
     html:not(#_):not(#_) body:has(.x-left-more-popover) .x-left-nav{
       transform:none!important;transition:none!important}
+
+    /* Videos fullscreen (dono 23:26): acoes na lateral direita,
+       autor/legenda embaixo a esquerda sem passar por baixo da
+       coluna; sem veu escuro sobre o video. */
+    /* Perfil/nome/descricao ficam EXATAMENTE onde estao: painel
+       inferior sem padding novo; a coluna nasce acima dele. */
+    html:not(#_):not(#_) .scorp-shorts-overlay
+      .scorp-short-bottom-bar.scorp-short-bare-actions{
+      position:absolute!important;right:10px!important;
+      bottom:calc(168px + env(safe-area-inset-bottom,0px))!important;
+      width:54px!important;flex-direction:column!important;
+      align-items:center!important;justify-content:flex-end!important;
+      gap:12px!important;padding:0!important;background:transparent!important;
+      border:none!important;box-shadow:none!important;z-index:6!important}
+    html:not(#_):not(#_) .scorp-shorts-overlay
+      .scorp-short-bottom-bar .scorp-short-bar-btn{
+      flex:0 0 52px!important;width:52px!important;min-width:52px!important;
+      height:52px!important;min-height:52px!important;padding:3px 0!important;
+      flex-direction:column!important;gap:1px!important;
+      border-radius:999px!important;transform:none!important}
+    html:not(#_):not(#_) .scorp-shorts-overlay
+      .scorp-short-bottom-bar .scorp-short-bar-btn:active{
+      transform:none!important}
+    html:not(#_):not(#_) .scorp-shorts-overlay
+      .scorp-short-actions-shimmer-overlay{
+      flex-direction:column!important;gap:12px!important}
+    /* Comentarios do video = pagina de detalhes do post na mesma
+       pagina de videos: folha ponta a ponta, arredondada SO em
+       cima, bem colada embaixo (excecao pedida; outros modais
+       seguem flutuando). Video minimizado atras, composer colado. */
+    html:not(#_):not(#_) .x-reply-sheet-backdrop.is-over-short{
+      align-items:flex-end!important;padding:0!important}
+    html:not(#_):not(#_):not(#_) .x-reply-sheet.scorp-short-comments-sheet{
+      left:0!important;right:0!important;bottom:0!important;
+      width:100%!important;max-width:none!important;margin:0!important;
+      border-radius:26px 26px 0 0!important;
+      border-bottom-left-radius:0!important;
+      border-bottom-right-radius:0!important;
+      max-height:min(62dvh,calc(var(--scorp-vv-height,100dvh) * .62))!important;
+      padding-bottom:env(safe-area-inset-bottom,0px)!important}
+    html:not(#_):not(#_) .scorp-short-comments-sheet
+      :is(.x-reply-sheet-footer,.scorp-pub-right-footer){
+      position:sticky!important;bottom:0!important;
+      margin-bottom:0!important}
+    @media (min-width:768px){
+      html:not(#_):not(#_):not(#_):not(#_) .x-reply-sheet.scorp-short-comments-sheet{
+        left:0!important;right:0!important;
+        width:min(640px,100%)!important;margin-inline:auto!important}}
     </style>
   </head>
   <body>

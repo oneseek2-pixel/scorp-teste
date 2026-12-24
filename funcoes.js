@@ -3505,7 +3505,7 @@
       clone.setAttribute('aria-label', 'Oscix');
       clone.removeAttribute('aria-current');
       clone.classList.remove('is-active', 'active');
-      clone.innerHTML = '<span class="fn-oscix-nav-mark">Ø</span>';
+      clone.innerHTML = '<span class="fn-oscix-nav-mark">*</span>';
       clone.addEventListener('click', openOscix);
       /* Ø no meio da barra (pedido do dono) */
       var mid = btns[Math.floor(btns.length / 2)];
@@ -3526,7 +3526,7 @@
       if (svg) {
         var mark = document.createElement('span');
         mark.className = 'fn-oscix-nav-mark';
-        mark.textContent = 'Ø';
+        mark.textContent = '*';
         svg.replaceWith(mark);
       }
       var label = clone.querySelector('.x-nav-label') ||
@@ -3628,7 +3628,7 @@
       btn.setAttribute('aria-label', 'Enviar post para a IA analisar');
       btn.title = 'IA analisar';
       /* Mesmo icone da IA na barra (Ø do Oscix), pequeno (dono 18:02) */
-      btn.innerHTML = '<span class="fn-oscix-nav-mark fn-analyze-mark">Ø</span>';
+      btn.innerHTML = '<span class="fn-oscix-nav-mark fn-analyze-mark">*</span>';
       btn.addEventListener('click', async function (e) {
         e.preventDefault(); e.stopPropagation();
         var post = dots.closest('article') || dots.closest('[class*="post"]') ||
@@ -5321,8 +5321,10 @@ el.textContent = '🎄';
         video.currentTime = Math.max(0,
           Math.min(dur || 1e9, (video.currentTime || 0) + delta));
       } catch (err) {}
-      fnSeekPill(e.clientX, e.clientY - 64,
-        delta < 0 ? '−10s' : '+10s');
+      /* Icone FIXO no lado dele (dono 23:29): nao segue o dedo */
+      fnSeekPill(rect.left + rect.width * (delta < 0 ? .18 : .82),
+        rect.top + rect.height * .45,
+        delta < 0 ? '⏪ −10s' : '+10s ⏩');
       video.dataset.fnSeeked = String(Date.now());
     } else if (!stage || !stage.closest('.scorp-shorts-overlay')) {
       /* Centro fora dos curtos: curtir o post (nos curtos o
