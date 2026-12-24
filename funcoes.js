@@ -837,6 +837,20 @@
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores' }; /* #videos direto: só curtos, não cai na home */
 
+
+  /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
+     (dono 24/12 15:55: Iconscout = ilustracao; Lucide = icones).
+     SVG proprio embutido, sem API externa que possa cair. */
+  function fnIllus(kind) {
+    var art = {
+      carteira: '<rect x="14" y="34" width="92" height="58" rx="14" class="fn-ill-soft"/><path d="M14 48a14 14 0 0 1 14-14h72a10 10 0 0 1 10 10v6H28a14 14 0 0 1-14-2Z"/><rect x="72" y="58" width="34" height="20" rx="10" class="fn-ill-accent"/><circle cx="84" cy="68" r="4" fill="#fff"/><circle cx="34" cy="24" r="10" class="fn-ill-accent"/><path d="M34 18v12M29 21.5c1.5-2 8.5-2 10 0M29 26.5c1.5 2 8.5 2 10 0" stroke="#fff"/>',
+      premium: '<circle cx="60" cy="52" r="34" class="fn-ill-soft"/><path class="fn-ill-accent" d="M60 26l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z"/><circle cx="24" cy="26" r="4" class="fn-ill-accent"/><circle cx="98" cy="30" r="5" class="fn-ill-soft"/><circle cx="92" cy="84" r="4" class="fn-ill-accent"/>',
+      empresas: '<rect x="34" y="22" width="52" height="74" rx="8" class="fn-ill-soft"/><path d="M34 96V34a8 8 0 0 1 8-8h36a8 8 0 0 1 8 8v62"/><path d="M48 40h8M64 40h8M48 54h8M64 54h8M48 68h8M64 68h8"/><path class="fn-ill-accent" d="M86 96V58a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v38Z"/><path d="M14 96h92"/>',
+      creator: '<rect x="16" y="26" width="88" height="62" rx="14" class="fn-ill-soft"/><path class="fn-ill-accent" d="M52 44l24 13-24 13Z"/><path d="M28 100h64M38 88v12M82 88v12"/><circle cx="96" cy="24" r="7" class="fn-ill-accent"/>'
+    }[kind] || '';
+    return '<div class="fn-illus" aria-hidden="true"><svg viewBox="0 0 120 110">' + art + '</svg></div>';
+  }
+
   function userName(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
     return u ? { name: u.name || u.username, handle: '@' + u.username, avatar: u.avatar || './assets/default_avatar.svg' }
@@ -1334,7 +1348,7 @@
           'Detectamos e derrubamos perfis que se passam pela sua empresa.'],
         ['suporte', 'Suporte VIP',
           'Atendimento prioritário de quem conhece a sua conta.']];
-      body = '<div class="fn-emp">' +
+      body = '<div class="fn-emp">' + fnIllus('empresas') +
         '<h2>A maneira mais rápida de crescer na Scorp</h2>' +
         '<div class="fn-emp-carousel" id="fn-emp-carousel" ' +
         'aria-label="Exemplos de perfis na Scorp">' +
@@ -1423,7 +1437,7 @@
         ['Creator Studio', '—', '✓'],
         ['Artigos e vídeos curtos', '✓', '✓'],
         ['Spaces ao vivo', '✓', '✓']];
-      body = '<div class="fn-emp fn-prem">' +
+      body = '<div class="fn-emp fn-prem">' + fnIllus('premium') +
         '<h2>Seu perfil com selo azul<br>' +
         '<span class="fn-emp-dim">e monetização de criador</span></h2>' +
         '<div class="fn-emp-carousel" aria-label="Benefícios do Premium">' +
@@ -1537,13 +1551,13 @@
           esc(x.status) + '</small></div><strong>-' +
           wmoney(x.amountUsd) + '</strong></div>';
       }).join('');
-      body = '<div class="fn-monet">' +
-        '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
+      body = '<div class="fn-monet">' + fnIllus('carteira') +
+        '<div class="fn-monet-wallet"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path class="fn-ico-soft" d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span><div><small>Saldo</small><strong>' +
         wmoney(wbal) + '</strong></div><div><small>Em real</small><strong>R$ ' +
         (wbal * 5.40).toFixed(2).replace('.', ',') + '</strong></div></div>' +
         '<small>Taxa fixa de teste: US$ 1 = R$ 5,40. Ambiente de teste: ' +
         'nenhum Pix real sai até backend e conta de pagamento definitivos.</small>' +
-        '<h3>Sacar</h3>' +
+        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M12 2l7 7-7 7-7-7Z"/><circle cx="12" cy="9" r="2.2"/><path d="M12 16v6"/></svg></span>Sacar</h3>' +
         '<label class="fn-monet-field">Chave Pix' +
         '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
         '<label class="fn-monet-field">Valor (US$)' +
@@ -1552,9 +1566,9 @@
         '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
         'id="fn-wallet-withdraw">Sacar</button>' +
         '<p id="fn-wallet-note" role="status"></p>' +
-        '<h3>Extratos</h3>' +
+        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6"/></svg></span>Extratos</h3>' +
         (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
-        '<h3>Informações</h3>' +
+        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="fn-ico-soft" cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.3"/></svg></span>Informações</h3>' +
         '<div class="fn-wallet-info">' +
         '<button type="button" class="fn-monet-btn" ' +
         'data-go="#programa-criadores">Programa de Criadores</button>' +
@@ -1564,7 +1578,7 @@
         'data-go="#premium">Premium e código de acesso</button>' +
         '</div></div>';
     } else if (route === 'programa-criadores') {
-      body = '<div class="fn-monet fn-program">' +
+      body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
         '<h2>Programa de Criadores da Scorp</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo de qualidade e ganhe ' +
         '<strong>US$ 0,10 por publicação aprovada</strong>, creditado ' +
@@ -2236,10 +2250,10 @@
      O que estava no menu e nao esta na lista (Videos, Spaces, Itens
      salvos, Ao vivo, Baixar o app, Sobre, Trocar de conta, Oscix)
      vai para dentro de Configuracoes (injectSettingsExtras). */
-  ICONS.carteira = '<rect width="7" height="9" x="3" y="3" rx="1"/>' +
-    '<rect width="7" height="5" x="14" y="3" rx="1"/>' +
-    '<rect width="7" height="9" x="14" y="12" rx="1"/>' +
-    '<rect width="7" height="5" x="3" y="16" rx="1"/>';
+  /* Lucide wallet (dono 24/12 15:53: icones Lucide em tudo) */
+  ICONS.carteira = '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/>' +
+    '<path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/>' +
+    '<path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>';
   ICONS.creator = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3"/><path d="M12 9v7"/><path d="M17 5v11"/>';
   ICONS.empresas = '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M2 22h20"/><path d="M9 6h1M14 6h1M9 10h1M14 10h1M9 14h1M14 14h1"/>';
   ICONS.ads = '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>';
@@ -2444,48 +2458,13 @@
       pop.appendChild(el);
     });
   }
-  /* O que saiu do menu continua acessivel dentro de Configuracoes */
-  var SETTINGS_EXTRA = [
-    ['Vídeos', '#videos', ICONS.videos],
-    ['Spaces', '#spaces', ICONS.spaces],
-    ['Itens salvos', '#bookmarks', ICONS.salvos],
-    ['Ao vivo', '#live', ICONS.aovivo],
-    ['Oscix', '#oscix', null],
-    ['Baixar o app', '#download', ICONS.baixar],
-    ['Sobre', '#about', ICONS.sobre],
-    ['Personalização', '#settings', ICONS.premium || null],
-    ['Trocar de conta', '#accounts', ICONS.trocar]];
+  /* Dono 24/12 15:49: tirar aqueles botoes do "Mais" nas
+     Configuracoes. Secao removida; funcoes seguem nos lugares
+     proprios (Oscix na barra, Personalizacao em secao propria
+     das Configuracoes, Sair no menu). */
   function injectSettingsExtras() {
-    if ((location.hash || '') !== '#settings') return;
-    var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
-      document.querySelector('.scorp-settings-page, [class*="settings-page"]');
-    if (root && root.querySelector('.delta-set-subpage')) return;
-    if (!root || root.querySelector('[data-fn-settings-extra]')) return;
-    var existing = String(root.textContent || '');
-    var section = document.createElement('div');
-    section.dataset.fnSettingsExtra = '1';
-    section.className = 'delta-set-card';
-    section.style.cssText = 'margin:16px;padding:8px 0';
-    section.innerHTML = '<div style="padding:8px 16px;font-size:15px;opacity:.75">Mais</div>';
-    SETTINGS_EXTRA.forEach(function (entry) {
-      /* nao duplica o que Configuracoes ja tem (Itens salvos etc.) */
-      if (existing.indexOf(entry[0]) >= 0 && entry[0] !== 'Oscix') return;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'delta-set-row';
-      btn.style.cssText = 'display:flex;align-items:center;gap:14px;width:100%;' +
-        'text-align:left;background:none;color:inherit;padding:12px 16px;cursor:pointer;' +
-        'font-size:16px;font-weight:400';
-      btn.innerHTML = (entry[2]
-        ? '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-          'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-          entry[2] + '</svg>'
-        : '<span style="width:22px;text-align:center" aria-hidden="true">Ø</span>') +
-        '<span>' + esc(entry[0]) + '</span>';
-      btn.addEventListener('click', function () { goMenuTarget(entry[1]); });
-      section.appendChild(btn);
-    });
-    if (section.children.length > 1) root.appendChild(section);
+    document.querySelectorAll('[data-fn-settings-extra]').forEach(
+      function (el) { el.remove(); });
   }
 
   /* Ícones do menu/nav: família única Lucide, 24px, traço 2, slot fixo.
@@ -2641,7 +2620,8 @@
       '.fn-agent-row .fn-agent-info{flex:1;min-width:0}' +
       '.fn-agent-row small{display:block;opacity:.65;margin-top:2px}' +
       '.fn-oscix-nav-mark{font-size:24px;font-weight:600;line-height:1;display:inline-flex;' +
-      'align-items:center;justify-content:center;width:24px;height:24px}';
+      'align-items:center;justify-content:center;width:28px;height:28px}' +
+      '.fn-oscix-nav-mark svg{width:28px;height:28px;display:block}';
     document.head.appendChild(oxStyle);
   }
 
@@ -3865,14 +3845,19 @@
       setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 400);
     } else { location.hash = '#oscix'; renderPage('oscix'); }
   }
+  /* Icone Oscix fiel a imagem do dono (24/12 02:14; detalhes no
+     olho cobrados 15:49): circulo, corte diagonal largo, dois
+     pontinhos grandes e caudas. Sem mask: ids duplicados entre
+     dock e menu PC faziam os detalhes sumirem. fill-rule evenodd
+     recorta corte+pontinhos do circulo; caudas sao paths cheios. */
   var OSCIX_SYMBOL = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
-    '<defs><mask id="fn-oscix-cut"><rect width="100" height="100" fill="#fff"/>' +
-    '<polygon points="6,57 50,50 8,68" fill="#000"/>' +
-    '<circle cx="52" cy="50" r="4.6" fill="#000"/>' +
-    '<circle cx="70" cy="46" r="4.6" fill="#000"/></mask></defs>' +
-    '<g fill="currentColor" mask="url(#fn-oscix-cut)">' +
-    '<circle cx="48" cy="52" r="37"/>' +
-    '<path d="M76 42 L97 49 L79 59 Z"/></g></svg>';
+    '<path fill="currentColor" fill-rule="evenodd" d="' +
+    'M50 8a42 42 0 1 0 0 84 42 42 0 0 0 0-84Z' +
+    'M4 58 52 42l3 9L10 68Z' +
+    'M48 40a7 7 0 1 0 14 0 7 7 0 1 0-14 0Z' +
+    'M69 35a7 7 0 1 0 14 0 7 7 0 1 0-14 0Z"/>' +
+    '<path fill="currentColor" d="M14 62 52 50l-4 8L8 78q-6 3-5-4 1-6 11-12Z"/>' +
+    '<path fill="currentColor" d="M72 38 97 42q5 1 2 6l-6 7-18-6Z"/></svg>';
 
   /* Fundo Quiet Universe fiel ao codigo do dono (03:34):
      #020203, ate 420 estrelas r .25-.75 alpha .12-.48 pulsando e
