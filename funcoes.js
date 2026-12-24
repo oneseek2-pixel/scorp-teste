@@ -1980,7 +1980,8 @@
       if (carousel) {
         var reduceMotion = window.matchMedia &&
           window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var pausedUntil = 0, dragging = false, dragMoved = 0, lastX = 0;
+        var pausedUntil = Date.now() + 2500, dragging = false, dragMoved = 0, lastX = 0;
+        carousel.scrollLeft = 0;
         var inView = true, lastTs = 0;
         if ('IntersectionObserver' in window) {
           new IntersectionObserver(function (entries) {
@@ -6216,7 +6217,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     'Spaces', 'Itens salvos', 'Baixar o app', 'Trocar de conta', 'S9 · Gorjetas'];
   function guardMenuLeaks() {
     document.querySelectorAll(
-      '.x-mobile-drawer .x-drawer-item, .x-left-nav .x-nav-item, ' +
+      '.x-mobile-drawer button, .x-mobile-drawer a, ' +
+      '.x-left-nav button, .x-left-nav a, ' +
       '.x-left-more-popover .x-popover-item').forEach(function (el) {
         var label = el.dataset.fnLabel || menuLabel(el);
         if (FN_HIDDEN_LABELS.indexOf(label) >= 0)

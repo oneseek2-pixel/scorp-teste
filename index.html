@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224d6" defer></script>
+    <script src="./funcoes.js?v=20261224d7" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2271,6 +2271,29 @@
       background:var(--bg)!important}
     body.fn-profile-scrolled:not(#_):not(#_) .scorp-profile-sticky .x-header-title{
       opacity:1!important}
+    /* 02:16: Configuracoes no tema, Empresas sem card cortado,
+       divisorias alinhadas */
+    html:not(#_):not(#_) :is(.delta-settings-root,.sr-page){
+      background-color:var(--bg)!important;color:var(--text-primary)!important}
+    html:not(#_):not(#_) :is(.delta-set-card,.delta-set-group,
+      .sr-set-section){
+      background-color:var(--bg-elevated,transparent)!important;
+      border-color:var(--border)!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(.delta-set-card,
+      .delta-set-group,.sr-set-section){
+      background-color:#1e2732!important}
+    html:not(#_):not(#_) .fn-emp-carousel{
+      padding:4px 16px 12px!important;scroll-padding-left:16px!important;
+      box-sizing:border-box!important}
+    html:not(#_):not(#_) .fn-emp-org:first-child{margin-left:0!important}
+    html:not(#_):not(#_) :is(article.x-post-card,.x-dm-conv-item,
+      .fn-monet-row,.delta-set-row,.x-notification-item){
+      border-bottom:1px solid var(--border)!important}
+    html:not(#_):not(#_) :is(.x-home-tabs-row,.x-tabs){
+      border-bottom:1px solid var(--border)!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(article.x-post-card,
+      .x-home-tabs-row,.x-tabs,.fn-monet-row){
+      border-bottom-color:#38444d!important}
     </style>
   </head>
   <body>
