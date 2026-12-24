@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224sememoji1" defer></script>
-    <script src="./funcoes.js?v=20261224sememoji1" defer></script>
+    <script src="./test-api-shim.js?v=20261224semroxo1" defer></script>
+    <script src="./funcoes.js?v=20261224semroxo1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224sememoji1" defer></script>
+    <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2314,14 +2314,11 @@
       .scorp-search-icon-circle,.fn-monet-warn,.fn-monet-wallet>div,
       .x-dm-conv-item:active,.scorp-skeleton-post){
       background-color:#000000!important}
-    /* Quiet Universe fiel ao codigo do dono (03:34) */
+    /* IA (dono 24/12 16:45): fundo todo preto + estrelas, sem o
+       efeito roxo/nebulosa. */
     #fn-universe{position:fixed;inset:0;width:100%;height:100%;
-      z-index:1;pointer-events:none;background:#020203}
-    .fn-universe-nebula{position:fixed;inset:0;z-index:1;
-      pointer-events:none;background:
-      radial-gradient(ellipse at 30% 45%,rgba(110,125,170,.14),transparent 48%),
-      radial-gradient(ellipse at 75% 70%,rgba(100,115,160,.11),transparent 45%);
-      filter:blur(45px);animation:fn-universe-drift 35s ease-in-out infinite alternate}
+      z-index:1;pointer-events:none;background:#000000}
+    .fn-universe-nebula{display:none!important}
     .fn-universe-vignette{position:fixed;inset:0;z-index:1;
       pointer-events:none;background:radial-gradient(ellipse at center,
       transparent 35%,rgba(0,0,0,.35) 100%)}
