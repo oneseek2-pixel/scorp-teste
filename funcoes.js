@@ -35,7 +35,7 @@
   function saveRealSupport() {
     try { localStorage.setItem('scorp_real_support_v2', JSON.stringify(realSupport)); } catch (e) {}
   }
-  var API = 'https://scorp-teste-api.sunset-hip.workers.dev';
+  var API = 'https://scorp-teste-api.oneseek2.workers.dev';
 
   function token() { try { return localStorage.getItem('scorp_auth_token_v1') || ''; } catch (e) { return ''; } }
   function authHeaders(extra) {
@@ -998,7 +998,7 @@
         for (var i = 0; i < media.length; i++) {
           var m = media[i];
           if (m && m.type !== 'video' && m.url && m.url.indexOf('blob:') !== 0)
-            return m.url.charAt(0) === '/' ? 'https://scorp-teste-api.sunset-hip.workers.dev' + m.url : m.url;
+            return m.url.charAt(0) === '/' ? 'https://scorp-teste-api.oneseek2.workers.dev' + m.url : m.url;
         }
         return '';
       };
@@ -1181,7 +1181,7 @@
           var url = videoUrl(p);
           return '<div class="scorp-subpage-section">' +
             (url && url.indexOf('blob:') !== 0 ? '<video controls playsinline preload="metadata" src="' +
-              esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.sunset-hip.workers.dev' + url : url) +
+              esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.oneseek2.workers.dev' + url : url) +
               '" onerror="this.outerHTML=\'<p>Não foi possível carregar este vídeo.</p>\'"' +
               ' style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
             postRow(st, p) + '</div>';
@@ -3885,7 +3885,7 @@
       document.getElementById('scorp-funcoes-page');
     var auth = document.querySelector('.delta-auth-screen, .scorp-auth-wizard, .delta-auth-wizard');
     var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-    var want = dark && !!(oscix || auth); /* Branco: sem fundo estrelado (dono 03:46) */
+    var want = dark && !!oscix; /* Quiet Universe so na IA; login/cadastro fundo opaco (dono 24/12 tarde) */
     if (!want) {
       if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
       document.body.classList.remove('fn-universe-on');

@@ -4,7 +4,7 @@
 // sem uso (primeira abertura pode demorar ~50s) e os dados resetam ao
 // religar. Contas antigas de produção NÃO existem aqui.
 (function () {
-  var API = 'https://scorp-teste-api.sunset-hip.workers.dev';
+  var API = 'https://scorp-teste-api.oneseek2.workers.dev';
   // Sem __SCORP_API_BASE_URL__: o bundle chamaria o servidor com
   // credentials:include e o CORS '*' recusaria. Encaminhando daqui com
   // credentials:'omit' + Bearer, funciona em qualquer origem.

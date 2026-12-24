@@ -15,7 +15,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="preconnect" href="https://scorp-teste-api.sunset-hip.workers.dev" crossorigin />
+    <link rel="preconnect" href="https://scorp-teste-api.oneseek2.workers.dev" crossorigin />
     <link rel="preconnect" href="https://api.kilo.ai" crossorigin />
     <title>Scorp</title>
     <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224spaceaudio1" defer></script>
-    <script src="./funcoes.js?v=20261224spaceaudio1" defer></script>
+    <script src="./test-api-shim.js?v=20261224login1" defer></script>
+    <script src="./funcoes.js?v=20261224login1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224spaceaudio1" defer></script>
+    <script src="./layout-fixo.js?v=20261224login1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2717,6 +2717,44 @@
       border-radius:50%!important}
     body.fn-profile-scrolled:not(#_):not(#_):not(#_)
       .scorp-profile-sticky{background:var(--bg)!important}
+
+    /* Login/cadastro: fundo OPACO na cor do tema, sem Quiet
+       Universe (dono 24/12 tarde). Cards/campos na cor do tema,
+       sem contorno, botoes branco/azul, sem deslocamento. */
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard,.delta-auth-backdrop,.scorp-auth-backdrop){
+      background:var(--bg)!important;background-color:var(--bg)!important}
+    html[data-theme="light"]:not(#_):not(#_) :is(.delta-auth-screen,
+      .scorp-auth-wizard,.delta-auth-wizard,.delta-auth-backdrop,
+      .scorp-auth-backdrop){background:#ffffff!important;
+      background-color:#ffffff!important;color:#0f1419!important}
+    html:not(#_):not(#_) :is(.delta-auth-card,.scorp-auth-intro-sheet,
+      .delta-auth-step-body,.delta-auth-flow){
+      background:transparent!important;border:none!important;
+      box-shadow:none!important}
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard) :is(input,select,textarea){
+      background:#16181c!important;
+      color:var(--text,#f5f7fa)!important;border:none!important;
+      outline:none!important;box-shadow:none!important;
+      border-radius:14px!important;min-height:50px!important;
+      box-sizing:border-box!important;width:100%!important}
+    html[data-theme="light"]:not(#_):not(#_) :is(.delta-auth-screen,
+      .scorp-auth-wizard,.delta-auth-wizard) :is(input,select,textarea){
+      background:#eff3f4!important;color:#0f1419!important}
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard) :is(input,select,textarea):focus{
+      border:none!important;outline:none!important;
+      box-shadow:0 0 0 2px var(--fn-accent,#1d9bf0)!important}
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard) label{font-weight:400!important}
+    /* "Ver" da senha dentro da largura do campo, sem espremer */
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard) :is(div):has(>input[type="password"]){
+      position:relative!important;width:100%!important}
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard) input[type="password"]{
+      padding-right:52px!important}
     </style>
   </head>
   <body>
