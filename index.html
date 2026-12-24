@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261223c3" defer></script>
+    <script src="./funcoes.js?v=20261223c5" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1868,7 +1868,7 @@
     html:not(#_):not(#_) .scorp-shorts-overlay
       .scorp-short-bottom-bar.scorp-short-bare-actions{
       position:absolute!important;right:10px!important;
-      bottom:calc(168px + env(safe-area-inset-bottom,0px))!important;
+      bottom:calc(104px + env(safe-area-inset-bottom,0px))!important;
       width:54px!important;flex-direction:column!important;
       align-items:center!important;justify-content:flex-end!important;
       gap:12px!important;padding:0!important;background:transparent!important;
@@ -1907,6 +1907,41 @@
       html:not(#_):not(#_):not(#_):not(#_) .x-reply-sheet.scorp-short-comments-sheet{
         left:0!important;right:0!important;
         width:min(640px,100%)!important;margin-inline:auto!important}}
+
+    /* Monetizacao Creator Studio (dono 23:42) */
+    .fn-monet{padding:18px 16px;max-width:680px}
+    .fn-monet h2{font-size:20px;font-weight:400;margin:0 0 8px}
+    .fn-monet h3{font-size:16px;font-weight:400;margin:22px 0 8px}
+    .fn-monet-rule{font-size:15.5px;line-height:1.45}
+    .fn-monet-warn{background:rgba(127,127,127,.14);border-radius:14px;
+      padding:12px 14px;font-size:14px;line-height:1.45}
+    .fn-monet-wallet{display:flex;gap:12px;margin:14px 0 6px}
+    .fn-monet-wallet>div{flex:1;background:rgba(127,127,127,.12);
+      border-radius:16px;padding:14px}
+    .fn-monet-wallet small{display:block;opacity:.7}
+    .fn-monet-wallet strong{font-size:22px;font-weight:400}
+    .fn-monet-row{display:flex;gap:10px;align-items:center;
+      padding:12px 0;border-bottom:1px solid rgba(127,127,127,.18)}
+    .fn-monet-row-main{flex:1;min-width:0}
+    .fn-monet-row p{margin:0;font-size:15px;line-height:1.4}
+    .fn-monet-row small{opacity:.7}
+    .fn-monet-btn{min-height:40px;padding:0 16px;border-radius:999px;
+      border:none;cursor:pointer;font-family:inherit;font-size:14px;
+      background:rgba(127,127,127,.18);color:inherit;white-space:nowrap}
+    .fn-monet-primary{background:var(--btn-primary-bg,#fff);
+      color:var(--btn-primary-text,#000);margin-top:10px}
+    .fn-monet-field{display:block;margin:12px 0;font-size:14px}
+    .fn-monet-field input{display:block;width:100%;height:46px;
+      margin-top:6px;padding:0 14px;border-radius:14px;border:none;
+      background:rgba(127,127,127,.14);color:inherit;font-family:inherit;
+      font-size:15px;box-sizing:border-box}
+
+    /* Premium limpa (dono 23:43): sem modais/exemplos no fundo */
+    html:not(#_):not(#_) .scorp-prem-page :is(.scorp-prem-bento-grid,
+      .scorp-prem-editorial,.scorp-prem-other-plans,
+      .scorp-prem-official-badges,.scorp-prem-hero-mark,
+      .scorp-prem-animated-icon){display:none!important}
+    .fn-monet-btn[disabled]{opacity:.45;cursor:not-allowed}
     </style>
   </head>
   <body>

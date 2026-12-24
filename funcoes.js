@@ -4796,27 +4796,16 @@
     void btn.offsetWidth;
     btn.classList.add('fn-heart-pulse');
     setTimeout(function () { btn.classList.remove('fn-heart-pulse'); }, 600);
-    /* Natal: 🎄 no lugar do coracao e volta (so ao curtir) */
-    if (becomingLiked && !btn.querySelector('.fn-xmas-tree')) {
-      btn.classList.add('fn-xmas-like');
-      var tree = document.createElement('span');
-      tree.className = 'fn-xmas-tree';
-      tree.setAttribute('aria-hidden', 'true');
-      tree.textContent = '🎄';
-      var slot = btn.querySelector('.x-action-icon') || btn;
-      if (getComputedStyle(slot).position === 'static')
-        slot.style.position = 'relative';
-      slot.appendChild(tree);
-      setTimeout(function () {
-        tree.remove(); btn.classList.remove('fn-xmas-like');
-      }, 980);
-    }
   }, true);
 
   /* 3) Curtos dois toques: so o coracao (anel/burst fora no CSS).
      Primeira vez neste video encaixa; nas outras so voa. */
   var shortHeartSeen = {};
   function enhanceShortHeart() {
+    document.querySelectorAll('.fn-xmas-tree').forEach(function (el) {
+      el.remove(); });
+    document.querySelectorAll('.fn-xmas-like').forEach(function (el) {
+      el.classList.remove('fn-xmas-like'); });
     document.querySelectorAll('.scorp-short-heart-fly:not([data-fn-heart])')
       .forEach(function (el) {
         el.dataset.fnHeart = '1';
@@ -5273,10 +5262,10 @@
   var fnLastTap = { t: 0, x: 0, y: 0, video: null };
   function fnHeartRise(x, y) {
     var el = document.createElement('div');
-    el.className = 'fn-video-heart fn-video-tree';
+    el.className = 'fn-video-heart';
     el.setAttribute('aria-hidden', 'true');
     el.style.left = x + 'px'; el.style.top = y + 'px';
-el.textContent = '🎄';
+el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.9-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.1 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>';
     document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 1000);
   }
@@ -5442,6 +5431,344 @@ el.textContent = '🎄';
       'button[aria-label="Postar"], button[aria-label="Publicar"]');
     if (btn && !btn.classList.contains('like')) fnHaptic();
   }, true);
+  /* ===== Monetizacao de criadores (dono 23:42) =====
+     US$ 0,10 por publicacao aprovada. AMBIENTE DE TESTE: nenhum
+     dinheiro real se move; carteira/historico ficam neste aparelho
+     ate existir backend definitivo + conta de pagamento aprovada. */
+  var MONET_RATE = 5.40; /* taxa FIXA de teste, declarada na tela */
+  var MONET_MIN_WITHDRAW = 0.10;
+  function monetKey(user) { return 'scorp_monet_v1_' + (user && user.id || 'anon'); }
+  function monetLoad(user) {
+    try {
+      var d = JSON.parse(localStorage.getItem(monetKey(user)) || 'null');
+      if (d && d.reviews) return d;
+    } catch (e) {}
+    return { reviews: {}, ledger: [], withdrawals: [], blocked: [] };
+  }
+  function monetSave(user, d) {
+    try { localStorage.setItem(monetKey(user), JSON.stringify(d)); } catch (e) {}
+  }
+  function monetBalance(d) {
+    var credit = d.ledger.reduce(function (a, x) { return a + x.amountUsd; }, 0);
+    var out = d.withdrawals.reduce(function (a, x) { return a + x.amountUsd; }, 0);
+    return Math.round((credit - out) * 100) / 100;
+  }
+  function monetIsAdmin(user) {
+    if (!user) return false;
+    return user.role === 'admin' || user.isAdmin ||
+      ['scorp', 'oscix', 'italo', 'italoe'].indexOf(
+        String(user.username || '').toLowerCase()) >= 0;
+  }
+  function monetNorm(s) {
+    return String(s || '').toLowerCase().normalize('NFD')
+      .replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9 ]/g, ' ')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function monetCredit(user, d, post, reason, by) {
+    if (d.ledger.some(function (x) { return x.postId === post.id; })) return false;
+    d.ledger.unshift({ id: uid('cred'), postId: post.id,
+      text: String(post.content || '').slice(0, 80), amountUsd: 0.10,
+      reason: reason, by: by, at: new Date().toISOString() });
+    return true;
+  }
+  async function monetReview(user, post, allPosts) {
+    var d = monetLoad(user);
+    var today = new Date().toISOString().slice(0, 10);
+    var sentToday = Object.keys(d.reviews).filter(function (k) {
+      return String(d.reviews[k].at || '').slice(0, 10) === today;
+    }).length;
+    var accountAgeDays = user.createdAt
+      ? (Date.now() - Date.parse(user.createdAt)) / 86400000 : 99;
+    var dailyLimit = accountAgeDays < 1 ? 2 : 5;
+    function block(reason) {
+      d.blocked.unshift({ postId: post.id, reason: reason,
+        at: new Date().toISOString() });
+      d.reviews[post.id] = { status: 'rejeitado', reason: reason,
+        at: new Date().toISOString(), contested: false };
+      monetSave(user, d); return d.reviews[post.id];
+    }
+    if (sentToday >= dailyLimit)
+      return block('Limite anti-spam: ' + dailyLimit +
+        ' publicações elegíveis por dia' +
+        (accountAgeDays < 1 ? ' (conta nova)' : '') + '.');
+    var norm = monetNorm(post.content);
+    var hasMedia = !!(post.media && post.media.length);
+    if (!hasMedia && norm.length < 20)
+      return block('Qualidade: texto muito curto (mínimo 20 caracteres ou mídia própria).');
+    var dup = (allPosts || []).some(function (p) {
+      return p.id !== post.id && norm && monetNorm(p.content) === norm &&
+        String(p.createdAt || '') < String(post.createdAt || '');
+    });
+    if (dup) return block('Originalidade: texto repetido/copiado de outra publicação.');
+    d.reviews[post.id] = { status: 'em revisão',
+      reason: 'Aguardando revisão automática por IA.',
+      at: new Date().toISOString(), contested: false };
+    monetSave(user, d);
+    try {
+      var prompt = 'Revise esta publicação para monetização. Critérios: ' +
+        'qualidade, originalidade, sem spam, sem cópia, conteúdo próprio. ' +
+        'Responda EXATAMENTE no formato "APROVADO: motivo curto" ou ' +
+        '"REJEITADO: motivo curto". Publicação: "' +
+        String(post.content || '(mídia)').slice(0, 500) + '"';
+      var ans;
+      try { ans = await askKilo(prompt, 'Você é o revisor do Oscix.'); }
+      catch (e1) { ans = { text: await askPollinations(prompt,
+        'Você é o revisor do Oscix.') }; }
+      var text = String((ans && ans.text) || '');
+      var m = text.match(/(APROVADO|REJEITADO)\s*:\s*(.+)/i);
+      if (!m) throw new Error('IA sem decisão clara');
+      d = monetLoad(user);
+      if (/APROVADO/i.test(m[1])) {
+        d.reviews[post.id] = { status: 'aprovado', reason: m[2].trim(),
+          at: new Date().toISOString(), contested: false };
+        monetCredit(user, d, post, m[2].trim(), 'IA');
+      } else {
+        d.reviews[post.id] = { status: 'rejeitado', reason: m[2].trim(),
+          at: new Date().toISOString(), contested: false };
+      }
+      monetSave(user, d);
+    } catch (e) {
+      /* IA nao respondeu: fica em revisao, nunca fingir decisao */
+    }
+    return monetLoad(user).reviews[post.id];
+  }
+
+  var MONET_CODE_HASHES = [
+    '78b46c73ffd76143b90044e285b6e4d7ba3d6a40178823b7368c31b15172ed19',
+    '0ef07b8589a2353b84d493129368a10ccb99ad1ee37ef48bcd538e6cabb040dd',
+    '83ee812f363a2da5be75cbf7e49bdc5395b1e6bee8f751f9a8670af317578cd8',
+    'd4717d6867bf4054d82eee1295b1e303b8ffc9333548efa025d30d8c3e651959',
+    'ca1d71c8a9f1b2f37ceb9c6a9351956209ada04a168c7c00bca80c3fe9c910a5'];
+  function monetHasPremium(user) {
+    if (premiumRecord()) return true;
+    if (!user) return false;
+    if (user.premiumExpiresAt &&
+        Date.parse(user.premiumExpiresAt) > Date.now()) return true;
+    return user.premiumTier === 'premium' && !user.premiumExpiresAt;
+  }
+  async function monetSha256(text) {
+    var buf = await crypto.subtle.digest('SHA-256',
+      new TextEncoder().encode(text));
+    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
+      return b.toString(16).padStart(2, '0'); }).join('');
+  }
+  var monetBusy = false;
+  async function enhanceMonetization() {
+    if (!/^#analytics/.test(location.hash)) return;
+    if (document.getElementById('fn-monet')) return;
+    var host = document.querySelector('.x-main') || document.body;
+    var anchor = Array.prototype.find.call(
+      host.querySelectorAll('h1,h2,[class*="title"]'),
+      function (e) { return /Analytics|Creator Studio/.test(e.textContent || ''); });
+    if (!anchor || monetBusy) return;
+    monetBusy = true;
+    try {
+      var user = await me(); if (!user) return;
+      var st = await state(true);
+      var myPosts = (st.posts || []).filter(function (p) {
+        return p.authorId === user.id;
+      }).slice(0, 20);
+      var d = monetLoad(user);
+      var balance = monetBalance(d);
+      var admin = monetIsAdmin(user);
+      var hasPremium = monetHasPremium(user);
+      var panel = document.createElement('section');
+      panel.id = 'fn-monet'; panel.className = 'fn-monet';
+      function money(v) { return 'US$ ' + v.toFixed(2).replace('.', ','); }
+      var rows = myPosts.map(function (p) {
+        var r = d.reviews[p.id];
+        var status = r ? r.status : 'não enviada';
+        var action = '';
+        if (!hasPremium) action = '';
+        else if (!r) action = '<button type="button" class="fn-monet-btn" ' +
+          'data-monet-review="' + esc(p.id) + '">Enviar para revisão</button>';
+        else if (r.status === 'rejeitado' && !r.contested)
+          action = '<button type="button" class="fn-monet-btn" ' +
+            'data-monet-contest="' + esc(p.id) + '">Contestar</button>';
+        return '<div class="fn-monet-row"><div class="fn-monet-row-main">' +
+          '<p>' + esc(String(p.content || '(mídia)').slice(0, 120)) + '</p>' +
+          '<small>Status: ' + esc(status) +
+          (r && r.reason ? ' · ' + esc(r.reason) : '') + '</small></div>' +
+          action + '</div>';
+      }).join('');
+      var history = d.ledger.map(function (x) {
+        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+          esc(x.text || 'Publicação aprovada') + '</p><small>' +
+          esc(new Date(x.at).toLocaleString('pt-BR')) + ' · crédito · ' +
+          esc(x.by) + '</small></div><strong>+' + money(x.amountUsd) +
+          '</strong></div>';
+      }).join('') + d.withdrawals.map(function (x) {
+        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+          'Saque Pix ' + esc(x.pixMasked) + '</p><small>' +
+          esc(new Date(x.at).toLocaleString('pt-BR')) + ' · ' +
+          esc(x.status) + '</small></div><strong>-' + money(x.amountUsd) +
+          '</strong></div>';
+      }).join('');
+      var queue = Object.keys(d.reviews).filter(function (k) {
+        return d.reviews[k].status === 'em revisão' ||
+          d.reviews[k].status === 'contestada';
+      });
+      panel.innerHTML =
+        '<h2>Monetização de criadores</h2>' +
+        '<p class="fn-monet-rule"><strong>' + money(0.10) +
+        ' por publicação aprovada.</strong> Revisão automática por IA ' +
+        'com critérios de qualidade e originalidade; crédito automático ' +
+        'na carteira ao aprovar, uma vez por publicação.</p>' +
+        '<p class="fn-monet-warn">Ambiente de teste: nenhum dinheiro ' +
+        'real se move aqui. Saldo, histórico e pedidos ficam neste ' +
+        'aparelho até existir backend definitivo e conta de pagamento ' +
+        'aprovada. Saque Pix fica como solicitado/pendente.</p>' +
+        (hasPremium
+          ? '<p><small>Premium ativo: monetização liberada. Se o ' +
+            'Premium expirar, créditos aprovados ficam no histórico, ' +
+            'mas novas publicações não creditam até renovar.</small></p>'
+          : '<p class="fn-monet-warn"><strong>Monetização só para ' +
+            'Premium.</strong> Sem Premium nada é creditado. Ative com ' +
+            'um código de acesso abaixo ou na página Premium.</p>') +
+        '<label class="fn-monet-field">Código de acesso' +
+        '<input id="fn-monet-code" type="text" autocomplete="off" ' +
+        'inputmode="numeric"></label>' +
+        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+        'id="fn-monet-activate">Ativa agora</button>' +
+        '<p id="fn-monet-note" role="status"></p>' +
+        '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
+        money(balance) + '</strong></div><div><small>Em real</small>' +
+        '<strong>R$ ' + (balance * MONET_RATE).toFixed(2).replace('.', ',') +
+        '</strong></div></div>' +
+        '<small>Conversão com taxa fixa de teste: US$ 1 = R$ ' +
+        MONET_RATE.toFixed(2).replace('.', ',') +
+        ' (não é cotação real).</small>' +
+        '<h3>Suas publicações</h3>' +
+        (rows || '<p>Nenhuma publicação sua ainda. Publique conteúdo ' +
+          'original e volte aqui para enviar para revisão.</p>') +
+        '<h3>Saque via Pix</h3>' +
+        '<p><small>Valor mínimo: ' + money(MONET_MIN_WITHDRAW) +
+        '. A chave aparece mascarada e o pedido fica pendente no ' +
+        'painel administrativo — nenhum Pix é enviado no teste.</small></p>' +
+        '<label class="fn-monet-field">Chave Pix' +
+        '<input id="fn-monet-pix" type="text" autocomplete="off" ' +
+        'placeholder="email, telefone, CPF ou chave aleatória"></label>' +
+        '<label class="fn-monet-field">Valor (US$)' +
+        '<input id="fn-monet-amount" type="number" min="0.10" step="0.10" ' +
+        'value="' + balance.toFixed(2) + '"></label>' +
+        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+        'id="fn-monet-withdraw"' + (hasPremium ? '' : ' disabled') + '>Solicitar saque Pix</button>' +
+        '<h3>Histórico de pagamentos</h3>' +
+        (history || '<p>Nenhum crédito ou saque ainda.</p>') +
+        '<h3>Painel administrativo</h3>' +
+        (admin
+          ? '<p><small>Fila deste aparelho: ' + queue.length +
+            ' em revisão/contestada · créditos: ' + d.ledger.length +
+            ' · saques pendentes: ' + d.withdrawals.filter(function (x) {
+              return x.status === 'solicitado/pendente'; }).length +
+            ' · tentativas bloqueadas: ' + d.blocked.length + '</small></p>' +
+            queue.map(function (k) {
+              var p = myPosts.find(function (x) { return x.id === k; });
+              return '<div class="fn-monet-row"><div class="fn-monet-row-main">' +
+                '<p>' + esc(p ? String(p.content || '(mídia)').slice(0, 100) : k) +
+                '</p><small>' + esc(d.reviews[k].status) + ' · ' +
+                esc(d.reviews[k].reason || '') + '</small></div>' +
+                '<button type="button" class="fn-monet-btn" data-monet-approve="' +
+                esc(k) + '">Aprovar</button>' +
+                '<button type="button" class="fn-monet-btn" data-monet-reject="' +
+                esc(k) + '">Rejeitar</button></div>';
+            }).join('')
+          : '<p><small>Área restrita à conta oficial/admin. ' +
+            'Seus dados não são mostrados para outros usuários.</small></p>');
+      anchor.closest('section,div').parentNode.insertBefore(
+        panel, anchor.closest('section,div').nextSibling);
+      panel.addEventListener('click', async function (e) {
+        var reviewBtn = e.target.closest('[data-monet-review]');
+        var contestBtn = e.target.closest('[data-monet-contest]');
+        var approveBtn = e.target.closest('[data-monet-approve]');
+        var rejectBtn = e.target.closest('[data-monet-reject]');
+        function rerender() { panel.remove(); enhanceMonetization(); }
+        function note(msg) {
+          var n = document.getElementById('fn-monet-note');
+          if (n) n.textContent = msg;
+          toast(msg);
+        }
+        if (reviewBtn) {
+          reviewBtn.disabled = true; reviewBtn.textContent = 'Revisando…';
+          var post = myPosts.find(function (p) {
+            return p.id === reviewBtn.dataset.monetReview; });
+          var r = await monetReview(user, post, st.posts || []);
+          note('Revisão: ' + r.status);
+          rerender();
+        } else if (contestBtn) {
+          var text = window.prompt(
+            'Contestação (uma vez): por que esta publicação deve ser aprovada?');
+          if (!text) return;
+          var dd = monetLoad(user);
+          dd.reviews[contestBtn.dataset.monetContest] = Object.assign({},
+            dd.reviews[contestBtn.dataset.monetContest],
+            { status: 'contestada', contested: true,
+              reason: 'Contestação do criador: ' + text.slice(0, 200),
+              at: new Date().toISOString() });
+          monetSave(user, dd); note('Contestação enviada para a fila.');
+          rerender();
+        } else if (approveBtn || rejectBtn) {
+          var id = (approveBtn || rejectBtn).dataset.monetApprove ||
+            (approveBtn || rejectBtn).dataset.monetReject;
+          var ddd = monetLoad(user);
+          var pp = myPosts.find(function (p) { return p.id === id; }) ||
+            { id: id, content: '' };
+          if (approveBtn) {
+            ddd.reviews[id] = { status: 'aprovado',
+              reason: 'Aprovado pelo painel administrativo.',
+              at: new Date().toISOString(), contested: true };
+            monetCredit(user, ddd, pp, 'Aprovação administrativa', 'admin');
+          } else {
+            ddd.reviews[id] = { status: 'rejeitado',
+              reason: 'Rejeitado pelo painel administrativo.',
+              at: new Date().toISOString(), contested: true };
+          }
+          monetSave(user, ddd); rerender();
+        } else if (e.target.id === 'fn-monet-activate') {
+          var code = document.getElementById('fn-monet-code').value.trim();
+          if (!code) { note('Digite o código de acesso.'); return; }
+          var hash = await monetSha256(code);
+          var used = [];
+          try { used = JSON.parse(localStorage.getItem(
+            'scorp_access_used_v1') || '[]'); } catch (e2) {}
+          if (MONET_CODE_HASHES.indexOf(hash) < 0) {
+            note('Código inválido.'); return; }
+          if (used.indexOf(hash) >= 0) {
+            note('Código já usado.'); return; }
+          used.push(hash);
+          try {
+            localStorage.setItem('scorp_access_used_v1', JSON.stringify(used));
+            var exp = new Date(Date.now() + 30 * 86400000);
+            localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
+              activatedAt: new Date().toISOString(),
+              expiresAt: exp.toISOString(), premiumDurationDays: 30 }));
+            note('Premium ativo por 1 mês, até ' +
+              exp.toLocaleDateString('pt-BR') + '.');
+          } catch (e3) {}
+          rerender();
+        } else if (e.target.id === 'fn-monet-withdraw') {
+          if (!hasPremium) { note('Monetização só para Premium.'); return; }
+          var pix = document.getElementById('fn-monet-pix').value.trim();
+          var amount = Math.round(parseFloat(
+            document.getElementById('fn-monet-amount').value) * 100) / 100;
+          var cur = monetLoad(user);
+          if (!pix) { note('Digite a chave Pix.'); return; }
+          if (!amount || amount < MONET_MIN_WITHDRAW) {
+            note('Valor mínimo: ' + money(MONET_MIN_WITHDRAW)); return; }
+          if (amount > monetBalance(cur)) {
+            note('Saldo insuficiente.'); return; }
+          var masked = pix.length <= 4 ? '••••'
+            : pix.slice(0, 2) + '•••' + pix.slice(-2);
+          cur.withdrawals.unshift({ id: uid('saque'), amountUsd: amount,
+            pixMasked: masked, status: 'solicitado/pendente',
+            at: new Date().toISOString() });
+          monetSave(user, cur);
+          note('Saque solicitado/pendente. Nenhum Pix enviado no teste.');
+          rerender();
+        }
+      });
+    } finally { monetBusy = false; }
+  }
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -5464,7 +5791,7 @@ el.textContent = '🎄';
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
-      enhanceSearchMin(); enhanceCommentsFollow();
+      enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
