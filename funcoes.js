@@ -5358,9 +5358,9 @@
            de perfil, minimizar ele volta, sem deslocar o resto. */
         var isDm = !!wrap.closest('.x-dm-layout') ||
           /^#messages/.test(location.hash);
-        var dmBar = isDm && document.querySelector(
-          '.x-dm-list-header-actions, .x-dm-list-header, ' +
-          '.x-main .x-sticky-header .x-header-bar');
+        var dmBar = isDm && (document.querySelector(
+          '.x-dm-list-header-actions') || document.querySelector(
+          '.x-dm-list-header, .x-main .x-sticky-header .x-header-bar'));
         if (dmBar && !dmBar.contains(wrap)) {
           wrap.classList.add('fn-dm-search');
           /* primeiro na fila de botoes (dono 00:15) */
