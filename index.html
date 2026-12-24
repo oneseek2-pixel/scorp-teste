@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224d7" defer></script>
+    <script src="./funcoes.js?v=20261224d8" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2294,6 +2294,12 @@
     html[data-theme="dim"]:not(#_):not(#_) :is(article.x-post-card,
       .x-home-tabs-row,.x-tabs,.fn-monet-row){
       border-bottom-color:#38444d!important}
+    /* Sem cinza (dono 02:18): temas Azul/Preto/Branco; superficies
+       seguem o tema. Modal segue cinza opaco por regra dele. */
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .scorp-search-icon-circle,.fn-monet-warn,.fn-monet-wallet>div,
+      .x-dm-conv-item:active,.scorp-skeleton-post){
+      background-color:#1e2732!important}
     </style>
   </head>
   <body>

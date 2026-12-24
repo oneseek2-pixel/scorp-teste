@@ -5203,8 +5203,7 @@
     { id: 'roxo', label: 'Roxo', bubble: '#7856ff', text: '#fff', sw: '#7856ff' },
     { id: 'rosa', label: 'Rosa', bubble: '#f91880', text: '#fff', sw: '#f91880' },
     { id: 'verde', label: 'Verde', bubble: '#00ba7c', text: '#fff', sw: '#00ba7c' },
-    { id: 'laranja', label: 'Laranja', bubble: '#ff7a00', text: '#fff', sw: '#ff7a00' },
-    { id: 'cinza', label: 'Cinza', bubble: '#536471', text: '#fff', sw: '#536471' }
+    { id: 'laranja', label: 'Laranja', bubble: '#ff7a00', text: '#fff', sw: '#ff7a00' } 
   ];
   var DM_WALLS = [
     { id: 'nenhum', label: 'Nenhum', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
