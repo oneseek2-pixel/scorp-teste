@@ -3862,10 +3862,11 @@
     '<circle cx="48" cy="52" r="37"/>' +
     '<path d="M76 42 L97 49 L79 59 Z"/></g></svg>';
 
-  /* Fundo Quiet Universe (dono 02:27): estrelas delicadas,
-     meteoros ocasionais, nebulosa suave, vinheta, #020203.
-     Canvas leve: DPR 1, poucas estrelas, pausa sem visibilidade,
-     respeita reducao de movimento. Oscix + login. */
+  /* Fundo Quiet Universe fiel ao codigo do dono (03:34):
+     #020203, ate 420 estrelas r .25-.75 alpha .12-.48 pulsando e
+     descendo devagar, meteoros ocasionais com cauda em gradiente,
+     nebulosa (2 radial-gradients, blur 45px, deriva 35s) e vinheta.
+     IA + login + cadastro. Pausa fora de tela, DPR max 2. */
   var fnUniverse = null;
   function syncUniverse() {
     var oscix = location.hash === '#oscix' &&
@@ -3878,94 +3879,113 @@
       return;
     }
     document.body.classList.add('fn-universe-on');
-    if (fnUniverse) return;
+    if (fnUniverse) { fnUniverse.setAuth(!!auth); return; }
     var canvas = document.createElement('canvas');
     canvas.id = 'fn-universe'; canvas.setAttribute('aria-hidden', 'true');
+    var nebula = document.createElement('div');
+    nebula.className = 'fn-universe-nebula'; nebula.setAttribute('aria-hidden', 'true');
+    var vignette = document.createElement('div');
+    vignette.className = 'fn-universe-vignette'; vignette.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
+    document.body.appendChild(nebula);
+    document.body.appendChild(vignette);
     var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, stars = [], meteors = [], raf = 0, last = 0, bgCache = null;
+    var W = 0, H = 0, stars = [], meteors = [], raf = 0;
+    var previous = 0, spawn = 0;
     var reduce = window.matchMedia &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function random(a, b) { return Math.random() * (b - a) + a; }
     function resize() {
-      bgCache = null;
-      W = canvas.width = Math.min(window.innerWidth, 1600);
-      H = canvas.height = Math.min(window.innerHeight, 1200);
-      canvas.style.width = window.innerWidth + 'px';
-      canvas.style.height = window.innerHeight + 'px';
-      var n = Math.min(110, Math.round(W * H / 16000));
+      var dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = window.innerWidth; H = window.innerHeight;
+      canvas.width = W * dpr; canvas.height = H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       stars = [];
-      for (var i = 0; i < n; i++) stars.push({
-        x: Math.random() * W, y: Math.random() * H,
-        r: Math.random() * 1.3 + .3, p: Math.random() * 6.28,
-        v: Math.random() * .12 + .03 });
+      var count = Math.min(420, Math.floor(W * H / 2400));
+      for (var i = 0; i < count; i++) stars.push({
+        x: random(0, W), y: random(0, H), r: random(.25, .75),
+        alpha: random(.12, .48), phase: random(0, Math.PI * 2),
+        pulse: random(.00025, .0007), speed: random(.3, .9) });
     }
-    function paintBg(c) {
-      c.fillStyle = '#020203'; c.fillRect(0, 0, W, H);
-      var neb = c.createRadialGradient(W * .72, H * .22, 0, W * .72, H * .22, W * .55);
-      neb.addColorStop(0, 'rgba(53,69,189,.20)');
-      neb.addColorStop(.55, 'rgba(29,155,240,.07)');
-      neb.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = neb; c.fillRect(0, 0, W, H);
-      var neb2 = c.createRadialGradient(W * .18, H * .82, 0, W * .18, H * .82, W * .45);
-      neb2.addColorStop(0, 'rgba(120,86,255,.12)');
-      neb2.addColorStop(1, 'rgba(0,0,0,0)');
-      c.fillStyle = neb2; c.fillRect(0, 0, W, H);
-      var vin = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35,
-        W / 2, H / 2, Math.max(W, H) * .75);
-      vin.addColorStop(0, 'rgba(0,0,0,0)');
-      vin.addColorStop(1, 'rgba(0,0,0,.55)');
-      c.fillStyle = vin; c.fillRect(0, 0, W, H);
+    function meteor() {
+      var angle = random(.65, .95), speed = random(350, 650);
+      meteors.push({ x: random(W * .2, W * 1.1), y: random(-100, H * .4),
+        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
+        length: random(65, 130), life: 0,
+        duration: random(1.1, 1.8), opacity: random(.25, .55) });
     }
-    function draw(ts) {
-      /* Perf (03:19): fundo estatico cacheado; por frame so
-         estrelas e meteoros. */
-      if (!bgCache) {
-        bgCache = document.createElement('canvas');
-        bgCache.width = W; bgCache.height = H;
-        paintBg(bgCache.getContext('2d'));
+    function drawStars(time, dt) {
+      for (var i = 0; i < stars.length; i++) {
+        var st = stars[i];
+        var pulse = .75 + .25 * Math.sin(time * st.pulse + st.phase);
+        st.y += st.speed * dt * .00035;
+        if (st.y > H) { st.y = 0; st.x = random(0, W); }
+        ctx.globalAlpha = st.alpha * pulse;
+        ctx.fillStyle = '#e9edf5';
+        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
       }
-      ctx.drawImage(bgCache, 0, 0);
-      stars.forEach(function (st) {
-        var a = .35 + .55 * (0.5 + 0.5 * Math.sin(ts / 900 + st.p));
-        ctx.globalAlpha = a; ctx.fillStyle = '#e8ecf4';
-        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, 6.29); ctx.fill();
-        st.y += st.v; if (st.y > H + 2) { st.y = -2; st.x = Math.random() * W; }
-      });
       ctx.globalAlpha = 1;
-      if (!reduce && Math.random() < .004 && meteors.length < 2)
-        meteors.push({ x: W * (.3 + Math.random() * .6), y: -10, v: 7 + Math.random() * 4 });
-      meteors = meteors.filter(function (m) { return m.y < H + 60; });
-      meteors.forEach(function (m) {
-        var g = ctx.createLinearGradient(m.x, m.y, m.x - 70, m.y - 46);
-        g.addColorStop(0, 'rgba(255,255,255,.9)');
-        g.addColorStop(1, 'rgba(255,255,255,0)');
-        ctx.strokeStyle = g; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(m.x, m.y);
-        ctx.lineTo(m.x - 70, m.y - 46); ctx.stroke();
-        m.x -= m.v * .65; m.y += m.v * .45;
-      });
     }
-    function loop(ts) {
+    function drawMeteors(dt) {
+      for (var i = meteors.length - 1; i >= 0; i--) {
+        var m = meteors[i];
+        m.life += dt / 1000;
+        var pr = m.life / m.duration;
+        if (pr >= 1) { meteors.splice(i, 1); continue; }
+        m.x += m.vx * dt / 1000; m.y += m.vy * dt / 1000;
+        var fade = Math.sin(pr * Math.PI);
+        var tailX = m.x - m.vx / 900 * m.length;
+        var tailY = m.y - m.vy / 900 * m.length;
+        var g = ctx.createLinearGradient(tailX, tailY, m.x, m.y);
+        g.addColorStop(0, 'transparent');
+        g.addColorStop(1, 'rgba(225,232,245,' + (fade * m.opacity) + ')');
+        ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(m.x, m.y);
+        ctx.strokeStyle = g; ctx.lineWidth = .8; ctx.lineCap = 'round';
+        ctx.stroke();
+      }
+    }
+    function animate(time) {
       if (!document.body.contains(canvas)) return;
-      if (!document.hidden && ts - last > 33) { draw(ts); last = ts; }
-      raf = requestAnimationFrame(loop);
+      raf = requestAnimationFrame(animate);
+      if (document.hidden) { previous = time; return; }
+      var dt = Math.min(time - previous || 16, 40);
+      previous = time;
+      ctx.clearRect(0, 0, W, H);
+      drawStars(time, dt);
+      if (!reduce) drawMeteors(dt);
+      spawn += dt;
+      if (!reduce && spawn > 4200 && Math.random() > .5) { meteor(); spawn = 0; }
     }
     resize();
     window.addEventListener('resize', resize);
-    if (reduce) draw(0); else raf = requestAnimationFrame(loop);
-    fnUniverse = { stop: function () {
+    raf = requestAnimationFrame(animate);
+    function setAuth(isAuth) {
+      var z = isAuth ? '50' : '1';
+      canvas.style.zIndex = z; nebula.style.zIndex = z;
+      vignette.style.zIndex = z;
+    }
+    setAuth(!!auth);
+    fnUniverse = { setAuth: setAuth, stop: function () {
       cancelAnimationFrame(raf);
       window.removeEventListener('resize', resize);
-      canvas.remove();
+      canvas.remove(); nebula.remove(); vignette.remove();
     } };
   }
   function syncProfileBar() {
     var st = document.querySelector('.scorp-profile-sticky');
     if (!st) { document.body.classList.remove('fn-profile-scrolled'); return; }
     var y = window.scrollY || document.documentElement.scrollTop || 0;
+    if (y <= 60) {
+      var sc = st.closest('.x-m4a-profile-page, main, .x-main');
+      var el = sc;
+      while (el && el !== document.body) {
+        if (el.scrollTop > y) y = el.scrollTop;
+        el = el.parentElement;
+      }
+    }
     document.body.classList.toggle('fn-profile-scrolled', y > 60);
   }
-  window.addEventListener('scroll', syncProfileBar, { passive: true });
+  window.addEventListener('scroll', syncProfileBar, { passive: true, capture: true });
   function injectOscixNav() {
     /* dock mobile: 5º botão, mesmo tamanho dos outros */
     document.querySelectorAll('.delta-dock, .x-mobile-bottom-nav').forEach(function (dock) {
@@ -6335,25 +6355,37 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       document.body.appendChild(el);
     } else if (!loading && el) el.remove();
   }
-  /* Tema dim agora e Azul (dono 01:35): rotulo nas Configuracoes */
+  /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
+     como tema separado/padrao. Escuro=dim, Branco=light. Esconde a
+     opcao lights-out e troca rotulos visiveis, sem tocar Selo Cinza. */
   function relabelTheme() {
-    /* Temas so Azul/Preto/Branco (dono 02:18): o bundle chama o
-       dim de Cinza em varios lugares; troca o rotulo visivel. */
     document.querySelectorAll(
-      '[data-theme-choice="dim"], [data-theme-option="dim"], ' +
-      '.delta-set-row, .x-settings-row-btn, .scorp-theme-seg-btn, ' +
-      '.delta-settings-root *, .scorp-settings-page *')
+      '[data-theme-choice="lights-out"], [data-theme-option="lights-out"]')
+      .forEach(function (b) { b.style.display = 'none'; });
+    document.querySelectorAll(
+      '[data-theme-choice="dim"], [data-theme-option="dim"]')
       .forEach(function (b) {
-        if (!/Cinza/.test(b.textContent || '') || /Selo Cinza/.test(b.textContent || '')) return;
         b.querySelectorAll('*').forEach(function (el) {
           el.childNodes.forEach(function (n) {
-            if (n.nodeType === 3 && /Cinza/.test(n.textContent))
-              n.textContent = n.textContent.replace('Preto (padrão), Cinza ou Branco','Azul (padrão), Preto ou Branco').replace(/Cinza/g, 'Azul');
+            if (n.nodeType === 3 && /Cinza|Azul|Preto/.test(n.textContent))
+              n.textContent = n.textContent.replace(/Cinza|Azul|Preto/g, 'Escuro');
           });
         });
+      });
+    document.querySelectorAll(
+      '.delta-set-row, .x-settings-row-btn, .delta-settings-root *, ' +
+      '.scorp-settings-page *, .scorp-wizard-theme-card')
+      .forEach(function (b) {
+        if (/Selo Cinza/.test(b.textContent || '')) return;
         b.childNodes.forEach(function (n) {
-          if (n.nodeType === 3 && /Cinza/.test(n.textContent))
-            n.textContent = n.textContent.replace('Preto (padrão), Cinza ou Branco','Azul (padrão), Preto ou Branco').replace(/Cinza/g, 'Azul');
+          if (n.nodeType !== 3) return;
+          if (/Preto \(padrão\), Cinza ou Branco|Azul \(padrão\), Preto ou Branco/.test(n.textContent))
+            n.textContent = n.textContent
+              .replace('Preto (padrão), Cinza ou Branco', 'Branco ou Escuro')
+              .replace('Azul (padrão), Preto ou Branco', 'Branco ou Escuro');
+          else if (n.textContent.trim() === 'Cinza' || n.textContent.trim() === 'Preto' ||
+                   n.textContent.trim() === 'Azul')
+            n.textContent = n.textContent.replace(/Cinza|Preto|Azul/, 'Escuro');
         });
       });
   }

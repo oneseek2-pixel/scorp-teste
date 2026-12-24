@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR" data-theme="lights-out" data-reduce-transparency="true" data-bold-text="false">
+<html lang="pt-BR" data-theme="dim" data-reduce-transparency="true" data-bold-text="false">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content" />
@@ -21,29 +21,29 @@
     <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
     var __th=localStorage.getItem('scorp_theme_boot');
     document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option],[data-theme-choice]');
-    if(b)try{localStorage.setItem('scorp_theme_boot',b.getAttribute('data-theme-option')||b.getAttribute('data-theme-choice'));localStorage.setItem('scorp_theme_choice','1')}catch(_){}},true);
-    /* Tema Azul (dim) e o PADRAO (dono 01:35): sem escolha salva,
-       migra uma vez p/ azul; escolha feita depois e respeitada. */
-    /* Sem escolha do usuario, Azul manda: o bundle sobrescrevia
-       data-theme p/ lights-out (preto) apos o boot (03:16). */
-    if(localStorage.getItem('scorp_theme_choice')!=='1')__th=null;
-    if(__th!=='light'&&__th!=='dim'&&__th!=='lights-out'){__th='dim';
-      try{localStorage.setItem('scorp_theme_boot','dim');
-      if(__st&&__st.settings){__st.settings.theme='dim';
-        localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}}
+    if(b){var v=b.getAttribute('data-theme-option')||b.getAttribute('data-theme-choice');
+    v=(v==='light')?'light':'dim';
+    try{localStorage.setItem('scorp_theme_boot',v);localStorage.setItem('scorp_theme_choice','1')}catch(_){}}},true);
+    /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
+       como tema separado/padrao. Escuro=dim (#15202B), Branco=light.
+       Quem estava em cinza/preto/Azul migra p/ Escuro; escolha entre
+       os dois e respeitada. Bundle sobrescrevia p/ lights-out. */
+    if(__th!=='light'&&__th!=='dim')__th='dim';
+    try{localStorage.setItem('scorp_theme_boot',__th);
+    if(__st&&__st.settings&&__st.settings.theme!==__th){__st.settings.theme=__th;
+      localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}
     document.documentElement.setAttribute('data-theme',__th);
-    if(localStorage.getItem('scorp_theme_choice')!=='1'){
-      new MutationObserver(function(){
-        if(localStorage.getItem('scorp_theme_choice')==='1')return;
-        if(document.documentElement.getAttribute('data-theme')!=='dim')
-          document.documentElement.setAttribute('data-theme','dim');
-      }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-    }
+    new MutationObserver(function(){
+      var cur=document.documentElement.getAttribute('data-theme');
+      var saved=null;try{saved=localStorage.getItem('scorp_theme_boot')}catch(_){}
+      var want=(saved==='light')?'light':'dim';
+      if(cur!==want)document.documentElement.setAttribute('data-theme',want);
+    }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224g1" defer></script>
-    <script src="./funcoes.js?v=20261224g1" defer></script>
+    <script src="./test-api-shim.js?v=20261224h1" defer></script>
+    <script src="./funcoes.js?v=20261224h1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224g1" defer></script>
+    <script src="./layout-fixo.js?v=20261224h1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -294,7 +294,7 @@
       font-weight:600!important}
     /* Linhas/contornos mais suaves (dono 17:14): divisorias e
        bordas discretas nos 3 temas, sem linha dura nem azul */
-    [data-theme="lights-out"]{--border:rgba(255,255,255,.08)!important;
+    [data-theme="dim"]{--border:rgba(255,255,255,.08)!important;
       --border-strong:rgba(255,255,255,.14)!important;
       --border-subtle:rgba(255,255,255,.05)!important;
       --delta-hairline:rgba(255,255,255,.08)!important}
@@ -583,7 +583,7 @@
        cabecalho/corpo/rodape/preview na mesma (antes: funcoes e
        opcoes #2a2d31 fixo ate no branco, preview #202327, modal
        do bundle preto/branco — partes fora da cor). */
-    [data-theme="lights-out"]{--scorp-modal-bg:#2a2d31;--scorp-modal-text:#f5f7fa;
+    [data-theme="dim"]{--scorp-modal-bg:#2a2d31;--scorp-modal-text:#f5f7fa;
       --scorp-modal-field:rgba(255,255,255,.08)}
     [data-theme="dim"]{--scorp-modal-bg:#24282f;--scorp-modal-text:#f5f7fa;
       --scorp-modal-field:rgba(255,255,255,.07)}
@@ -872,7 +872,7 @@
        cinza opaco #2a2d31 com texto claro, no branco, cinza e
        preto. Rodape da folha de comentarios era preto (var(--bg))
        sobre a folha cinza; pilulas de ordenacao eram #202327. */
-    :root,[data-theme="lights-out"],[data-theme="dim"],[data-theme="light"]{
+    :root,[data-theme="dim"],[data-theme="dim"],[data-theme="light"]{
       --scorp-modal-bg:#2a2d31;--scorp-modal-text:#f5f7fa;
       --scorp-modal-field:rgba(255,255,255,.08)}
     html:not(#_):not(#_) .x-modal,html:not(#_):not(#_) .x-sheet,
@@ -2302,9 +2302,35 @@
       .scorp-search-icon-circle,.fn-monet-warn,.fn-monet-wallet>div,
       .x-dm-conv-item:active,.scorp-skeleton-post){
       background-color:#1e2732!important}
-    /* Quiet Universe (dono 02:27) */
-    #fn-universe{position:fixed;inset:0;z-index:1;pointer-events:none;
-      background:#020203}
+    /* Quiet Universe fiel ao codigo do dono (03:34) */
+    #fn-universe{position:fixed;inset:0;width:100%;height:100%;
+      z-index:1;pointer-events:none;background:#020203}
+    .fn-universe-nebula{position:fixed;inset:0;z-index:1;
+      pointer-events:none;background:
+      radial-gradient(ellipse at 30% 45%,rgba(100,110,140,.045),transparent 48%),
+      radial-gradient(ellipse at 75% 70%,rgba(90,100,130,.035),transparent 45%);
+      filter:blur(45px);animation:fn-universe-drift 35s ease-in-out infinite alternate}
+    .fn-universe-vignette{position:fixed;inset:0;z-index:1;
+      pointer-events:none;background:radial-gradient(ellipse at center,
+      transparent 35%,rgba(0,0,0,.35) 100%)}
+    @keyframes fn-universe-drift{from{transform:scale(1) translate(-1%,0)}
+      to{transform:scale(1.12) translate(2%,-1%)}}
+    /* Login/cadastro nitidos sobre o fundo (03:34): nada ofuscado */
+    body.fn-universe-on :is(.delta-auth-screen,.scorp-auth-wizard,
+      .delta-auth-wizard){color:#f5f7fa!important}
+    body.fn-universe-on :is(.delta-auth-card,.scorp-auth-intro-sheet,
+      .delta-auth-step-body){position:relative;z-index:3}
+    body.fn-universe-on :is(button,input,select,textarea,a){
+      position:relative;z-index:3}
+    /* Feed nao vaza sobre o fundo no login/cadastro (03:34) */
+    body.fn-universe-on:has(.delta-auth-screen) #root
+      :is(article,.x-post-card,.x-home-tabs-row,.x-mobile-bottom-nav,
+      .delta-dock,.x-sticky-header,.x-left-nav,.x-right-rail){
+      visibility:hidden!important}
+    html:not(#_):not(#_) body.fn-universe-on :is(.delta-auth-screen,
+      .scorp-auth-wizard,.delta-auth-wizard){
+      position:fixed!important;inset:0!important;z-index:2!important;
+      overflow-y:auto!important;background:transparent!important;z-index:60!important}
     body.fn-universe-on #scorp-funcoes-page{
       background:transparent!important;position:relative;z-index:2}
     html:not(#_):not(#_) body.fn-universe-on :is(#root,main,.x-main,
@@ -2376,15 +2402,27 @@
     body.fn-universe-on .delta-auth-screen,
     body.fn-universe-on .delta-auth-backdrop{
       background:transparent!important}
-    /* Gradient Blur nas topbars IA/detalhes/Artigos (02:47) */
+    /* Gradient Blur progressivo (dono 03:40): backdrop-filter mais
+       forte no topo, sumindo suavemente ate embaixo com mascara de
+       fade, sem borda dura. Titulo/botoes nitidos por cima. */
     body.fn-gradient-blur-topbar .x-sticky-header,
     body.fn-gradient-blur-topbar .fn-oscix-top{
+      background:transparent!important;border-bottom:none!important;
+      -webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+    body.fn-gradient-blur-topbar .x-sticky-header::before,
+    body.fn-gradient-blur-topbar .fn-oscix-top::before{
+      content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
       background:linear-gradient(180deg,
-        color-mix(in srgb,var(--bg) 82%,transparent),
-        color-mix(in srgb,var(--bg) 45%,transparent))!important;
-      -webkit-backdrop-filter:blur(10px) saturate(1.3)!important;
-      backdrop-filter:blur(10px) saturate(1.3)!important;
-      border-bottom:none!important}
+        color-mix(in srgb,var(--bg) 88%,transparent) 0%,
+        color-mix(in srgb,var(--bg) 55%,transparent) 55%,
+        transparent 100%);
+      -webkit-backdrop-filter:blur(14px) saturate(1.3);
+      backdrop-filter:blur(14px) saturate(1.3);
+      -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 45%,transparent 100%);
+      mask-image:linear-gradient(180deg,#000 0%,#000 45%,transparent 100%)}
+    body.fn-gradient-blur-topbar .x-sticky-header>*,
+    body.fn-gradient-blur-topbar .fn-oscix-top>*{
+      position:relative;z-index:1}
     /* Divisorias maneiradas (dono 02:49): feed mais suave,
        Configuracoes sem nenhuma linha */
     html:not(#_):not(#_) article.x-post-card{
@@ -2414,6 +2452,11 @@
       border-bottom:none!important}
     html:not(#_):not(#_) :is(.x-drawer-divider,.x-popover-divider,
       .delta-set-divider,.scorp-divider){display:none!important}
+    /* Deslocamento zero geral (dono 03:37): sem pulo de scrollbar,
+       sem overflow horizontal, midia nunca estoura a largura */
+    html{scrollbar-gutter:stable}
+    html,body{overflow-x:clip!important;max-width:100%}
+    img,video{max-width:100%}
     /* Spinner unico estilo iPhone (dono 02:57): nenhum antigo */
     [class*="spinner"]{
       border:none!important;border-radius:50%!important;
