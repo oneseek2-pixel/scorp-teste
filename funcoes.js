@@ -1544,13 +1544,14 @@
         '<h3>Extratos</h3>' +
         (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
         '<h3>Informações</h3>' +
+        '<div class="fn-wallet-info">' +
         '<button type="button" class="fn-monet-btn" ' +
-        'data-go="#programa-criadores">Programa de Criadores</button> ' +
+        'data-go="#programa-criadores">Programa de Criadores</button>' +
         '<button type="button" class="fn-monet-btn" ' +
-        'data-go="#analytics">Creator Studio</button> ' +
+        'data-go="#analytics">Creator Studio</button>' +
         '<button type="button" class="fn-monet-btn" ' +
         'data-go="#premium">Premium e código de acesso</button>' +
-        '</div>';
+        '</div></div>';
     } else if (route === 'programa-criadores') {
       body = '<div class="fn-monet fn-program">' +
         '<h2>Programa de Criadores da Scørp</h2>' +
@@ -3851,6 +3852,27 @@
       setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 400);
     } else { location.hash = '#oscix'; renderPage('oscix'); }
   }
+  var OSCIX_SYMBOL = '<svg viewBox="0 0 466 270" aria-hidden="true">' +
+    '<defs><mask id="fn-oscix-cut"><rect width="466" height="270" fill="#fff"/>' +
+    '<ellipse cx="233" cy="135" rx="36" ry="90" fill="#000"/></mask></defs>' +
+    '<g fill="#203FDB" mask="url(#fn-oscix-cut)">' +
+    '<circle cx="136" cy="135" r="135"/><circle cx="330" cy="135" r="135"/></g></svg>';
+  var FN_LOGO = '<span class="fn-logo" aria-label="scorp">sc' +
+    '<svg viewBox="0 0 80 90" aria-hidden="true"><g fill="none" ' +
+    'stroke="currentColor" stroke-width="15" stroke-linecap="square">' +
+    '<circle cx="40" cy="24" r="20"/>' +
+    '<path d="M12 86 C14 63 25 52 40 52 C55 52 66 63 68 86"/></g></svg>rp</span>';
+  function replaceLogo() {
+    document.querySelectorAll('.scorp-pure-logo-svg').forEach(function (svg) {
+      if (svg.dataset.fnLogo) return;
+      var big = svg.closest('.scorp-welcome-logo-hit,.scorp-launch-logo,' +
+        '.x-auth-page,.x-login-page,[class*="welcome"],[class*="auth"]');
+      var span = document.createElement('span');
+      span.innerHTML = FN_LOGO + (big ? '<span class="fn-logo-bar"></span>' : '');
+      span.className = big ? 'fn-logo-wrap fn-logo-big' : 'fn-logo-wrap';
+      svg.replaceWith(span);
+    });
+  }
   function injectOscixNav() {
     /* dock mobile: 5º botão, mesmo tamanho dos outros */
     document.querySelectorAll('.delta-dock, .x-mobile-bottom-nav').forEach(function (dock) {
@@ -3862,7 +3884,7 @@
       clone.setAttribute('aria-label', 'Oscix');
       clone.removeAttribute('aria-current');
       clone.classList.remove('is-active', 'active');
-      clone.innerHTML = '<span class="fn-oscix-nav-mark">*</span>';
+      clone.innerHTML = '<span class="fn-oscix-nav-mark">' + OSCIX_SYMBOL + '</span>';
       clone.addEventListener('click', openOscix);
       /* Ø no meio da barra (pedido do dono) */
       var mid = btns[Math.floor(btns.length / 2)];
@@ -3883,7 +3905,7 @@
       if (svg) {
         var mark = document.createElement('span');
         mark.className = 'fn-oscix-nav-mark';
-        mark.textContent = '*';
+        mark.innerHTML = OSCIX_SYMBOL;
         svg.replaceWith(mark);
       }
       var label = clone.querySelector('.x-nav-label') ||
@@ -6235,7 +6257,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
-      syncIosSpinner(); relabelTheme(); guardMenuLeaks();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); replaceLogo();
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });

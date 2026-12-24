@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224d2" defer></script>
+    <script src="./funcoes.js?v=20261224d4" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2161,13 +2161,121 @@
     .fn-monet h2{font-size:18px!important}
     .fn-monet-rule{font-size:14px!important}
     .fn-monet-row p{font-size:14px!important}
+
+    /* ===== Prints 01:49/01:50: linha das abas, spinner iOS de
+       verdade, tema Azul em tudo, Carteira alinhada ===== */
+    /* Linha da aba ativa: o glider do bundle nascia colado na
+       borda de baixo do cabecalho e sumia (print da home sem
+       linha). Linha propria fina e larga sob a aba ativa em
+       todas as abas; glider antigo fora p/ nao duplicar. */
+    html:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
+      display:none!important}
+    html:not(#_):not(#_) .x-tab{position:relative!important}
+    html:not(#_):not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
+      content:""!important;display:block!important;opacity:1!important;
+      visibility:visible!important;animation:none!important;
+      position:absolute!important;left:50%!important;
+      bottom:6px!important;transform:translateX(-50%)!important;
+      width:min(128px,74%)!important;height:2.5px!important;
+      border-radius:999px!important;z-index:3!important;
+      background:var(--tab-indicator,currentColor)!important;
+      pointer-events:none!important}
+    html[data-theme="dim"]:not(#_):not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
+      background:#1da1f2!important}
+    /* Spinner iPhone: 12 tracos radiais curtos acendendo em
+       passos (antes o anel mascarado lia como circulo azul).
+       Vale p/ topo dos posts, pull-to-refresh, botoes, composer
+       e buffering dos curtos. */
+    .fn-ios-spinner,.sds-btn-spinner,.x-composer-spinner,
+    .scorp-card-export-spinner,.delta-ptr-spinner,
+    .scorp-short-buffering-spinner{
+      border:none!important;border-radius:50%!important;
+      background:repeating-conic-gradient(from 0deg,
+        currentColor 0deg 7deg,transparent 7deg 30deg)!important;
+      -webkit-mask:radial-gradient(farthest-side,transparent 52%,#000 54%);
+      mask:radial-gradient(farthest-side,transparent 52%,#000 54%);
+      animation:fn-ios-spin .9s steps(12) infinite!important}
+    .delta-ptr-spinner{width:20px!important;height:20px!important;
+      color:var(--text-secondary,#8899a6)!important}
+    .scorp-short-buffering-spinner{width:26px!important;height:26px!important;
+      color:#fff!important}
+    /* Tema Azul em todas as superficies (print: barra inferior,
+       citado e cards continuavam cinza). Modal segue cinza
+       opaco #2a2d31 por regra do dono. */
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .x-mobile-bottom-nav,.delta-dock,.scorp-mobile-dock-stack,
+      .x-sticky-header,.x-left-nav,.x-right-rail,.x-mobile-drawer,
+      .x-dm-list-header,.x-dm-chat-header,.x-dm-composer-wrap,
+      .x-main,.x-feed-column){
+      background-color:#15202b!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .x-quote-card,.scorp-link-card,.fn-emp-card,.fn-emp-org,
+      .fn-emp-tool,.fn-monet-wallet>div,.fn-monet-warn,
+      .scorp-article-card,.x-space-embed){
+      background-color:#1e2732!important;border-color:#38444d!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .fn-monet-field input,.x-input,.x-select,.x-search-input,
+      .fn-search input,.x-composer-input){
+      background-color:#253341!important;color:#fff!important;
+      border-color:#38444d!important}
+    html[data-theme="dim"]:not(#_):not(#_) .fn-monet-btn{
+      background-color:#253341!important;color:#fff!important}
+    html[data-theme="dim"]:not(#_):not(#_) .fn-monet-primary{
+      background-color:#1d9bf0!important;color:#fff!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      article.x-post-card,.x-post,.fn-monet-row){
+      border-color:#38444d!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(
+      .x-skeleton,.scorp-skeleton-post,.scorp-skeleton-line){
+      background-color:#1e2732!important}
+    /* Carteira (print 01:50): botoes de informacoes alinhados
+       com respiro, sem sobrepor/espremer; texto no tamanho novo */
+    .fn-wallet-info{display:grid!important;grid-template-columns:1fr;
+      gap:10px;margin-top:4px}
+    .fn-wallet-info .fn-monet-btn{width:100%;min-height:44px;
+      white-space:normal;text-align:center;font-size:14px;
+      font-weight:400;padding:10px 16px;box-sizing:border-box}
+    .fn-monet h3{font-size:15px!important;font-weight:400!important}
+    .fn-monet p{font-size:14px;line-height:1.45}
+    .fn-monet strong{font-weight:400}
+    .fn-monet-wallet strong{font-size:20px!important}
+    .fn-monet-btn{white-space:normal;font-weight:400}
+    .fn-monet-field{font-size:13.5px}
+    .fn-monet-field input{font-size:14px!important}
+    @media (min-width:768px){
+      .fn-wallet-info{grid-template-columns:repeat(3,1fr)}}
+    /* Logo nova (dono 01:59): sc + pessoa no lugar do o + rp,
+       peso 800, tracking apertado; #171719 no claro, cor do
+       tema nos escuros/Azul. Barra amarelo/vermelho/azul no
+       login/splash e rodape Premium/Empresas. */
+    .fn-logo-wrap{display:inline-flex;flex-direction:column;
+      align-items:center;line-height:1}
+    .fn-logo{display:inline-flex;align-items:center;gap:0;
+      font-weight:800;letter-spacing:-.14em;font-size:21px;
+      color:var(--text-primary,#171719);line-height:1;
+      font-family:inherit;white-space:nowrap}
+    html[data-theme="light"] .fn-logo{color:#171719}
+    .fn-logo svg{height:.92em;width:auto;margin:0 .03em;flex:0 0 auto}
+    .fn-logo-big .fn-logo{font-size:64px}
+    .fn-logo-bar{display:block;width:100%;height:7px;margin-top:10px;
+      background:linear-gradient(to right,#f2df36 0 33.34%,
+        #e52b35 33.34% 66.67%,#3545bd 66.67% 100%)}
+    .fn-emp-footer::after{content:"";display:block;height:6px;
+      margin-top:22px;border-radius:3px;
+      background:linear-gradient(to right,#f2df36 0 33.34%,
+        #e52b35 33.34% 66.67%,#3545bd 66.67% 100%)}
+    /* Simbolo novo da IA no lugar do * (dono 02:00): dois
+       circulos azuis sobrepostos com recorte no meio */
+    html:not(#_):not(#_) .fn-oscix-nav-mark{
+      display:inline-flex!important;align-items:center!important;
+      justify-content:center!important;width:36px!important;
+      height:36px!important}
+    .fn-oscix-nav-mark svg{width:34px;height:20px;display:block}
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <div id="scorp-instant-boot" aria-hidden="true">
-      <svg width="84" height="108" viewBox="0 0 340 440" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><path fill="#fff1e7" stroke="#000000" stroke-width="7" stroke-linejoin="bevel" d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 174 82 L 174 183 L 269 177"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 181 257 L 181 328"/></svg>
-    </div>
+    <div id="scorp-instant-boot" aria-hidden="true"><span class="fn-logo-wrap fn-logo-big"><span class="fn-logo" style="color:#fff">sc<svg viewBox="0 0 80 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="square"><circle cx="40" cy="24" r="20"/><path d="M12 86 C14 63 25 52 40 52 C55 52 66 63 68 86"/></g></svg>rp</span><span class="fn-logo-bar"></span></span></div>
     <script>
       (function(){
         var done=false;
