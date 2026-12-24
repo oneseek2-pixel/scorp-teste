@@ -41,7 +41,7 @@
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261224semroxo1" defer></script>
-    <script src="./funcoes.js?v=20261224configmodal2" defer></script>
+    <script src="./funcoes.js?v=20261224configmodal4" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
@@ -2591,7 +2591,7 @@
     #fn-settings-backdrop.fn-closing{opacity:0;pointer-events:none}
     html:not(#_):not(#_):not(#_) .fn-settings-sheet{position:fixed!important;
       left:20px!important;right:20px!important;bottom:24px!important;
-      top:auto!important;margin:0 auto!important;max-width:430px;
+      top:auto!important;margin:0 auto!important;max-width:430px;width:auto!important;height:auto!important;min-height:0!important;
       max-height:min(64dvh,560px);overflow-y:auto!important;
       padding:6px 0 10px!important;box-sizing:border-box!important;
       background-color:#2a2d31!important;color:#f5f7fa!important;
@@ -2640,6 +2640,17 @@
     .fn-set-row-body small{font-size:11.5px;opacity:.68;white-space:nowrap;
       overflow:hidden;text-overflow:ellipsis}
     .fn-set-chev{font-size:18px;opacity:.55}
+    .fn-sheet-x-float{position:absolute!important;top:8px;right:8px;
+      z-index:60;color:#fff;background:rgba(255,255,255,.10)!important;
+      border-radius:50%;margin:0}
+    html:not(#_):not(#_) .fn-settings-sheet header{
+      background:transparent!important;background-color:transparent!important}
+    html:not(#_):not(#_) .fn-settings-sheet :is(section,div){
+      max-width:100%}
+    .fn-set-ico{flex:0 0 20px;width:20px;height:20px;display:inline-flex;
+      align-items:center;justify-content:center;opacity:.9}
+    #fn-pers-btn{flex-direction:row!important;align-items:center;gap:10px}
+    .fn-pers-btn-body{display:flex;flex-direction:column;gap:1px}
     .fn-set-panel{padding:2px 16px 8px}
     html:not(#_):not(#_) .fn-settings-sheet .delta-set-row{
       min-height:44px!important;padding:6px 12px!important;gap:10px!important}

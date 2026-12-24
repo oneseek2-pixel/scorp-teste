@@ -817,8 +817,7 @@
     if (e.key !== 'Escape') return;
     if (document.getElementById('scorp-funcoes-modal')) closeModal();
     else if (document.getElementById('fn-settings-modal') ||
-             (document.querySelector('.fn-settings-sheet') &&
-              /^#settings(\/|$)/.test(location.hash || ''))) closeSettingsSheet();
+             document.querySelector('.fn-settings-sheet')) closeSettingsSheet();
     else {
       var page = document.getElementById('scorp-funcoes-page');
       if (page) { closePage(); location.hash = '#home'; }
@@ -6493,20 +6492,34 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      mesma folha compacta, sem pagina visivel atras. */
   var fnSettingsPrevHash = '#home', fnSettingsClosing = false;
   var fnSettingsDeep = false, fnSettingsAllowPage = false;
+  var fnSettingsToken = 0;
   var FN_SET_OPTIONS = [
-    ['account', 'Sua conta', 'Informações e dados da conta'],
-    ['personalizar', 'Personalizar', 'Cor, coração, texto e animações'],
-    ['app-studio', 'Personalização do App', 'Botões, vídeos, qualidade e push'],
-    ['privacy', 'Privacidade', 'Conta privada, DMs e bloqueios'],
-    ['security', 'Segurança e criptografia', 'Criptografia, 2FA e sessões'],
-    ['affiliates', 'Afiliados e conta secundária', 'Perfis afiliados e selos'],
-    ['storage', 'Armazenamento e dados', 'Qualidade, rascunhos e limpeza'],
-    ['open-api', 'API Aberta e Clientes', 'Chaves REST v1'],
-    ['creators-business', 'Premium e negócios', 'Premium e contas empresariais'],
-    ['help-support', 'Ajuda e atendimento', 'Suporte e criadores'],
-    ['trust-safety', 'Segurança e confiança', 'Scorp Trust'],
-    ['privacy-legal', 'Privacidade e jurídico', 'LGPD e biblioteca jurídica'],
-    ['about', 'Instalar App e sobre', 'APK, iPhone, termos e versão']
+    ['account', 'Sua conta', 'Dados, @ exclusivo, senha e sair',
+      '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'],
+    ['personalizar', 'Personalizar', 'Cor, coração, texto e animações',
+      '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'],
+    ['verification', 'Verificação e planos', 'Assinatura Premium e selos oficiais',
+      '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
+    ['affiliates', 'Afiliados e conta secundária', 'Perfis afiliados e selos',
+      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+    ['security', 'Segurança e criptografia', 'Criptografia, 2FA e sessões ativas',
+      '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'],
+    ['privacy', 'Privacidade', 'Conta privada, DMs e bloqueios',
+      '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'],
+    ['display', 'Exibição e acessibilidade', 'Tema, texto e acessibilidade',
+      '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>'],
+    ['notifications', 'Notificações', 'Alertas e preferências',
+      '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'],
+    ['content', 'Conteúdo e interesses', 'Feed, temas e interesses',
+      '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'],
+    ['spaces-live', 'Spaces e Lives com PC', 'Áudio, lives e transmissão',
+      '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'],
+    ['storage', 'Armazenamento e dados', 'Qualidade, rascunhos e limpeza',
+      '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>'],
+    ['open-api', 'API Aberta e Clientes', 'Chaves REST v1',
+      '<path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/>'],
+    ['about', 'Instalar App e sobre', 'APK, iPhone, termos e versão',
+      '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>']
   ];
   function fnSettingsBackdrop() {
     var back = document.getElementById('fn-settings-backdrop');
@@ -6528,11 +6541,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (root) root.classList.add('fn-closing');
     if (back) back.classList.add('fn-closing');
     var wasDeep = fnSettingsDeep;
-    fnSettingsDeep = false;
+    fnSettingsDeep = false; fnSettingsToken++;
     setTimeout(function () {
       fnSettingsClosing = false;
       if (own) own.remove();
       if (root && root.parentElement === document.body) root.remove();
+      document.querySelectorAll('.fn-settings-sheet')
+        .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
       if (back) back.remove();
       if (dest) location.hash = dest;
       else if (wasDeep || /^#settings(\/|$)/.test(location.hash || ''))
@@ -6563,7 +6578,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '<path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
       '<div class="fn-set-list">' + FN_SET_OPTIONS.map(function (o) {
         return '<button type="button" class="fn-set-row" data-set-opt="' +
-          o[0] + '"><span class="fn-set-row-body"><span>' + o[1] +
+          o[0] + '"><span class="fn-set-ico" aria-hidden="true">' +
+          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+          'stroke-linejoin="round">' + (o[3] || '') + '</svg></span>' +
+          '<span class="fn-set-row-body"><span>' + o[1] +
           '</span><small>' + o[2] + '</small></span>' +
           '<span class="fn-set-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>' +
@@ -6591,36 +6610,45 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       }
       /* opcao profunda: conteudo real do bundle dentro da folha */
       fnSettingsDeep = true;
+      var token = ++fnSettingsToken;
       modal.remove();
       fnSettingsBackdrop();
-      fnSettingsAllowPage = true; fnSettingsDeep = true;
       location.hash = '#settings';
-      var tries = 0, clicks = 0;
+      var tries = 0, clicked = false;
       var timer = setInterval(function () {
+        if (token !== fnSettingsToken) { clearInterval(timer); return; }
         tries++;
+        if (!/^#settings(\/|$)/.test(location.hash || '')) {
+          syncSettingsModal(); clearInterval(timer); return;
+        }
         var root = document.querySelector(
           '[data-testid="settings-root"], .delta-settings-root');
         if (root) {
           syncSettingsModal();
           var inList = !!root.querySelector('.delta-set-search-wrap');
-          if (!inList && clicks > 0) { clearInterval(timer); return; }
-          var row = id === 'account'
-            ? root.querySelector('.delta-set-profile-card')
-            : root.querySelector('[data-settings-section="' + id + '"]');
-          if (!row) {
-            var title = (FN_SET_OPTIONS.find(function (o) {
-              return o[0] === id; }) || [])[1];
-            row = Array.prototype.slice.call(
-              root.querySelectorAll('.delta-set-row')).find(function (r) {
-                var t = r.querySelector('.delta-set-row-title');
-                return t && t.textContent.trim() === title;
-              });
+          if (clicked && !inList) { clearInterval(timer); return; }
+          if (clicked && root.querySelector(
+              '[data-testid*="panel"], .delta-set-subpage')) {
+            clearInterval(timer); return;
           }
-          if (row && inList) { clicks++; row.click(); }
-          if (clicks >= 6) clearInterval(timer);
+          if (!clicked && inList) {
+            var row = id === 'account'
+              ? root.querySelector('.delta-set-profile-card')
+              : root.querySelector('[data-settings-section="' + id + '"]');
+            if (!row) {
+              var title = (FN_SET_OPTIONS.find(function (o) {
+                return o[0] === id; }) || [])[1];
+              row = Array.prototype.slice.call(
+                root.querySelectorAll('.delta-set-row')).find(function (r) {
+                  var t = r.querySelector('.delta-set-row-title');
+                  return t && t.textContent.trim() === title;
+                });
+            }
+            if (row) { clicked = true; row.click(); }
+          }
         }
-        if (tries > 50) clearInterval(timer);
-      }, 350);
+        if (tries > 40) clearInterval(timer);
+      }, 300);
     });
   }
   /* Tocar Configuracoes nao navega: abre o modal sobre a tela. */
@@ -6657,6 +6685,54 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   });
   function syncSettingsModal() {
     if (!/^#settings(\/|$)/.test(location.hash || '')) {
+      if (fnSettingsDeep && !fnSettingsClosing &&
+          (location.hash || '#home') === fnSettingsPrevHash) {
+        /* voltou pra tela de origem (ex.: seta da lista): fecha
+           limpo, sem folha vazando pra home */
+        fnSettingsDeep = false; fnSettingsToken++;
+        document.querySelectorAll('.fn-settings-sheet')
+          .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
+        var bk0 = document.getElementById('fn-settings-backdrop');
+        if (bk0) bk0.remove();
+        return;
+      }
+      if (fnSettingsDeep && !fnSettingsClosing) {
+        /* opcao que sai pra pagina propria (Afiliados): a pagina
+           vira a folha do modal, com backdrop e X, sem vazar */
+        var page = document.querySelector(
+          '[data-testid="scorp-affiliates-page"], ' +
+          'main section[class*="-page"], main > section') ||
+          Array.prototype.slice.call(
+            document.querySelectorAll('main > div'))
+            .sort(function (a, b) {
+              return b.getBoundingClientRect().height -
+                a.getBoundingClientRect().height;
+            })[0];
+        document.querySelectorAll('.fn-settings-sheet')
+          .forEach(function (el) {
+            if (el !== page) el.classList.remove('fn-settings-sheet');
+          });
+        if (page) {
+          page.classList.add('fn-settings-sheet');
+          page.setAttribute('role', 'dialog');
+          page.setAttribute('aria-modal', 'true');
+          var bk = fnSettingsBackdrop();
+          if (page.parentElement && bk.parentElement !== page.parentElement)
+            page.parentElement.insertBefore(bk, page);
+          if (!page.querySelector('#fn-settings-close')) {
+            var x2 = document.createElement('button');
+            x2.type = 'button'; x2.id = 'fn-settings-close';
+            x2.className = 'fn-sheet-x-float';
+            x2.setAttribute('aria-label', 'Fechar configurações');
+            x2.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" ' +
+              'fill="none" stroke="currentColor" stroke-width="2" ' +
+              'stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+            x2.addEventListener('click', function () { closeSettingsSheet(); });
+            page.insertBefore(x2, page.firstChild);
+          }
+        }
+        return;
+      }
       var b0 = document.getElementById('fn-settings-backdrop');
       if (b0 && !fnSettingsClosing &&
           !document.getElementById('fn-settings-modal')) b0.remove();
@@ -6689,8 +6765,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (!root.querySelector('#fn-pers-btn')) {
       var btn = document.createElement('button');
       btn.type = 'button'; btn.id = 'fn-pers-btn';
-      btn.innerHTML = '<span>Personalizar</span>' +
-        '<small>Cor de destaque, coração, texto e animações</small>';
+      btn.innerHTML = '<span class="fn-set-ico" aria-hidden="true">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+        'stroke-linejoin="round">' +
+        FN_SET_OPTIONS[1][3] + '</svg></span>' +
+        '<span class="fn-pers-btn-body"><span>Personalizar</span>' +
+        '<small>Cor de destaque, coração, texto e animações</small></span>';
       var panel = document.createElement('div');
       panel.id = 'fn-pers-panel'; panel.hidden = true;
       var backBtn = document.createElement('button');
