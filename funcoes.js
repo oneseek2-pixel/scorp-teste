@@ -4769,6 +4769,9 @@
       var y = window.scrollY || document.documentElement.scrollTop || 0;
       var modal = document.querySelector(
         '.x-modal-backdrop,.scorp-options-backdrop,#scorp-funcoes-modal');
+      var menuOpen = document.querySelector('.x-mobile-drawer.is-open');
+      document.documentElement.classList.toggle('fn-menu-open', !!menuOpen);
+      if (menuOpen) { dockLastY = y; return; }
       if (modal || y < 90) document.documentElement.classList.remove('fn-dock-hidden');
       else if (y > dockLastY + 6) document.documentElement.classList.add('fn-dock-hidden');
       else if (y < dockLastY - 6) document.documentElement.classList.remove('fn-dock-hidden');
@@ -4788,10 +4791,26 @@
       '.x-action-btn.like,.scorp-short-rail-btn[aria-label*="Curtir"],' +
       '.scorp-short-rail-btn[aria-label*="curtir"]');
     if (!btn) return;
+    var becomingLiked = !btn.classList.contains('active');
     btn.classList.remove('fn-heart-pulse');
     void btn.offsetWidth;
     btn.classList.add('fn-heart-pulse');
     setTimeout(function () { btn.classList.remove('fn-heart-pulse'); }, 600);
+    /* Natal: 🎄 no lugar do coracao e volta (so ao curtir) */
+    if (becomingLiked && !btn.querySelector('.fn-xmas-tree')) {
+      btn.classList.add('fn-xmas-like');
+      var tree = document.createElement('span');
+      tree.className = 'fn-xmas-tree';
+      tree.setAttribute('aria-hidden', 'true');
+      tree.textContent = '🎄';
+      var slot = btn.querySelector('.x-action-icon') || btn;
+      if (getComputedStyle(slot).position === 'static')
+        slot.style.position = 'relative';
+      slot.appendChild(tree);
+      setTimeout(function () {
+        tree.remove(); btn.classList.remove('fn-xmas-like');
+      }, 980);
+    }
   }, true);
 
   /* 3) Curtos dois toques: so o coracao (anel/burst fora no CSS).
@@ -5196,6 +5215,231 @@
     });
   }
 
+
+  /* ===== Dono 23:04-23:06 (23/12) =====
+     Busca minimizada que expande, video dois toques (coracao
+     subindo; laterais voltam/avancam), Seguir subindo com os
+     comentarios. O zero-deslocamento geral esta no CSS do
+     index.html + ranking do feed congelado na sessao (bundle). */
+  function enhanceSearchMin() {
+    document.querySelectorAll('.x-search-input-wrap:not([data-fn-search])')
+      .forEach(function (wrap) {
+        var input = wrap.querySelector('.x-search-input, input');
+        if (!input) return;
+        wrap.dataset.fnSearch = '1';
+        wrap.classList.add('fn-search', 'fn-search-min');
+        wrap.setAttribute('role', 'button');
+        wrap.setAttribute('aria-label', 'Abrir pesquisa');
+        wrap.setAttribute('aria-expanded', 'false');
+        var host = wrap.closest('form') || wrap.parentElement;
+        if (host) host.classList.add('fn-search-host');
+        function open() {
+          if (!wrap.classList.contains('fn-search-min')) return;
+          wrap.classList.remove('fn-search-min');
+          wrap.classList.add('fn-search-open');
+          wrap.setAttribute('aria-expanded', 'true');
+          setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 190);
+        }
+        function close() {
+          if (input.value && input.value.trim()) return;
+          wrap.classList.add('fn-search-min');
+          wrap.classList.remove('fn-search-open');
+          wrap.setAttribute('aria-expanded', 'false');
+        }
+        wrap.addEventListener('click', function (e) {
+          if (wrap.classList.contains('fn-search-min')) {
+            e.preventDefault(); e.stopPropagation(); open();
+          }
+        }, true);
+        input.addEventListener('blur', function () {
+          setTimeout(close, 160);
+        });
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') { input.value = ''; input.blur(); close(); }
+        });
+        wrap.addEventListener('click', function (e) {
+          var clear = e.target.closest && e.target.closest(
+            '.x-search-clear-btn, [aria-label*="Limpar"], [aria-label*="limpar"]');
+          if (clear) setTimeout(close, 220);
+        });
+        /* Com texto ja presente (voltar p/ pagina), nasce aberto */
+        if (input.value && input.value.trim()) open();
+      });
+  }
+
+  /* Video: dois toques. Centro = coracao subindo + curtir.
+     Lateral esquerda = volta 10s, direita = avanca 10s, tambem
+     com coracao subindo e pill discreta. Sem circulo. */
+  var fnLastTap = { t: 0, x: 0, y: 0, video: null };
+  function fnHeartRise(x, y) {
+    var el = document.createElement('div');
+    el.className = 'fn-video-heart fn-video-tree';
+    el.setAttribute('aria-hidden', 'true');
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+el.textContent = '🎄';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1000);
+  }
+  function fnSeekPill(x, y, label) {
+    var el = document.createElement('div');
+    el.className = 'fn-seek-pill';
+    el.textContent = label;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 850);
+  }
+  document.addEventListener('pointerup', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('button, a, input, textarea, [role="button"], ' +
+        '.scorp-short-rail-btn, .scorp-short-bottom-panel, ' +
+        '.x-post-actions, .x-reply-sheet')) return;
+    var stage = t.closest('.scorp-short-slide, .scorp-short-stage, ' +
+      '.x-lightbox-stage, .x-post-media, .x-media-item');
+    var video = (t.tagName === 'VIDEO') ? t
+      : (stage && stage.querySelector('video'));
+    if (!video) return;
+    var now = Date.now();
+    var isDouble = fnLastTap.video === video && now - fnLastTap.t < 340 &&
+      Math.abs(e.clientX - fnLastTap.x) < 70 &&
+      Math.abs(e.clientY - fnLastTap.y) < 70;
+    if (!isDouble) {
+      fnLastTap = { t: now, x: e.clientX, y: e.clientY, video: video };
+      return;
+    }
+    fnLastTap = { t: 0, x: 0, y: 0, video: null };
+    var rect = (stage || video).getBoundingClientRect();
+    var rel = rect.width ? (e.clientX - rect.left) / rect.width : .5;
+    fnHeartRise(e.clientX, e.clientY);
+    fnHaptic();
+    if (rel < .35 || rel > .65) {
+      /* Lateral: seek, sem curtir nem abrir/fechar por engano */
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+      var delta = rel < .35 ? -10 : 10;
+      try {
+        var dur = isFinite(video.duration) ? video.duration : 0;
+        video.currentTime = Math.max(0,
+          Math.min(dur || 1e9, (video.currentTime || 0) + delta));
+      } catch (err) {}
+      fnSeekPill(e.clientX, e.clientY - 64,
+        delta < 0 ? '−10s' : '+10s');
+      video.dataset.fnSeeked = String(Date.now());
+    } else if (!stage || !stage.closest('.scorp-shorts-overlay')) {
+      /* Centro fora dos curtos: curtir o post (nos curtos o
+         bundle ja curte no dois toques; nao duplicar) */
+      var card = video.closest('article');
+      var like = card && card.querySelector('.x-action-btn.like');
+      if (like && !like.classList.contains('active')) like.click();
+    }
+  }, true);
+  /* O clique que acompanha o seek nao abre o post/lightbox */
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var stage = t && t.closest && t.closest(
+      '.scorp-short-slide, .x-lightbox-stage, .x-post-media, .x-media-item');
+    var video = stage && stage.querySelector('video');
+    if (video && video.dataset.fnSeeked &&
+        Date.now() - Number(video.dataset.fnSeeked) < 450) {
+      e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+    }
+  }, true);
+
+  /* Comentarios: Seguir sobe junto e fica acima da barra/folha */
+  var fnFollowPill = null, fnFollowSrc = null;
+  function fnSyncFollowPill() {
+    if (!fnFollowPill || !fnFollowSrc) return;
+    var following = fnFollowSrc.classList.contains('x-btn-following') ||
+      /Seguindo/.test(fnFollowSrc.textContent || '');
+    fnFollowPill.textContent = following ? 'Seguindo' : 'Seguir';
+    fnFollowPill.classList.toggle('is-following', following);
+  }
+  function enhanceCommentsFollow() {
+    var sheet = document.querySelector(
+      '.x-reply-sheet.scorp-short-comments-sheet, .x-reply-sheet.is-over-short');
+    var dock = document.querySelector('.x-detail-reply-dock');
+    var dockOpen = dock && (dock.contains(document.activeElement) ||
+      dock.querySelector('.is-expanded'));
+    var src = null, anchorTop = null;
+    if (sheet) {
+      src = document.querySelector(
+        '.scorp-shorts-overlay .scorp-short-follow-btn') ||
+        document.querySelector('.scorp-detail-follow-btn');
+      anchorTop = sheet.getBoundingClientRect().top;
+    } else if (dockOpen) {
+      src = document.querySelector('.scorp-detail-follow-btn') ||
+        document.querySelector('.x-m4a-post-detail-page .scorp-follow-morph');
+      anchorTop = dock.getBoundingClientRect().top;
+    }
+    if (!src || anchorTop === null) {
+      if (fnFollowPill) {
+        var old = fnFollowPill; fnFollowPill = null; fnFollowSrc = null;
+        old.classList.add('fn-follow-out');
+        setTimeout(function () { old.remove(); }, 320);
+      }
+      return;
+    }
+    fnFollowSrc = src;
+    if (!fnFollowPill) {
+      fnFollowPill = document.createElement('button');
+      fnFollowPill.type = 'button';
+      fnFollowPill.className = 'fn-comments-follow';
+      fnFollowPill.setAttribute('aria-label', 'Seguir autor');
+      fnFollowPill.addEventListener('click', function () {
+        if (fnFollowSrc) fnFollowSrc.click();
+        setTimeout(fnSyncFollowPill, 350);
+        setTimeout(fnSyncFollowPill, 1200);
+      });
+      document.body.appendChild(fnFollowPill);
+    }
+    /* Acima da folha/barra, sem cobrir o composer */
+    fnFollowPill.style.bottom =
+      Math.max(12, window.innerHeight - anchorTop + 12) + 'px';
+    fnSyncFollowPill();
+  }
+  document.addEventListener('focusin', function () {
+    setTimeout(enhanceCommentsFollow, 60);
+  });
+  document.addEventListener('focusout', function () {
+    setTimeout(enhanceCommentsFollow, 220);
+  });
+
+
+  /* Vibracao leve 1x (dono 23:21): so acoes importantes, nunca
+     rolagem/hover/navegacao comum. PC sem vibrate: nada fingido. */
+  var fnLastHaptic = 0;
+  window.__fnHaptics = 0;
+  function fnHaptic() {
+    var now = Date.now();
+    if (now - fnLastHaptic < 280) return;
+    if (document.documentElement.dataset.reduceMotion === 'true') return;
+    /* So mobile (correcao do dono): PC sem feedback extra. */
+    try {
+      if (!window.matchMedia('(max-width: 767px)').matches) return;
+    } catch (e) { return; }
+    try {
+      if (window.matchMedia &&
+          window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+        return;
+    } catch (e) {}
+    fnLastHaptic = now;
+    window.__fnHaptics++;
+    try {
+      if (navigator.vibrate) navigator.vibrate(12);
+    } catch (e) {}
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    var btn = t.closest(
+      '.x-action-btn.like, .x-action-btn.repost, .x-action-btn.bookmark, ' +
+      '.x-action-btn.reply, .scorp-follow-morph, .scorp-detail-follow-btn, ' +
+      '.scorp-short-follow-btn, .fn-cta-follow-btn, .fn-comments-follow, ' +
+      '.x-sidebar-follow-btn, .scorp-short-rail-btn[aria-label*="urtir"], ' +
+      'button[aria-label*="Seguir"], .x-composer-submit, .x-reply-submit-pill, ' +
+      '.x-reply-send-btn, .x-dm-send-btn, .fn-oscix-send, ' +
+      'button[aria-label="Postar"], button[aria-label="Publicar"]');
+    if (btn && !btn.classList.contains('like')) fnHaptic();
+  }, true);
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
      Agora no maximo 1x por frame, e pula mutacao so dentro da
@@ -5218,6 +5462,7 @@
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
+      enhanceSearchMin(); enhanceCommentsFollow();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
 

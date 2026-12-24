@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261223b1" defer></script>
+    <script src="./funcoes.js?v=20261223c2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1688,6 +1688,175 @@
       html:not(#_):not(#_) .scorp-short-heart-fly.fn-heart-first,
       html:not(#_):not(#_) .scorp-short-heart-fly.fn-heart-next,
       .fn-dm-details{animation:none!important;transition:none!important}}
+
+    /* ===== Dono 23:04-23:06 (23/12): cards/textos menores, Ø maior,
+       ZERO deslocamento em qualquer clique, busca minimizada que
+       expande, video dois toques, Seguir sobe nos comentarios ===== */
+    html{scrollbar-gutter:stable}
+    *,*::before,*::after{box-sizing:border-box}
+    html:not(#_):not(#_) *{overflow-anchor:none!important}
+    /* Causa comum nº1: quase todo botao encolhia no :active
+       (scale .88-.97) e cards/icones cresciam no :hover. Toque nao
+       muda tamanho/posicao de nada; feedback fica na cor. Excecoes
+       intencionais: coracao pulsando, modal/folha subindo, dock
+       descendo ao rolar, busca expandindo, coracao do video. */
+    html:not(#_):not(#_) :is(button,a,[role="button"],[role="tab"],
+      .x-post-card,.x-comm-card,.x-list-pinned-card,.scorp-prem-bento-card,
+      .x-media-item,.x-trend-item,.x-user-row,.delta-set-row):active,
+    html:not(#_):not(#_) :is(button,a,[role="button"],[role="tab"],
+      .x-post-card,.x-comm-card,.x-list-pinned-card,.scorp-prem-bento-card,
+      .x-media-item,.x-trend-item,.x-user-row,.delta-set-row):hover{
+      transform:none!important}
+    html:not(#_):not(#_) :is(button,a,[role="button"]) :is(svg,img):active,
+    html:not(#_):not(#_) .x-action-btn:active .x-action-icon,
+    html:not(#_):not(#_) .x-action-btn:hover .x-action-icon,
+    html:not(#_):not(#_) .x-media-item:hover :is(img,video){
+      transform:none!important}
+    /* Transicao de clique so cor/opacidade: nada anima largura,
+       altura, padding ou fonte ao tocar */
+    html:not(#_):not(#_) :is(button,a,[role="button"],[role="tab"],
+      article.x-post-card,.x-trend-item,.x-user-row){
+      transition:background-color .14s ease,color .14s ease,
+        opacity .14s ease,border-color .14s ease!important}
+    html:not(#_):not(#_) :is(button,a,[role="button"]):focus-visible{
+      outline-offset:-2px!important}
+    /* Peso igual em todo estado: negrito ao ativar mudava a largura
+       do texto e empurrava o vizinho */
+    html:not(#_):not(#_) :is(.x-tab,.x-nav-item,.x-drawer-item,
+      .x-action-btn,.scorp-follow-morph,.x-btn-following){
+      font-weight:400!important}
+    /* Seguir/Seguindo com a mesma largura: trocar o rotulo nao
+       empurra nada */
+    html:not(#_):not(#_) :is(.scorp-follow-morph,.scorp-detail-follow-btn,
+      .scorp-short-follow-btn,.x-sidebar-follow-btn,.fn-cta-follow-btn){
+      min-width:104px!important;text-align:center!important;
+      justify-content:center!important;white-space:nowrap!important}
+    html:not(#_):not(#_) .fn-cta-follow-btn{min-width:0!important}
+    /* Contador: largura reservada maior, digitos tabulares, o
+       numero velho/novo do burst nao empilha altura */
+    html:not(#_):not(#_) .x-post-actions .x-action-count,
+    html:not(#_):not(#_) .x-post-actions .scorp-ld-count{
+      min-width:3ch!important;position:relative!important}
+    html:not(#_):not(#_) .is-like-bursting .scorp-ld-count>*{
+      position:absolute!important;left:0;top:0}
+    /* Midia com espaco reservado: imagem/video carregando nao
+       empurra o card de baixo */
+    html:not(#_):not(#_) .x-post-media img,
+    html:not(#_):not(#_) .x-post-media video{
+      width:100%!important;height:100%!important;object-fit:cover!important}
+    /* 1) Cards e textos menores (compacto, com respiro) */
+    html:not(#_):not(#_) article.x-post-card{
+      padding:10px 14px 7px!important}
+    html:not(#_):not(#_) .x-post-avatar,
+    html:not(#_):not(#_) .x-post-avatar-btn img{
+      width:38px!important;height:38px!important}
+    html:not(#_):not(#_) .x-post-text{
+      font-size:15.5px!important;line-height:1.42!important;
+      margin-top:5px!important;margin-bottom:5px!important}
+    html:not(#_):not(#_) :is(.x-post-author-btn,.x-post-handle){
+      font-size:14.5px!important;line-height:1.3!important}
+    html:not(#_):not(#_) .x-post-actions{
+      height:46px!important;min-height:46px!important;max-height:46px!important}
+    html:not(#_):not(#_) .x-post-media{margin-top:8px!important}
+    html:not(#_):not(#_) .scorp-article-card .fn-art-title,
+    html:not(#_):not(#_) .x-post-article-title{
+      font-size:18px!important;line-height:1.25!important}
+    /* 4) Ø da IA maior e mais negrito (barra e post) */
+    html:not(#_):not(#_) .fn-oscix-nav-mark{
+      font-size:30px!important;font-weight:800!important;
+      width:30px!important;height:30px!important}
+    html:not(#_):not(#_) .fn-analyze-btn{
+      width:34px!important;height:34px!important;flex:0 0 34px!important}
+    html:not(#_):not(#_) .fn-analyze-btn .fn-analyze-mark{
+      font-size:23px!important;font-weight:800!important;
+      width:23px!important;height:23px!important}
+    /* 6) Busca minimizada num canto: so o icone, a direita, com a
+       altura reservada (nada embaixo se mexe). Clicar expande com
+       animacao ate o campo completo; fechar/blur vazio minimiza. */
+    html:not(#_):not(#_) .fn-search-host{
+      position:relative!important;min-height:44px!important}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search{
+      margin-left:auto!important;height:44px!important;
+      transition:width .34s cubic-bezier(.32,.72,.24,1),
+        background-color .2s ease,border-color .2s ease!important;
+      overflow:hidden!important;cursor:pointer}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search-min{
+      width:44px!important;padding:0!important;justify-content:center!important;
+      border-radius:999px!important;gap:0!important}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search-min
+      :is(.x-search-input,.x-search-clear-btn,button){
+      display:none!important}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search-min .x-search-icon{
+      margin:0 auto!important}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search-open{
+      width:100%!important;cursor:text}
+    html:not(#_):not(#_) .x-search-input-wrap.fn-search .x-search-icon{
+      flex:0 0 auto!important;display:inline-flex!important}
+    /* 2) Video dois toques: coracao subindo (sem circulo) e
+       indicador discreto de voltar/avancar nas laterais */
+    .fn-video-heart{position:fixed;z-index:400;pointer-events:none;
+      color:#f91880;filter:drop-shadow(0 4px 14px rgba(0,0,0,.35));
+      animation:fn-video-heart-rise .95s cubic-bezier(.22,1,.36,1) both}
+    .fn-video-heart svg{display:block}
+    @keyframes fn-video-heart-rise{
+      0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+      22%{opacity:1;transform:translate(-50%,-72%) scale(1.15)}
+      45%{opacity:1;transform:translate(-50%,-105%) scale(1)}
+      100%{opacity:0;transform:translate(-50%,-190%) scale(.92)}}
+    .fn-seek-pill{position:fixed;z-index:400;pointer-events:none;
+      transform:translate(-50%,-50%);background:rgba(20,20,22,.72);
+      color:#fff;border-radius:999px;padding:8px 14px;font-size:15px;
+      font-weight:400;animation:fn-seek-in .8s ease both;white-space:nowrap}
+    @keyframes fn-seek-in{0%{opacity:0}18%{opacity:1}70%{opacity:1}
+      100%{opacity:0}}
+    /* 3) Seguir sobe junto com os comentarios e fica acima da
+       barra/folha, sem cobrir o composer */
+    .fn-comments-follow{position:fixed;z-index:390;right:16px;
+      min-width:104px;height:40px;padding:0 18px;border-radius:999px;
+      border:none!important;cursor:pointer;font-family:inherit;
+      font-size:15px;font-weight:400;background:#f5f7fa;color:#111;
+      box-shadow:0 8px 24px rgba(0,0,0,.35);
+      animation:fn-follow-rise .38s cubic-bezier(.32,.72,.24,1) both}
+    .fn-comments-follow.is-following{background:#2a2d31;color:#f5f7fa}
+    @keyframes fn-follow-rise{from{opacity:0;transform:translateY(46px)}
+      to{opacity:1;transform:translateY(0)}}
+    .fn-comments-follow.fn-follow-out{
+      animation:fn-follow-sink .3s cubic-bezier(.32,.72,.24,1) both}
+    @keyframes fn-follow-sink{from{opacity:1;transform:translateY(0)}
+      to{opacity:0;transform:translateY(46px)}}
+    @media (prefers-reduced-motion: reduce){
+      html:not(#_):not(#_) .x-search-input-wrap.fn-search,
+      .fn-video-heart,.fn-seek-pill,.fn-comments-follow{
+        animation:none!important;transition:none!important}}
+
+    /* Curtir de Natal (dono 23:14): 🎄 aparece/pulsa no lugar do
+       coracao dentro do slot fixo e volta ao coracao curtido */
+    html:not(#_):not(#_) .fn-xmas-like{position:relative!important}
+    html:not(#_):not(#_) .fn-xmas-like .x-action-icon>svg,
+    html:not(#_):not(#_) .fn-xmas-like>svg{opacity:0!important}
+    .fn-xmas-tree{position:absolute;left:50%;top:50%;z-index:3;
+      font-size:24px;line-height:1;pointer-events:none;
+      animation:fn-xmas-pop .95s cubic-bezier(.22,1,.36,1) both}
+    @keyframes fn-xmas-pop{
+      0%{opacity:0;transform:translate(-50%,-50%) scale(.3) rotate(-14deg)}
+      30%{opacity:1;transform:translate(-50%,-62%) scale(1.35) rotate(6deg)}
+      55%{opacity:1;transform:translate(-50%,-50%) scale(1.05) rotate(-3deg)}
+      78%{opacity:1;transform:translate(-50%,-56%) scale(1.18) rotate(2deg)}
+      100%{opacity:0;transform:translate(-50%,-50%) scale(.55) rotate(0)}}
+    .fn-video-heart.fn-video-tree{font-size:64px;line-height:1;color:inherit;
+      filter:drop-shadow(0 6px 16px rgba(0,0,0,.4))}
+    @media (prefers-reduced-motion: reduce){
+      .fn-xmas-tree{animation:none!important;opacity:0!important}}
+
+    /* Menu aberto: barra de navegacao estatica (dono 23:15) */
+    html:not(#_):not(#_) body:has(.x-mobile-drawer.is-open)
+      :is(.scorp-mobile-dock-stack,.delta-dock,.x-mobile-bottom-nav),
+    html.fn-menu-open:not(#_):not(#_)
+      :is(.scorp-mobile-dock-stack,.delta-dock,.x-mobile-bottom-nav){
+      transform:none!important;transition:none!important;
+      animation:none!important}
+    html:not(#_):not(#_) body:has(.x-left-more-popover) .x-left-nav{
+      transform:none!important;transition:none!important}
     </style>
   </head>
   <body>
