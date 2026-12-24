@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Scørp",
-  "short_name": "Scørp",
-  "description": "Scørp — Posts reais, números reais, criptografia ponta a ponta e Spaces ao vivo.",
+  "name": "Scorp",
+  "short_name": "Scorp",
+  "description": "Scorp — Posts reais, números reais, criptografia ponta a ponta e Spaces ao vivo.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

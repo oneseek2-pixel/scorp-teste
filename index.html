@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224j1" defer></script>
-    <script src="./funcoes.js?v=20261224j1" defer></script>
+    <script src="./test-api-shim.js?v=20261224bj1" defer></script>
+    <script src="./funcoes.js?v=20261224bj1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224j1" defer></script>
+    <script src="./layout-fixo.js?v=20261224bj1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2307,8 +2307,8 @@
       z-index:1;pointer-events:none;background:#020203}
     .fn-universe-nebula{position:fixed;inset:0;z-index:1;
       pointer-events:none;background:
-      radial-gradient(ellipse at 30% 45%,rgba(100,110,140,.045),transparent 48%),
-      radial-gradient(ellipse at 75% 70%,rgba(90,100,130,.035),transparent 45%);
+      radial-gradient(ellipse at 30% 45%,rgba(110,125,170,.14),transparent 48%),
+      radial-gradient(ellipse at 75% 70%,rgba(100,115,160,.11),transparent 45%);
       filter:blur(45px);animation:fn-universe-drift 35s ease-in-out infinite alternate}
     .fn-universe-vignette{position:fixed;inset:0;z-index:1;
       pointer-events:none;background:radial-gradient(ellipse at center,
@@ -2542,6 +2542,68 @@
       .fn-oscix-chat,.fn-oscix-top){color:#0f1419!important}
     body.fn-gradient-blur-topbar .x-sticky-header,
     body.fn-gradient-blur-topbar .fn-oscix-top{position:relative!important}
+
+    /* 03:59/04:11: sem spinner, botoes branco/azul, destaque
+       personalizavel, coracao Premium, Scorp sem ø */
+    #fn-ios-spinner{display:none!important}
+    :root{--fn-accent:#1d9bf0;--fn-heart:#f91880}
+    html[data-theme="dim"]{--btn-primary-bg:var(--fn-accent)!important;
+      --accent:var(--fn-accent)!important;--tab-indicator:var(--fn-accent)!important;
+      --scorp-blue:var(--fn-accent)!important;--sds-cta-bg:var(--fn-accent)!important}
+    html[data-theme="light"]{--btn-primary-bg:var(--fn-accent)!important;
+      --accent:var(--fn-accent)!important;--tab-indicator:var(--fn-accent)!important;
+      --scorp-blue:var(--fn-accent)!important;--sds-cta-bg:var(--fn-accent)!important}
+    html:not(#_):not(#_) :is(.x-btn-primary,.sds-btn-primary,
+      .delta-btn-solid,.fn-monet-primary,.x-fab,.delta-fab){
+      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+    html[data-theme="dim"]:not(#_):not(#_) :is(.x-btn-outline,
+      .sds-btn-outline,.delta-btn-outline,.x-btn-inverse,
+      .sds-btn-secondary,.fn-monet-btn){
+      background:#fff!important;color:#0f1419!important;border:none!important}
+    html[data-theme="light"]:not(#_):not(#_) :is(.x-btn-outline,
+      .sds-btn-outline,.delta-btn-outline,.x-btn-inverse,
+      .sds-btn-secondary,.fn-monet-btn){
+      background:#fff!important;color:var(--fn-accent)!important;
+      border:1px solid var(--fn-accent)!important}
+    html:not(#_):not(#_) :is(a,.x-mention,.x-hashtag,.fn-mention){
+      color:var(--fn-accent)!important}
+    html:not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
+      background:var(--fn-accent)!important}
+    html:not(#_):not(#_) .x-action-btn.like:is(.active,[aria-pressed="true"]){
+      color:var(--fn-heart)!important}
+    html:not(#_):not(#_) .x-action-btn.like:is(.active,[aria-pressed="true"]) svg{
+      fill:var(--fn-heart)!important;stroke:var(--fn-heart)!important}
+    .fn-pers{margin:16px;padding:16px}
+    .fn-pers h3{font-size:16px;font-weight:400;margin:0 0 4px}
+    .fn-pers p{font-size:14px;opacity:.7;margin:0 0 12px;line-height:1.45}
+    .fn-pers-row{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+    .fn-pers-swatch{width:44px;height:44px;border-radius:50%;border:2px solid transparent;
+      cursor:pointer;padding:0}
+    .fn-pers-swatch[aria-pressed="true"]{border-color:var(--text-primary,#fff);
+      outline:2px solid var(--fn-accent);outline-offset:2px}
+    .fn-pers-swatch:disabled{opacity:.35;cursor:not-allowed}
+    .fn-pers-opt{min-height:44px;padding:10px 16px;border-radius:999px;
+      background:#fff;color:#0f1419;border:none;cursor:pointer;font-size:14px}
+    html[data-theme="light"] .fn-pers-opt{border:1px solid var(--fn-accent);
+      color:var(--fn-accent)}
+    .fn-pers-opt[aria-pressed="true"]{background:var(--fn-accent)!important;color:#fff!important}
+    html.fn-reduce-motion *,html.fn-reduce-motion *::before,
+    html.fn-reduce-motion *::after{animation-duration:.01ms!important;
+      transition-duration:.01ms!important}
+    /* Empresas: card nao e link azul, pagina opaca no tema */
+    html:not(#_):not(#_) .fn-emp-org{color:var(--text-primary)!important}
+    html:not(#_):not(#_) #scorp-funcoes-page{
+      background:var(--bg)!important}
+    html:not(#_):not(#_) body.fn-universe-on #scorp-funcoes-page{background:transparent!important}
+    /* Login: botao Ver dentro do campo de senha */
+    html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard)
+      :is(input[type="password"]){box-sizing:border-box!important;max-width:100%!important}
+
+    /* 04:44 lancamento: sem spinner nenhum, campos visiveis */
+    html:not(#_):not(#_) [class*="spinner"]{display:none!important}
+    html[data-theme="dim"]:not(#_):not(#_) #scorp-funcoes-page
+      :is(input,textarea,select){background:#fff!important;color:#0f1419!important}
+    html:not(#_):not(#_) .fn-emp-org img{max-width:100%!important}
     </style>
   </head>
   <body>

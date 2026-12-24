@@ -3902,10 +3902,10 @@
       canvas.width = W * dpr; canvas.height = H * dpr;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       stars = [];
-      var count = Math.min(420, Math.floor(W * H / 2400));
+      var count = Math.min(520, Math.floor(W * H / 1600));
       for (var i = 0; i < count; i++) stars.push({
-        x: random(0, W), y: random(0, H), r: random(.25, .75),
-        alpha: random(.12, .48), phase: random(0, Math.PI * 2),
+        x: random(0, W), y: random(0, H), r: random(.45, 1.15),
+        alpha: random(.35, .95), phase: random(0, Math.PI * 2),
         pulse: random(.00025, .0007), speed: random(.3, .9) });
     }
     function meteor() {
@@ -6344,17 +6344,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   /* Spinner iOS acima dos posts (dono 01:35): aparece so com
      skeleton/carregando, fixo sob a topbar, sem deslocar post. */
-  function syncIosSpinner() {
-    var loading = document.querySelector(
-      '.scorp-skeleton-list, [aria-busy="true"] .scorp-skeleton-post');
-    var el = document.getElementById('fn-ios-spinner');
-    if (loading && !el) {
-      el = document.createElement('div');
-      el.id = 'fn-ios-spinner'; el.className = 'fn-ios-spinner';
-      el.setAttribute('role', 'status');
-      el.setAttribute('aria-label', 'Carregando');
-      document.body.appendChild(el);
-    } else if (!loading && el) el.remove();
+  function syncIosSpinner() { /* spinner iPhone removido (dono 03:59); skeleton continua */
+    var el = document.getElementById('fn-ios-spinner'); if (el) el.remove();
   }
   /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
      como tema separado/padrao. Escuro=dim, Branco=light. Esconde a
@@ -6389,6 +6380,79 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             n.textContent = n.textContent.replace(/Cinza|Preto|Azul/, 'Escuro');
         });
       });
+  }
+
+  /* Personalizacao (dono 04:11): cor de destaque gratis p/ todos;
+     coracao colorido so Premium; tamanho do texto e reduzir
+     animacoes. Guardado no aparelho. */
+  var FN_ACCENTS = [['Azul','#1d9bf0'],['Vermelho','#e0245e'],
+    ['Roxo','#7856ff'],['Laranja','#ff7a00'],['Verde','#00ba7c']];
+  var FN_HEARTS = [['Rosa','#f91880'],['Azul','#1d9bf0'],
+    ['Vermelho','#e0245e'],['Roxo','#7856ff'],['Laranja','#ff7a00'],
+    ['Verde','#00ba7c']];
+  function fnPersGet(k, d) { try { return localStorage.getItem(k) || d; } catch(e){ return d; } }
+  function applyPersonalization() {
+    var root = document.documentElement;
+    root.style.setProperty('--fn-accent', fnPersGet('scorp_accent', '#1d9bf0'));
+    root.style.setProperty('--fn-heart',
+      premiumRecord() ? fnPersGet('scorp_heart', '#f91880') : '#f91880');
+    var fs = fnPersGet('scorp_font_scale', 'padrao');
+    root.style.fontSize = fs === 'pequeno' ? '14px' : fs === 'grande' ? '17px' : '';
+    root.classList.toggle('fn-reduce-motion',
+      fnPersGet('scorp_reduce_motion', '0') === '1');
+    if (/Sc\u00f8rp/.test(document.title))
+      document.title = document.title.replace(/Sc\u00f8rp/g, 'Scorp');
+    document.querySelectorAll('[aria-label*="Sc\u00f8rp"]').forEach(function(el){
+      el.setAttribute('aria-label',
+        el.getAttribute('aria-label').replace(/Sc\u00f8rp/g, 'Scorp')); });
+  }
+  function injectPersonalization() {
+    applyPersonalization();
+    if (!/^#settings/.test(location.hash || '')) return;
+    var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
+      document.querySelector('.scorp-settings-page, [class*="settings-page"]');
+    if (!root || root.querySelector('#fn-pers')) return;
+    var prem = !!premiumRecord();
+    var sec = document.createElement('div');
+    sec.id = 'fn-pers'; sec.className = 'delta-set-card fn-pers';
+    function swatches(list, key, current, disabled) {
+      return list.map(function(c){
+        return '<button type="button" class="fn-pers-swatch" data-pers-key="' + key +
+          '" data-pers-val="' + c[1] + '" aria-label="' + c[0] + '" title="' + c[0] +
+          '" aria-pressed="' + (current === c[1]) + '"' + (disabled ? ' disabled' : '') +
+          ' style="background:' + c[1] + '"></button>'; }).join('');
+    }
+    var fs = fnPersGet('scorp_font_scale', 'padrao');
+    var rm = fnPersGet('scorp_reduce_motion', '0') === '1';
+    sec.innerHTML = '<h3>Personalização</h3>' +
+      '<p>Cor de destaque de texto, @, # e botões. Grátis para todos.</p>' +
+      '<div class="fn-pers-row">' + swatches(FN_ACCENTS, 'scorp_accent',
+        fnPersGet('scorp_accent', '#1d9bf0'), false) + '</div>' +
+      '<h3>Coração colorido</h3><p>' + (prem
+        ? 'Escolha a cor do coração ao curtir. Benefício Premium ativo.'
+        : 'Só no Premium. Sem Premium, o coração fica no padrão.') + '</p>' +
+      '<div class="fn-pers-row">' + swatches(FN_HEARTS, 'scorp_heart',
+        fnPersGet('scorp_heart', '#f91880'), !prem) + '</div>' +
+      (prem ? '' : '<div class="fn-pers-row"><button type="button" ' +
+        'class="fn-pers-opt" data-pers-premium="1">Ver Premium e código de acesso</button></div>') +
+      '<h3>Tamanho do texto</h3><div class="fn-pers-row">' +
+      [['pequeno','Pequeno'],['padrao','Padrão'],['grande','Grande']].map(function(o){
+        return '<button type="button" class="fn-pers-opt" data-pers-key="scorp_font_scale" ' +
+          'data-pers-val="' + o[0] + '" aria-pressed="' + (fs === o[0]) + '">' + o[1] + '</button>';
+      }).join('') + '</div>' +
+      '<h3>Animações</h3><div class="fn-pers-row">' +
+      '<button type="button" class="fn-pers-opt" data-pers-key="scorp_reduce_motion" ' +
+      'data-pers-val="' + (rm ? '0' : '1') + '" aria-pressed="' + rm + '">' +
+      (rm ? 'Animações reduzidas: ligado' : 'Reduzir animações') + '</button></div>';
+    sec.addEventListener('click', function(e){
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.persPremium) { goMenuTarget('#premium'); return; }
+      if (b.disabled || !b.dataset.persKey) return;
+      try { localStorage.setItem(b.dataset.persKey, b.dataset.persVal); } catch(_){}
+      applyPersonalization();
+      sec.remove(); injectPersonalization();
+    });
+    root.appendChild(sec);
   }
   /* Botoes fora do lugar (dono 01:35): Sobre/Videos/Ao vivo etc.
      so dentro de Configuracoes > Mais. Fora dela, some do menu,
@@ -6434,7 +6498,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
-      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization();
       document.body.classList.toggle('fn-gradient-blur-topbar',
         /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
       cleanupInjected();
@@ -6447,7 +6511,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      observer. Hash + intervalo curto e barato resolvem; canvas
      pausa fora de tela e o trabalho por tick e minimo. */
   function syncChrome() {
-    syncUniverse(); relabelTheme(); guardMenuLeaks();
+    syncUniverse(); relabelTheme(); guardMenuLeaks(); injectPersonalization();
     document.body.classList.toggle('fn-gradient-blur-topbar',
       /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
   }
