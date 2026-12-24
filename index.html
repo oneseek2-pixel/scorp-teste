@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://scorp-teste-api.onrender.com" crossorigin />
     <link rel="preconnect" href="https://api.kilo.ai" crossorigin />
     <title>Scorp</title>
-    <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}#scorp-instant-boot{z-index:99999;background:#000;justify-content:center;align-items:center;width:100vw;height:100dvh;min-height:-webkit-fill-available;transition:opacity .12s;display:flex;position:fixed;top:0;bottom:0;left:0;right:0;overflow:hidden}#scorp-instant-boot.is-gone{opacity:0;pointer-events:none}</style>
+    <style id="scorp-boot-lock">html,body,#root{width:100%;min-height:100dvh;color:#fff;--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;min-height:-webkit-fill-available;margin:0;padding:0;background:#000!important}</style>
     <script>try{var __st=JSON.parse(localStorage.getItem('x_complete_app_state_v1')||'null');
     var __th=localStorage.getItem('scorp_theme_boot');
     document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option],[data-theme-choice]');
@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224e8" defer></script>
+    <script src="./funcoes.js?v=20261224e9" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2389,31 +2389,18 @@
       width:56px!important;height:56px!important;margin-top:-28px!important;
       border:3px solid var(--bg)!important;box-sizing:border-box!important}
     html:not(#_):not(#_) .fn-emp-org{overflow:hidden!important}
+    /* Spinner unico estilo iPhone (dono 02:57): nenhum antigo */
+    [class*="spinner"]{
+      border:none!important;border-radius:50%!important;
+      background:repeating-conic-gradient(from 0deg,
+        currentColor 0deg 7deg,transparent 7deg 30deg)!important;
+      -webkit-mask:radial-gradient(farthest-side,transparent 52%,#000 54%)!important;
+      mask:radial-gradient(farthest-side,transparent 52%,#000 54%)!important;
+      animation:fn-ios-spin .9s steps(12) infinite!important}
     </style>
   </head>
   <body>
     <div id="root"></div>
-    <div id="scorp-instant-boot" aria-hidden="true">
-      <svg width="84" height="108" viewBox="0 0 340 440" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><path fill="#fff1e7" stroke="#000000" stroke-width="7" stroke-linejoin="bevel" d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 174 82 L 174 183 L 269 177"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 181 257 L 181 328"/></svg>
-    </div>
-    <script>
-      (function(){
-        var done=false;
-        function hideBoot(){
-          if(done)return;done=true;
-          var lock=document.getElementById('scorp-boot-lock');
-          var el=document.getElementById('scorp-instant-boot');
-          if(!el){if(lock&&lock.parentNode)lock.parentNode.removeChild(lock);return;}
-          el.classList.add('is-gone');
-          setTimeout(function(){
-            if(el&&el.parentNode)el.parentNode.removeChild(el);
-            if(lock&&lock.parentNode)lock.parentNode.removeChild(lock);
-          },140);
-        }
-        window.__SCORP_HIDE_BOOT__=hideBoot;
-        setTimeout(hideBoot,1600);
-      })();
-    </script>
       <script src="./reduzir-uso.js" defer></script>
   </body>
 </html>
