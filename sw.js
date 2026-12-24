@@ -2,8 +2,8 @@
 // - HTML/JS/CSS sem hash: network-first (aparelho nunca fica preso em versão velha)
 // - Assets com hash do Vite: cache-first
 // - /api/uploads/<id>: serve o arquivo guardado no IndexedDB pelo test-api-shim
-const CACHE_NAME = 'scorp-shell-v132';
-const MEDIA_CACHE_NAME = 'scorp-media-v132';
+const CACHE_NAME = 'scorp-shell-v133';
+const MEDIA_CACHE_NAME = 'scorp-media-v133';
 const BASE = new URL(self.registration.scope).pathname; // ex.: /scorp-teste/
 const SHELL_ASSETS = [
   BASE,
