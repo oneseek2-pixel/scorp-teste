@@ -40,10 +40,10 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261224i1" defer></script>
-    <script src="./funcoes.js?v=20261224i1" defer></script>
+    <script src="./test-api-shim.js?v=20261224j1" defer></script>
+    <script src="./funcoes.js?v=20261224j1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224i1" defer></script>
+    <script src="./layout-fixo.js?v=20261224j1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2495,6 +2495,53 @@
     html[data-theme="dim"]:not(#_):not(#_) .fn-art-shade{
       background:linear-gradient(180deg,rgba(0,0,0,.05) 0%,
         rgba(0,0,0,.45) 38%,rgba(0,0,0,.96) 62%,#000 100%)!important}
+
+    /* 03:46: spinner antigo fora, Branco sem fundo estrelado,
+       divisorias so onde e preciso */
+    .scorp-ptr-arc,.scorp-ptr-ring,.scorp-ptr-ring-svg,
+    .scorp-ptr-logo,.delta-ptr-spinner,.delta-ptr-arrow{
+      display:none!important}
+    html[data-theme="light"] #fn-universe,
+    html[data-theme="light"] .fn-universe-nebula,
+    html[data-theme="light"] .fn-universe-vignette{
+      display:none!important}
+    html[data-theme="light"] body.fn-universe-on{
+      background:#fff!important;color:#0f1419!important}
+    html[data-theme="light"] body.fn-universe-on :is(
+      .delta-auth-screen,.scorp-auth-wizard,.delta-auth-wizard,
+      #scorp-funcoes-page,.x-main,main){
+      background:#fff!important;color:#0f1419!important}
+    /* Divisorias: fora de cards, listas, menus, paginas, modais
+       e Configuracoes. Ficam linha das abas, fio e feed minimo. */
+    html:not(#_):not(#_) :is(
+      .x-sticky-header,.x-home-tabs-row,.x-tabs,.x-left-nav,
+      .x-right-rail,.x-main,.x-feed-column,.x-mobile-drawer,
+      .x-dm-list-header,.x-dm-chat-header,.x-dm-conv-item,
+      .x-notification-item,.fn-monet-row,.delta-set-row,
+      .x-settings-row-btn,.x-quote-card,.scorp-link-card,
+      .fn-emp-card,.fn-emp-org,.fn-emp-tool,.fn-monet-card,
+      .scorp-article-card,.fn-article-card,.x-space-embed,
+      .delta-set-card,.delta-set-group,.sr-set-section,
+      .x-modal,.scorp-sheet,.x-left-more-popover,
+      .scorp-subpage,.fn-agent-row,.fn-sheet-desc){
+      border-top:none!important;border-bottom:none!important;
+      border-left:none!important;border-right:none!important;
+      box-shadow:none!important}
+    html:not(#_):not(#_) :is(.x-mobile-drawer,.x-left-more-popover,
+      .x-modal,.scorp-sheet,.delta-settings-root,.sr-page,
+      .scorp-subpage,.x-dm-layout,.x-notif-page)
+      :is(button,a,li,.x-drawer-item,.x-popover-item,
+      .delta-set-row,.x-notification-item,.x-dm-conv-item){
+      border-top:none!important;border-bottom:none!important}
+    html:not(#_):not(#_) :is(.x-space-embed-host-tag,
+      .x-space-embed-status,.x-space-embed-topic,
+      .delta-set-search-wrap,.delta-set-row-pill){
+      border-top:none!important;border-bottom:none!important;
+      border-left:none!important;border-right:none!important}
+    html[data-theme="light"] :is(.fn-oscix-empty,.fn-oscix-wrap,
+      .fn-oscix-chat,.fn-oscix-top){color:#0f1419!important}
+    body.fn-gradient-blur-topbar .x-sticky-header,
+    body.fn-gradient-blur-topbar .fn-oscix-top{position:relative!important}
     </style>
   </head>
   <body>

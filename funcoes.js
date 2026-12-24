@@ -3872,7 +3872,8 @@
     var oscix = location.hash === '#oscix' &&
       document.getElementById('scorp-funcoes-page');
     var auth = document.querySelector('.delta-auth-screen, .scorp-auth-wizard, .delta-auth-wizard');
-    var want = !!(oscix || auth);
+    var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+    var want = dark && !!(oscix || auth); /* Branco: sem fundo estrelado (dono 03:46) */
     if (!want) {
       if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
       document.body.classList.remove('fn-universe-on');
