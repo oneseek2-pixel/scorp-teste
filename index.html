@@ -38,7 +38,7 @@
     if(__th==='light'){var __b=document.getElementById('scorp-boot-lock');if(__b)__b.textContent=__b.textContent.replace(/#000/g,'#fff');}}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261223c5" defer></script>
+    <script src="./funcoes.js?v=20261223c8" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261223c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -1566,10 +1566,6 @@
     html:not(#_):not(#_) .fn-feed-tab-icon svg{
       width:18px!important;height:18px!important;display:block}
     /* 5) Logo maior (topo do celular e marca do PC) */
-    html:not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{
-      width:30px!important;height:39px!important}
-    html:not(#_):not(#_) .x-home-brand-btn{
-      min-width:48px!important;min-height:48px!important}
     html:not(#_):not(#_) .x-brand-wordmark .scorp-pure-logo-svg{
       width:34px!important;height:44px!important}
     /* 6) Paginas fixas: a pagina em si nao desliza nem balanca;
@@ -1942,6 +1938,46 @@
       .scorp-prem-official-badges,.scorp-prem-hero-mark,
       .scorp-prem-animated-icon){display:none!important}
     .fn-monet-btn[disabled]{opacity:.45;cursor:not-allowed}
+
+    /* Feed menor de novo (dono 23:56): nomes/textos espremiam os
+       posts. Cards compactos com respiro, botoes proporcionais. */
+    html:not(#_):not(#_) article.x-post-card{
+      padding:9px 12px 6px!important}
+    html:not(#_):not(#_) .x-post-avatar,
+    html:not(#_):not(#_) .x-post-avatar-btn img{
+      width:34px!important;height:34px!important}
+    html:not(#_):not(#_) .x-post-text{
+      font-size:14.5px!important;line-height:1.4!important;
+      margin-top:4px!important;margin-bottom:4px!important}
+    html:not(#_):not(#_) :is(.x-post-author-btn,.x-post-handle){
+      font-size:13.5px!important;line-height:1.28!important}
+    html:not(#_):not(#_) .x-post-actions{
+      height:42px!important;min-height:42px!important;
+      max-height:42px!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-btn{
+      flex:1 1 0!important;min-width:44px!important;height:42px!important;
+      min-height:42px!important;padding:0 4px!important;gap:4px!important;
+      justify-content:center!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-btn svg{
+      width:19px!important;height:19px!important;flex:0 0 19px!important}
+    html:not(#_):not(#_) .x-post-actions :is(.x-action-count,
+      .scorp-ld-count){font-size:13px!important;min-width:3ch!important}
+
+    /* DM limpa (dono 23:59): sem modal/caixa ao redor das coisas
+       da conversa; bolhas e temas continuam. */
+    html:not(#_):not(#_) :is(.x-dm-layout,.x-dm-chat-pane,
+      .x-dm-conv-item,.x-dm-thread-intro,.x-dm-chat-header,
+      .x-dm-composer-wrap){
+      border:none!important;box-shadow:none!important;
+      outline:none!important}
+    html:not(#_):not(#_) .x-dm-conv-item{background:transparent!important}
+    /* Pesquisa DM na topbar: perfil some ao expandir, volta ao
+       minimizar, sem deslocar (visibility mantem o espaco). */
+    body.fn-dm-search-open .x-mobile-avatar-trigger{
+      visibility:hidden!important}
+    html:not(#_):not(#_) .fn-dm-search{flex:0 0 auto!important}
+    html:not(#_):not(#_) .fn-dm-search.fn-search-open{
+      flex:1 1 auto!important;width:auto!important}
     </style>
   </head>
   <body>

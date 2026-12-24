@@ -823,7 +823,8 @@
   /* ---------- páginas que caíam na home ---------- */
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
     about: 'Sobre a Scørp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
-    videos: 'Vídeos curtos' }; /* #videos direto: só curtos, não cai na home */
+    videos: 'Vídeos curtos', carteira: 'Carteira',
+    'programa-criadores': 'Programa de Criadores' }; /* #videos direto: só curtos, não cai na home */
 
   function userName(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
@@ -1356,6 +1357,103 @@
         '<label class="scorp-subpage-field">Mensagem (opcional)<input class="x-input" id="fn-s9-note" type="text" maxlength="140"></label>' +
         '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-s9-send">Enviar gorjeta</button>' +
         '<div id="fn-s9-history"></div>';
+    } else if (route === 'carteira') {
+      var wd = user ? monetLoad(user) : { ledger: [], withdrawals: [] };
+      var wbal = Math.round((wd.ledger.reduce(function (a, x) {
+        return a + x.amountUsd; }, 0) - wd.withdrawals.reduce(function (a, x) {
+        return a + x.amountUsd; }, 0)) * 100) / 100;
+      var wmoney = function (v) {
+        return 'US$ ' + v.toFixed(2).replace('.', ','); };
+      var extrato = wd.ledger.map(function (x) {
+        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+          esc(x.text || 'Publicação aprovada') + '</p><small>' +
+          esc(new Date(x.at).toLocaleString('pt-BR')) +
+          ' · crédito aprovado</small></div><strong>+' +
+          wmoney(x.amountUsd) + '</strong></div>';
+      }).join('') + wd.withdrawals.map(function (x) {
+        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+          'Saque Pix ' + esc(x.pixMasked) + '</p><small>' +
+          esc(new Date(x.at).toLocaleString('pt-BR')) + ' · ' +
+          esc(x.status) + '</small></div><strong>-' +
+          wmoney(x.amountUsd) + '</strong></div>';
+      }).join('');
+      body = '<div class="fn-monet">' +
+        '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
+        wmoney(wbal) + '</strong></div><div><small>Em real</small><strong>R$ ' +
+        (wbal * 5.40).toFixed(2).replace('.', ',') + '</strong></div></div>' +
+        '<small>Taxa fixa de teste: US$ 1 = R$ 5,40. Ambiente de teste: ' +
+        'nenhum Pix real sai até backend e conta de pagamento definitivos.</small>' +
+        '<h3>Sacar</h3>' +
+        '<label class="fn-monet-field">Chave Pix' +
+        '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
+        '<label class="fn-monet-field">Valor (US$)' +
+        '<input id="fn-wallet-amount" type="number" min="0.10" step="0.10" ' +
+        'value="' + wbal.toFixed(2) + '"></label>' +
+        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+        'id="fn-wallet-withdraw">Sacar</button>' +
+        '<p id="fn-wallet-note" role="status"></p>' +
+        '<h3>Extratos</h3>' +
+        (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
+        '<h3>Informações</h3>' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#programa-criadores">Programa de Criadores</button> ' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#analytics">Creator Studio</button> ' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#premium">Premium e código de acesso</button>' +
+        '</div>';
+    } else if (route === 'programa-criadores') {
+      body = '<div class="fn-monet fn-program">' +
+        '<h2>Programa de Criadores da Scørp</h2>' +
+        '<p class="fn-monet-rule">Publique conteúdo de qualidade e ganhe ' +
+        '<strong>US$ 0,10 por publicação aprovada</strong>, creditado ' +
+        'automaticamente na sua Carteira.</p>' +
+        '<p class="fn-monet-warn">Ambiente de teste: nenhum Pix real sai ' +
+        'até existirem backend definitivo, conta de pagamento e aprovação ' +
+        'do Italo para gastar. Saques ficam como solicitado/pendente.</p>' +
+        '<h3>Exemplos de como ganhar</h3>' +
+        '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+        '1 publicação aprovada</p></div><strong>US$ 0,10</strong></div>' +
+        '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+        '10 publicações aprovadas</p></div><strong>US$ 1,00</strong></div>' +
+        '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+        '100 publicações aprovadas</p></div><strong>US$ 10,00</strong></div>' +
+        '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+        '300 publicações aprovadas</p></div><strong>US$ 30,00</strong></div>' +
+        '<p><small>Conversão de exemplo com taxa fixa de teste ' +
+        'US$ 1 = R$ 5,40: US$ 10,00 ≈ R$ 54,00. Não é cotação real.</small></p>' +
+        '<h3>Como funciona</h3>' +
+        '<p>1. Tenha Premium ativo — monetização é só para Premium. ' +
+        'Código de acesso concede Premium por 1 mês na barra do ' +
+        'Creator Studio, botão “Ativa agora”.</p>' +
+        '<p>2. Publique conteúdo original: texto seu, foto ou vídeo seu, ' +
+        'com qualidade. Nada de cópia, spam ou repetição.</p>' +
+        '<p>3. No Creator Studio, envie a publicação para revisão. ' +
+        'A revisão automática por IA avalia qualidade e originalidade ' +
+        'e mostra o motivo da decisão. Se a IA não responder, fica ' +
+        '“em revisão” — ninguém finge aprovação.</p>' +
+        '<p>4. Aprovou, creditou: US$ 0,10 entra na Carteira na hora, ' +
+        'uma vez por publicação, sem duplicar em clique repetido.</p>' +
+        '<p>5. Na Carteira, toque em Sacar, informe a chave Pix e o ' +
+        'valor. A chave aparece mascarada no extrato e o pedido fica ' +
+        'pendente para o painel administrativo.</p>' +
+        '<h3>Regras e proteção</h3>' +
+        '<p>Limite de publicações elegíveis por dia, menor para conta ' +
+        'nova. Texto muito curto, repetido ou copiado é rejeitado. ' +
+        'Tentativas bloqueadas ficam registradas. Se o Premium expirar, ' +
+        'créditos aprovados ficam no extrato, mas novas publicações não ' +
+        'creditam até renovar.</p>' +
+        '<h3>Contestação</h3>' +
+        '<p>Publicação rejeitada pode ser contestada uma vez, com seu ' +
+        'texto, e volta para a fila administrativa com o histórico da ' +
+        'decisão.</p>' +
+        '<h3>Prazos</h3>' +
+        '<p>Revisão automática quando a IA responde; sem resposta, fila ' +
+        '“em revisão”. Saque no teste é só solicitação pendente, sem ' +
+        'prazo de pagamento real até o lançamento definitivo.</p>' +
+        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+        'data-go="#carteira">Abrir minha Carteira</button>' +
+        '</div>';
     }
 
     var page = document.getElementById('scorp-funcoes-page');
@@ -1587,6 +1685,35 @@
   }
   function bindPageActions(route, user) {
     if (route === 'articles') bindWriteButtons(user);
+    if (route === 'carteira') {
+      var wbtn = document.getElementById('fn-wallet-withdraw');
+      if (wbtn) wbtn.addEventListener('click', function () {
+        var note = document.getElementById('fn-wallet-note');
+        function wnote(m) { if (note) note.textContent = m; }
+        if (!user) { wnote('Faça login para sacar.'); return; }
+        if (!monetHasPremium(user)) {
+          wnote('Monetização só para Premium. Ative no Creator Studio.');
+          return;
+        }
+        var pix = document.getElementById('fn-wallet-pix').value.trim();
+        var amount = Math.round(parseFloat(
+          document.getElementById('fn-wallet-amount').value) * 100) / 100;
+        var d = monetLoad(user);
+        if (!pix) { wnote('Digite a chave Pix.'); return; }
+        if (!amount || amount < 0.10) {
+          wnote('Valor mínimo: US$ 0,10.'); return; }
+        if (amount > monetBalance(d)) {
+          wnote('Saldo insuficiente.'); return; }
+        var masked = pix.length <= 4 ? '••••'
+          : pix.slice(0, 2) + '•••' + pix.slice(-2);
+        d.withdrawals.unshift({ id: uid('saque'), amountUsd: amount,
+          pixMasked: masked, status: 'solicitado/pendente',
+          at: new Date().toISOString() });
+        monetSave(user, d);
+        wnote('Saque solicitado/pendente. Nenhum Pix enviado no teste.');
+        setTimeout(function () { renderPage('carteira'); }, 900);
+      });
+    }
     if (route === 'oscix') bindOscix(function () { return user; });
     if (route === 'about') {
       var terms = document.getElementById('fn-terms');
@@ -1887,6 +2014,10 @@
      O que estava no menu e nao esta na lista (Videos, Spaces, Itens
      salvos, Ao vivo, Baixar o app, Sobre, Trocar de conta, Oscix)
      vai para dentro de Configuracoes (injectSettingsExtras). */
+  ICONS.carteira = '<rect width="7" height="9" x="3" y="3" rx="1"/>' +
+    '<rect width="7" height="5" x="14" y="3" rx="1"/>' +
+    '<rect width="7" height="9" x="14" y="12" rx="1"/>' +
+    '<rect width="7" height="5" x="3" y="16" rx="1"/>';
   ICONS.creator = '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3"/><path d="M12 9v7"/><path d="M17 5v11"/>';
   ICONS.empresas = '<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M2 22h20"/><path d="M9 6h1M14 6h1M9 10h1M14 10h1M9 14h1M14 14h1"/>';
   ICONS.ads = '<path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>';
@@ -1896,13 +2027,14 @@
   ICONS.videos = '<rect width="18" height="18" x="3" y="3" rx="2"/><path d="m10 8 6 4-6 4Z"/>';
   ICONS.trocar = '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>';
   var MENU_ORDER = ['Perfil', 'Premium', 'Artigos', 'Listas',
-    'Comunidades', 'História', 'Creator Studio', 'Empresas', 'Ads',
+    'Comunidades', 'História', 'Creator Studio', 'Carteira', 'Empresas', 'Ads',
     'Configurações e privacidade', 'Sair'];
   var MENU_NEW = [
     ['Artigos', '#articles', ICONS.artigos],
     ['Listas', '#lists', ICONS.listas],
     ['História', '#history', ICONS.historia],
     ['Creator Studio', '#analytics', ICONS.creator],
+    ['Carteira', '#carteira', ICONS.carteira],
     ['Empresas', '#empresas', ICONS.empresas],
     ['Ads', '#scorp-ads', ICONS.ads],
     ['Sair', '#sair', ICONS.sair]];
@@ -5222,11 +5354,24 @@
         wrap.setAttribute('aria-expanded', 'false');
         var host = wrap.closest('form') || wrap.parentElement;
         if (host) host.classList.add('fn-search-host');
+        /* DM (dono 23:59): pesquisa na topbar; abrir some o icone
+           de perfil, minimizar ele volta, sem deslocar o resto. */
+        var isDm = !!wrap.closest('.x-dm-layout') ||
+          /^#messages/.test(location.hash);
+        var dmBar = isDm && document.querySelector(
+          '.x-dm-list-header-actions, .x-dm-list-header, ' +
+          '.x-main .x-sticky-header .x-header-bar');
+        if (dmBar && !dmBar.contains(wrap)) {
+          wrap.classList.add('fn-dm-search');
+          dmBar.appendChild(wrap);
+        }
         function open() {
           if (!wrap.classList.contains('fn-search-min')) return;
           wrap.classList.remove('fn-search-min');
           wrap.classList.add('fn-search-open');
           wrap.setAttribute('aria-expanded', 'true');
+          if (wrap.classList.contains('fn-dm-search'))
+            document.body.classList.add('fn-dm-search-open');
           setTimeout(function () { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 190);
         }
         function close() {
@@ -5234,6 +5379,7 @@
           wrap.classList.add('fn-search-min');
           wrap.classList.remove('fn-search-open');
           wrap.setAttribute('aria-expanded', 'false');
+          document.body.classList.remove('fn-dm-search-open');
         }
         wrap.addEventListener('click', function (e) {
           if (wrap.classList.contains('fn-search-min')) {
@@ -5347,19 +5493,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   function enhanceCommentsFollow() {
     var sheet = document.querySelector(
       '.x-reply-sheet.scorp-short-comments-sheet, .x-reply-sheet.is-over-short');
-    var dock = document.querySelector('.x-detail-reply-dock');
-    var dockOpen = dock && (dock.contains(document.activeElement) ||
-      dock.querySelector('.is-expanded'));
+    /* Seguir que sobe e SO nos videos (dono 23:56): detalhe de
+       post comum comentando nao mostra Seguir. */
     var src = null, anchorTop = null;
-    if (sheet) {
+    if (sheet && document.querySelector('.scorp-shorts-overlay')) {
       src = document.querySelector(
-        '.scorp-shorts-overlay .scorp-short-follow-btn') ||
-        document.querySelector('.scorp-detail-follow-btn');
+        '.scorp-shorts-overlay .scorp-short-follow-btn');
       anchorTop = sheet.getBoundingClientRect().top;
-    } else if (dockOpen) {
-      src = document.querySelector('.scorp-detail-follow-btn') ||
-        document.querySelector('.x-m4a-post-detail-page .scorp-follow-morph');
-      anchorTop = dock.getBoundingClientRect().top;
     }
     if (!src || anchorTop === null) {
       if (fnFollowPill) {
@@ -5394,6 +5534,25 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     setTimeout(enhanceCommentsFollow, 220);
   });
 
+
+  /* Zero deslocamento: clique em acao do post nao rola a pagina
+     (foco/scrollIntoView do navegador empurrava 19px). */
+  document.addEventListener('pointerdown', function (e) {
+    var t = e.target;
+    if (!t || !t.closest ||
+        !t.closest('.x-post-actions .x-action-btn, .fn-monet-btn')) return;
+    var y = window.scrollY;
+    requestAnimationFrame(function () {
+      if (Math.abs(window.scrollY - y) > 0 &&
+          Math.abs(window.scrollY - y) < 120)
+        window.scrollTo(0, y);
+    });
+    setTimeout(function () {
+      if (Math.abs(window.scrollY - y) > 0 &&
+          Math.abs(window.scrollY - y) < 120)
+        window.scrollTo(0, y);
+    }, 120);
+  }, true);
 
   /* Vibracao leve 1x (dono 23:21): so acoes importantes, nunca
      rolagem/hover/navegacao comum. PC sem vibrate: nada fingido. */
