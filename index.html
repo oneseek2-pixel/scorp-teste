@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224e0" defer></script>
+    <script src="./funcoes.js?v=20261224e2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2326,6 +2326,37 @@
       border-bottom:1px solid var(--border);color:inherit}
     .fn-sheet-desc span{opacity:.65}
     .fn-sheet-desc p{margin:5px 0 0;white-space:pre-wrap}
+    /* Deslocamento zero reforcado (dono 02:29) */
+    html:not(#_):not(#_) article.x-post-card{overflow-anchor:none!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-count{
+      width:3ch!important;min-width:3ch!important;text-align:left!important;
+      font-variant-numeric:tabular-nums!important}
+    html:not(#_):not(#_) .x-post-actions .x-action-btn svg{
+      transform-origin:center!important}
+    /* DM fixa (dono 02:30): conversa nao sobe, composer colado
+       embaixo sem cortar na lateral, rolagem so das mensagens */
+    @media (max-width:767px){
+      html:not(#_):not(#_) .x-dm-chat-pane{
+        height:100dvh!important;max-height:100dvh!important;
+        display:flex!important;flex-direction:column!important;
+        overflow:hidden!important;position:relative!important}
+      html:not(#_):not(#_) .x-dm-thread{
+        flex:1 1 auto!important;min-height:0!important;
+        overflow-y:auto!important;overflow-x:hidden!important}
+      html:not(#_):not(#_) .x-dm-composer-wrap{
+        flex:0 0 auto!important;width:100%!important;max-width:100%!important;
+        box-sizing:border-box!important;position:relative!important;
+        transform:none!important;margin:0!important}
+      html:not(#_):not(#_) .x-dm-input-bar{
+        width:100%!important;max-width:100%!important;
+        box-sizing:border-box!important;display:flex!important;
+        align-items:center!important;gap:6px!important;padding:8px 10px!important}
+      html:not(#_):not(#_) .x-dm-input-pill{
+        flex:1 1 auto!important;min-width:0!important;
+        box-sizing:border-box!important}
+      html:not(#_):not(#_) .x-dm-textarea{
+        flex:1 1 auto!important;min-width:0!important;width:auto!important}
+    }
     </style>
   </head>
   <body>

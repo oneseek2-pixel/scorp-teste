@@ -4442,6 +4442,19 @@
           svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#829aab');
         }
       });
+    /* Vitrine generica (dono 02:29): legenda Selo Dourado/Cinza/
+       Azul manda na cor do exemplo, em qualquer pagina. */
+    document.querySelectorAll('.x-verified-icon').forEach(function (b) {
+      var box = b.closest('li,article,section,div');
+      var label = box ? String(box.textContent || '') : '';
+      var m = label.match(/Selo (Dourado|Cinza|Azul)/);
+      if (!m || label.length > 220) return;
+      var kind = m[1] === 'Dourado' ? 'gold' : m[1] === 'Cinza' ? 'gray' : 'blue';
+      b.dataset.verified = kind; b.dataset.fnDemo = '1';
+      var svg = b.querySelector('svg');
+      if (svg) svg.setAttribute('fill',
+        kind === 'gold' ? '#e2b719' : kind === 'gray' ? '#829aab' : '#1d9bf0');
+    });
     document.querySelectorAll('.x-verified-icon[data-verified]').forEach(function (b) {
       if (b.dataset.fnDemo === '1') return;
       if (b.closest('.scorp-prem-bento-ico, .scorp-prem-official-badges')) return;
