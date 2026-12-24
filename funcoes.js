@@ -816,6 +816,8 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (document.getElementById('scorp-funcoes-modal')) closeModal();
+    else if (document.querySelector('.fn-settings-sheet') &&
+             /^#settings(\/|$)/.test(location.hash || '')) closeSettingsSheet();
     else {
       var page = document.getElementById('scorp-funcoes-page');
       if (page) { closePage(); location.hash = '#home'; }
@@ -6435,15 +6437,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       el.setAttribute('aria-label',
         el.getAttribute('aria-label').replace(/Sc\u00f8rp/g, 'Scorp')); });
   }
-  function injectPersonalization() {
-    applyPersonalization();
-    if ((location.hash || '') !== '#settings') { var old=document.getElementById('fn-pers'); if(old) old.remove(); return; }
-    var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
-      document.querySelector('.scorp-settings-page, [class*="settings-page"]');
-    if (!root || root.querySelector('#fn-pers')) return;
+  function buildPersSection() {
     var prem = !!premiumRecord();
     var sec = document.createElement('div');
-    sec.id = 'fn-pers'; sec.className = 'delta-set-card fn-pers';
+    sec.id = 'fn-pers'; sec.className = 'fn-pers';
     function swatches(list, key, current, disabled) {
       return list.map(function(c){
         return '<button type="button" class="fn-pers-swatch" data-pers-key="' + key +
@@ -6453,8 +6450,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     }
     var fs = fnPersGet('scorp_font_scale', 'padrao');
     var rm = fnPersGet('scorp_reduce_motion', '0') === '1';
-    sec.innerHTML = '<h3>Personalização</h3>' +
-      '<p>Cor de destaque de texto, @, # e botões. Grátis para todos.</p>' +
+    sec.innerHTML = '<h3>Cor de destaque</h3>' +
+      '<p>Texto, @, # e botões. Grátis para todos.</p>' +
       '<div class="fn-pers-row">' + swatches(FN_ACCENTS, 'scorp_accent',
         fnPersGet('scorp_accent', '#1d9bf0'), false) + '</div>' +
       '<h3>Coração colorido</h3><p>' + (prem
@@ -6475,13 +6472,99 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       (rm ? 'Animações reduzidas: ligado' : 'Reduzir animações') + '</button></div>';
     sec.addEventListener('click', function(e){
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.persPremium) { goMenuTarget('#premium'); return; }
+      if (b.dataset.persPremium) { closeSettingsSheet('#premium'); return; }
       if (b.disabled || !b.dataset.persKey) return;
       try { localStorage.setItem(b.dataset.persKey, b.dataset.persVal); } catch(_){}
       applyPersonalization();
-      sec.remove(); injectPersonalization(); hidePremiumZombie();
+      var fresh = buildPersSection();
+      sec.replaceWith(fresh); hidePremiumZombie();
     });
-    root.appendChild(sec);
+    return sec;
+  }
+  function injectPersonalization() { applyPersonalization(); }
+
+  /* Configuracoes como folha modal padrao (dono 24/12 16:53):
+     cinza opaca arredondada flutuando com margem, fundo escurecido
+     e borrado, sobe/desce; opcoes e Personalizar navegam dentro
+     do mesmo modal, sem pagina nova. As opcoes sao as do bundle
+     (subpaginas internas dele), so a casca vira modal. */
+  var fnSettingsPrevHash = '#home', fnSettingsClosing = false;
+  window.addEventListener('hashchange', function () {
+    if (!/^#settings(\/|$)/.test(location.hash || ''))
+      fnSettingsPrevHash = location.hash || '#home';
+  });
+  function closeSettingsSheet(dest) {
+    var root = document.querySelector('.fn-settings-sheet');
+    var back = document.getElementById('fn-settings-backdrop');
+    if (fnSettingsClosing) return;
+    fnSettingsClosing = true;
+    if (root) root.classList.add('fn-closing');
+    if (back) back.classList.add('fn-closing');
+    setTimeout(function () {
+      fnSettingsClosing = false;
+      if (back) back.remove();
+      location.hash = dest || (fnSettingsPrevHash === '#settings'
+        ? '#home' : fnSettingsPrevHash);
+    }, 270);
+  }
+  function syncSettingsModal() {
+    if (!/^#settings(\/|$)/.test(location.hash || '')) {
+      var b0 = document.getElementById('fn-settings-backdrop');
+      if (b0 && !fnSettingsClosing) b0.remove();
+      return;
+    }
+    var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
+      document.querySelector('.scorp-settings-page, [class*="settings-page"]');
+    if (!root) return;
+    root.classList.add('fn-settings-sheet');
+    /* folha no body: senao o blur do backdrop cobre a folha junto
+       (contexto de empilhamento da pagina) */
+    if (root.parentElement !== document.body) document.body.appendChild(root);
+    root.setAttribute('role', 'dialog');
+    root.setAttribute('aria-modal', 'true');
+    if (!document.getElementById('fn-settings-backdrop')) {
+      var back = document.createElement('div');
+      back.id = 'fn-settings-backdrop';
+      back.addEventListener('click', function () { closeSettingsSheet(); });
+      document.body.appendChild(back);
+    }
+    var headerRow = root.querySelector('.delta-set-header-row') ||
+      root.querySelector('header');
+    if (headerRow && !headerRow.querySelector('#fn-settings-close')) {
+      var x = document.createElement('button');
+      x.type = 'button'; x.id = 'fn-settings-close';
+      x.setAttribute('aria-label', 'Fechar configurações');
+      x.innerHTML = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+        '<path d="M18 6 6 18M6 6l12 12"/></svg>';
+      x.addEventListener('click', function () { closeSettingsSheet(); });
+      headerRow.appendChild(x);
+    }
+    if (!root.querySelector('#fn-pers-btn')) {
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.id = 'fn-pers-btn';
+      btn.innerHTML = '<span>Personalizar</span>' +
+        '<small>Cor de destaque, coração, texto e animações</small>';
+      var panel = document.createElement('div');
+      panel.id = 'fn-pers-panel'; panel.hidden = true;
+      var backBtn = document.createElement('button');
+      backBtn.type = 'button'; backBtn.id = 'fn-pers-back';
+      backBtn.textContent = '‹ Personalizar';
+      backBtn.addEventListener('click', function () {
+        panel.hidden = true; root.classList.remove('fn-pers-open');
+      });
+      panel.appendChild(backBtn);
+      btn.addEventListener('click', function () {
+        var old = panel.querySelector('#fn-pers');
+        if (old) old.remove();
+        panel.appendChild(buildPersSection());
+        panel.hidden = false; root.classList.add('fn-pers-open');
+        root.scrollTop = 0;
+      });
+      var anchor = root.children[1] || null;
+      root.insertBefore(btn, anchor);
+      root.insertBefore(panel, anchor);
+    }
   }
 
   /* Premium zumbi: esconde barra antiga com codigo de exemplo */
@@ -6545,7 +6628,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
-      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization(); hidePremiumZombie();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization(); syncSettingsModal(); hidePremiumZombie();
       document.body.classList.toggle('fn-gradient-blur-topbar',
         /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
       cleanupInjected();
@@ -6747,7 +6830,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      observer. Hash + intervalo curto e barato resolvem; canvas
      pausa fora de tela e o trabalho por tick e minimo. */
   function syncChrome() {
-    syncUniverse(); relabelTheme(); guardMenuLeaks(); injectPersonalization();
+    syncUniverse(); relabelTheme(); guardMenuLeaks(); injectPersonalization(); syncSettingsModal();
     document.body.classList.toggle('fn-gradient-blur-topbar',
       /^#(oscix|post\/|articles|article)/.test(location.hash || ''));
   }
