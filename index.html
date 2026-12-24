@@ -46,7 +46,7 @@
       else if(__th==='dim')__b.textContent=__b.textContent.replace(/#000/g,'#15202b');}
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261222m" defer></script>
-    <script src="./funcoes.js?v=20261224d5" defer></script>
+    <script src="./funcoes.js?v=20261224d6" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224c1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("./sw.js").catch(function(){})})}</script>
@@ -2244,33 +2244,20 @@
     .fn-monet-field input{font-size:14px!important}
     @media (min-width:768px){
       .fn-wallet-info{grid-template-columns:repeat(3,1fr)}}
-    /* Logo nova (dono 01:59): sc + pessoa no lugar do o + rp,
-       peso 800, tracking apertado; #171719 no claro, cor do
-       tema nos escuros/Azul. Barra amarelo/vermelho/azul no
-       login/splash e rodape Premium/Empresas. */
-    .fn-logo-wrap{display:inline-flex;flex-direction:column;
-      align-items:center;line-height:1}
-    .fn-logo{display:inline-flex;align-items:center;gap:0;
-      font-weight:800;letter-spacing:-.14em;font-size:21px;
-      color:var(--text-primary,#171719);line-height:1;
-      font-family:inherit;white-space:nowrap}
-    html[data-theme="light"] .fn-logo{color:#171719}
-    .fn-logo svg{height:.92em;width:auto;margin:0 .03em;flex:0 0 auto}
-    .fn-logo-big .fn-logo{font-size:64px}
-    .fn-logo-bar{display:block;width:100%;height:7px;margin-top:10px;
-      background:linear-gradient(to right,#f2df36 0 33.34%,
-        #e52b35 33.34% 66.67%,#3545bd 66.67% 100%)}
-    .fn-emp-footer::after{content:"";display:block;height:6px;
-      margin-top:22px;border-radius:3px;
-      background:linear-gradient(to right,#f2df36 0 33.34%,
-        #e52b35 33.34% 66.67%,#3545bd 66.67% 100%)}
     /* Simbolo novo da IA no lugar do * (dono 02:00): dois
        circulos azuis sobrepostos com recorte no meio */
     html:not(#_):not(#_) .fn-oscix-nav-mark{
       display:inline-flex!important;align-items:center!important;
       justify-content:center!important;width:36px!important;
       height:36px!important}
-    .fn-oscix-nav-mark svg{width:34px;height:20px;display:block}
+    .fn-oscix-nav-mark svg{width:36px;height:36px;display:block}
+    html:not(#_):not(#_) [data-oscix-nav]{color:var(--text-primary)!important}
+    /* Logo original de volta, refinada (dono 02:14): mesmo
+       desenho, tamanho/alinhamento limpos na topbar e login */
+    html:not(#_):not(#_) .x-home-brand-btn{display:inline-flex!important;
+      align-items:center!important;justify-content:center!important}
+    html:not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{
+      width:20px!important;height:26px!important;display:block!important}
     /* Perfil (dono 02:01): barra do topo so aparece ao rolar;
        botoes visiveis sem barra no inicio, barra opaca ao descer */
     body:not(.fn-profile-scrolled):not(#_):not(#_) .scorp-profile-sticky,
@@ -2288,7 +2275,9 @@
   </head>
   <body>
     <div id="root"></div>
-    <div id="scorp-instant-boot" aria-hidden="true"><span class="fn-logo-wrap fn-logo-big"><span class="fn-logo" style="color:#fff">sc<svg viewBox="0 0 80 90" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="15" stroke-linecap="square"><circle cx="40" cy="24" r="20"/><path d="M12 86 C14 63 25 52 40 52 C55 52 66 63 68 86"/></g></svg>rp</span><span class="fn-logo-bar"></span></span></div>
+    <div id="scorp-instant-boot" aria-hidden="true">
+      <svg width="84" height="108" viewBox="0 0 340 440" xmlns="http://www.w3.org/2000/svg" style="overflow:visible"><path fill="#fff1e7" stroke="#000000" stroke-width="7" stroke-linejoin="bevel" d="M 170 12 L 265 108 L 269 177 L 174 183 L 287 250 L 298 319 L 184 428 L 49 322 L 55 258 L 174 257 L 53 184 L 55 113 Z"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 174 82 L 174 183 L 269 177"/><path fill="none" stroke="#000000" stroke-width="9" stroke-linecap="square" stroke-linejoin="miter" d="M 181 257 L 181 328"/></svg>
+    </div>
     <script>
       (function(){
         var done=false;

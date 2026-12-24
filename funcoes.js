@@ -3852,16 +3852,14 @@
       setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 400);
     } else { location.hash = '#oscix'; renderPage('oscix'); }
   }
-  var OSCIX_SYMBOL = '<svg viewBox="0 0 466 270" aria-hidden="true">' +
-    '<defs><mask id="fn-oscix-cut"><rect width="466" height="270" fill="#fff"/>' +
-    '<ellipse cx="233" cy="135" rx="36" ry="90" fill="#000"/></mask></defs>' +
-    '<g fill="#203FDB" mask="url(#fn-oscix-cut)">' +
-    '<circle cx="136" cy="135" r="135"/><circle cx="330" cy="135" r="135"/></g></svg>';
-  var FN_LOGO = '<span class="fn-logo" aria-label="scorp">sc' +
-    '<svg viewBox="0 0 80 90" aria-hidden="true"><g fill="none" ' +
-    'stroke="currentColor" stroke-width="15" stroke-linecap="square">' +
-    '<circle cx="40" cy="24" r="20"/>' +
-    '<path d="M12 86 C14 63 25 52 40 52 C55 52 66 63 68 86"/></g></svg>rp</span>';
+  var OSCIX_SYMBOL = '<svg viewBox="0 0 100 100" aria-hidden="true">' +
+    '<defs><mask id="fn-oscix-cut"><rect width="100" height="100" fill="#fff"/>' +
+    '<polygon points="6,57 50,50 8,68" fill="#000"/>' +
+    '<circle cx="52" cy="50" r="4.6" fill="#000"/>' +
+    '<circle cx="70" cy="46" r="4.6" fill="#000"/></mask></defs>' +
+    '<g fill="currentColor" mask="url(#fn-oscix-cut)">' +
+    '<circle cx="48" cy="52" r="37"/>' +
+    '<path d="M76 42 L97 49 L79 59 Z"/></g></svg>';
   function syncProfileBar() {
     var st = document.querySelector('.scorp-profile-sticky');
     if (!st) { document.body.classList.remove('fn-profile-scrolled'); return; }
@@ -3869,17 +3867,6 @@
     document.body.classList.toggle('fn-profile-scrolled', y > 60);
   }
   window.addEventListener('scroll', syncProfileBar, { passive: true });
-  function replaceLogo() {
-    document.querySelectorAll('.scorp-pure-logo-svg').forEach(function (svg) {
-      if (svg.dataset.fnLogo) return;
-      var big = svg.closest('.scorp-welcome-logo-hit,.scorp-launch-logo,' +
-        '.x-auth-page,.x-login-page,[class*="welcome"],[class*="auth"]');
-      var span = document.createElement('span');
-      span.innerHTML = FN_LOGO + (big ? '<span class="fn-logo-bar"></span>' : '');
-      span.className = big ? 'fn-logo-wrap fn-logo-big' : 'fn-logo-wrap';
-      svg.replaceWith(span);
-    });
-  }
   function injectOscixNav() {
     /* dock mobile: 5º botão, mesmo tamanho dos outros */
     document.querySelectorAll('.delta-dock, .x-mobile-bottom-nav').forEach(function (dock) {
@@ -6264,7 +6251,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
-      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); replaceLogo(); syncProfileBar();
+      syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar();
       cleanupInjected();
     });
   }).observe(document.documentElement, { childList: true, subtree: true });
