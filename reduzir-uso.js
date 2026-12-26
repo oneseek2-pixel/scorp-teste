@@ -86,6 +86,21 @@
     document.addEventListener(ev, function () { idleStreak = 0; }, true);
   });
   window.addEventListener('focus', function () { idleStreak = 0; });
+  /* SSE de estado (Worker v8): novidade empurra o proximo poll para
+     a rede na hora, sem esperar o intervalo do feed parado. */
+  if (window.EventSource) {
+    var OrigEventSource = window.EventSource;
+    window.EventSource = function (url, opts) {
+      var es = new OrigEventSource(url, opts);
+      try {
+        es.addEventListener('state', function () {
+          lastNetworkPollAt = 0; idleStreak = 0;
+        });
+      } catch (e) {}
+      return es;
+    };
+    window.EventSource.prototype = OrigEventSource.prototype;
+  }
 
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input && input.url;
