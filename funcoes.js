@@ -3745,10 +3745,14 @@
           root.style.removeProperty('--fn-oscix-pad');
           return;
         }
-        var kb = window.innerHeight - vv.height - vv.offsetTop;
-        root.style.setProperty('--fn-vvh', Math.round(vv.height) + 'px');
-        if (kb > 80) root.style.setProperty('--fn-oscix-pad', '12px');
-        else {
+        /* iOS: offsetTop cresce junto do teclado; teclado =
+           innerHeight - vv.height (a conta antiga dava ~0) */
+        var kb = window.innerHeight - vv.height;
+        if (kb > 80) {
+          root.style.setProperty('--fn-vvh', Math.round(vv.height) + 'px');
+          root.style.setProperty('--fn-oscix-pad', '12px');
+        } else {
+          root.style.removeProperty('--fn-vvh');
           root.style.removeProperty('--fn-oscix-pad');
           if (window.scrollY > 0) window.scrollTo(0, 0);
         }
@@ -7419,10 +7423,16 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var a = document.activeElement;
     return !!(a && a.matches && a.matches(KB_EDITABLE));
   }
-  function kbAmount() {
+  function kbOpenAmount() {
+    /* iOS Safari: teclado aberto encolhe o visualViewport E sobe o
+       offsetTop (a pagina rola p/ revelar o campo), entao
+       innerHeight - vv.height - offsetTop ~= 0 — a guarda antiga
+       nunca via o teclado no iPhone, limpava a altura e o
+       composer ficava preso no meio com vao preto (print 22:28).
+       Teclado de verdade = innerHeight - vv.height. */
     var vv = window.visualViewport;
     if (!vv) return 0;
-    return Math.round(window.innerHeight - vv.height - vv.offsetTop);
+    return Math.round(window.innerHeight - vv.height);
   }
   function kbClearResidue() {
     var r = document.documentElement;
@@ -7430,18 +7440,26 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     r.style.removeProperty('--scorp-vv-height');
     r.style.removeProperty('--scorp-kb-offset');
     r.style.removeProperty('--scorp-vv-top');
-    r.style.removeProperty('--fn-vvh');
-    r.style.removeProperty('--fn-oscix-pad');
+    if (!document.querySelector('#scorp-funcoes-page')) {
+      r.style.removeProperty('--fn-vvh');
+      r.style.removeProperty('--fn-oscix-pad');
+    }
+    /* Safari deixa scroll residual ao fechar: com conversa/sala
+       aberta a pagina volta ao topo, composer fixa no rodape */
+    if (window.scrollY > 0 &&
+        document.querySelector('.x-dm-layout.has-active, .fn-room-page'))
+      window.scrollTo(0, 0);
   }
-  function kbSync() {
+  function kbSync(allowBlurClear) {
     var r = document.documentElement;
     var vv = window.visualViewport;
     var focused = kbFocused();
-    var kb = kbAmount();
+    var kb = kbOpenAmount();
     var nativeApp = r.getAttribute('data-native-app') === 'true';
     if (focused && kb > 80 && vv) {
-      /* aberto: barra colada acima do teclado, sem vao. So grava
-         se mudou: o observer abaixo reagiria a propria gravacao. */
+      /* aberto: altura = visualViewport, container deslocado pelo
+         offsetTop p/ o composer colar acima do teclado sem vao.
+         So grava se mudou: o observer reagiria a propria gravacao. */
       if (!r.classList.contains('scorp-keyboard-open'))
         r.classList.add('scorp-keyboard-open');
       var setVar = function (name, value) {
@@ -7449,20 +7467,19 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           r.style.setProperty(name, value);
       };
       setVar('--scorp-vv-height', Math.round(vv.height) + 'px');
-      setVar('--scorp-kb-offset', kb + 'px');
       setVar('--scorp-vv-top', Math.round(vv.offsetTop) + 'px');
+      setVar('--scorp-kb-offset',
+        Math.max(0, kb - Math.round(vv.offsetTop)) + 'px');
       return;
     }
     if (focused && nativeApp) return; /* inset da ponte manda */
-    if (!focused || kb <= 80) {
-      var vh = parseInt(r.style.getPropertyValue('--scorp-vv-height'), 10);
-      var off = parseInt(r.style.getPropertyValue('--scorp-kb-offset'), 10);
-      var fv = parseInt(r.style.getPropertyValue('--fn-vvh'), 10);
+    /* fechou (kb<=80, mesmo com foco preso) ou perdeu o foco:
+       limpa classe/variaveis e o composer desce p/ o rodape */
+    if (kb <= 80 || (allowBlurClear && !focused)) {
       var stale = r.classList.contains('scorp-keyboard-open') ||
-        (off > 80) ||
-        (vh && (vh < window.innerHeight - 80 ||
-                vh > window.innerHeight + 80)) ||
-        (!focused && fv && fv < window.innerHeight - 80);
+        r.style.getPropertyValue('--scorp-vv-height') ||
+        r.style.getPropertyValue('--scorp-kb-offset') ||
+        r.style.getPropertyValue('--scorp-vv-top');
       if (stale) kbClearResidue();
     }
   }
@@ -7482,7 +7499,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     document.addEventListener('focusout', function () {
       /* depois do bundle (120ms) e do Oscix (60ms): se o teclado
          fechou ou o foco saiu, o residuo cai aqui */
-      setTimeout(kbSync, 160); setTimeout(kbSync, 450);
+      setTimeout(function () { kbSync(true); }, 160);
+      setTimeout(function () { kbSync(true); }, 450);
+    });
+    window.addEventListener('pageshow', function () {
+      setTimeout(function () { kbSync(true); }, 60);
     });
     window.addEventListener('hashchange', function () {
       setTimeout(kbSync, 60); setTimeout(kbSync, 400);
@@ -7527,6 +7548,133 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
     return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+  }
+  function roomPhotoSrc(r) {
+    return r && r.photoUrl ? API + r.photoUrl : '';
+  }
+  function roomSealHtml(r, size) {
+    /* Canal oficial Scorp: mesmo modelo de selo, so dourado.
+       Quem decide e o servidor (verified=gold); grupo nao ganha. */
+    if (!r || r.verified !== 'gold') return '';
+    var px = size || 16;
+    return '<span class="fn-room-seal" title="Canal oficial da Scorp" ' +
+      'aria-label="Canal oficial da Scorp"><svg viewBox="0 0 22 22" ' +
+      'width="' + px + '" height="' + px + '" fill="#e2b719" ' +
+      'aria-hidden="true"><path d="' + VERIFIED_PATH + '"/></svg></span>';
+  }
+  function roomAvaInner(r) {
+    var src = roomPhotoSrc(r);
+    return esc(roomInitials(r && r.name)) + (src
+      ? '<img loading="lazy" decoding="async" src="' + esc(src) +
+        '" alt="" onerror="this.remove()">'
+      : '');
+  }
+  /* Foto da sala: comprime no aparelho (512px, JPEG) e sobe pelo
+     upload existente; servidor aceita imagem de ate 300 KB. */
+  async function roomPhotoUpload(file) {
+    if (!file) throw new Error('Escolha uma foto.');
+    if (!/^image\//.test(file.type || ''))
+      throw new Error('Isso não é uma imagem. Escolha uma foto.');
+    if (file.size > 15 * 1024 * 1024)
+      throw new Error('Foto muito grande. Escolha uma de até 15 MB.');
+    var bmp = null;
+    try { bmp = await createImageBitmap(file); } catch (e) {}
+    if (!bmp) {
+      bmp = await new Promise(function (resolve, reject) {
+        var img = new Image();
+        img.onload = function () { resolve(img); };
+        img.onerror = function () {
+          reject(new Error('Não deu para ler essa foto.'));
+        };
+        img.src = URL.createObjectURL(file);
+      });
+    }
+    var side = Math.min(bmp.width, bmp.height);
+    var sx = (bmp.width - side) / 2, sy = (bmp.height - side) / 2;
+    async function render(px, q) {
+      var c = document.createElement('canvas');
+      c.width = px; c.height = px;
+      c.getContext('2d').drawImage(bmp, sx, sy, side, side, 0, 0, px, px);
+      return new Promise(function (resolve) {
+        c.toBlob(resolve, 'image/jpeg', q);
+      });
+    }
+    var blob = await render(512, 0.82);
+    if (blob && blob.size > 280 * 1024) blob = await render(384, 0.7);
+    if (!blob || blob.size > 300 * 1024)
+      throw new Error('Foto pesada demais mesmo comprimida. Tente outra.');
+    await me();
+    var r = await origFetch(API + '/api/upload', {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'image/jpeg' }),
+      body: blob
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok || !d || !d.url)
+      throw new Error((d && d.error) || 'Não deu para enviar a foto agora.');
+    return d.url;
+  }
+  function roomPhotoPickerHtml(idPrefix, r) {
+    var src = r ? roomPhotoSrc(r) : '';
+    return '<div class="fn-room-photo-pick">' +
+      '<button type="button" class="fn-room-photo-btn" id="' + idPrefix +
+        '-btn" aria-label="Escolher foto">' +
+        '<span data-photo-initials>' +
+          esc(roomInitials(r ? r.name : '?')) + '</span>' +
+        (src ? '<img data-photo-img src="' + esc(src) + '" alt="">' : '') +
+      '</button>' +
+      '<span class="fn-room-photo-actions">' +
+        '<button type="button" id="' + idPrefix + '-choose">' +
+          (src ? 'Trocar foto' : 'Adicionar foto') + '</button>' +
+        '<button type="button" id="' + idPrefix + '-remove"' +
+          (src ? '' : ' hidden') + '>Remover foto</button>' +
+        '<small>Foto redonda, comprimida no aparelho.</small>' +
+      '</span>' +
+      '<input type="file" id="' + idPrefix + '-file" ' +
+        'accept="image/*" hidden></div>';
+  }
+  function wireRoomPhotoPicker(root, idPrefix, state, onError) {
+    var file = root.querySelector('#' + idPrefix + '-file');
+    var btn = root.querySelector('#' + idPrefix + '-btn');
+    var choose = root.querySelector('#' + idPrefix + '-choose');
+    var remove = root.querySelector('#' + idPrefix + '-remove');
+    function paint() {
+      var img = btn.querySelector('[data-photo-img]');
+      if (state.photoUrl) {
+        if (!img) {
+          img = document.createElement('img');
+          img.setAttribute('data-photo-img', '');
+          img.alt = '';
+          btn.appendChild(img);
+        }
+        img.src = API + state.photoUrl;
+      } else if (img) img.remove();
+      choose.textContent = state.photoUrl ? 'Trocar foto' : 'Adicionar foto';
+      remove.hidden = !state.photoUrl;
+    }
+    btn.addEventListener('click', function () { file.click(); });
+    choose.addEventListener('click', function () { file.click(); });
+    remove.addEventListener('click', function () {
+      state.photoUrl = null; file.value = ''; paint();
+    });
+    file.addEventListener('change', async function () {
+      var f = file.files && file.files[0];
+      if (!f) return;
+      choose.disabled = true;
+      choose.textContent = 'Enviando foto…';
+      try {
+        state.photoUrl = await roomPhotoUpload(f);
+        paint();
+      } catch (e) {
+        if (onError) onError(e);
+        paint();
+      } finally {
+        choose.disabled = false;
+        file.value = '';
+        kbSync(true);
+      }
+    });
+    return paint;
   }
   function roomFmtCount(n) {
     n = Number(n) || 0;
@@ -7705,12 +7853,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return '<button type="button" class="fn-room-row" data-fn-room="' +
       esc(r.id) + '" data-fn-room-kind="' + kind + '">' +
       '<span class="fn-room-ava" style="background:' + roomColor(r.id) + '">' +
-        esc(roomInitials(r.name)) +
+        roomAvaInner(r) +
         '<span class="fn-room-kind">' +
           (kind === 'channel' ? ROOM_ICON.mega : ROOM_ICON.users) +
         '</span></span>' +
       '<span class="fn-room-main">' +
         '<span class="fn-room-name"><span>' + esc(r.name) + '</span>' +
+          roomSealHtml(r, 16) +
           (r.visibility === 'private' ? ROOM_ICON.lock : '') + '</span>' +
         '<span class="fn-room-sub">' + esc(sub) + '</span></span>' +
       '<span class="fn-room-side">' +
@@ -7779,7 +7928,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (!roomLogged()) { location.hash = '#home'; return; }
     var isChannel = kind === 'channel';
     var vis = 'public';
+    var photoState = { photoUrl: null };
     var modal = openModal(isChannel ? 'Novo canal' : 'Novo grupo',
+      roomPhotoPickerHtml('fn-room-photo', null) +
       '<div class="fn-room-field"><label for="fn-room-name">Nome</label>' +
         '<input class="x-input" id="fn-room-name" type="text" ' +
         'maxlength="80" placeholder="' +
@@ -7814,6 +7965,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       });
     });
     var errEl = modal.querySelector('[data-fn-room-err]');
+    wireRoomPhotoPicker(modal, 'fn-room-photo', photoState, function (e) {
+      errEl.textContent = String((e && e.message) || 'Foto não enviada.');
+      errEl.hidden = false;
+    });
+    modal.querySelector('#fn-room-name').addEventListener('input',
+      function (e) {
+        var ini = modal.querySelector('[data-photo-initials]');
+        if (ini) ini.textContent = roomInitials(e.target.value || '?');
+      });
     var createBtn = modal.querySelector('#fn-room-create');
     createBtn.addEventListener('click', async function () {
       var name = modal.querySelector('#fn-room-name').value.trim();
@@ -7837,6 +7997,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       createBtn.textContent = 'Criando…';
       try {
         var body = { kind: kind, name: name, visibility: vis };
+        if (photoState.photoUrl) body.photoUrl = photoState.photoUrl;
         if (desc) body.description = desc;
         if (handle) body.handle = handle;
         var d = await roomApi('/api/rooms', 'POST', body);
@@ -7870,17 +8031,24 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       encodeURIComponent(id);
   }
   function roomFromHash() {
-    var m = /^#dm-(grupo|canal)\/(.+)$/.exec(location.hash || '');
+    var m = /^#dm-(grupo|canal)\/([^/]+)(\/detalhes)?$/
+      .exec(location.hash || '');
     if (!m) return null;
     return { kind: m[1] === 'canal' ? 'channel' : 'group',
-      id: decodeURIComponent(m[2]) };
+      id: decodeURIComponent(m[2]), details: !!m[3] };
   }
   function syncRoomRoute() {
     var target = roomFromHash();
     if (target) {
       if (!roomState || roomState.id !== target.id)
         openRoom(target.kind, target.id,
-          { fromApp: false, viaHash: true });
+          { fromApp: false, viaHash: true, details: target.details });
+      else if (target.details &&
+          !document.querySelector('.fn-room-details'))
+        openRoomDetails({ push: false });
+      else if (!target.details &&
+          document.querySelector('.fn-room-details'))
+        closeRoomDetails();
     } else if (roomState) {
       /* Bundle reseta hash que nao conhece para #home ao avancar
          ou no deep-link frio: se a sala acabou de abrir pelo hash
@@ -7907,6 +8075,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !roomState) return;
     if (document.getElementById('scorp-funcoes-modal')) return;
+    if (document.querySelector('.fn-room-details')) {
+      roomDetailsBack(); return;
+    }
     roomBack();
   });
   function roomBack() {
@@ -7922,6 +8093,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       members: [], messages: [], hasMore: false, loadingOlder: false,
       pollTimer: null, fromApp: !!opts.fromApp, openActionsFor: null,
       sending: false, viaHash: !!opts.viaHash, touched: false,
+      pendingDetails: !!opts.details,
       openedAt: Date.now() };
     if (opts.viaHash) {
       /* Deep-link frio: bundle reseta o hash e o SW pode recarregar
@@ -7987,9 +8159,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (!roomState) return;
     if (roomState.pollTimer) clearInterval(roomState.pollTimer);
     roomState = null;
-    document.querySelectorAll('.fn-room-page').forEach(function (el) {
-      el.remove();
-    });
+    document.querySelectorAll('.fn-room-page, .fn-room-details')
+      .forEach(function (el) { el.remove(); });
     document.title = 'Scorp';
     kbSync();
     if (!silent) {
@@ -8009,6 +8180,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       st.messages = Array.isArray(d.messages) ? d.messages : [];
       st.hasMore = st.messages.length >= 50;
       paintRoom(scrollBottom);
+      if (st.pendingDetails) {
+        st.pendingDetails = false;
+        openRoomDetails({ push: false });
+      }
     } catch (e) {
       if (roomState !== st) return;
       paintRoomError(e);
@@ -8048,12 +8223,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var r = st.room;
     var isChannel = r.kind === 'channel';
     document.title = r.name + ' · Scorp';
-    page.querySelector('[data-fn-room-ava]').textContent =
-      roomInitials(r.name);
+    page.querySelector('[data-fn-room-ava]').innerHTML = roomAvaInner(r);
     page.querySelector('[data-fn-room-ava]').style.background =
       roomColor(r.id);
     page.querySelector('[data-fn-room-name]').innerHTML =
-      '<span>' + esc(r.name) + '</span>' +
+      '<span>' + esc(r.name) + '</span>' + roomSealHtml(r, 17) +
       (r.visibility === 'private' ? ROOM_ICON.lock : '');
     page.querySelector('[data-fn-room-sub]').textContent =
       roomFmtCount(r.memberCount) +
@@ -8370,50 +8544,388 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       roomErr(String((e && e.message) || 'Não deu para apagar agora.'));
     }
   }
-  function openRoomMembers() {
+  function roomDetailsBack() {
+    var st = roomState;
+    if (st && st.detailsPushed) { history.back(); return; }
+    closeRoomDetails();
+    if (st) {
+      try {
+        history.replaceState({ fnRoom: st.id }, '',
+          location.pathname + location.search +
+          roomHash(st.kind, st.id));
+      } catch (e) {}
+    }
+  }
+  function closeRoomDetails() {
+    document.querySelectorAll('.fn-room-details').forEach(function (el) {
+      el.remove();
+    });
+    if (roomState) roomState.detailsPushed = false;
+    kbSync(true);
+  }
+  function roomMemberHtml(m) {
+    var role = m.role === 'owner' ? 'Dono'
+      : m.role === 'admin' ? 'Admin' : '';
+    return '<div class="fn-room-member">' +
+      '<span class="fn-room-member-ava" style="background:' +
+        roomColor(m.id || m.handle) + '">' +
+        (m.avatar
+          ? '<img loading="lazy" decoding="async" src="' +
+            esc(m.avatar) + '" alt="" onerror="this.remove()">'
+          : esc(roomInitials(m.name))) + '</span>' +
+      '<span style="flex:1;min-width:0">' +
+        '<span style="display:block;font-weight:600;white-space:' +
+          'nowrap;overflow:hidden;text-overflow:ellipsis">' +
+          esc(m.name) + '</span>' +
+        (m.handle
+          ? '<span style="opacity:.65;font-size:13px">@' +
+            esc(m.handle) + '</span>' : '') + '</span>' +
+      (role
+        ? '<span style="opacity:.75;font-size:13px">' + role +
+          '</span>' : '') + '</div>';
+  }
+  function openRoomDetails(opts) {
+    opts = opts || {};
     var st = roomState;
     if (!st || !st.room) return;
-    var r = st.room;
-    var isChannel = r.kind === 'channel';
-    var membersHtml = st.members.length
-      ? st.members.map(function (m) {
-          var role = m.role === 'owner' ? 'Dono'
-            : m.role === 'admin' ? 'Admin' : '';
-          return '<div class="fn-room-member">' +
-            '<span class="fn-room-member-ava" style="background:' +
-              roomColor(m.id || m.handle) + '">' +
-              (m.avatar
-                ? '<img loading="lazy" decoding="async" src="' +
-                  esc(m.avatar) + '" alt="">'
-                : esc(roomInitials(m.name))) + '</span>' +
-            '<span style="flex:1;min-width:0">' +
-              '<span style="display:block;font-weight:600;white-space:' +
-                'nowrap;overflow:hidden;text-overflow:ellipsis">' +
-                esc(m.name) + '</span>' +
-              (m.handle
-                ? '<span style="opacity:.65;font-size:13px">@' +
-                  esc(m.handle) + '</span>' : '') + '</span>' +
-            (role
-              ? '<span style="opacity:.75;font-size:13px">' + role +
-                '</span>' : '') + '</div>';
-        }).join('')
-      : '<p style="opacity:.75;line-height:1.5">A lista de ' +
-        (isChannel ? 'assinantes' : 'membros') +
-        ' aparece aqui quando você entra.</p>';
-    openModal(r.name,
-      (r.description
-        ? '<p style="line-height:1.55;margin:0 0 12px">' +
-          esc(r.description) + '</p>' : '') +
-      '<p style="opacity:.75;margin:0 0 8px">' +
-        roomFmtCount(r.memberCount) +
-        (isChannel ? ' assinantes' : ' membros') +
-        (r.handle ? ' · @' + esc(r.handle) : '') +
-        (r.visibility === 'private' ? ' · Privado' : ' · Público') +
-        '</p>' + membersHtml +
-      (st.members.length >= 50
-        ? '<p style="opacity:.65;font-size:13px;margin-top:8px">' +
-          'Mostrando os primeiros 50.</p>' : ''));
+    if (document.querySelector('.fn-room-details')) return;
+    if (opts.push) {
+      try {
+        history.pushState({ fnRoom: st.id, fnRoomDetails: true }, '',
+          location.pathname + location.search +
+          roomHash(st.kind, st.id) + '/detalhes');
+        st.detailsPushed = true;
+      } catch (e) {}
+    }
+    var page = document.createElement('div');
+    page.className = 'fn-room-details';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', 'Detalhes');
+    document.body.appendChild(page);
+    var det = st.detailsState = {
+      members: st.members.slice(),
+      offset: st.members.length,
+      hasMore: st.room.memberCount > st.members.length,
+      q: '', loading: false,
+      photoState: { photoUrl: st.room.photoUrl || null },
+      vis: st.room.visibility
+    };
+    function isOwner() {
+      var r = st.room;
+      return r.role === 'owner' ||
+        String(r.ownerId) === String(roomMeId());
+    }
+    function render() {
+      var r = st.room;
+      if (!r) return;
+      var isChannel = r.kind === 'channel';
+      var owner = r.owner || {};
+      var ownerKind = owner.handle ? badgeKindFor(owner.handle) : null;
+      var created = r.createdAt
+        ? new Date(r.createdAt).toLocaleDateString('pt-BR',
+            { day: 'numeric', month: 'long', year: 'numeric' })
+        : '';
+      var muted = false;
+      try {
+        muted = localStorage.getItem('fn_room_muted_' + r.id) === '1';
+      } catch (e) {}
+      page.innerHTML = '<div class="fn-room-details-col">' +
+        '<header class="fn-room-head">' +
+          '<button type="button" class="fn-room-icon-btn" ' +
+            'data-det-back aria-label="Voltar">' + ROOM_ICON.back +
+          '</button>' +
+          '<span style="flex:1;font-size:17px;font-weight:700">' +
+            'Detalhes</span></header>' +
+        '<div class="fn-room-details-scroll">' +
+          '<div class="fn-room-big-ava" style="background:' +
+            roomColor(r.id) + '">' + roomAvaInner(r) + '</div>' +
+          '<div class="fn-room-details-name"><span>' + esc(r.name) +
+            '</span>' + roomSealHtml(r, 20) +
+            (r.visibility === 'private' ? ROOM_ICON.lock : '') + '</div>' +
+          '<p class="fn-room-details-sub">' +
+            (r.handle ? '@' + esc(r.handle) + ' · ' : '') +
+            (isChannel ? 'Canal' : 'Grupo') + ' ' +
+            (r.visibility === 'private' ? 'privado' : 'público') +
+            '<br>' + roomFmtCount(r.memberCount) +
+            (isChannel ? ' assinantes' : ' membros') +
+            (created ? ' · Criado em ' + esc(created) : '') + '</p>' +
+          (r.description
+            ? '<p class="fn-room-details-desc">' + esc(r.description) +
+              '</p>' : '') +
+          '<div class="fn-room-details-actions">' +
+            (r.visibility === 'public'
+              ? '<button type="button" data-det-copy>Copiar link</button>'
+              : '') +
+            (r.joined
+              ? '<button type="button" class="alt" data-det-mute>' +
+                  (muted ? 'Ativar notificações' : 'Silenciar') +
+                '</button>'
+              : '<button type="button" data-det-join>' +
+                  (isChannel ? 'Assinar canal' : 'Entrar no grupo') +
+                '</button>') +
+          '</div>' +
+          '<h3>Como funciona</h3><p class="fn-room-rule">' +
+            (isChannel
+              ? 'Num canal, só o dono e admins publicam. Assinantes ' +
+                'leem e reagem às mensagens.'
+              : 'Num grupo, todos os membros conversam. O dono pode ' +
+                'apagar mensagens e encerrar o grupo.') +
+            (r.visibility === 'private'
+              ? ' Este é privado: só membros veem as mensagens.'
+              : ' Este é público: qualquer pessoa pode entrar.') +
+          '</p>' +
+          (owner.name
+            ? '<h3>Dono</h3><div class="fn-room-owner">' +
+                '<span class="fn-room-member-ava" style="background:' +
+                  roomColor(owner.id || owner.handle) + '">' +
+                  (owner.avatarUrl
+                    ? '<img loading="lazy" decoding="async" src="' +
+                      esc(owner.avatarUrl) + '" alt="" ' +
+                      'onerror="this.remove()">'
+                    : esc(roomInitials(owner.name))) + '</span>' +
+                '<span style="flex:1;min-width:0">' +
+                  '<span style="display:flex;align-items:center;gap:5px;' +
+                    'font-weight:600">' + esc(owner.name) +
+                    (ownerKind === 'gold' || ownerKind === 'blue'
+                      ? verifiedSvg(ownerKind, 16) : '') + '</span>' +
+                  (owner.handle
+                    ? '<span style="opacity:.65;font-size:13px">@' +
+                      esc(owner.handle) + '</span>' : '') +
+                '</span></div>'
+            : '') +
+          (isOwner()
+            ? '<h3>Editar</h3>' +
+              roomPhotoPickerHtml('fn-det-photo', r) +
+              '<div class="fn-room-field"><label for="fn-det-name">' +
+                'Nome</label><input class="x-input" id="fn-det-name" ' +
+                'type="text" maxlength="80" value="' + esc(r.name) +
+                '"></div>' +
+              '<div class="fn-room-field"><label for="fn-det-desc">' +
+                'Descrição</label><textarea class="x-input" ' +
+                'id="fn-det-desc" rows="2" maxlength="280">' +
+                esc(r.description || '') + '</textarea></div>' +
+              '<div class="fn-room-field"><label>Quem pode entrar' +
+                '</label><div class="fn-room-seg">' +
+                '<button type="button" data-det-vis="public"' +
+                  (det.vis === 'public' ? ' class="on"' : '') + '>' +
+                  ROOM_ICON.users + 'Público</button>' +
+                '<button type="button" data-det-vis="private"' +
+                  (det.vis === 'private' ? ' class="on"' : '') + '>' +
+                  ROOM_ICON.lock + 'Privado</button></div></div>' +
+              '<div class="fn-room-field"><label for="fn-det-handle">' +
+                '@ (opcional)</label><input class="x-input" ' +
+                'id="fn-det-handle" type="text" maxlength="30" ' +
+                'autocapitalize="none" autocomplete="off" value="' +
+                esc(r.handle ? '@' + r.handle : '') + '"></div>' +
+              '<p class="fn-room-form-err" data-det-err hidden></p>' +
+              '<div class="fn-room-details-actions">' +
+                '<button type="button" data-det-save>Salvar</button>' +
+                '<button type="button" class="alt" data-det-delete>' +
+                  'Apagar ' + (isChannel ? 'canal' : 'grupo') +
+                '</button></div>'
+            : '') +
+          (r.joined
+            ? '<h3>' + (isChannel ? 'Assinantes' : 'Membros') +
+                ' · ' + roomFmtCount(r.memberCount) + '</h3>' +
+              '<input class="fn-room-search" data-det-search ' +
+                'type="search" placeholder="Buscar membro" ' +
+                'aria-label="Buscar membro" value="' + esc(det.q) + '">' +
+              '<div data-det-members>' +
+                det.members.map(roomMemberHtml).join('') +
+              '</div>' +
+              (det.hasMore
+                ? '<div class="fn-room-details-actions">' +
+                    '<button type="button" class="alt" ' +
+                      'data-det-more>Ver mais</button></div>'
+                : '') +
+              (!isOwner()
+                ? '<div class="fn-room-details-actions">' +
+                    '<button type="button" class="alt" data-det-leave>' +
+                      (isChannel ? 'Sair do canal' : 'Sair do grupo') +
+                    '</button></div>'
+                : '')
+            : '<p class="fn-room-rule" style="margin-top:18px">' +
+                'Entre para ver quem participa e conversar.</p>') +
+        '</div></div>';
+      wire();
+    }
+    async function loadMembers(reset) {
+      if (det.loading) return;
+      det.loading = true;
+      try {
+        var off = reset ? 0 : det.offset;
+        var d = await roomApi('/api/rooms/' +
+          encodeURIComponent(st.id) + '?membersOffset=' + off +
+          (det.q ? '&membersQ=' + encodeURIComponent(det.q) : ''));
+        if (roomState !== st) return;
+        if (d.room) st.room = d.room;
+        var got = (d.members || []).map(normMember);
+        det.members = reset ? got : det.members.concat(got);
+        det.offset = off + got.length;
+        det.hasMore = !!d.hasMoreMembers;
+        var list = page.querySelector('[data-det-members]');
+        if (list) list.innerHTML = det.members.length
+          ? det.members.map(roomMemberHtml).join('')
+          : '<p class="fn-room-rule">Ninguém com esse nome.</p>';
+        var more = page.querySelector('[data-det-more]');
+        if (more) more.parentElement.style.display =
+          det.hasMore ? '' : 'none';
+      } catch (e) {
+        toast(String((e && e.message) || 'Não deu para carregar.'));
+      } finally { det.loading = false; }
+    }
+    function wire() {
+      var r = st.room;
+      page.querySelector('[data-det-back]')
+        .addEventListener('click', roomDetailsBack);
+      var copy = page.querySelector('[data-det-copy]');
+      if (copy) copy.addEventListener('click', async function () {
+        var link = location.origin + location.pathname +
+          roomHash(r.kind, r.id);
+        try {
+          await navigator.clipboard.writeText(link);
+          toast('Link copiado');
+        } catch (e) { toast(link); }
+      });
+      var mute = page.querySelector('[data-det-mute]');
+      if (mute) mute.addEventListener('click', function () {
+        var key = 'fn_room_muted_' + r.id;
+        var on = false;
+        try {
+          on = localStorage.getItem(key) === '1';
+          if (on) localStorage.removeItem(key);
+          else localStorage.setItem(key, '1');
+        } catch (e) {}
+        toast(on ? 'Notificações ativadas neste aparelho'
+          : 'Silenciado neste aparelho');
+        render();
+      });
+      var join = page.querySelector('[data-det-join]');
+      if (join) join.addEventListener('click', async function () {
+        join.disabled = true;
+        try {
+          await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+            '/join', 'POST', {});
+          roomsList.loadedAt = 0;
+          await fetchRoom(true);
+          det.members = st.members.slice();
+          det.offset = det.members.length;
+          det.hasMore = st.room.memberCount > det.members.length;
+          render();
+        } catch (e) {
+          join.disabled = false;
+          toast(String((e && e.message) || 'Não deu para entrar.'));
+        }
+      });
+      var leave = page.querySelector('[data-det-leave]');
+      if (leave) leave.addEventListener('click', async function () {
+        leave.disabled = true;
+        try {
+          await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+            '/leave', 'POST', {});
+          roomsList.loadedAt = 0;
+          closeRoomDetails();
+          fetchRoom(true);
+        } catch (e) {
+          leave.disabled = false;
+          toast(String((e && e.message) || 'Não deu para sair.'));
+        }
+      });
+      var search = page.querySelector('[data-det-search]');
+      if (search) {
+        var timer = null;
+        search.addEventListener('input', function () {
+          clearTimeout(timer);
+          timer = setTimeout(function () {
+            det.q = search.value.trim();
+            loadMembers(true);
+          }, 350);
+        });
+      }
+      var more = page.querySelector('[data-det-more]');
+      if (more) more.addEventListener('click', function () {
+        loadMembers(false);
+      });
+      if (!isOwner()) return;
+      var errEl = page.querySelector('[data-det-err]');
+      function showErr(e) {
+        errEl.textContent = String((e && e.message) || 'Não deu agora.');
+        errEl.hidden = false;
+      }
+      wireRoomPhotoPicker(page, 'fn-det-photo', det.photoState, showErr);
+      page.querySelectorAll('[data-det-vis]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          det.vis = b.dataset.detVis;
+          page.querySelectorAll('[data-det-vis]').forEach(function (x) {
+            x.classList.toggle('on', x === b);
+          });
+        });
+      });
+      page.querySelector('[data-det-save]')
+        .addEventListener('click', async function (ev) {
+          var btn = ev.currentTarget;
+          btn.disabled = true;
+          btn.textContent = 'Salvando…';
+          try {
+            var d = await roomApi('/api/rooms/' +
+              encodeURIComponent(st.id), 'PATCH', {
+                name: page.querySelector('#fn-det-name').value.trim(),
+                description:
+                  page.querySelector('#fn-det-desc').value.trim(),
+                visibility: det.vis,
+                handle: page.querySelector('#fn-det-handle').value
+                  .trim().replace(/^@/, '') || null,
+                photoUrl: det.photoState.photoUrl
+              });
+            st.room = d.room || st.room;
+            det.photoState.photoUrl = st.room.photoUrl || null;
+            roomsList.loadedAt = 0;
+            paintRoom();
+            toast('Salvo');
+            render();
+          } catch (e) {
+            btn.disabled = false;
+            btn.textContent = 'Salvar';
+            showErr(e);
+          }
+        });
+      page.querySelector('[data-det-delete]')
+        .addEventListener('click', function () {
+          var isChannel = st.room.kind === 'channel';
+          var confirm = openModal(
+            isChannel ? 'Apagar canal?' : 'Apagar grupo?',
+            '<p style="line-height:1.55;margin:0">Isso apaga o ' +
+              (isChannel ? 'canal' : 'grupo') +
+              ' e todas as mensagens para todo mundo. Não tem volta.</p>' +
+            '<p class="fn-room-form-err" data-fn-room-err hidden></p>',
+            '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
+              'data-close>Cancelar</button>' +
+            '<button type="button" class="x-btn x-btn-md" ' +
+              'id="fn-det-delete-confirm" style="background:#f4212e;' +
+              'color:#fff;border:none">Apagar</button>');
+          confirm.querySelector('#fn-det-delete-confirm')
+            .addEventListener('click', async function (ev) {
+              ev.target.disabled = true;
+              try {
+                await roomApi('/api/rooms/' +
+                  encodeURIComponent(st.id), 'DELETE');
+                closeModal();
+                roomsList.loadedAt = 0;
+                closeRoomDetails();
+                roomBack();
+              } catch (e) {
+                ev.target.disabled = false;
+                var eEl = confirm.querySelector('[data-fn-room-err]');
+                eEl.textContent =
+                  String((e && e.message) || 'Não deu para apagar.');
+                eEl.hidden = false;
+              }
+            });
+        });
+    }
+    render();
   }
+  function openRoomMembers() { openRoomDetails({ push: true }); }
   function openRoomMenu() {
     var st = roomState;
     if (!st || !st.room) return;
@@ -8446,7 +8958,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         : ''));
     modal.querySelector('#fn-room-opt-members')
       .addEventListener('click', function () {
-        closeModal(); setTimeout(openRoomMembers, 60);
+        closeModal(); setTimeout(function () { openRoomDetails({ push: true }); }, 60);
       });
     var leave = modal.querySelector('#fn-room-opt-leave');
     if (leave) leave.addEventListener('click', async function () {
@@ -8500,7 +9012,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var t = e.target;
     if (t.closest('[data-fn-room-back]')) { roomBack(); return; }
     if (t.closest('[data-fn-room-menu]')) { openRoomMenu(); return; }
-    if (t.closest('[data-fn-room-info]')) { openRoomMembers(); return; }
+    if (t.closest('[data-fn-room-info]')) { openRoomDetails({ push: true }); return; }
     if (t.closest('[data-fn-room-retry]')) { fetchRoom(true); return; }
     if (t.closest('[data-fn-room-login]')) {
       location.hash = '#home'; return;
