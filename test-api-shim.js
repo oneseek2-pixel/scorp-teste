@@ -237,15 +237,23 @@
             var myId = root.currentUserId || st.currentUserId || '';
             root.conversations.forEach(function (c) {
               if (!c) return;
-              var others = (c.participantIds || []).filter(function (id) {
+              var parts = c.participantIds || [];
+              var others = parts.filter(function (id) {
                 return id && id !== myId && byId[id]; });
-              if (!others.length) { c.unreadCount = 0; return; }
+              if (!myId || !parts.includes(myId) || !others.length ||
+                  c.muted || c.isRequest) { c.unreadCount = 0; return; }
               var received = (c.messages || []).filter(function (m) {
                 var from = m && (m.senderId || m.authorId || m.userId);
                 return from && from !== myId;
               }).length;
               if (typeof c.unreadCount === 'number')
                 c.unreadCount = Math.max(0, Math.min(c.unreadCount, received));
+            });
+          }
+          if (Array.isArray(root.notifications)) {
+            var myId2 = root.currentUserId || st.currentUserId || '';
+            root.notifications.forEach(function (n) {
+              if (n && n.recipientId && n.recipientId !== myId2) n.read = true;
             });
           }
           return jsonLike(res, st);

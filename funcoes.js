@@ -6808,6 +6808,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       c.removeAttribute('id');
       c.querySelectorAll('[id]').forEach(function (n) {
         n.removeAttribute('id'); });
+      c.querySelectorAll('a,button,input,textarea,select,[tabindex]')
+        .forEach(function (n) { n.setAttribute('tabindex', '-1'); });
+      c.querySelectorAll('video,iframe').forEach(function (n) { n.remove(); });
+      try { c.inert = true; } catch (e) {}
       bg.appendChild(c);
     });
     (document.querySelector('.x-shell') || document.body).appendChild(bg);
@@ -6837,12 +6841,18 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
       if (back) back.remove();
       fnSettingsBgRemove();
+      if (fnSettingsReturnFocus && fnSettingsReturnFocus.focus &&
+          document.contains(fnSettingsReturnFocus))
+        fnSettingsReturnFocus.focus({ preventScroll: true });
+      fnSettingsReturnFocus = null;
       if (dest) location.hash = dest;
       else if (wasDeep || /^#settings(\/|$)/.test(location.hash || ''))
         location.hash = fnSettingsPrevHash === '#settings'
           ? '#home' : fnSettingsPrevHash;
-    }, 240);
+    }, window.matchMedia &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
   }
+  var fnSettingsReturnFocus = null;
   function openSettingsModal() {
     if (document.getElementById('fn-settings-modal') ||
         document.querySelector('.fn-settings-sheet')) return;
@@ -6875,7 +6885,23 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           '<span class="fn-set-chev" aria-hidden="true">›</span></button>';
       }).join('') + '</div>' +
       '<div class="fn-set-panel" hidden></div>';
+    fnSettingsReturnFocus = document.activeElement;
     document.body.appendChild(modal);
+    modal.addEventListener('keydown', function (e) {
+      if (e.key !== 'Tab') return;
+      var f = Array.prototype.slice.call(modal.querySelectorAll(
+        'button:not([hidden]),a[href],input,textarea,select,[tabindex]'))
+        .filter(function (n) { return !n.hidden && n.offsetParent !== null; });
+      if (!f.length) return;
+      var first = f[0], last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault(); last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault(); first.focus();
+      }
+    });
+    var firstRow = modal.querySelector('.fn-set-row');
+    if (firstRow) firstRow.focus({ preventScroll: true });
     var list = modal.querySelector('.fn-set-list');
     var panel = modal.querySelector('.fn-set-panel');
     var backBtn = modal.querySelector('#fn-set-back');
