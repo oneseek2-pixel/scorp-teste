@@ -1,0 +1,259 @@
+/* Varredura 11 agentes 26/12 11:41 — correcoes prioritarias.
+   Design revertido mantido: menu quadrado cor do tema. */
+(function () {
+  'use strict';
+  if (window.__DONO1211__) return;
+  window.__DONO1211__ = true;
+  var H = 'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
+  var css = document.createElement('style');
+  css.textContent =
+    /* modal branco-no-branco / preto-no-preto: filhos herdam tema */
+    H + ':is(.x-modal,[role="dialog"],.ca-sheet,.fn-ctx-menu,.lt-sheet,.fn-sheet) *{color:inherit!important}' +
+    'html[data-theme="light"] ' + H + ':is(.x-modal,[role="dialog"],.ca-sheet,.fn-ctx-menu,.lt-sheet,.fn-sheet){background:#fff!important;color:#0f1419!important}' +
+    'html[data-theme="light"] :is(.x-modal,[role="dialog"],.ca-sheet) :is(button,a,input,textarea,select){color:#0f1419!important}' +
+    /* settings profundo: cabecalho claro no Branco */
+    'html[data-theme="light"] :is([data-testid="settings-root"],.delta-settings-root) :is(header,[class*="header"],[class*="Header"]){background:#f4f5f6!important;color:#0f1419!important}' +
+    'html[data-theme="light"] :is([data-testid="settings-root"],.delta-settings-root) *{color:inherit!important}' +
+    /* busca settings: input sem retangulo dentro da pilula */
+    ':is([data-testid="settings-root"],.delta-settings-root) input{background:transparent!important;border:none!important;outline:none!important;box-shadow:none!important}' +
+    /* Saiba mais: menor, direita, colado, visivel nos curtos */
+    H + '.lt-ads-cta{width:auto!important;min-width:92px!important;max-width:120px!important;height:32px!important;padding:0 14px!important;margin:6px 12px 6px auto!important;font-size:13px!important;border-radius:999px!important;background:#d7dbdc!important;color:#0f1419!important;position:relative!important;z-index:30!important;display:flex!important;align-items:center!important;justify-content:center!important}' +
+    '#shorts .lt-ads-cta,.scorp-shorts-overlay .lt-ads-cta{position:absolute!important;right:12px!important;bottom:96px!important;margin:0!important}' +
+    /* Ads header nao corta tempo */
+    'article .lt-ads-badge,article [class*="ads-badge"]{flex:0 0 auto!important}' +
+    'article :is([class*="post-header"],[class*="PostHeader"]){min-width:0!important;overflow:hidden!important}' +
+    /* DM busca PC nao vira bola; spinner fora */
+    '.x-dm-list-pane :is([aria-label="Abrir pesquisa"],[class*="dm-search"],[class*="search-pill"]){max-height:54px!important;height:54px!important}' +
+    '.x-dm-list-pane [class*="spinner"],.x-dm-list-pane [class*="Spinner"]{display:none!important}' +
+    /* plus menu: GIF sem duplicar, cor tema */
+    '.ca-plus-menu .ca-plus-gif{display:none!important}' +
+    'html[data-theme="light"] .ca-plus-menu{background:#fff!important;color:#0f1419!important}' +
+    'html[data-theme="light"] .ca-plus-menu button{color:#0f1419!important}' +
+    /* Premium sem exemplos no topo */
+    '.d345-sheet [class*="prem-example"],.d345-sheet [class*="example-carousel"],.d345-sheet [class*="showcase"]{display:none!important}' +
+    /* torcedor reserva espaco, sem empurrar layout */
+    '[class*="fan-chip"],[data-fan-chip]{min-height:36px!important}' +
+    /* Oscix fontes no Branco legivel */
+    'html[data-theme="light"] [class*="oscix"] [class*="source"],html[data-theme="light"] [class*="fn-oscix"] a{color:#0f1419!important;background:#e7e9ea!important}' +
+    /* editar perfil Salvar cinza leve */
+    'html:not([data-theme="light"]) :is(#edit-profile,[class*="edit-profile"]) button{--d1211:1}' +
+    /* drawer rodape nao corta / sem 17 itens */
+    '.x-mobile-drawer [class*="drawer-footer"] a:nth-child(n+3){display:none!important}' +
+    /* sheet arrastar: alca sem rolagem do navegador */
+    '.d345-sheet,.x-modal,[data-testid="settings-root"]{overscroll-behavior:contain!important}';
+  document.head.appendChild(css);
+
+  function q(s, r) { return (r || document).querySelector(s); }
+  function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
+  function txt(el) { return (el && el.textContent || '').trim(); }
+
+  /* --- overlays nao sobrevivem a troca de rota; Escape fecha --- */
+  function cleanOverlays() {
+    qa('.fn-ctx-backdrop,.ca-plus-menu,.scorp-options-backdrop').forEach(function (e) { e.remove(); });
+  }
+  window.addEventListener('hashchange', function () {
+    cleanOverlays();
+    /* barra de escrever do editar perfil nao vaza */
+    if (!/edit-profile/.test(location.hash))
+      qa('[class*="edit-write"],[class*="write-bar"],.d31-write-bar').forEach(function (e) { e.remove(); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape') cleanOverlays();
+  }, true);
+
+  /* --- swipe horizontal nao abre menu de contexto do post --- */
+  var sx = 0, sy = 0, swiped = false;
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiped = false;
+  }, { passive: true, capture: true });
+  document.addEventListener('touchmove', function (e) {
+    var t = e.touches[0];
+    if (Math.abs(t.clientX - sx) > 28 && Math.abs(t.clientX - sx) > Math.abs(t.clientY - sy)) {
+      swiped = true;
+      qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
+    }
+  }, { passive: true, capture: true });
+  new MutationObserver(function () {
+    if (swiped) qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* --- menu + da DM nao some sozinho --- */
+  var plusAllowClose = false;
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.target.closest || !e.target.closest('.ca-plus-menu')) plusAllowClose = true;
+    else plusAllowClose = false;
+  }, true);
+  new MutationObserver(function (muts) {
+    muts.forEach(function (m) {
+      Array.prototype.forEach.call(m.removedNodes, function (n) {
+        if (n.nodeType === 1 && n.classList && n.classList.contains('ca-plus-menu') &&
+            !plusAllowClose && /messages|dm-/.test(location.hash) &&
+            !document.querySelector('.ca-plus-menu')) {
+          document.body.appendChild(n);
+        }
+      });
+    });
+  }).observe(document.body, { childList: true });
+
+  /* --- arrastar modal pra baixo fecha (Premium/Config) --- */
+  var drag = null;
+  document.addEventListener('pointerdown', function (e) {
+    var sheet = e.target.closest && e.target.closest('.d345-sheet,[data-testid="settings-root"],.delta-settings-root');
+    if (!sheet) return;
+    var r = sheet.getBoundingClientRect();
+    if (e.clientY - r.top > 72) return; /* so alca/topo */
+    drag = { sheet: sheet, y: e.clientY, dy: 0 };
+    sheet.style.touchAction = 'none';
+  }, true);
+  document.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    drag.dy = Math.max(0, e.clientY - drag.y);
+    drag.sheet.style.transform = 'translateY(' + drag.dy + 'px)';
+  }, true);
+  document.addEventListener('pointerup', function () {
+    if (!drag) return;
+    var sheet = drag.sheet, dy = drag.dy; drag = null;
+    sheet.style.transform = '';
+    if (dy > 110) {
+      var x = sheet.querySelector('button[aria-label*="Fechar"],button[aria-label*="fechar"]');
+      if (x) x.click();
+      else if (location.hash !== '#home') location.hash = '#home';
+    }
+  }, true);
+
+  /* --- Sair sai de verdade --- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    if (!b || txt(b) !== 'Sair') return;
+    var box = b.closest('.x-modal,[role="dialog"],.fn-ctx-menu,body');
+    if (!/Sair da conta/.test(box ? box.textContent : '')) return;
+    e.preventDefault(); e.stopPropagation();
+    try {
+      var tok = localStorage.getItem('scorp_auth_token_v1');
+      if (tok) fetch('https://scorp-teste-api.oneseek2.workers.dev/api/auth/logout',
+        { method: 'POST', headers: { Authorization: 'Bearer ' + tok } }).catch(function () {});
+      Object.keys(localStorage).forEach(function (k) {
+        if (/scorp.*(auth|token|snapshot|session|state)/i.test(k)) localStorage.removeItem(k);
+      });
+      sessionStorage.clear();
+    } catch (err) {}
+    location.hash = '#home';
+    setTimeout(function () { location.reload(); }, 150);
+  }, true);
+
+  /* --- cadastro antigo nao fura 18+: Criar conta do login abre o novo --- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button,a');
+    if (!b) return;
+    var t = txt(b);
+    if (/Ainda não tem conta/.test(t) || (t === 'Criar conta' && /Etapa 1 de 2|Crie sua conta/.test(document.body.textContent))) {
+      e.preventDefault(); e.stopPropagation();
+      if (window.__scorpCadastroNovo) window.__scorpCadastroNovo();
+      else location.hash = '#cadastro';
+    }
+  }, true);
+
+  /* --- busca: sem botao Videos, foco no 1o toque, placeholder --- */
+  function fixSearch() {
+    qa('button[aria-label="Abrir página de Vídeos"]').forEach(function (b) { b.remove(); });
+    qa('input[placeholder*="Buscar pessoas"]').forEach(function (i) {
+      i.placeholder = 'Buscar pessoas e assuntos';
+    });
+    qa('input[placeholder="Configurações de busca"]').forEach(function (i) {
+      i.placeholder = 'Buscar nas configurações';
+    });
+  }
+  document.addEventListener('click', function (e) {
+    var inp = e.target.closest && e.target.closest('input[type="search"],input[placeholder*="Buscar"]');
+    if (inp) setTimeout(function () { inp.focus(); }, 60);
+  }, true);
+
+  /* --- textos: dolar vira real, gramatica, acentos Premium --- */
+  function fixTexts(root) {
+    var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
+    var n;
+    while ((n = walker.nextNode())) {
+      var v = n.nodeValue, o = v;
+      v = v.replace(/US\$\s*([\d.,]+)/g, function (_, num) {
+        var val = parseFloat(num.replace(/\./g, '').replace(',', '.')) * 5.4;
+        return 'R$ ' + val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      });
+      v = v.replace(/US\$ 1 = R\$ 5,40[^\n]*/g, '');
+      v = v.replace(/\b1 membros\b/g, '1 membro').replace(/\b1 assinantes\b/g, '1 assinante');
+      v = v.replace(/Configurações de busca/g, 'Buscar nas configurações');
+      v = v.replace(/\bSo quem tem\b/g, 'Só quem tem').replace(/Seus numeros/g, 'Seus números')
+           .replace(/num lugar so/g, 'num lugar só').replace(/Usó único/g, 'Uso único');
+      v = v.replace(/Deixar de seguir/g, 'Seguindo');
+      if (v !== o) n.nodeValue = v;
+    }
+  }
+
+  /* --- Saiba mais duplicado: fica 1 por card --- */
+  function dedupeCta() {
+    qa('article, #shorts > *, .scorp-shorts-overlay').forEach(function (card) {
+      var ctas = qa('.lt-ads-cta', card);
+      ctas.slice(1).forEach(function (c) { c.remove(); });
+    });
+    var all = qa('#shorts .lt-ads-cta');
+    if (all.length > 2) all.slice(2).forEach(function (c) { c.remove(); });
+  }
+
+  /* --- novo grupo sem @: preenche do nome --- */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('button');
+    if (!b || !/Criar (grupo|canal)/.test(txt(b))) return;
+    var inputs = qa('input');
+    var nameI = inputs.filter(function (i) { return /nome/i.test(i.placeholder || ''); })[0];
+    var handleI = inputs.filter(function (i) { return /@|usuário|handle/i.test(i.placeholder || ''); })[0];
+    if (nameI && handleI && !handleI.value && nameI.value) {
+      handleI.value = nameI.value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+        .replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 24) +
+        '_' + Math.random().toString(36).slice(2, 6);
+      handleI.dispatchEvent(new Event('input', { bubbles: true }));
+      handleI.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, true);
+
+  /* --- carteira: saque sem saldo explica --- */
+  function fixWallet() {
+    if (!/carteira/.test(location.hash)) return;
+    var saldoZero = /R\$\s*0,00/.test(document.body.textContent);
+    qa('button').forEach(function (b) {
+      if (txt(b) === 'Sacar' && saldoZero && !b.dataset.d1211) {
+        b.dataset.d1211 = '1';
+        b.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          alert('Seu saldo está em R$ 0,00. Publique como Premium aprovado para acumular e sacar.');
+        }, true);
+      }
+    });
+  }
+
+  /* --- visitante nao entra em perfil/config como @visitante --- */
+  function guardVisitor() {
+    var logged = false;
+    try { logged = !!localStorage.getItem('scorp_auth_token_v1'); } catch (e) {}
+    if (!logged && /^#(profile|settings|carteira)/.test(location.hash)) {
+      location.hash = '#home';
+    }
+  }
+
+  var tick = 0;
+  setInterval(function () {
+    tick++;
+    fixSearch(); dedupeCta(); fixWallet(); guardVisitor();
+    if (tick % 2 === 0) fixTexts(document.body);
+    /* Premium: esconde carrossel de exemplos (cards @usuario no topo) */
+    if (/premium/.test(location.hash)) {
+      qa('.d345-sheet *').forEach(function (el) {
+        if (el.children.length && /@usuario/.test(el.textContent) &&
+            el.getBoundingClientRect().height > 120 &&
+            el.getBoundingClientRect().height < 340) el.style.display = 'none';
+      });
+    }
+    /* settings empilhado: fica so a folha de cima */
+    var sheets = qa('[data-testid="settings-root"],.delta-settings-root');
+    if (sheets.length > 1) sheets.slice(0, -1).forEach(function (s) { s.style.display = 'none'; });
+  }, 700);
+  fixSearch();
+})();
