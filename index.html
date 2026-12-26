@@ -44,9 +44,9 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226qa0212" defer></script>
-    <script src="./chat-anexos.js?v=20261226topbar1" defer></script>
-    <script src="./leva-topbar.js?v=20261226qa0212" defer></script>
+    <script src="./funcoes.js?v=20261226dono0236" defer></script>
+    <script src="./chat-anexos.js?v=20261226dono0236" defer></script>
+    <script src="./leva-topbar.js?v=20261226dono0236" defer></script>
     <script src="./cadastro.js?v=20261226cad3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -58,8 +58,8 @@
         __reloaded=true;try{sessionStorage.setItem("scorp_sw_reload","1")}catch(_){}
         location.reload();
       });})}</script>
-    <link rel="modulepreload" href="./assets/index-BVgQ0ETV-fix2.js" />
-    <script type="module" src="./assets/index-BVgQ0ETV-fix2.js"></script>
+    <link rel="modulepreload" href="./assets/index-BVgQ0ETV-fix3.js" />
+    <script type="module" src="./assets/index-BVgQ0ETV-fix3.js"></script>
     <link rel="stylesheet" href="./assets/index-DQ-XEMHE.css">
     <style id="scorp-feed-seco">/* Ordens do dono: feed seco, menu quadrado, layout fixo.
        Escopado: só deslocamento some; spinner e ponto ao vivo giram/pulsam. */
@@ -3957,7 +3957,7 @@
       .x-m4a-profile-tabs,.scorp-subpage-tabs,.sp-tabs)
       .x-tab.active{opacity:1;font-weight:800!important}
     html:not(#_):not(#_):not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
-      width:min(170px,86%)!important;height:5.5px!important;
+      width:min(170px,86%)!important;height:3.5px!important;
       bottom:2px!important;background:#fff!important}
     html:not(#_):not(#_):not(#_) .x-home-tabs-row .x-tab.active::after{
       display:none!important} /* home usa .lt-ink deslizante */
@@ -4021,7 +4021,7 @@
        inativas cinza; Branco: linha escura p/ enxergar */
     html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_)
       .x-tab.active:not(.scorp-profile-tab)::after{background:#0f1419!important}
-    html:not(#_):not(#_) .lt-ink{background:#fff!important;height:6px!important}
+    html:not(#_):not(#_) .lt-ink{background:#fff!important;height:3.5px!important}
     html[data-theme="light"]:not(#_):not(#_) .lt-ink{background:#0f1419!important}
     html:not(#_):not(#_) .lt-more{flex:0 0 52px!important;opacity:1!important}
     /* Modal Configuracoes menor: so tamanho, design igual */
@@ -4080,6 +4080,42 @@
     html:not(#_):not(#_):not(#_) .x-post-actions-right{
       width:84px!important;min-width:84px!important;max-width:84px!important;
       gap:8px!important;justify-content:flex-end!important}
+
+    /* ===== Dono 02:36: linha fina, DM nova oficial, 3 pontinhos
+       nascendo do botao igual menu do chat, long-press limpo ===== */
+    html:not(#_):not(#_) .fn-ctx-backdrop.fn-ctx-anchored-back{
+      background:transparent!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important;padding:0!important;
+      display:block!important;animation:none!important}
+    html:not(#_):not(#_) .fn-ctx-menu.fn-ctx-anchored{
+      position:fixed!important;max-width:260px!important;
+      border-radius:20px!important;padding:8px!important;
+      background:#2b2b2e!important;color:#fff!important;
+      box-shadow:0 14px 44px rgba(0,0,0,.5)!important;
+      animation:caPlusIn .22s cubic-bezier(.2,.9,.3,1.2)!important;
+      max-height:min(70dvh,520px)!important}
+    @keyframes caPlusIn{from{opacity:0;transform:translateY(10px) scale(.85)}
+      to{opacity:1;transform:none}}
+    html:not(#_):not(#_) .fn-ctx-anchored .fn-ctx-item{
+      min-height:48px!important;font-size:16px!important;
+      padding:11px 12px!important;border-radius:14px!important}
+    /* folha de opcoes do bundle no mesmo design do menu do chat */
+    html:not(#_):not(#_) .scorp-options-backdrop{
+      background:rgba(0,0,0,.28)!important;backdrop-filter:blur(2px)!important}
+    html:not(#_):not(#_) .scorp-options-sheet{
+      background:#2b2b2e!important;color:#fff!important;
+      border-radius:22px!important;margin:0 12px 12px!important;
+      width:calc(100% - 24px)!important;max-width:420px!important;
+      box-shadow:0 18px 50px rgba(0,0,0,.5)!important}
+    html:not(#_):not(#_) .scorp-options-item{
+      border-radius:14px!important;min-height:52px!important}
+    /* pressionar post: sem callout/selecao atrapalhando o menu */
+    article.x-post-card{-webkit-touch-callout:none}
+    article.x-post-card .x-post-text{user-select:none;
+      -webkit-user-select:none}
+    @media (prefers-reduced-motion:reduce){
+      html:not(#_):not(#_) .fn-ctx-menu.fn-ctx-anchored{
+        animation:none!important}}
 </style>
   </head>
   <body>

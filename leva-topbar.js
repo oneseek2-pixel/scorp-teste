@@ -50,7 +50,7 @@
     '.x-home-tabs-row .x-tab.active,.x-home-tabs-row .x-tab.lt-on' +
     '{opacity:1}' +
     '.x-home-tabs-row .x-tab .fn-feed-tab-icon{display:none!important}' +
-    '.lt-ink{position:absolute;bottom:1px;height:6px;border-radius:99px;' +
+    '.lt-ink{position:absolute;bottom:1px;height:3.5px;border-radius:99px;' +
     'background:#1d9bf0;transition:left .28s cubic-bezier(.2,.8,.3,1),' +
     'width .28s cubic-bezier(.2,.8,.3,1);pointer-events:none}' +
     '.lt-more{flex:0 0 48px;display:flex;align-items:center;' +
@@ -658,48 +658,6 @@
     sync();
   }
 
-  /* ================= 5. Premium exemplos ====================== */
-  function enhancePremium() {
-    if (!/^#premium/.test(location.hash || '')) return;
-    var host = document.querySelector('.fn-prem, .fn-emp');
-    if (!host || host.querySelector('.lt-prem-ex')) return;
-    var me = meUser() || {};
-    var name = esc(me.name || 'Seu nome');
-    var handle = esc(me.username || 'voce');
-    var sticker = stickerMap && me.username &&
-      stickerMap[String(me.username).toLowerCase()];
-    var ex = document.createElement('section');
-    ex.className = 'lt-prem-ex';
-    ex.innerHTML = '<h2>Personalização, na prática</h2>' +
-      '<div class="lt-prem-card"><h3>Arco no avatar</h3>' +
-      '<div class="lt-prem-row">' +
-      '<span class="lt-prem-ava lt-ring-gold">' +
-      esc((me.name || 'S').slice(0, 1)) + '</span>' +
-      '<span class="lt-prem-ava lt-ring-grad">' +
-      esc((me.name || 'S').slice(0, 1)) + '</span>' +
-      '<span>Dourado, gradiente e outras cores ao redor da ' +
-      'sua foto, no feed, perfil e chat.</span></div></div>' +
-      '<div class="lt-prem-card"><h3>Figurinha ao lado do nome' +
-      '</h3><div class="lt-prem-row">' +
-      '<span class="lt-prem-ava">' +
-      esc((me.name || 'S').slice(0, 1)) + '</span><span><strong>' +
-      name + '</strong>' +
-      (sticker
-        ? '<img class="lt-name-sticker" src="' + esc(sticker) +
-          '" alt="">'
-        : '<span class="lt-heart"> ♥</span>') +
-      '<br><span style="opacity:.6">@' + handle +
-      '</span><br>Aparece no perfil, no feed e nos cards do ' +
-      'chat para todo mundo.</span></div></div>' +
-      '<div class="lt-prem-card"><h3>Coração colorido</h3>' +
-      '<div class="lt-prem-row"><span class="lt-heart">♥</span>' +
-      '<span>Curtir com a sua cor de destaque, em vez do ' +
-      'padrão.</span></div></div>';
-    var anchor = host.querySelector('h2');
-    if (anchor) host.insertBefore(ex, anchor);
-    else host.appendChild(ex);
-  }
-
   /* ================= 7. Flash de pagina anterior ============== */
   var navTimer = null;
   window.addEventListener('hashchange', function () {
@@ -950,7 +908,6 @@
     enhanceShortsLink();
     paintStickers();
     enhanceEditProfile();
-    enhancePremium();
     cleanOptions(); enhanceWho(); enhanceAdsPage(); paintAds();
     if (activeCat !== 'feed') applyCatFilter();
   }

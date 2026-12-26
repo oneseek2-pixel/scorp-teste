@@ -123,6 +123,16 @@
     '.ca-dm-empty svg{width:104px;height:104px;color:var(--text-primary,#fff);margin-bottom:22px}',
     '.ca-dm-empty b{font-size:25px;font-weight:800;color:var(--text-primary,#fff)}',
     '.ca-dm-empty span{font-size:16px;color:var(--text-secondary,#71767b)}',
+    /* DM nova oficial (dono 02:36): header antigo apagado do
+       bundle; este vale em qualquer largura, botoes na frente */
+    '.x-dm-list-pane.ca-dm-simple .x-dm-list-header{position:relative;z-index:5;display:flex!important;align-items:center!important;justify-content:space-between!important;padding:10px 16px 6px!important;min-height:60px!important;border:none!important;background:transparent!important}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-new{position:relative;z-index:6;width:48px;height:48px;flex:0 0 48px;border-radius:50%;border:none!important;cursor:pointer;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.22);color:var(--text-primary,#fff)}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-new svg{width:25px;height:25px}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-title{position:absolute;left:50%;transform:translateX(-50%);font-size:21px;font-weight:800;color:var(--text-primary,#fff);pointer-events:none}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-filter{position:relative;z-index:6;display:flex;align-items:center;gap:5px;border:none!important;background:transparent!important;cursor:pointer;font-family:inherit;font-size:17px;font-weight:600;color:var(--text-primary,#fff);padding:10px 2px 10px 10px}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-filter svg{width:20px;height:20px}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-search{display:flex!important;align-items:center!important;margin:8px 16px 10px!important;height:54px!important;width:auto!important;max-width:none!important;border-radius:999px!important;border:none!important;background:rgba(127,127,127,.22)!important;padding:0 18px!important}',
+    '.x-dm-list-pane.ca-dm-simple .ca-dm-search input{background:transparent!important;border:none!important;outline:none!important;font-size:16.5px!important;color:var(--text-primary,#fff)!important;width:100%!important}',
     '.fn-room-composer{gap:8px!important;align-items:flex-end!important}',
     '.fn-room-pill{display:flex!important;align-items:flex-end;flex:1;min-width:0}',
     '.fn-room-pill .fn-room-input{flex:1;min-width:0}',
@@ -1904,11 +1914,36 @@
     ['grupos', 'Grupos'], ['canais', 'Canais'],
     ['solicitacoes', 'Solicitações']
   ];
+  var caFollowingHandles = null, caFollowingAt = 0;
+  function loadFollowingHandles() {
+    if (Date.now() - caFollowingAt < 30000) return;
+    caFollowingAt = Date.now();
+    api('/api/state').then(function (st) {
+      var ids = {};
+      (st.followingIds || []).forEach(function (id) { ids[id] = 1; });
+      var set = {};
+      (st.users || []).forEach(function (u) {
+        if (ids[u.id]) set[String(u.username || '').toLowerCase()] = 1;
+      });
+      caFollowingHandles = set;
+      var pane = document.querySelector('.x-dm-list-pane');
+      if (pane) applyDmFilter(pane);
+    }).catch(function () {});
+  }
   function applyDmFilter(pane) {
+    window.__caDmFilter = caDmFilter;
+    if (caDmFilter === 'solicitacoes') loadFollowingHandles();
     pane.querySelectorAll('.x-dm-conv-item').forEach(function (el) {
-      el.style.display = (caDmFilter === 'tudo' ||
-        caDmFilter === 'conversas' ||
-        caDmFilter === 'solicitacoes') ? '' : 'none';
+      var show = caDmFilter === 'tudo' ||
+        caDmFilter === 'conversas';
+      if (caDmFilter === 'solicitacoes') {
+        var h = el.querySelector('.x-dm-conv-handle');
+        var handle = h ? h.textContent.replace('@', '').trim()
+          .toLowerCase() : '';
+        show = !caFollowingHandles ||
+          !caFollowingHandles[handle];
+      }
+      el.style.display = show ? '' : 'none';
     });
     pane.querySelectorAll('.fn-room-row').forEach(function (el) {
       var kind = el.dataset.fnRoomKind;
@@ -1949,24 +1984,15 @@
       if (!b) return;
       caDmFilter = b.dataset.caFilter;
       closePlusMenu();
-      /* Solicitacoes usa a aba real do bundle (escondida);
-         os outros voltam para a caixa de entrada. */
-      var tabs = pane.querySelectorAll('.x-dm-tabs .x-tab');
-      if (tabs.length > 1) {
-        var want = caDmFilter === 'solicitacoes' ? 1 : 0;
-        if (!tabs[want].classList.contains('active') &&
-            tabs[want].getAttribute('aria-selected') !== 'true')
-          tabs[want].click();
-      }
-      setTimeout(function () { applyDmFilter(pane); }, 60);
+      /* Abas antigas apagadas do bundle: filtro e so da lista nova */
+      applyDmFilter(pane);
+      enhanceDmListSimple();
     });
   }
   function enhanceDmListSimple() {
     var pane = document.querySelector('.x-dm-list-pane');
     if (!pane) return;
-    var mobile = window.innerWidth <= 767;
-    pane.classList.toggle('ca-dm-simple', mobile);
-    if (!mobile) return;
+    pane.classList.add('ca-dm-simple');
     var header = pane.querySelector('.x-dm-list-header');
     if (header && !header.querySelector('.ca-dm-title')) {
       var title = document.createElement('span');
@@ -2019,18 +2045,33 @@
     applyDmFilter(pane);
     /* vazio igual print: so sem conversa nenhuma na lista */
     var scroll = pane.querySelector('.x-dm-list-scroll');
-    var hasConv = !!pane.querySelector('.x-dm-conv-item');
-    var hasRoom = !!pane.querySelector('.fn-room-row');
+    var visible = 0;
+    pane.querySelectorAll('.x-dm-conv-item, .fn-room-row')
+      .forEach(function (el) {
+        if (el.style.display !== 'none') visible++;
+      });
     var empty = pane.querySelector('.ca-dm-empty');
-    if (scroll && !hasConv && !hasRoom && caDmFilter === 'tudo') {
+    var EMPTY_TXT = {
+      tudo: ['Caixa de entrada vazia',
+        'Enviar mensagem para alguém'],
+      conversas: ['Nenhuma conversa',
+        'Enviar mensagem para alguém'],
+      grupos: ['Nenhum grupo', 'Crie ou entre em um grupo'],
+      canais: ['Nenhum canal', 'Crie ou siga um canal'],
+      solicitacoes: ['Sem solicitações de mensagem',
+        'Solicitações de pessoas que você ainda não segue ' +
+        'aparecerão aqui.']
+    };
+    if (scroll && visible === 0) {
+      var txt = EMPTY_TXT[caDmFilter] || EMPTY_TXT.tudo;
       if (!empty) {
         empty = document.createElement('div');
         empty.className = 'ca-dm-empty';
-        empty.innerHTML = ICON.balloon +
-          '<b>Caixa de entrada vazia</b>' +
-          '<span>Enviar mensagem para alguém</span>';
         scroll.appendChild(empty);
       }
+      var html = ICON.balloon + '<b>' + txt[0] + '</b>' +
+        '<span>' + txt[1] + '</span>';
+      if (empty.innerHTML !== html) empty.innerHTML = html;
     } else if (empty) empty.remove();
     pane.classList.toggle('ca-has-empty',
       !!pane.querySelector('.ca-dm-empty'));
@@ -2056,6 +2097,17 @@
     } catch (e) { /* nunca quebrar a pagina */ }
   }
   setInterval(tick, 900);
+  var tickTimer = null, tickObs = null;
+  tickObs = new MutationObserver(function () {
+    clearTimeout(tickTimer);
+    tickTimer = setTimeout(function () {
+      tickObs.disconnect();
+      tick();
+      tickObs.observe(document.body,
+        { childList: true, subtree: true });
+    }, 50);
+  });
+  tickObs.observe(document.body, { childList: true, subtree: true });
   tick();
 
   /* ---------- figurinhas: Flye / Imgflip / GIPHY / MemeStack ----------

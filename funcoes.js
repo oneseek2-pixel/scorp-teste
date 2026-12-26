@@ -8787,21 +8787,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     unavailable: false, retryAt: 0, error: '' };
   function roomsSection() { return document.querySelector('.fn-rooms'); }
   function dmRequestsOpen() {
-    var tabs = document.querySelectorAll('.x-dm-tabs .x-tab');
-    for (var i = 0; i < tabs.length; i++) {
-      if (/Solicita/.test(tabs[i].textContent || '') &&
-          (tabs[i].classList.contains('active') ||
-           tabs[i].getAttribute('aria-selected') === 'true'))
-        return true;
-    }
-    return false;
+    /* Abas antigas apagadas do bundle (dono 02:36): quem manda
+       e o filtro Tudo da lista nova. */
+    return window.__caDmFilter === 'solicitacoes';
   }
-  document.addEventListener('click', function (e) {
-    if (e.target.closest && e.target.closest('.x-dm-tabs .x-tab'))
-      requestAnimationFrame(function () {
-        enhanceRooms(); paintRooms();
-      });
-  }, true);
   function enhanceRooms() {
     if (!/^#messages(\/|$)/.test(location.hash || '')) return;
     var pane = document.querySelector('.x-dm-list-pane');
@@ -10806,7 +10795,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (document.querySelector('.fn-ctx-backdrop'))
       closeCtxMenu(true);
   });
-  function openCtxMenu(title, items) {
+  function openCtxMenu(title, items, anchor) {
     if (!items.length) return;
     closeCtxMenu(true);
     /* O bundle tambem abre a folha dele no long-press de post:
@@ -10865,6 +10854,29 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       btns[next].focus();
     });
     document.body.appendChild(backdrop);
+    if (anchor && anchor.getBoundingClientRect) {
+      /* 3 pontinhos: menu nasce do botao, igual menu do + da DM */
+      backdrop.classList.add('fn-ctx-anchored-back');
+      var menu = backdrop.querySelector('.fn-ctx-menu');
+      menu.classList.add('fn-ctx-anchored');
+      var r = anchor.getBoundingClientRect();
+      var mw = Math.min(260, window.innerWidth - 24);
+      var mh = Math.min(menu.scrollHeight || 320,
+        window.innerHeight - 24);
+      var left = Math.max(12, Math.min(r.right - mw,
+        window.innerWidth - mw - 12));
+      var top = r.bottom + 8;
+      var originY = 'top';
+      if (top + mh > window.innerHeight - 12) {
+        top = Math.max(12, r.top - mh - 8);
+        originY = 'bottom';
+      }
+      menu.style.width = mw + 'px';
+      menu.style.left = left + 'px';
+      menu.style.top = top + 'px';
+      menu.style.transformOrigin =
+        (r.left + r.width / 2 - left) + 'px ' + originY;
+    }
     var first = backdrop.querySelector('.fn-ctx-item');
     if (first) setTimeout(function () { first.focus(); }, 40);
   }
@@ -10903,7 +10915,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     }
   }
   /* As 5 opcoes do print, conversa de grupo/canal. */
-  function roomConvMenu(row, forSwipe) {
+  function roomConvMenu(row, forSwipe, anchor) {
     var id = row.dataset.fnRoom;
     var kind = row.dataset.fnRoomKind;
     var room = roomsList.items.filter(function (r) {
@@ -10990,12 +11002,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         } }
     ];
     if (forSwipe) return items;
-    openCtxMenu(room.name, items);
+    openCtxMenu(room.name, items, anchor);
   }
   /* As 5 opcoes do print, conversa 1-1. Fixar/arquivar/nao lida/
      excluir valem neste aparelho; silenciar usa a preferencia
      que a DM ja tinha. */
-  function dmConvMenu(item, forSwipe) {
+  function dmConvMenu(item, forSwipe, anchor) {
     var handle = dmConvHandle(item);
     if (!handle) return;
     var key = 'dm:' + handle.toLowerCase();
@@ -11056,7 +11068,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         } }
     ];
     if (forSwipe) return items;
-    openCtxMenu('@' + handle, items);
+    openCtxMenu('@' + handle, items, anchor);
   }
   function dmConvHandle(item) {
     var h = item.querySelector('.x-dm-conv-handle');
@@ -11155,7 +11167,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       }
     }
   }
-  function postCtxMenu(card) {
+  function postCtxMenu(card, anchor) {
     var items = [];
     function btn(sel) { return card.querySelector(sel); }
     var reply = btn('.x-action-btn.reply');
@@ -11210,10 +11222,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       fn: function () { location.hash = '#profile/' + handle; } });
     if (more) items.push({ icon: CTX_ICON.more,
       label: 'Mais opções', dividerBefore: items.length > 0,
-      fn: function () { more.click(); } });
-    openCtxMenu('Opções do post', items);
+      fn: function () {
+        window.__fnMoreBypass = Date.now() + 600;
+        more.click();
+      } });
+    openCtxMenu('Opções do post', items, anchor);
   }
-  function userCtxMenu(row) {
+  function userCtxMenu(row, anchor) {
     var handleEl = row.querySelector('.x-user-row-handle');
     var handle = handleEl
       ? String(handleEl.textContent || '').trim().replace(/^@/, '')
@@ -11237,7 +11252,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         label: following ? 'Deixar de seguir' : 'Seguir',
         fn: function () { followBtn.click(); } });
     }
-    openCtxMenu('@' + handle, items);
+    openCtxMenu('@' + handle, items, anchor);
   }
   function roomMsgCtxMenu(row) {
     var st = roomState;
@@ -11489,7 +11504,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (bubble) return { kind: 'dmBubble', el: bubble };
     var post = el.closest('article.x-post-card');
     if (post) {
-      if (el.closest('button, a')) return null;
+      if (el.closest('.x-post-actions, .x-post-more-btn, ' +
+          '.scorp-detail-follow-btn, video')) return null;
       return { kind: 'post', el: post };
     }
     var userRow = el.closest('.x-user-row');
@@ -11528,7 +11544,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           try { navigator.vibrate(12); } catch (err) {}
         }
         openCtxFor(match);
-      }, 450) };
+      }, 380) };
   }, { passive: true });
   function ctxCancelPress() {
     if (ctxPress) {
@@ -11538,8 +11554,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   document.addEventListener('pointermove', function (e) {
     if (!ctxPress) return;
-    if (Math.abs(e.clientX - ctxPress.x) > 10 ||
-        Math.abs(e.clientY - ctxPress.y) > 10)
+    if (Math.abs(e.clientX - ctxPress.x) > 14 ||
+        Math.abs(e.clientY - ctxPress.y) > 14)
       ctxCancelPress();
   }, { passive: true });
   document.addEventListener('pointerup', ctxCancelPress,
@@ -11681,6 +11697,44 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           swipeState.row) {
       e.preventDefault(); e.stopPropagation();
       closeSwipe(true);
+    }
+  }, true);
+
+  /* 3 pontinhos em tudo: mesmo menu nascendo do botao, igual
+     ao menu do chat da DM (dono 02:36). */
+  document.addEventListener('click', function (e) {
+    var more = e.target.closest && e.target.closest(
+      '.x-post-more-btn, [aria-label="Mais opções"], ' +
+      '[aria-label="Opções da conversa"]');
+    if (!more) return;
+    if (window.__fnMoreBypass &&
+        Date.now() < window.__fnMoreBypass) return;
+    var card = more.closest('article.x-post-card');
+    var row = more.closest('.x-user-row');
+    var conv = more.closest('.x-dm-conv-item');
+    var room = more.closest('.fn-room-row');
+    var notif = more.closest('.x-notification-item');
+    if (!card && !row && !conv && !room && !notif &&
+        !/^#profile\//.test(location.hash || '')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (card) postCtxMenu(card, more);
+    else if (row) userCtxMenu(row, more);
+    else if (conv) dmConvMenu(conv, false, more);
+    else if (room) roomConvMenu(room, false, more);
+    else if (notif) notifCtxMenu(notif);
+    else {
+      var handle = decodeURIComponent(
+        (location.hash || '').replace('#profile/', ''));
+      openCtxMenu('@' + handle, [
+        { icon: CTX_ICON.message, label: 'Mensagem',
+          fn: function () { location.hash = '#messages'; } },
+        { icon: CTX_ICON.link, label: 'Copiar link do perfil',
+          fn: function () {
+            copyText(location.origin + location.pathname +
+              '#profile/' + handle, 'Link do perfil copiado.');
+          } }
+      ], more);
     }
   }, true);
 
