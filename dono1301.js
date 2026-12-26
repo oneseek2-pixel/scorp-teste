@@ -160,3 +160,25 @@
     setTimeout(function () { location.reload(); }, 650);
   }, { passive: true });
 })();
+
+/* Dono 13:09: clicar no perfil/nome/foto do topo da conversa abre
+   os Detalhes (onde fica o Tema). Antes so o (i) abria. */
+(function () {
+  'use strict';
+  var st = document.createElement('style');
+  st.textContent =
+    '.x-dm-chat-header .x-avatar,.x-dm-chat-user-name,' +
+    '.x-dm-chat-user-handle{cursor:pointer}';
+  document.head.appendChild(st);
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('button,a,input,textarea')) return;
+    var hit = t.closest('.x-dm-chat-header .x-avatar,' +
+      '.x-dm-chat-user-name,.x-dm-chat-user-handle,' +
+      '.x-dm-thread-intro .x-avatar');
+    if (!hit) return;
+    var btn = document.querySelector('[data-fn-dm-details]');
+    if (btn) { e.preventDefault(); btn.click(); }
+  }, true);
+})();
