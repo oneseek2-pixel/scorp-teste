@@ -240,6 +240,21 @@
     '.ca-rec-wave{flex:1;display:flex;align-items:center;gap:3px;height:30px;overflow:hidden}' +
     '.ca-rec-wave i{flex:1;min-width:3px;border-radius:99px;background:#1d9bf0;height:8px}' +
     '.ca-inline-rec.paused .ca-rec-wave i{background:rgba(127,127,127,.6)}' +
+
+    '.ca-call-page{position:fixed;inset:0;z-index:420;background:#000;color:#fff;display:flex;flex-direction:column}',
+    '.ca-call-head{display:flex;align-items:center;gap:12px;padding:calc(14px + env(safe-area-inset-top)) 18px 10px}',
+    '.ca-call-head b{font-size:19px}.ca-call-status{opacity:.65;font-size:14px}',
+    '.ca-call-shared{margin:0 14px 10px;background:#2b2b2e;border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}',
+    '.ca-call-shared a{color:#1d9bf0;word-break:break-all}',
+    '.ca-call-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:0 14px;align-content:center}',
+    '.ca-call-tile{position:relative;background:#1c1e21;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:62dvh}',
+    '.ca-call-tile video{width:100%;height:100%;object-fit:cover;display:block}',
+    '.ca-call-tile span{position:absolute;left:10px;bottom:10px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:999px;font-size:13px}',
+    '.ca-call-bar{display:flex;justify-content:center;gap:14px;padding:16px 14px calc(18px + env(safe-area-inset-bottom))}',
+    '.ca-call-bar button{width:54px;height:54px;border-radius:50%;border:none!important;background:#2b2b2e;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ca-call-bar button svg{width:24px;height:24px}',
+    '.ca-call-bar button.off{opacity:.45}',
+    '.ca-call-bar .ca-call-end{background:#e0245e!important}',
     '@media (prefers-reduced-motion:reduce){.ca-sheet{animation:none}.ca-rec-dot{animation:none}.ca-inline-rec{animation:none}}'
   ].join('\n');
   document.head.appendChild(css);
@@ -1782,6 +1797,238 @@
     if (!e.target.closest || !e.target.closest('.ca-plus-menu'))
       closePlusMenu();
   }
+  /* ---------- Reuniao: videochamada dentro da mensagem ----------
+     Audio e video (WebRTC), compartilhar tela e post, tudo na
+     pagina da reuniao dentro da conversa. Nao e Space. */
+  var callState = null;
+  function callRoomId() {
+    var rid = roomIdFromHash();
+    if (rid) return 'room:' + rid;
+    var m = /^#messages\/([^/?]+)/.exec(location.hash || '');
+    if (m) return 'dm:' + decodeURIComponent(m[1]);
+    return 'dm:' + (location.hash || 'chat');
+  }
+  function callSignal(type, to, payload) {
+    if (!callState) return Promise.resolve();
+    return api('/api/call/signal', 'POST', {
+      room: callState.room, type: type, to: to || '',
+      payload: payload || {}
+    }).catch(function () {});
+  }
+  function callTile(id, label, stream, muted) {
+    var grid = document.querySelector('.ca-call-grid');
+    if (!grid) return null;
+    var tile = grid.querySelector('[data-call-peer="' + id + '"]');
+    if (!tile) {
+      tile = document.createElement('div');
+      tile.className = 'ca-call-tile';
+      tile.dataset.callPeer = id;
+      tile.innerHTML = '<video autoplay playsinline></video>' +
+        '<span></span>';
+      grid.appendChild(tile);
+    }
+    tile.querySelector('span').textContent = label || 'Participante';
+    var v = tile.querySelector('video');
+    v.muted = !!muted;
+    if (stream && v.srcObject !== stream) v.srcObject = stream;
+    return tile;
+  }
+  function callPeer(peerId, label, initiator) {
+    if (!callState || callState.peers[peerId])
+      return callState && callState.peers[peerId];
+    var pc = new RTCPeerConnection({
+      iceServers: [{ urls: 'stun:stun.l.google.com:19302' }]
+    });
+    var peer = { pc: pc, label: label || 'Participante' };
+    callState.peers[peerId] = peer;
+    callState.stream.getTracks().forEach(function (t) {
+      pc.addTrack(t, callState.stream);
+    });
+    pc.ontrack = function (e) {
+      callTile(peerId, peer.label, e.streams[0], false);
+      var st = document.querySelector('.ca-call-status');
+      if (st) st.textContent = 'Na reunião';
+    };
+    pc.onicecandidate = function (e) {
+      if (e.candidate)
+        callSignal('ice', peerId, { candidate: e.candidate.toJSON() });
+    };
+    pc.onconnectionstatechange = function () {
+      if (/disconnected|failed|closed/.test(pc.connectionState)) {
+        var tile = document.querySelector(
+          '[data-call-peer="' + peerId + '"]');
+        if (tile) tile.remove();
+        delete callState.peers[peerId];
+      }
+    };
+    if (initiator) {
+      pc.createOffer().then(function (offer) {
+        return pc.setLocalDescription(offer).then(function () {
+          callSignal('offer', peerId, { sdp: pc.localDescription });
+        });
+      }).catch(function () {});
+    }
+    return peer;
+  }
+  async function callHandle(item) {
+    if (!callState) return;
+    var from = item.from;
+    if (item.type === 'join') {
+      /* quem ja estava chama quem entrou */
+      callPeer(from, item.fromName, true);
+    } else if (item.type === 'offer') {
+      var peer = callPeer(from, item.fromName, false);
+      await peer.pc.setRemoteDescription(item.payload.sdp);
+      var answer = await peer.pc.createAnswer();
+      await peer.pc.setLocalDescription(answer);
+      callSignal('answer', from, { sdp: peer.pc.localDescription });
+    } else if (item.type === 'answer') {
+      var p2 = callState.peers[from];
+      if (p2) await p2.pc.setRemoteDescription(item.payload.sdp);
+    } else if (item.type === 'ice') {
+      var p3 = callState.peers[from];
+      if (p3 && item.payload.candidate)
+        p3.pc.addIceCandidate(item.payload.candidate).catch(function () {});
+    } else if (item.type === 'share-post') {
+      var box = document.querySelector('.ca-call-shared');
+      if (box && item.payload.url) {
+        box.hidden = false;
+        box.innerHTML = '<b>Post compartilhado</b><a href="' +
+          esc(item.payload.url) + '">' + esc(item.payload.url) + '</a>';
+      }
+    } else if (item.type === 'leave') {
+      var p4 = callState.peers[from];
+      if (p4) { p4.pc.close(); delete callState.peers[from]; }
+      var tile = document.querySelector('[data-call-peer="' + from + '"]');
+      if (tile) tile.remove();
+    }
+  }
+  function endCall() {
+    if (!callState) return;
+    var st = callState;
+    callState = null;
+    clearInterval(st.poll);
+    api('/api/call/signal', 'POST', {
+      room: st.room, type: 'leave', to: '', payload: {}
+    }).catch(function () {});
+    Object.values(st.peers).forEach(function (p) { p.pc.close(); });
+    st.stream.getTracks().forEach(function (t) { t.stop(); });
+    if (st.screen) st.screen.getTracks().forEach(function (t) { t.stop(); });
+    var el = document.querySelector('.ca-call-page');
+    if (el) el.remove();
+  }
+  async function openReuniao() {
+    if (callState) return;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      toast('Este aparelho não liberou câmera/microfone aqui.');
+      return;
+    }
+    var stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: 'user' }, audio: true
+      });
+    } catch (e) {
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e2) {
+        toast('Permita câmera e microfone para entrar na reunião.');
+        return;
+      }
+    }
+    var page = document.createElement('div');
+    page.className = 'ca-call-page';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label', 'Reunião na conversa');
+    page.innerHTML =
+      '<div class="ca-call-head"><b>Reunião</b>' +
+      '<span class="ca-call-status">Esperando a outra pessoa entrar…</span></div>' +
+      '<div class="ca-call-shared" hidden></div>' +
+      '<div class="ca-call-grid"></div>' +
+      '<div class="ca-call-bar">' +
+      '<button type="button" data-call="mic" aria-label="Microfone">' + ICON.mic + '</button>' +
+      '<button type="button" data-call="cam" aria-label="Câmera">' + ICON.video + '</button>' +
+      '<button type="button" data-call="screen" aria-label="Compartilhar tela">' + ICON.upload + '</button>' +
+      '<button type="button" data-call="post" aria-label="Compartilhar post">' + ICON.img + '</button>' +
+      '<button type="button" data-call="end" class="ca-call-end" aria-label="Sair da reunião">' + ICON.x + '</button>' +
+      '</div>';
+    document.body.appendChild(page);
+    callState = {
+      room: callRoomId(), stream: stream, peers: {}, seq: 0,
+      poll: null, screen: null
+    };
+    callTile('me', 'Você', stream, true);
+    page.addEventListener('click', async function (e) {
+      var b = e.target.closest('[data-call]');
+      if (!b || !callState) return;
+      var act = b.dataset.call;
+      if (act === 'end') { endCall(); return; }
+      if (act === 'mic') {
+        stream.getAudioTracks().forEach(function (t) { t.enabled = !t.enabled; });
+        b.classList.toggle('off', !stream.getAudioTracks()[0]?.enabled);
+      } else if (act === 'cam') {
+        var vt = stream.getVideoTracks()[0];
+        if (vt) { vt.enabled = !vt.enabled; b.classList.toggle('off', !vt.enabled); }
+        else toast('Reunião só com áudio neste aparelho.');
+      } else if (act === 'screen') {
+        if (!navigator.mediaDevices.getDisplayMedia) {
+          toast('Compartilhar tela não é suportado neste aparelho.');
+          return;
+        }
+        try {
+          var screen = await navigator.mediaDevices.getDisplayMedia({ video: true });
+          callState.screen = screen;
+          var track = screen.getVideoTracks()[0];
+          Object.values(callState.peers).forEach(function (p) {
+            var sender = p.pc.getSenders().find(function (s) {
+              return s.track && s.track.kind === 'video';
+            });
+            if (sender) sender.replaceTrack(track);
+          });
+          callTile('me', 'Sua tela', screen, true);
+          track.onended = function () {
+            var cam = stream.getVideoTracks()[0];
+            Object.values(callState.peers).forEach(function (p) {
+              var sender = p.pc.getSenders().find(function (s) {
+                return s.track && s.track.kind === 'video';
+              });
+              if (sender && cam) sender.replaceTrack(cam);
+            });
+            callTile('me', 'Você', stream, true);
+          };
+        } catch (err) {}
+      } else if (act === 'post') {
+        var url = prompt('Cole o link do post para compartilhar na reunião:');
+        if (!url) return;
+        var box = page.querySelector('.ca-call-shared');
+        box.hidden = false;
+        box.innerHTML = '<b>Post compartilhado</b><a href="' +
+          esc(url) + '">' + esc(url) + '</a>';
+        callSignal('share-post', '', { url: url });
+      }
+    });
+    await callSignal('join', '', {});
+    /* convite na propria conversa para a outra pessoa participar ali */
+    try {
+      await sendRich({ kind: 'text',
+        text: '📹 Reunião aberta nesta conversa. Toque em + → Reunião para participar.' },
+        '📹 Reunião aberta nesta conversa. Toque em + → Reunião para participar.');
+    } catch (e) {}
+    callState.poll = setInterval(async function () {
+      if (!callState) return;
+      try {
+        var d = await api('/api/call/signal?room=' +
+          encodeURIComponent(callState.room) +
+          '&after=' + callState.seq);
+        (d.items || []).forEach(function (item) {
+          callState.seq = Math.max(callState.seq, item.seq);
+          callHandle(item).catch(function () {});
+        });
+        if (d.latestSeq) callState.seq = Math.max(callState.seq, d.latestSeq);
+      } catch (e) {}
+    }, 1200);
+  }
+
   function openPlusMenu(anchor) {
     if (document.querySelector('.ca-plus-menu')) {
       closePlusMenu(); return;
@@ -1814,10 +2061,9 @@
       else if (act === 'gif') openGifs();
       else if (act === 'figurinhas') openStickers();
       else if (act === 'reuniao') {
-        /* Sem reuniao dentro da conversa ainda: abre o Space
-           existente, sem fingir chamada na DM. */
-        location.hash = '#spaces';
-        toast('Reunião por voz é no Space. Escolhe ou cria um.');
+        /* Reuniao = videochamada aberta na propria mensagem,
+           participante entra ali. Nao e Space (dono 13:09). */
+        openReuniao();
       }
     });
   }
