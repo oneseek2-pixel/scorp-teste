@@ -191,6 +191,8 @@
       removeBackdrop('d345-premium-back');
       return;
     }
+    page.style.removeProperty('transform');
+    page.style.removeProperty('transition');
     if (!page.classList.contains('d345-sheet')) {
       page.classList.add('d345-sheet');
       page.setAttribute('role', 'dialog');
@@ -213,6 +215,8 @@
       return;
     }
     /* pagina apagada: o conteudo real vive so na folha do modal */
+    root.style.removeProperty('transform');
+    root.style.removeProperty('transition');
     root.classList.add('fn-settings-sheet', 'd345-sheet', 'd345-settings');
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', 'true');
@@ -386,7 +390,11 @@
   }
   function shortsCta() {
     loadAdCache();
-    if (!/^#shorts|^#videos/.test(location.hash || '')) return;
+    if (!/^#shorts|^#videos/.test(location.hash || '')) {
+      document.querySelectorAll('body > .lt-short-ads')
+        .forEach(function (el) { el.remove(); });
+      return;
+    }
     document.querySelectorAll('.scorp-short-caption').forEach(
       function (cap) {
         if (cap.querySelector('.lt-ads-cta')) return;

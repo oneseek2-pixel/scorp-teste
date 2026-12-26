@@ -130,13 +130,13 @@
     var t = e.touches && e.touches[0];
     if (!t) return;
     var dx = t.clientX - edge.x, dy = Math.abs(t.clientY - edge.y);
-    if (dx > 14 && dx > dy) {
+    if (edge.blocked || (dx > 14 && dx > dy)) {
+      edge.blocked = true;
       e.preventDefault();
       e.stopPropagation();
-      edge = null;
     } else if (dy > 14) edge = null;
   }, { capture: true, passive: false });
-  document.addEventListener('touchend', function () { edge = null; },
+  document.addEventListener('touchend', function () { edge = null; edgeP = null; },
     { capture: true, passive: true });
   var edgeP = null;
   document.addEventListener('pointerdown', function (e) {
@@ -146,10 +146,10 @@
   document.addEventListener('pointermove', function (e) {
     if (!edgeP) return;
     var dx = e.clientX - edgeP.x, dy = Math.abs(e.clientY - edgeP.y);
-    if (dx > 14 && dx > dy) {
+    if (edgeP.blocked || (dx > 14 && dx > dy)) {
+      edgeP.blocked = true;
       e.preventDefault();
       e.stopPropagation();
-      edgeP = null;
     } else if (dy > 14) edgeP = null;
   }, { capture: true, passive: false });
 
@@ -266,7 +266,10 @@
     var head = document.createElement('div');
     head.className = 'd432-prem-head';
     head.innerHTML = '<b>Scorp Premium</b>' +
-      '<button type="button" aria-label="Fechar Premium">✕</button>';
+      '<button type="button" aria-label="Fechar Premium">' +
+      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
+      '<path d="M18 6 6 18M6 6l12 12"/></svg></button>';
     head.querySelector('button').addEventListener('click',
       function () {
         var back = document.getElementById('d345-premium-back');

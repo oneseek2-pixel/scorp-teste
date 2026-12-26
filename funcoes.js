@@ -1547,7 +1547,7 @@
         ['O que é o selo azul e o dourado?',
          'Azul é Premium e contas verificadas. Dourado é só @scorp, @oscix e empresa com Empresarial Premium.'],
         ['Como ganho dinheiro como criador?',
-         'Com Premium ativo, publique conteúdo original e envie para revisão no Creator Studio. Publicação aprovada credita US$ 0,10 na Carteira. No teste, nenhum Pix real sai ainda.'],
+         'Com Premium ativo, publique conteúdo original e envie para revisão no Creator Studio. Publicação aprovada credita R$ 0,54 na Carteira. No teste, nenhum Pix real sai ainda.'],
         ['Como ativo o Premium?',
          'Ele não se compra: entre na fila gratuita ou use um código de acesso de 1 mês na página Premium.'],
         ['O Space tem som de verdade?',
@@ -1797,7 +1797,7 @@
       var premCards = [
         ['Selo azul', '@' + (user && user.username || 'você'),
           'Seu nome com o selo azul de Premium em posts, perfil, busca e comentários.'],
-        ['Monetização', 'US$ 0,10 por publicação',
+        ['Monetização', 'R$ 0,54 por publicação',
           'So quem tem Premium entra no Programa de Criadores e ganha por publicação aprovada.'],
         ['Oscix', 'IA oficial da Scorp',
           'Pesquisa na internet, analisa posts e responde menções com fonte.'],
@@ -1998,14 +1998,14 @@
       body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
         '<h2>Programa de Criadores da Scorp</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo de qualidade e ganhe ' +
-        '<strong>US$ 0,10 por publicação aprovada</strong>, creditado ' +
+        '<strong>R$ 0,54 por publicação aprovada</strong>, creditado ' +
         'automaticamente na sua Carteira.</p>' +
         '<p class="fn-monet-warn">Ambiente de teste: nenhum Pix real sai ' +
         'até existirem backend definitivo, conta de pagamento e aprovação ' +
         'do Italo para gastar. Saques ficam como solicitado/pendente.</p>' +
         '<h3>Exemplos de como ganhar</h3>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
-        '1 publicação aprovada</p></div><strong>US$ 0,10</strong></div>' +
+        '1 publicação aprovada</p></div><strong>R$ 0,54</strong></div>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
         '10 publicações aprovadas</p></div><strong>US$ 1,00</strong></div>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
@@ -2024,7 +2024,7 @@
         'A revisão automática por IA avalia qualidade e originalidade ' +
         'e mostra o motivo da decisão. Se a IA não responder, fica ' +
         '“em revisão” — ninguém finge aprovação.</p>' +
-        '<p>4. Aprovou, creditou: US$ 0,10 entra na Carteira na hora, ' +
+        '<p>4. Aprovou, creditou: R$ 0,54 entra na Carteira na hora, ' +
         'uma vez por publicação, sem duplicar em clique repetido.</p>' +
         '<p>5. Na Carteira, toque em Sacar, informe a chave Pix e o ' +
         'valor. A chave aparece mascarada no extrato e o pedido fica ' +
@@ -2071,7 +2071,7 @@
          'Configurações abre por cima da home, com Personalizar dentro. Fecha e você volta de onde estava.',
          '#settings', 'Abrir Configurações'],
         ['wallet', '23 de dezembro de 2026', 'Carteira e criadores',
-         'Carteira com saldo e extratos, e monetização de criadores em teste: US$ 0,10 por publicação aprovada, só para Premium. Sem Pix real por enquanto.',
+         'Carteira com saldo e extratos, e monetização de criadores em teste: R$ 0,54 por publicação aprovada, só para Premium. Sem Pix real por enquanto.',
          '#para-criadores', 'Para criadores'],
         ['bot', '22 de dezembro de 2026', 'Oscix',
          'A IA da Scorp chegou: chat próprio, pesquisa na internet com fontes e menção @oscix nos posts.',
@@ -2090,7 +2090,7 @@
         '</div></div>';
     } else if (route === 'para-criadores') {
       /* Para criadores (maratona 2026-12-25): reune Programa/Carteira/Premium */
-      var gains = [['1 publicação aprovada', 'US$ 0,10'],
+      var gains = [['1 publicação aprovada', 'R$ 0,54'],
         ['10 publicações aprovadas', 'US$ 1,00'],
         ['30 aprovadas (1 por dia no mês)', 'US$ 3,00'],
         ['100 publicações aprovadas', 'US$ 10,00'],
@@ -2098,7 +2098,7 @@
       body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
         '<h2>Para criadores</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo seu e ganhe ' +
-        '<strong>US$ 0,10 por publicação aprovada</strong>, creditado na sua ' +
+        '<strong>R$ 0,54 por publicação aprovada</strong>, creditado na sua ' +
         'Carteira. Só quem tem Premium participa.</p>' +
         '<p class="fn-monet-warn">Ambiente de teste: nenhum Pix real sai por ' +
         'enquanto. Saldo e saque ficam registrados como pendentes até o ' +
@@ -2115,7 +2115,7 @@
         'repetição são rejeitados.</p>' +
         '<p>3. Envie para revisão no Creator Studio; a IA avalia e mostra o ' +
         'motivo. Sem resposta, fica “em revisão”.</p>' +
-        '<p>4. Aprovou, creditou: US$ 0,10 na Carteira, uma vez por publicação.</p>' +
+        '<p>4. Aprovou, creditou: R$ 0,54 na Carteira, uma vez por publicação.</p>' +
         '<div class="fn-emp-card"><h3>A meta: 20 Brunos</h3>' +
         '<p class="fn-emp-lead">Queremos cerca de 20 criadores pequenos ' +
         'postando conteúdo real todo dia. Se você posta todo dia, esse lugar é seu.</p></div>' +
@@ -3062,7 +3062,7 @@
   var FOOTER_LINKS = [['Novidades', 'novidades'],
     ['Para criadores', 'para-criadores'],
     ['Feed transparente', 'feed-transparente'],
-    ['Vídeos', 'shorts'], ['Ajuda', 'ajuda'], ['Status', 'status']];
+    ['Ajuda', 'ajuda'], ['Status', 'status']];
   function makeFooterLinks() {
     var box = document.createElement('div');
     box.className = 'fn-footer-links';
@@ -6946,7 +6946,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (btn) fnHaptic();
   }, true);
   /* ===== Monetizacao de criadores (dono 23:42) =====
-     US$ 0,10 por publicacao aprovada. AMBIENTE DE TESTE: nenhum
+     R$ 0,54 por publicacao aprovada. AMBIENTE DE TESTE: nenhum
      dinheiro real se move; carteira/historico ficam neste aparelho
      ate existir backend definitivo + conta de pagamento aprovada. */
   var MONET_RATE = 5.40; /* taxa FIXA de teste, declarada na tela */
