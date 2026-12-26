@@ -675,6 +675,20 @@
     open(state.name || state.username ? state.step === 1 ? 2 : state.step : 2);
   }, true);
 
+  /* Cartao de boas-vindas do bundle ("Criar conta ou entrar") caia no
+     cadastro antigo do bundle (nome/e-mail/senha juntos, etapas
+     velhas). Rota principal e este fluxo de 6 paginas. */
+  document.addEventListener('click', function (ev) {
+    if (disabled() || loggedIn()) return;
+    var b = ev.target.closest && ev.target.closest('button,a');
+    if (!b || (root && root.contains(b))) return;
+    if ((b.textContent || '').trim() !== 'Criar conta ou entrar') return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    state.errors = {};
+    open(1);
+  }, true);
+
   /* QA 02:03: boas-vindas so na home. Link direto p/ Ajuda/Status/etc.
      (primeira visita) abre a pagina pedida, sem cobrir ate fechar no X. */
   function welcomeRoute() {

@@ -1788,11 +1788,6 @@
          modais de exemplo no fundo, sem hero gigante, sem azul de
          contorno. Nao se compra: fila gratuita ou código de acesso
          de 1 mês, uso único. */
-      var blueSeal = function (size) {
-        return verifiedSvg('blue', size || 16)
-          .replace('x-verified-icon', 'fn-emp-seal-icon')
-          .replace(/title="[^"]*"/, 'title="Selo azul"');
-      };
       var premActive = monetHasPremium(user);
       var premCards = [
         ['Selo azul', '@' + (user && user.username || 'você'),
@@ -4501,115 +4496,10 @@
     '<path fill="currentColor" d="M14 62 52 50l-4 8L8 78q-6 3-5-4 1-6 11-12Z"/>' +
     '<path fill="currentColor" d="M72 38 97 42q5 1 2 6l-6 7-18-6Z"/></svg>';
 
-  /* Fundo Quiet Universe fiel ao codigo do dono (03:34):
-     #020203, ate 420 estrelas r .25-.75 alpha .12-.48 pulsando e
-     descendo devagar, meteoros ocasionais com cauda em gradiente,
-     nebulosa (2 radial-gradients, blur 45px, deriva 35s) e vinheta.
-     IA + login + cadastro. Pausa fora de tela, DPR max 2. */
-  var fnUniverse = null;
+  /* Fundo IA opaco, sem estrelas (dono 03:28; login/cadastro
+     fundo opaco 24/12 tarde). */
   function syncUniverse() {
-    var oscix = location.hash === '#oscix' &&
-      document.getElementById('scorp-funcoes-page');
-    var auth = document.querySelector('.delta-auth-screen, .scorp-auth-wizard, .delta-auth-wizard');
-    var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-    var want = false; /* dono 03:28: fundo IA opaco, sem estrelas */ /* Quiet Universe so na IA; login/cadastro fundo opaco (dono 24/12 tarde) */
-    if (!want) {
-      if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
-      document.body.classList.remove('fn-universe-on');
-      return;
-    }
-    document.body.classList.add('fn-universe-on');
-    if (fnUniverse) { fnUniverse.setAuth(!!auth); return; }
-    var canvas = document.createElement('canvas');
-    canvas.id = 'fn-universe'; canvas.setAttribute('aria-hidden', 'true');
-    var nebula = document.createElement('div');
-    nebula.className = 'fn-universe-nebula'; nebula.setAttribute('aria-hidden', 'true');
-    var vignette = document.createElement('div');
-    vignette.className = 'fn-universe-vignette'; vignette.setAttribute('aria-hidden', 'true');
-    document.body.appendChild(canvas);
-    document.body.appendChild(nebula);
-    document.body.appendChild(vignette);
-    var ctx = canvas.getContext('2d');
-    var W = 0, H = 0, stars = [], meteors = [], raf = 0;
-    var previous = 0, spawn = 0;
-    var reduce = window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function random(a, b) { return Math.random() * (b - a) + a; }
-    function resize() {
-      var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth; H = window.innerHeight;
-      canvas.width = W * dpr; canvas.height = H * dpr;
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      stars = [];
-      var count = Math.min(520, Math.floor(W * H / 1600));
-      for (var i = 0; i < count; i++) stars.push({
-        x: random(0, W), y: random(0, H), r: random(.45, 1.15),
-        alpha: random(.35, .95), phase: random(0, Math.PI * 2),
-        pulse: random(.00025, .0007), speed: random(.3, .9) });
-    }
-    function meteor() {
-      var angle = random(.65, .95), speed = random(350, 650);
-      meteors.push({ x: random(W * .2, W * 1.1), y: random(-100, H * .4),
-        vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed,
-        length: random(65, 130), life: 0,
-        duration: random(1.1, 1.8), opacity: random(.25, .55) });
-    }
-    function drawStars(time, dt) {
-      for (var i = 0; i < stars.length; i++) {
-        var st = stars[i];
-        var pulse = .75 + .25 * Math.sin(time * st.pulse + st.phase);
-        st.y += st.speed * dt * .00035;
-        if (st.y > H) { st.y = 0; st.x = random(0, W); }
-        ctx.globalAlpha = st.alpha * pulse;
-        ctx.fillStyle = '#e9edf5';
-        ctx.beginPath(); ctx.arc(st.x, st.y, st.r, 0, Math.PI * 2); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-    }
-    function drawMeteors(dt) {
-      for (var i = meteors.length - 1; i >= 0; i--) {
-        var m = meteors[i];
-        m.life += dt / 1000;
-        var pr = m.life / m.duration;
-        if (pr >= 1) { meteors.splice(i, 1); continue; }
-        m.x += m.vx * dt / 1000; m.y += m.vy * dt / 1000;
-        var fade = Math.sin(pr * Math.PI);
-        var tailX = m.x - m.vx / 900 * m.length;
-        var tailY = m.y - m.vy / 900 * m.length;
-        var g = ctx.createLinearGradient(tailX, tailY, m.x, m.y);
-        g.addColorStop(0, 'transparent');
-        g.addColorStop(1, 'rgba(225,232,245,' + (fade * m.opacity) + ')');
-        ctx.beginPath(); ctx.moveTo(tailX, tailY); ctx.lineTo(m.x, m.y);
-        ctx.strokeStyle = g; ctx.lineWidth = .8; ctx.lineCap = 'round';
-        ctx.stroke();
-      }
-    }
-    function animate(time) {
-      if (!document.body.contains(canvas)) return;
-      raf = requestAnimationFrame(animate);
-      if (document.hidden) { previous = time; return; }
-      var dt = Math.min(time - previous || 16, 40);
-      previous = time;
-      ctx.clearRect(0, 0, W, H);
-      drawStars(time, dt);
-      if (!reduce) drawMeteors(dt);
-      spawn += dt;
-      if (!reduce && spawn > 4200 && Math.random() > .5) { meteor(); spawn = 0; }
-    }
-    resize();
-    window.addEventListener('resize', resize);
-    raf = requestAnimationFrame(animate);
-    function setAuth(isAuth) {
-      var z = isAuth ? '50' : '1';
-      canvas.style.zIndex = z; nebula.style.zIndex = z;
-      vignette.style.zIndex = z;
-    }
-    setAuth(!!auth);
-    fnUniverse = { setAuth: setAuth, stop: function () {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('resize', resize);
-      canvas.remove(); nebula.remove(); vignette.remove();
-    } };
+    document.body.classList.remove('fn-universe-on');
   }
   function syncProfileBar() {
     var st = document.querySelector('.scorp-profile-sticky');
@@ -4749,75 +4639,6 @@
   }
   /* ---------- botao IA analisar + FAB que muda por pagina ---------- */
   var pendingOscixPrompt = null;
-  function injectAnalyzeBtns() {
-    document.querySelectorAll('button[aria-label="Mais opções"]').forEach(function (dots) {
-      if (dots.dataset.fnAnalyze || !dots.parentNode) return;
-      if (dots.closest('#scorp-funcoes-page, #scorp-funcoes-modal')) return;
-      dots.dataset.fnAnalyze = '1';
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'fn-analyze-btn';
-      btn.setAttribute('aria-label', 'Enviar post para a IA analisar');
-      btn.title = 'IA analisar';
-      /* Mesmo icone da IA na barra (Ø do Oscix), pequeno (dono 18:02) */
-      btn.innerHTML = '<span class="fn-oscix-nav-mark fn-analyze-mark">*</span>';
-      btn.addEventListener('click', async function (e) {
-        e.preventDefault(); e.stopPropagation();
-        var post = dots.closest('article') || dots.closest('[class*="post"]') ||
-          dots.parentNode.parentNode;
-        var textEl = post && post.querySelector(
-          '.x-post-text, [class*="post-text"], .x-post-article-title, [class*="article-title"]');
-        var excerptEl = post && post.querySelector(
-          '[class*="article-excerpt"], [class*="article-desc"], [class*="article-body"]');
-        var text = textEl ? textEl.innerText.trim() +
-            (excerptEl ? '\n' + excerptEl.innerText.trim() : '')
-          : (post ? post.innerText.replace(/\s+/g, ' ').slice(0, 600) : '');
-        var authorEl = post && post.querySelector('[class*="author"], [class*="display-name"]');
-        var author = authorEl ? authorEl.innerText.trim().split('\n')[0] : '';
-        var handleMatch = post && post.innerText.match(/@[\w.]+/);
-        var handle = handleMatch ? handleMatch[0] : '';
-        var linkId = '';
-        if (post) {
-          var link = post.querySelector('a[href*="#post/"]');
-          var m = link && String(link.getAttribute('href') || '').match(/#post\/([\w-]+)/);
-          if (m) linkId = m[1];
-          if (!linkId && location.hash.indexOf('#post/') === 0)
-            linkId = location.hash.slice(6).split(/[/?]/)[0];
-        }
-        /* contexto rico do estado (fio, citado, contadores, midia);
-           se nao achar o post, cai p/ o que esta na tela */
-        var context = '';
-        try {
-          var st = await state(false);
-          var found = findPostInState(st, text, handle, linkId);
-          if (found) {
-            context = buildPostContext(st, found);
-            author = oscixUserLabel(st, found.authorId);
-          }
-        } catch (err) {}
-        if (!context) {
-          var mediaBits = [];
-          if (post) {
-            var vids = post.querySelectorAll('video').length;
-            var imgs = post.querySelectorAll('img').length;
-            if (vids) mediaBits.push(vids + ' vídeo(s) curto(s) — você não vê o conteúdo visual');
-            if (imgs > 1) mediaBits.push('imagem(ns) — você não vê o conteúdo visual');
-          }
-          context = 'POST — ' + (author || 'usuário da Scorp') +
-            (handle ? ' (' + handle + ')' : '') + ':\n"' + text.slice(0, 1200) + '"' +
-            (mediaBits.length ? '\nMídia: ' + mediaBits.join('; ') + '.' : '');
-        }
-        pendingOscixPrompt = {
-          display: 'Analisa este post da Scorp' + (author ? ' de ' + author : ''),
-          opts: { mode: 'analise', context: context,
-            question: 'Analisa este post da Scorp: o que ele diz, o contexto ' +
-              'no fio e na Scorp, e o que está acontecendo. Opinião só se eu pedir.' }
-        };
-        openOscix();
-      });
-      dots.parentNode.insertBefore(btn, dots);
-    });
-  }
   function myHandle() {
     try {
       var st = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
@@ -7125,12 +6946,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         Date.parse(user.premiumExpiresAt) > Date.now()) return true;
     return user.premiumTier === 'premium' && !user.premiumExpiresAt;
   }
-  async function monetSha256(text) {
-    var buf = await crypto.subtle.digest('SHA-256',
-      new TextEncoder().encode(text));
-    return Array.prototype.map.call(new Uint8Array(buf), function (b) {
-      return b.toString(16).padStart(2, '0'); }).join('');
-  }
   var monetBusy = false;
   async function enhanceMonetization() {
     if (!/^#analytics/.test(location.hash)) return;
@@ -8203,8 +8018,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if ((location.hash || '') !== '#settings')
       document.querySelectorAll('[data-fn-settings-extra]')
         .forEach(function (el) { el.remove(); });
-    document.querySelectorAll('.fn-analyze-btn')
-      .forEach(function (el) { el.remove(); });
   }
   /* Observer com rAF: antes rodava 5 varreduras do DOM a CADA
      mutacao (feed, digitacao, streaming) — lag visivel no celular.
@@ -10602,7 +10415,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     }
     render();
   }
-  function openRoomMembers() { openRoomDetails({ push: true }); }
   function openRoomMenu() {
     var st = roomState;
     if (!st || !st.room) return;

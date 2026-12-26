@@ -197,6 +197,15 @@
       return;
     }
     if (Date.now() - homeSince < 6000) return;
+    /* feed vazio de verdade (estado vazio/bem-vindo na tela) nao e
+       travamento: sem skeleton e com conteudo, nao mostra retry */
+    var loading = document.querySelector('.fn-skel,.scorp-skeleton-list');
+    var hostText = panel ? (panel.innerText || '').trim() : '';
+    if (!loading && hostText.length > 20) {
+      var r2 = document.querySelector('.d1418-retry');
+      if (r2) r2.remove();
+      return;
+    }
     /* skeleton nao fica alem do teto */
     document.querySelectorAll('.fn-skel')
       .forEach(function (el) { el.remove(); });

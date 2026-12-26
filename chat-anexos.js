@@ -1298,53 +1298,6 @@
     });
   }
 
-  function tabLocalizacao() {
-    openSheet('Localização', 'localizacao', function (body) {
-      body.innerHTML =
-        '<div class="ca-loc-map" style="height:240px;border-radius:16px">' +
-        '<span class="ca-loc-pin">' + ICON.pin + '</span></div>' +
-        '<div style="height:12px"></div>' +
-        '<button type="button" class="ca-big-btn" data-ca-loc-send>' +
-        '<span class="ca-file-ic">' + ICON.pin + '</span><span>' +
-        'Enviar minha localização atual' +
-        '<small data-ca-loc-sub>Usa o GPS deste aparelho, com sua ' +
-        'permissão</small></span></button>' +
-        '<p class="ca-note">Compartilhar em tempo real ainda não ' +
-        'existe aqui — só a localização atual, uma vez.</p>';
-      body.querySelector('[data-ca-loc-send]').addEventListener(
-        'click', function () {
-          var sub = body.querySelector('[data-ca-loc-sub]');
-          if (!navigator.geolocation) {
-            sheetErr(body,
-              'Este aparelho não oferece localização ao navegador.');
-            return;
-          }
-          sub.textContent = 'Procurando sua localização…';
-          navigator.geolocation.getCurrentPosition(
-            async function (pos) {
-              var lat = pos.coords.latitude, lng = pos.coords.longitude;
-              sub.textContent = 'Precisão de ' +
-                Math.round(pos.coords.accuracy || 0) + ' metros';
-              try {
-                await sendRich({ kind: 'location',
-                  location: { lat: lat, lng: lng,
-                    accuracy: pos.coords.accuracy } },
-                  'Localização: https://www.google.com/maps?q=' +
-                  lat + ',' + lng);
-                closeSheet();
-              } catch (e) { sheetErr(body, e.message); }
-            },
-            function () {
-              sub.textContent = 'Permissão negada ou GPS desligado.';
-              sheetErr(body, 'Sem permissão de localização não dá ' +
-                'para enviar. Libere nas configurações do navegador ' +
-                'e tente de novo.');
-            },
-            { enableHighAccuracy: true, timeout: 15000 });
-        });
-    });
-  }
-
   var TOGGLE_ICON = {
     showVoters: ['#0a84ff', '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'],
     multiple: ['#ff9f0a', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14.5 17.5 2 2 4-4"/>'],
