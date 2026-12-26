@@ -44,8 +44,8 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226fiel1" defer></script>
-    <script src="./chat-anexos.js?v=20261226fiel1" defer></script>
+    <script src="./funcoes.js?v=20261226batepapo1" defer></script>
+    <script src="./chat-anexos.js?v=20261226batepapo1" defer></script>
     <script src="./cadastro.js?v=20261226cad2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -650,8 +650,8 @@
     /* FAB que muda por pagina (dono 17:53): perfil = @ mencionando,
        DM = mensagem com + p/ procurar pessoas. Mesmo lugar/tamanho
        do FAB de publicar; na IA nao aparece (so perfil/DM). */
-    #fn-fab{position:fixed;right:16px;bottom:calc(76px + env(safe-area-inset-bottom,0px));
-      width:52px;height:52px;border-radius:50%;z-index:115;cursor:pointer;
+    #fn-fab{position:fixed;right:16px;bottom:calc(70px + env(safe-area-inset-bottom,0px));
+      width:56px;height:56px;border-radius:50%;z-index:115;cursor:pointer;
       display:flex;align-items:center;justify-content:center;
       background:var(--btn-primary-bg,#fff);color:var(--btn-primary-text,#000);
       border:none!important;outline:none!important;box-shadow:0 8px 22px rgba(0,0,0,.28)}
@@ -3710,6 +3710,219 @@
     @media (prefers-reduced-motion:reduce){
       .ca-sheet,.ca-sheet-wrap{animation:none!important}
       .ca-sheet-wrap.ca-closing .ca-sheet{transition:none!important}}
+    /* ===== DM normal + vazamentos (dono 26/12 01:03, Android) ===== */
+    /* Lista de Mensagens: painel de conversa vazio ("Selecione
+       uma mensagem") e do layout desktop; no celular ele vazava
+       embaixo da lista mesmo com conversa/grupo/canal. */
+    @media (max-width:767px){
+      html:not(#_):not(#_):not(#_) .x-dm-layout:not(.has-active)
+        .x-dm-chat-pane{display:none!important}
+      html:not(#_):not(#_):not(#_) .x-dm-layout.has-active
+        .x-dm-list-pane{display:none!important}
+      html:not(#_):not(#_) .x-dm-layout{overflow:hidden!important}
+      html:not(#_):not(#_) .x-dm-list-pane{
+        width:100%!important;max-width:100%!important}}
+    /* Um so caminho p/ conversa nova: o FAB. Botao roxo "Nova
+       mensagem" do estado vazio duplicava. */
+    .x-dm-empty-chat .x-m4a-empty-actions,
+    .x-dm-list-scroll .x-m4a-empty-state:has(.x-btn-primary)
+      .x-m4a-empty-actions{display:none!important}
+    /* Composer nevoa de verdade nos dois temas: a regra do tema
+       Escuro pintava wrap/bar de preto por cima da nevoa. */
+    html[data-theme]:not(#_):not(#_):not(#_) :is(
+      .x-dm-composer-wrap,.x-dm-input-bar,.fn-room-composer){
+      background:transparent!important;background-color:transparent!important;
+      box-shadow:none!important;border-top:none!important}
+    html:not(#_):not(#_) .x-dm-input-bar{
+      display:flex!important;align-items:flex-end!important;
+      gap:8px!important;padding:0!important}
+    html:not(#_):not(#_) .x-dm-input-pill{
+      flex:1 1 auto!important;min-width:0!important;
+      border-radius:999px!important;min-height:48px!important;
+      padding:3px 8px 3px 16px!important;align-items:center!important}
+    html:not(#_):not(#_) .x-dm-input-pill .x-dm-textarea{
+      flex:1 1 auto!important;min-width:0!important;
+      font-size:15px!important;padding:7px 0!important}
+    html:not(#_):not(#_) .x-dm-composer-wrap .x-dm-send-btn{
+      flex:0 0 48px!important;width:48px!important;height:48px!important;
+      min-width:48px!important;min-height:48px!important;
+      border-radius:50%!important;opacity:1!important}
+    html:not(#_):not(#_) .x-dm-composer-wrap .x-dm-send-btn svg{
+      width:23px!important;height:23px!important}
+    html:not(#_):not(#_):not(#_) .x-dm-composer-wrap
+      .x-dm-send-btn.ca-send-round{
+      background:#1d9bf0!important;color:#fff!important}
+    /* Mensagens rolam por tras do composer flutuante sem o ultimo
+       card (audio incluso) ficar cortado/pisado embaixo dele. */
+    .x-dm-messages{padding-bottom:100px!important;
+      scroll-padding-bottom:100px}
+    html:not(#_):not(#_) .scorp-dm-audio-bubble{
+      max-width:min(290px,76vw)!important;box-sizing:border-box!important}
+    /* Drawer: menu aprovado fica; fundo escurecido de verdade e
+       drawer opaco, nada do feed vazando na borda direita. */
+    html:not(#_):not(#_):not(#_) .x-mobile-drawer-scrim,
+    html:not(#_):not(#_):not(#_) .x-mobile-drawer-backdrop{
+      background:rgba(0,0,0,.78)!important}
+    html[data-theme="light"]:not(#_):not(#_):not(#_)
+      .x-mobile-drawer-scrim,
+    html[data-theme="light"]:not(#_):not(#_):not(#_)
+      .x-mobile-drawer-backdrop{
+      background:rgba(0,0,0,.55)!important}
+    html[data-theme="dim"]:not(#_):not(#_):not(#_) .x-mobile-drawer{
+      background:#000!important}
+    html[data-theme="light"]:not(#_):not(#_):not(#_) .x-mobile-drawer{
+      background:#fff!important}
+
+    /* ===== Metricas unicas + Bate-papo simples (dono 26/12 01:08/01:09) =====
+       Botao Postar/FAB/primarios com tamanho unico em toda pagina;
+       lista de mensagens simples igual print. */
+    @media (max-width:767px){
+      /* FAB identico em home/DM/perfil: 56x56, right 16, bottom 70 */
+      html:not(#_):not(#_) .scorp-android-fab,
+      html:not(#_):not(#_) #fn-fab{
+        width:56px!important;height:56px!important;
+        right:16px!important;
+        bottom:calc(70px + env(safe-area-inset-bottom,0px))!important}
+      /* Postar/primario: mesma altura/fonte em compose e paginas */
+      html:not(#_):not(#_) .x-post-submit-btn,
+      html:not(#_):not(#_) .x-btn-primary{
+        min-height:40px!important;height:40px!important;
+        padding:0 20px!important;font-size:15px!important;
+        font-weight:700!important;border-radius:999px!important;
+        display:inline-flex!important;align-items:center!important;
+        justify-content:center!important;flex:0 0 auto!important}
+      /* botoes de icone do cabecalho: 40x40 em toda pagina */
+      html:not(#_):not(#_) .x-header-bar .x-icon-btn,
+      html:not(#_):not(#_) .x-dm-list-header .x-icon-btn{
+        width:40px!important;height:40px!important;flex:0 0 40px!important}
+      /* --- Bate-papo simples --- */
+      .x-dm-list-pane.ca-dm-simple .x-dm-tabs{display:none!important}
+      .x-dm-list-pane.ca-dm-simple .x-dm-list-header{
+        position:relative!important;display:flex!important;
+        align-items:center!important;justify-content:space-between!important;
+        padding:10px 16px 6px!important;min-height:60px!important;
+        border:none!important;background:transparent!important}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-head-left,
+      .x-dm-list-pane.ca-dm-simple .x-dm-list-header-actions{
+        display:none!important}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-new{
+        width:48px;height:48px;flex:0 0 48px;border-radius:50%;
+        border:none!important;cursor:pointer;display:flex;
+        align-items:center;justify-content:center;
+        background:rgba(127,127,127,.22);
+        color:var(--text-primary,#fff)}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-new svg{width:25px;height:25px}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-title{
+        position:absolute;left:50%;transform:translateX(-50%);
+        font-size:21px;font-weight:800;letter-spacing:-.01em;
+        color:var(--text-primary,#fff);pointer-events:none}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-filter{
+        display:flex;align-items:center;gap:5px;border:none!important;
+        background:transparent!important;cursor:pointer;
+        font-family:inherit;font-size:17px;font-weight:600;
+        color:var(--text-primary,#fff);padding:10px 2px 10px 10px}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-filter svg{
+        width:20px;height:20px}
+      /* busca pilula cinza abaixo do topo */
+      .x-dm-list-pane.ca-dm-simple .ca-dm-search{
+        display:flex!important;align-items:center!important;
+        margin:8px 16px 10px!important;height:54px!important;
+        width:auto!important;max-width:none!important;
+        border-radius:999px!important;border:none!important;
+        background:rgba(127,127,127,.22)!important;
+        padding:0 18px!important;opacity:1!important;
+        transform:none!important}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-search .x-search-icon{
+        display:flex!important;opacity:.65;flex:0 0 auto}
+      .x-dm-list-pane.ca-dm-simple .ca-dm-search input{
+        background:transparent!important;border:none!important;
+        outline:none!important;font-size:16.5px!important;
+        color:var(--text-primary,#fff)!important;width:100%!important;opacity:1!important}
+      /* lista limpa: sem divisoria pesada, respiro igual */
+      .x-dm-list-pane.ca-dm-simple .x-dm-conv-item,
+      .x-dm-list-pane.ca-dm-simple .fn-room-row{
+        padding:12px 16px!important}
+    }
+
+    /* swipe p/ acao nos chats (dono 26/12 01:12) */
+    .fn-room-row,.x-dm-conv-item{touch-action:pan-y}
+    .fn-swiping{position:relative;z-index:81;
+      background:var(--bg,#000)!important}
+    .fn-swipe-actions{position:fixed;z-index:80;display:flex;
+      border-radius:0;overflow:hidden}
+    .fn-swipe-actions button{flex:1;border:none!important;
+      color:#fff;font-family:inherit;font-size:11px;font-weight:600;
+      display:flex;flex-direction:column;align-items:center;
+      justify-content:center;gap:4px;cursor:pointer;padding:4px 2px}
+    .fn-swipe-actions .fn-swipe-ico svg{width:21px;height:21px}
+
+    @media (max-width:767px){
+      html:not(#_):not(#_):not(#_) .x-dm-list-pane.ca-dm-simple
+        .ca-dm-head-left,
+      html:not(#_):not(#_):not(#_) .x-dm-list-pane.ca-dm-simple
+        .x-dm-list-header-actions{display:none!important}
+      html:not(#_):not(#_):not(#_) .x-dm-list-pane.ca-dm-simple
+        .ca-dm-search{flex:0 0 54px!important;height:54px!important;
+        margin:8px 16px 10px!important;width:auto!important}
+    }
+
+    /* ===== Animacoes (dono 26/12 01:14): aba deslizante, pagina
+       revela, modal/menu nasce do botao. So transform/opacity. */
+    @keyframes fnBorn{from{opacity:0;transform:scale(.9) translateY(26px)}
+      to{opacity:1;transform:none}}
+    @keyframes fnReveal{from{opacity:0;transform:translateY(12px)}
+      to{opacity:1;transform:none}}
+    html:not(#_):not(#_) #scorp-funcoes-modal .x-modal{
+      animation:fnBorn .34s cubic-bezier(.22,.9,.28,1.08) both}
+    html:not(#_):not(#_) .fn-ctx-menu{
+      animation:fnBorn .28s cubic-bezier(.22,.9,.28,1.08) both;
+      transform-origin:bottom center}
+    #scorp-funcoes-page .fn-page-body,
+    #scorp-funcoes-page .fn-monet,
+    #scorp-funcoes-page .fn-emp{
+      animation:fnReveal .38s cubic-bezier(.2,.8,.3,1) both}
+    /* aba deslizante: indicador desliza, nao pula */
+    .scorp-tab-glider{transition:transform .34s cubic-bezier(.32,.72,.24,1),
+      opacity .2s ease!important}
+    .x-tabs .x-tab{transition:color .25s ease!important}
+    .ca-src-tabs button,.fn-emp-toggle button{
+      transition:background-color .25s ease,color .25s ease,
+      transform .18s ease!important}
+    .ca-src-tabs button:active,.fn-emp-toggle button:active{
+      transform:scale(.96)}
+    @media (prefers-reduced-motion:reduce){
+      html:not(#_):not(#_) #scorp-funcoes-modal .x-modal,
+      html:not(#_):not(#_) .fn-ctx-menu,
+      #scorp-funcoes-page .fn-page-body,
+      #scorp-funcoes-page .fn-monet,
+      #scorp-funcoes-page .fn-emp{animation:none!important}
+      .scorp-tab-glider{transition:none!important}}
+
+    /* Limite de Doherty (dono 26/12 01:15): toque responde na
+       hora, <400ms percebido; animacao nunca atrasa o toque. */
+    button,a,[role="button"]{touch-action:manipulation;
+      -webkit-tap-highlight-color:transparent}
+    button:active,a:active{transition-duration:.05s!important}
+    .x-post-action:active,.x-icon-btn:active,.x-tab:active,
+    .delta-dock button:active,.x-mobile-bottom-nav button:active{
+      transform:scale(.92)}
+    .x-post-action,.x-icon-btn,.x-tab{
+      transition:transform .12s ease,color .15s ease!important}
+    @media (prefers-reduced-motion:reduce){
+      .x-post-action:active,.x-icon-btn:active,.x-tab:active{
+        transform:none}}
+
+    @media (max-width:767px){
+      html:not(#_):not(#_) .x-dm-input-bar{position:relative!important;
+        display:flex!important;align-items:flex-end!important;gap:8px!important}
+      html:not(#_):not(#_) .x-dm-input-bar .ca-clip{order:0}
+      html:not(#_):not(#_) .x-dm-input-bar .x-dm-input-pill{
+        order:1;flex:1 1 auto!important;min-width:0!important;
+        padding-right:44px!important}
+      html:not(#_):not(#_) .x-dm-input-bar .ca-dm-sticker{
+        position:absolute;right:62px;bottom:7px;z-index:3}
+      html:not(#_):not(#_) .x-dm-input-bar .ca-dm-send-clone{order:2}
+    }
 </style>
   </head>
   <body>

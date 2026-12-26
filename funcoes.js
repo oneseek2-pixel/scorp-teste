@@ -788,6 +788,18 @@
   }
 
   var modalPushed = false, modalReturnFocus = null, ignoreNextPop = false;
+  /* Modal/menu nasce do botao (dono 26/12 01:14): guarda o
+     ultimo toque p/ transform-origin na abertura/fechamento. */
+  var fnLastTap = null;
+  document.addEventListener('pointerdown', function (e) {
+    var b = e.target.closest &&
+      e.target.closest('button, a, [role="button"]');
+    if (!b) return;
+    var r = b.getBoundingClientRect();
+    fnLastTap = { x: r.left + r.width / 2, y: r.top + r.height / 2,
+      at: Date.now() };
+    window.__scorpLastTap = fnLastTap;
+  }, { passive: true, capture: true });
   function openModal(title, bodyHtml, actions) {
     var replacing = !!document.getElementById('scorp-funcoes-modal');
     if (replacing) document.getElementById('scorp-funcoes-modal').remove();
@@ -809,6 +821,12 @@
         '<div class="x-modal-body">' + bodyHtml + '</div>' +
         (actions ? '<div class="x-modal-footer">' + actions + '</div>' : '') +
       '</div>';
+    if (fnLastTap && Date.now() - fnLastTap.at < 1500) {
+      var box0 = backdrop.querySelector('.x-modal');
+      if (box0) box0.style.transformOrigin =
+        Math.round(fnLastTap.x) + 'px ' +
+        Math.round(fnLastTap.y) + 'px';
+    }
     backdrop.addEventListener('click', function (e) {
       if (e.target.closest('[data-close]')) { closeModal(); return; }
       if (e.target !== backdrop) return;
@@ -1904,7 +1922,7 @@
         return a + x.amountUsd; }, 0) - wd.withdrawals.reduce(function (a, x) {
         return a + x.amountUsd; }, 0)) * 100) / 100;
       var wmoney = function (v) {
-        return 'US$ ' + v.toFixed(2).replace('.', ','); };
+        return 'R$ ' + (v * 5.40).toFixed(2).replace('.', ','); };
       var extrato = wd.ledger.map(function (x) {
         return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
           esc(x.text || 'Publicação aprovada') + '</p><small>' +
@@ -1921,17 +1939,16 @@
       var canWithdraw = !!user && (monetHasPremium(user) || wbal > 0);
       body = '<div class="fn-monet">' + fnIllus('carteira') +
         '<div class="fn-monet-wallet"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path class="fn-ico-soft" d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span><div><small>Saldo</small><strong>' +
-        wmoney(wbal) + '</strong></div><div><small>Em real</small><strong>R$ ' +
-        (wbal * 5.40).toFixed(2).replace('.', ',') + '</strong></div></div>' +
-        '<small>Taxa fixa de teste: US$ 1 = R$ 5,40. Ambiente de teste: ' +
-        'nenhum Pix real sai até backend e conta de pagamento definitivos.</small>' +
+        wmoney(wbal) + '</strong></div></div>' +
+        '<small>Ambiente de teste: nenhum Pix real sai até backend ' +
+        'e conta de pagamento definitivos.</small>' +
         (canWithdraw ?
         '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M12 2l7 7-7 7-7-7Z"/><circle cx="12" cy="9" r="2.2"/><path d="M12 16v6"/></svg></span>Sacar</h3>' +
         '<label class="fn-monet-field">Chave Pix' +
         '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
-        '<label class="fn-monet-field">Valor (US$)' +
-        '<input id="fn-wallet-amount" type="number" min="0.10" step="0.10" ' +
-        'value="' + wbal.toFixed(2) + '"></label>' +
+        '<label class="fn-monet-field">Valor (R$)' +
+        '<input id="fn-wallet-amount" type="number" min="0.54" step="0.54" ' +
+        'value="' + (wbal * 5.40).toFixed(2) + '"></label>' +
         '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
         'id="fn-wallet-withdraw">Sacar</button>' +
         '<p id="fn-wallet-note" role="status"></p>'
@@ -2153,6 +2170,7 @@
     });
     bindPostRows();
     bindPageActions(route, user);
+    rollNumbers(page);
   }
   function bindArticleRows(st, user) {
     document.querySelectorAll('[data-read-article]').forEach(function (b) {
@@ -2265,6 +2283,52 @@
       b.onclick = function () { location.hash = '#post/' + b.dataset.openPost; };
     });
   }
+
+  /* Numeros que rolam (dono 26/12 01:12): contagem suave ao
+     abrir Carteira/Premium/Empresas; reduced-motion = direto. */
+  function rollNumbers(root) {
+    if (!root) return;
+    if (window.matchMedia &&
+        matchMedia('(prefers-reduced-motion: reduce)').matches)
+      return;
+    var els = root.querySelectorAll(
+      '.fn-monet-wallet strong, .fn-emp-price, ' +
+      '.fn-monet-row strong');
+    els.forEach(function (el, idx) {
+      if (el.dataset.fnRolled) return;
+      var text = el.textContent;
+      var m = /(\d{1,3}(?:\.\d{3})*|\d+)(?:,(\d+))?/.exec(text);
+      if (!m) return;
+      var target = parseFloat(m[1].replace(/\./g, '') +
+        (m[2] ? '.' + m[2] : ''));
+      if (!target) return;
+      el.dataset.fnRolled = '1';
+      var dec = m[2] ? m[2].length : 0;
+      var pre = text.slice(0, m.index);
+      var suf = text.slice(m.index + m[0].length);
+      var small = el.querySelector('small');
+      var sufHtml = small ? small.outerHTML : '';
+      if (small) suf = suf.replace(small.textContent, '');
+      var t0 = null, dur = 950;
+      function fmt(v) {
+        var parts = v.toFixed(dec).split('.');
+        parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        return pre + parts.join(',') + suf + sufHtml;
+      }
+      function step(ts) {
+        if (!t0) t0 = ts;
+        var k = Math.min(1, (ts - t0) / dur);
+        var ease = 1 - Math.pow(1 - k, 3);
+        el.innerHTML = fmt(target * ease);
+        if (k < 1) requestAnimationFrame(step);
+        else el.innerHTML = fmt(target);
+      }
+      setTimeout(function () {
+        requestAnimationFrame(step);
+      }, idx * 90);
+    });
+  }
+
   function bindPageActions(route, user) {
     if (route === 'articles') bindWriteButtons(user);
     if (route === 'carteira') {
@@ -2278,12 +2342,13 @@
           return;
         }
         var pix = document.getElementById('fn-wallet-pix').value.trim();
-        var amount = Math.round(parseFloat(
-          document.getElementById('fn-wallet-amount').value) * 100) / 100;
+        var amountBrl = parseFloat(
+          document.getElementById('fn-wallet-amount').value);
+        var amount = Math.round((amountBrl / 5.40) * 100) / 100;
         var d = monetLoad(user);
         if (!pix) { wnote('Digite a chave Pix.'); return; }
         if (!amount || amount < 0.10) {
-          wnote('Valor mínimo: US$ 0,10.'); return; }
+          wnote('Valor mínimo: R$ 0,54.'); return; }
         if (amount > monetBalance(d)) {
           wnote('Saldo insuficiente.'); return; }
         var masked = pix.length <= 4 ? '••••'
@@ -10798,7 +10863,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     }
   }
   /* As 5 opcoes do print, conversa de grupo/canal. */
-  function roomConvMenu(row) {
+  function roomConvMenu(row, forSwipe) {
     var id = row.dataset.fnRoom;
     var kind = row.dataset.fnRoomKind;
     var room = roomsList.items.filter(function (r) {
@@ -10812,7 +10877,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     } catch (e) {}
     var isOwner = room.role === 'owner' ||
       String(room.ownerId || '') === String(roomMeId());
-    openCtxMenu(room.name, [
+    var items = [
       { icon: CTX_ICON.mail,
         label: prefs.unread
           ? 'Marcar como lida' : 'Marcar como não lida',
@@ -10883,18 +10948,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
                 });
             });
         } }
-    ]);
+    ];
+    if (forSwipe) return items;
+    openCtxMenu(room.name, items);
   }
   /* As 5 opcoes do print, conversa 1-1. Fixar/arquivar/nao lida/
      excluir valem neste aparelho; silenciar usa a preferencia
      que a DM ja tinha. */
-  function dmConvMenu(item) {
+  function dmConvMenu(item, forSwipe) {
     var handle = dmConvHandle(item);
     if (!handle) return;
     var key = 'dm:' + handle.toLowerCase();
     var prefs = convPrefs(key);
     var dp = dmPrefs(handle);
-    openCtxMenu('@' + handle, [
+    var items = [
       { icon: CTX_ICON.mail,
         label: prefs.unread
           ? 'Marcar como lida' : 'Marcar como não lida',
@@ -10947,7 +11014,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
               toast('Conversa excluída neste aparelho.');
             });
         } }
-    ]);
+    ];
+    if (forSwipe) return items;
+    openCtxMenu('@' + handle, items);
   }
   function dmConvHandle(item) {
     var h = item.querySelector('.x-dm-conv-handle');
@@ -11447,6 +11516,134 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       ctxSuppressClickUntil = 0;
     }
   }, true);
+
+  /* Deslizar para acao nos chats (dono 26/12 01:12): swipe
+     horizontal revela as MESMAS 5 acoes do long-press (que
+     continua); vertical rola e cancela; toque normal intacto. */
+  var swipeState = null;
+  var SWIPE_W = 290;
+  function closeSwipe(animate) {
+    if (!swipeState) return;
+    var st = swipeState;
+    swipeState = null;
+    if (st.row) {
+      st.row.style.transition = animate
+        ? 'transform .24s cubic-bezier(.2,.8,.3,1)' : '';
+      st.row.style.transform = '';
+      st.row.classList.remove('fn-swiping');
+    }
+    if (st.actions) {
+      var a = st.actions;
+      if (animate) setTimeout(function () { a.remove(); }, 240);
+      else a.remove();
+    }
+  }
+  function swipeItems(row) {
+    return row.classList.contains('fn-room-row')
+      ? roomConvMenu(row, true) : dmConvMenu(row, true);
+  }
+  var SWIPE_SHORT = [
+    ['Não lida', 'Lida'], ['Fixar', 'Desafixar'],
+    ['Silenciar', 'Ativar'], ['Arquivar', 'Desarquivar'],
+    ['Excluir', 'Excluir']];
+  var SWIPE_BG = ['#1d9bf0', '#7856ff', '#f4900c', '#536471',
+    '#e0245e'];
+  function openSwipeActions(row) {
+    var items = swipeItems(row);
+    if (!items || !items.length) return null;
+    var r = row.getBoundingClientRect();
+    var box = document.createElement('div');
+    box.className = 'fn-swipe-actions';
+    box.style.top = r.top + 'px';
+    box.style.height = r.height + 'px';
+    box.style.right = Math.max(0, window.innerWidth - r.right) + 'px';
+    box.style.width = SWIPE_W + 'px';
+    box.innerHTML = items.map(function (it, i) {
+      var alt = /^(Marcar como lida|Desafixar|Ativar|Desarquivar)/
+        .test(it.label) ? 1 : 0;
+      return '<button type="button" data-fn-swipe="' + i +
+        '" style="background:' + SWIPE_BG[i] + '">' +
+        '<span class="fn-swipe-ico">' + (it.icon || '') + '</span>' +
+        '<span>' + SWIPE_SHORT[i][alt] + '</span></button>';
+    }).join('');
+    document.body.appendChild(box);
+    box.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fn-swipe]');
+      if (!b) return;
+      e.preventDefault(); e.stopPropagation();
+      var it = items[Number(b.dataset.fnSwipe)];
+      closeSwipe(true);
+      ctxSuppressClickUntil = Date.now() + 500;
+      if (it && it.fn) setTimeout(it.fn, 60);
+    });
+    return box;
+  }
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    if (e.target.closest && e.target.closest('.fn-swipe-actions')) {
+      if (swipeState) swipeState.ignoreUp = true;
+      return;
+    }
+    var row = e.target.closest &&
+      e.target.closest('.fn-room-row, .x-dm-conv-item');
+    if (swipeState && swipeState.open &&
+        (!row || row !== swipeState.row)) closeSwipe(true);
+    if (!row) return;
+    swipeState = { row: row, x: e.clientX, y: e.clientY,
+      dx: 0, horiz: false, open: false, actions: null,
+      wasOpen: false };
+  }, { passive: true });
+  document.addEventListener('pointermove', function (e) {
+    var st = swipeState;
+    if (!st || st.open) return;
+    var dx = e.clientX - st.x;
+    var dy = e.clientY - st.y;
+    if (!st.horiz) {
+      if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) {
+        swipeState = null; return;
+      }
+      if (dx > -14) return;
+      st.horiz = true;
+      ctxCancelPress();
+      st.actions = openSwipeActions(st.row);
+      if (!st.actions) { swipeState = null; return; }
+      st.row.classList.add('fn-swiping');
+    }
+    st.dx = Math.max(-SWIPE_W, Math.min(0, dx));
+    st.row.style.transition = 'none';
+    st.row.style.transform = 'translateX(' + st.dx + 'px)';
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  function swipeEnd() {
+    var st = swipeState;
+    if (st && st.ignoreUp) { st.ignoreUp = false; return; }
+    if (!st || !st.horiz) { if (st && !st.open) swipeState = null; return; }
+    ctxSuppressClickUntil = Date.now() + 500;
+    if (st.dx < -90) {
+      st.open = true;
+      st.row.style.transition =
+        'transform .24s cubic-bezier(.2,.8,.3,1)';
+      st.row.style.transform = 'translateX(-' + SWIPE_W + 'px)';
+    } else closeSwipe(true);
+  }
+  document.addEventListener('pointerup', swipeEnd,
+    { passive: true });
+  document.addEventListener('pointercancel', function () {
+    if (swipeState && !swipeState.open) closeSwipe(true);
+  }, { passive: true });
+  document.addEventListener('scroll', function () {
+    if (swipeState && swipeState.open) closeSwipe(true);
+  }, { passive: true, capture: true });
+  document.addEventListener('click', function (e) {
+    if (swipeState && swipeState.open &&
+        e.target.closest &&
+        e.target.closest('.fn-room-row, .x-dm-conv-item') ===
+          swipeState.row) {
+      e.preventDefault(); e.stopPropagation();
+      closeSwipe(true);
+    }
+  }, true);
+
   document.addEventListener('contextmenu', function (e) {
     var match = ctxMatch(e.target);
     if (!match) return;
