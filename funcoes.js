@@ -8709,10 +8709,33 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   var roomsList = { items: [], query: '', loadedAt: 0, loading: false,
     unavailable: false, retryAt: 0, error: '' };
   function roomsSection() { return document.querySelector('.fn-rooms'); }
+  function dmRequestsOpen() {
+    var tabs = document.querySelectorAll('.x-dm-tabs .x-tab');
+    for (var i = 0; i < tabs.length; i++) {
+      if (/Solicita/.test(tabs[i].textContent || '') &&
+          (tabs[i].classList.contains('active') ||
+           tabs[i].getAttribute('aria-selected') === 'true'))
+        return true;
+    }
+    return false;
+  }
+  document.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('.x-dm-tabs .x-tab'))
+      requestAnimationFrame(function () {
+        enhanceRooms(); paintRooms();
+      });
+  }, true);
   function enhanceRooms() {
     if (!/^#messages(\/|$)/.test(location.hash || '')) return;
     var pane = document.querySelector('.x-dm-list-pane');
     if (!pane) return;
+    /* Solicitações é só DM de pessoa: grupo/canal nunca ali,
+       nada pisando no vazio (print dono 00:47). */
+    if (dmRequestsOpen()) {
+      var sec0 = roomsSection();
+      if (sec0) sec0.style.display = 'none';
+      return;
+    }
     var section = roomsSection();
     if (!section) {
       section = document.createElement('section');
@@ -8829,7 +8852,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var section = roomsSection();
     if (!section) return;
     var list = section.querySelector('[data-fn-rooms-list]');
-    if (!roomLogged()) { section.style.display = 'none'; return; }
+    if (!roomLogged() || dmRequestsOpen()) {
+      section.style.display = 'none'; return;
+    }
     section.style.display = '';
     if (roomsList.unavailable) {
       list.innerHTML = '<p class="fn-rooms-note">Grupos e canais ainda ' +
@@ -9432,6 +9457,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         esc(m.imageUrl) + '"' + ratio + ' alt="Imagem enviada">' +
         '</button>';
     }
+    if (m.kind === 'sticker' && m.stickerUrl)
+      html += '<img class="ca-sticker-msg" src="' +
+        esc(m.stickerUrl) + '" alt="Figurinha" loading="lazy">';
     if (m.text)
       html += '<span class="fn-room-text">' + esc(m.text) + '</span>';
     html +=

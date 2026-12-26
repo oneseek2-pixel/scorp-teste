@@ -44,8 +44,8 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226chat2" defer></script>
-    <script src="./chat-anexos.js?v=20261226chat3" defer></script>
+    <script src="./funcoes.js?v=20261226fiel1" defer></script>
+    <script src="./chat-anexos.js?v=20261226fiel1" defer></script>
     <script src="./cadastro.js?v=20261226cad2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -3530,6 +3530,186 @@
       background:rgba(127,127,127,.16);color:inherit;font-family:inherit;
       font-size:12.5px;font-weight:600;padding:5px 10px;cursor:pointer}
     .fn-room-role-btns button:disabled{opacity:.5}
+    /* ===== Fidelidade prints Telegram + bugs pisando (dono 00:47) ===== */
+    /* Lista unica: salas dentro da mesma rolagem, sem teto interno
+       cortando linha nem barra preta no meio */
+    .fn-rooms{border:none!important;background:transparent!important;
+      flex:none!important}
+    .fn-rooms-list{max-height:none!important;overflow:visible!important}
+    .fn-rooms-head{display:none!important}
+    .x-dm-list-scroll{overflow-y:auto!important;min-height:0!important}
+    /* Selo inteiro: nome corta, selo nunca (cabecalho/lista/detalhes) */
+    .fn-room-head-name>span:first-child,.fn-room-name>span:first-child{
+      overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+    .fn-room-seal{flex:0 0 auto!important;display:inline-flex!important;
+      align-items:center;line-height:0}
+    .fn-room-seal svg{display:block;width:17px;height:17px}
+    .fn-room-name .fn-room-seal svg{width:16px;height:16px}
+    /* Composer nevoa transparente: sem barra preta atras, flutuando
+       sobre as mensagens desfocadas (prints 711FA4AA/4B1D82FB) */
+    .fn-room-col{position:relative}
+    html:not(#_):not(#_) .fn-room-composer,
+    html:not(#_):not(#_) .x-dm-composer-wrap,
+    html:not(#_):not(#_) .x-dm-input-bar{
+      background:transparent!important;box-shadow:none!important}
+    html:not(#_):not(#_) .fn-room-composer{
+      position:absolute!important;left:0;right:0;bottom:0;z-index:6;
+      padding:10px 10px calc(10px + env(safe-area-inset-bottom,0px))!important}
+    html.scorp-keyboard-open .fn-room-composer{padding-bottom:10px!important}
+    .fn-room-msgs{padding-bottom:88px!important}
+    .x-dm-chat-pane{position:relative!important}
+    html:not(#_):not(#_) .x-dm-composer-wrap{
+      position:absolute!important;left:0;right:0;bottom:0;z-index:6;
+      padding:10px!important}
+    .x-dm-messages,.x-dm-thread{padding-bottom:88px!important}
+    .fn-room-pill,html:not(#_):not(#_) .x-dm-input-pill,
+    .ca-round,.fn-room-send,html:not(#_):not(#_) .x-dm-send-btn{
+      background:rgba(44,44,48,.55)!important;
+      -webkit-backdrop-filter:blur(18px) saturate(1.5);
+      backdrop-filter:blur(18px) saturate(1.5);
+      border:1px solid rgba(255,255,255,.09)!important;
+      box-shadow:0 4px 18px rgba(0,0,0,.28)}
+    html[data-theme="light"] .fn-room-pill,
+    html[data-theme="light"] .x-dm-input-pill,
+    html[data-theme="light"] .ca-round,
+    html[data-theme="light"] .fn-room-send{
+      background:rgba(255,255,255,.55)!important;
+      border-color:rgba(0,0,0,.06)!important;color:#0f1419!important}
+    .fn-room-pill{border-radius:999px!important;min-height:48px;
+      padding:3px 8px 3px 16px!important;align-items:center!important}
+    .ca-round{flex-basis:48px!important;width:48px!important;
+      height:48px!important;color:#fff!important}
+    html[data-theme="light"] .ca-round{color:#0f1419!important}
+    .ca-send-round{background:#1d9bf0!important;color:#fff!important}
+    .ca-sticker-btn{color:rgba(235,235,245,.75)!important}
+    html[data-theme="light"] .ca-sticker-btn{color:rgba(60,60,67,.7)!important}
+    /* Foto/figurinha SEM moldura azul (print dono 00:48): so a
+       imagem limpa sobre o fundo; azul so no texto proprio */
+    .fn-room-bubble:has(> .fn-room-imgwrap):not(:has(> .fn-room-text)),
+    .fn-room-bubble:has(> .ca-sticker-msg):not(:has(> .fn-room-text)){
+      background:transparent!important;padding:0!important;
+      box-shadow:none!important;min-width:0!important}
+    .fn-room-bubble:has(> .fn-room-imgwrap) .fn-room-imgwrap{
+      border:none!important;margin:0!important;background:transparent!important}
+    .fn-room-bubble:has(> .fn-room-imgwrap):not(:has(> .fn-room-text)) .fn-room-time,
+    .fn-room-bubble:has(> .ca-sticker-msg):not(:has(> .fn-room-text)) .fn-room-time{
+      float:none;display:inline-block;margin:4px 2px 0;
+      background:rgba(28,28,30,.55);color:#fff;border-radius:999px;
+      padding:2px 8px;opacity:1;
+      -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+    .ca-sticker-msg{width:160px!important;border-radius:10px}
+    html:not(#_):not(#_) .x-dm-bubble:has(> img):not(:has(> span)){
+      background:transparent!important;padding:0!important;box-shadow:none!important}
+    html:not(#_):not(#_) .x-dm-bubble img{border:none!important}
+    /* Modais/sheets subindo suave, fechar descendo (nada seco) */
+    @keyframes fn-modal-up{from{opacity:.55;transform:translateY(88px)}
+      to{opacity:1;transform:translateY(0)}}
+    html:not(#_):not(#_):not(#_) .ca-sheet{
+      animation:caSheetUp .38s cubic-bezier(.32,.72,.24,1) both!important;
+      transition:transform .3s cubic-bezier(.32,.72,.24,1)!important}
+    html:not(#_):not(#_):not(#_) .x-modal,
+    html:not(#_):not(#_):not(#_) .x-sheet,
+    html:not(#_):not(#_):not(#_) .scorp-options-sheet{
+      animation:fn-modal-up .36s cubic-bezier(.32,.72,.24,1) both!important;
+      transition:transform .28s cubic-bezier(.32,.72,.24,1),opacity .28s ease!important}
+    .ca-sheet{
+      border-radius:28px 28px 0 0!important;background:#1c1c1e!important}
+    html[data-theme="light"] .ca-sheet{background:#f2f2f7!important}
+    @keyframes caSheetUp{from{transform:translateY(100%)}
+      to{transform:translateY(0)}}
+    .ca-sheet-wrap{animation:fn-backdrop-in .3s ease both}
+    .ca-sheet-wrap.ca-closing{opacity:0;transition:opacity .3s ease;
+      pointer-events:none}
+    .ca-sheet-wrap.ca-closing .ca-sheet{
+      animation:none!important;transform:translateY(100%)!important;
+      transition:transform .3s cubic-bezier(.32,.72,.24,1)!important}
+    .ca-sheet-body{flex:1!important;min-height:0!important}
+    .ca-sheet-grab{width:36px!important;height:5px!important;
+      background:rgba(150,150,160,.6)!important;margin:2px auto 6px!important}
+    .ca-sheet-x{flex-basis:38px!important;width:38px!important;
+      height:38px!important;background:rgba(120,120,128,.24)!important}
+    .ca-sheet-title{font-size:17px!important}
+    .ca-sheet-send{background:rgba(120,120,128,.32)!important;
+      padding:8px 20px!important;font-size:15px!important}
+    /* Barra de abas em pilula translucida, ativa circulo + azul */
+    .ca-tabs{background:rgba(44,44,48,.72)!important;border-radius:999px!important;
+      padding:5px!important;gap:0!important;
+      -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px)}
+    html[data-theme="light"] .ca-tabs{background:rgba(255,255,255,.75)!important}
+    .ca-tab{font-size:10.5px!important;opacity:.85!important;
+      padding:6px 0 5px!important;border-radius:999px!important}
+    .ca-tab svg{width:22px!important;height:22px!important}
+    .ca-tab.on{background:rgba(10,10,12,.55)!important;color:#0a84ff!important;
+      opacity:1!important}
+    html[data-theme="light"] .ca-tab.on{background:rgba(0,0,0,.08)!important}
+    /* Enquete fiel: secoes, card cinza, toggles verdes c/ icone */
+    .ca-label{text-align:left!important;font-size:13px!important;
+      letter-spacing:.02em!important;opacity:.55!important;
+      margin:18px 4px 8px!important}
+    [data-ca-title="Nova Enquete"] .ca-field{
+      background:#2c2c2e!important;border-radius:16px!important;
+      padding:15px 16px!important;margin-bottom:0!important}
+    html[data-theme="light"] [data-ca-title="Nova Enquete"] .ca-field{
+      background:#fff!important}
+    [data-ca-title="Nova Enquete"] [data-ca-opts] .ca-field{border-radius:0!important}
+    [data-ca-title="Nova Enquete"] [data-ca-opts] .ca-field:first-child{
+      border-radius:16px 16px 0 0!important}
+    .ca-toggle-row{padding:11px 4px!important;gap:12px!important}
+    .ca-toggle-ic{flex:0 0 30px;width:30px;height:30px;border-radius:8px;
+      display:flex;align-items:center;justify-content:center}
+    .ca-toggle-ic svg{width:18px;height:18px}
+    .ca-switch.on{background:#30d158!important}
+    /* Arquivo: linhas azuis em card (print CBEFD5E2) */
+    [data-ca-title="Arquivo"] .ca-big-btn{
+      background:#2c2c2e!important;color:#0a84ff!important;
+      border-radius:0!important;margin:0!important;padding:17px 16px!important;
+      font-size:16px!important;font-weight:500!important}
+    html[data-theme="light"] [data-ca-title="Arquivo"] .ca-big-btn{
+      background:#fff!important}
+    [data-ca-title="Arquivo"] .ca-big-btn:first-child{
+      border-radius:20px 20px 0 0!important}
+    [data-ca-title="Arquivo"] .ca-big-btn:nth-child(2){
+      border-radius:0 0 20px 20px!important;
+      border-top:1px solid rgba(127,127,127,.22)!important}
+    [data-ca-title="Arquivo"] .ca-file-ic{background:transparent!important;
+      color:#0a84ff!important;width:28px!important;height:28px!important;
+      flex-basis:28px!important}
+    /* Galeria Recentes: grade junta, circulo selecao (print 855E3852) */
+    .ca-gal-grid{gap:2px!important}
+    .ca-gal-item{border-radius:0!important}
+    .ca-gal-sel{width:26px!important;height:26px!important;
+      border:2px solid #fff!important;background:rgba(0,0,0,.25)!important}
+    .ca-gal-item.sel .ca-gal-sel{background:#0a84ff!important}
+    .ca-gal-item.sel img{transform:none!important;border-radius:0!important}
+    /* Figurinhas: secao caixa alta cinza + grade limpa (print F5A11EF3) */
+    .ca-stk-section{text-align:center;font-size:13px;font-weight:700;
+      letter-spacing:.05em;text-transform:uppercase;
+      color:rgba(235,235,245,.55);margin:14px 0 12px}
+    html[data-theme="light"] .ca-stk-section{color:rgba(60,60,67,.6)}
+    .ca-stk-grid{grid-template-columns:repeat(4,1fr)!important;gap:6px!important}
+    .ca-stk-item{background:transparent!important;border-radius:10px!important;
+      padding:2px!important}
+    .ca-src-tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:10px}
+    .ca-src-tabs button{flex:0 0 auto;border:none!important;cursor:pointer;
+      font-family:inherit;font-weight:600;font-size:13.5px;
+      padding:8px 15px;border-radius:999px;
+      background:rgba(120,120,128,.22);color:inherit}
+    .ca-src-tabs button.on{background:#0a84ff;color:#fff}
+    .x-dm-list-scroll:has(.fn-room-row) .x-m4a-empty-state{
+      display:none!important}
+    .fn-room-head-main{min-width:0!important}
+    .fn-room-head-text{flex:1;min-width:0;overflow:hidden}
+    .ca-personalize{flex:0 0 40px!important;width:40px!important;
+      height:40px!important}
+    .ca-personalize svg{width:20px;height:20px;display:block}
+    .fn-room-head{gap:6px!important}
+    .ca-sheet{height:min(92dvh,92dvh)}
+    .fn-room-bubble:has(> .fn-room-imgwrap):not(:has(> .fn-room-text)),
+    .fn-room-bubble:has(> .ca-sticker-msg):not(:has(> .fn-room-text)){
+      text-align:right}
+    @media (prefers-reduced-motion:reduce){
+      .ca-sheet,.ca-sheet-wrap{animation:none!important}
+      .ca-sheet-wrap.ca-closing .ca-sheet{transition:none!important}}
 </style>
   </head>
   <body>

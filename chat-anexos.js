@@ -88,8 +88,8 @@
     '.fn-rooms.ca-unified{border:none!important;background:transparent!important}',
     '.fn-rooms.ca-unified .fn-rooms-head{display:none!important}',
     /* fundo rabiscos mais claro/equilibrado (dono: escuro demais) */
-    '.ca-wall-light{background:linear-gradient(180deg,#16222e,#101a24 55%,#0d1620)!important}',
-    'html[data-theme="light"] .ca-wall-light{background:linear-gradient(180deg,#e8efe9,#dde8df)!important}',
+    '.ca-wall-light{background-color:#101a24!important}',
+    'html[data-theme="light"] .ca-wall-light{background-color:#e3ece4!important}',
     /* composer igual print: clipe redondo, pilula, mic/enviar redondo */
     '.ca-round{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:none!important;cursor:pointer;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg,#000) 78%,#808080 22%);color:var(--text-primary,#fff);transition:transform .15s}',
     '.ca-round:active{transform:scale(.92)}',
@@ -765,22 +765,27 @@
   var TABS = [
     ['galeria', 'Galeria', ICON.img],
     ['arquivo', 'Arquivo', ICON.file],
-    ['localizacao', 'Localização', ICON.pin],
     ['enquete', 'Enquete', ICON.poll],
     ['lista', 'Lista', ICON.list],
     ['audio', 'Áudio', ICON.audio]
   ];
   var sheetState = null;
-  function closeSheet() {
+  function closeSheet(instant) {
     var w = document.querySelector('.ca-sheet-wrap');
-    if (w) w.remove();
     if (sheetState && sheetState.cleanup) sheetState.cleanup();
     sheetState = null;
+    if (!w) return;
+    if (instant || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      w.remove(); return;
+    }
+    w.classList.add('ca-closing');
+    setTimeout(function () { w.remove(); }, 300);
   }
   function openSheet(title, activeTab, renderBody, onSend) {
-    closeSheet();
+    closeSheet(true);
     var wrap = document.createElement('div');
     wrap.className = 'ca-sheet-wrap';
+    wrap.dataset.caTitle = title;
     wrap.innerHTML = '<div class="ca-sheet" role="dialog" aria-label="' +
       esc(title) + '"><div class="ca-sheet-grab"></div>' +
       '<div class="ca-sheet-head">' +
@@ -831,7 +836,6 @@
   function openAttach(tab) {
     if (tab === 'galeria') return tabGaleria();
     if (tab === 'arquivo') return tabArquivo();
-    if (tab === 'localizacao') return tabLocalizacao();
     if (tab === 'enquete') return tabEnquete();
     if (tab === 'lista') return tabLista();
     if (tab === 'audio') return tabAudio();
@@ -1010,8 +1014,22 @@
     });
   }
 
+  var TOGGLE_ICON = {
+    showVoters: ['#0a84ff', '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'],
+    multiple: ['#ff9f0a', '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="m14.5 17.5 2 2 4-4"/>'],
+    allowAdd: ['#64d2ff', '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>'],
+    allowChange: ['#5e5ce6', '<path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/>'],
+    shuffle: ['#bf5af2', '<circle cx="8" cy="8" r="3"/><circle cx="16" cy="16" r="3"/><circle cx="16" cy="8" r="3"/><circle cx="8" cy="16" r="3"/>'],
+    quiz: ['#30d158', '<rect x="3" y="3" width="18" height="18" rx="4"/><path d="m8.5 12.5 2.5 2.5 5-5.5"/>']
+  };
   function toggleRow(id, title, desc, on) {
-    return '<div class="ca-toggle-row"><div><b>' + esc(title) +
+    var ic = TOGGLE_ICON[id] || ['#8e8e93', '<circle cx="12" cy="12" r="9"/>'];
+    return '<div class="ca-toggle-row">' +
+      '<span class="ca-toggle-ic" style="background:' + ic[0] + '">' +
+      '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" ' +
+      'stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round">' + ic[1] + '</svg></span>' +
+      '<div><b>' + esc(title) +
       '</b><small>' + esc(desc) + '</small></div>' +
       '<button type="button" class="ca-switch' + (on ? ' on' : '') +
       '" data-ca-toggle="' + id + '" aria-label="' + esc(title) +
@@ -1626,7 +1644,11 @@
                 'aqui. Tenta outro termo.</p>';
               return;
             }
-            area.innerHTML = '<div class="ca-stk-grid">' +
+            var srcLabel = { flye: 'Stickers', imgflip: 'Memes',
+              giphy: 'GIFs animados',
+              memestack: 'Memes estáticos' }[current] || 'Figurinhas';
+            area.innerHTML = '<p class="ca-stk-section">' +
+              esc(srcLabel) + '</p><div class="ca-stk-grid">' +
               items.map(function (it, i) {
                 return '<button type="button" class="ca-stk-item" ' +
                   'data-i="' + i + '" title="' + esc(it.name) + '">' +
