@@ -898,13 +898,7 @@
       e.preventDefault(); e.stopImmediatePropagation();
       openPlusMenu(imgBtn);
     }, true);
-    var sticker = document.createElement('button');
-    sticker.type = 'button';
-    sticker.className = 'ca-sticker-btn';
-    sticker.setAttribute('aria-label', 'Figurinhas');
-    sticker.innerHTML = ICON.sticker;
-    sticker.addEventListener('click', openStickers);
-    pill.appendChild(sticker);
+    /* figurinhazinha do canto fora (dono 14:12): no menu do + */
     send.classList.add('ca-round');
     function syncMic() {
       var has = !!input.value.trim();
