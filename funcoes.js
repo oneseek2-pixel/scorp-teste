@@ -4021,13 +4021,18 @@
         if (p.agentReplyTo) answered['ag:' + p.agentReplyTo] = 1;
       });
       var jobs = [];
+      var cutoff = Date.now() - 48 * 60 * 60 * 1000;
+      var fresh = function (p) {
+        var ts = Date.parse(p.createdAt || '');
+        return !ts || ts >= cutoff;
+      };
       /* menções ao @oscix */
       if (ox) {
         posts.forEach(function (p) {
           var text = String(p.content || '');
           if (!/@oscix\b/i.test(text)) return;
           if (p.authorId === ox.id || p.oscixReplyTo || p.agentReplyTo) return;
-          if (answered['ox:' + p.id]) return;
+          if (!fresh(p) || answered['ox:' + p.id]) return;
           jobs.push({ kind: 'oscix', post: p, question: text });
         });
       }
@@ -4036,7 +4041,7 @@
       agents.forEach(function (a) {
         posts.forEach(function (p) {
           if (p.authorId === meUser.id || p.oscixReplyTo || p.agentReplyTo) return;
-          if (answered['ag:' + p.id]) return;
+          if (!fresh(p) || answered['ag:' + p.id]) return;
           var parent = byId[p.parentId || p.replyToId];
           var isCommentOnMine = parent && parent.authorId === meUser.id;
           var mentionsMe = new RegExp('@' + meUser.username + '\\b', 'i').test(String(p.content || ''));
@@ -4061,12 +4066,16 @@
               (job.agent.tone ? '; tom/instrução do dono: ' + job.agent.tone : '') + '.'
             : ''
         });
+        if (!ans || !ans.text ||
+            /^Não consegui analisar isso agora/.test(ans.text)) continue;
         var prefix = job.kind === 'agent' ? '🤖 ' + job.agent.name + ' (agente): ' : '';
         var modelTag = PROVIDER_LABELS[ans.provider || 'oscix'] || 'Oscix';
         var content = prefix + ans.text +
           '\n\nØ via ' + modelTag + (ans.model ? ' · ' + ans.model : '') +
           (ans.source ? ' · Fonte: ' + ans.source + (ans.url ? ' · ' + ans.url : '') : '');
-        var reply = { id: uid('p'),
+        var reply = { id: job.kind === 'oscix'
+            ? 'oscix_reply_' + job.post.id
+            : 'agent_reply_' + job.agent.id + '_' + job.post.id,
           authorId: job.kind === 'oscix' ? ox.id : meUser.id,
           content: content.slice(0, 900),
           parentId: job.post.parentId || job.post.replyToId || job.post.id,

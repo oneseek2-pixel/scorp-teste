@@ -33,6 +33,8 @@
     if(__st&&__st.settings&&__st.settings.theme!==__th){__st.settings.theme=__th;
       localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}
     document.documentElement.setAttribute('data-theme',__th);
+    var __tc=document.querySelector('meta[name="theme-color"]');
+    if(__tc)__tc.setAttribute('content',__th==='light'?'#ffffff':'#000000');
     new MutationObserver(function(){
       var cur=document.documentElement.getAttribute('data-theme');
       var saved=null;try{saved=localStorage.getItem('scorp_theme_boot')}catch(_){}
@@ -42,7 +44,7 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225dm2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261225a11y1" defer></script>
+    <script src="./funcoes.js?v=20261225oscix1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
@@ -2693,7 +2695,9 @@
     .fn-pers-btn-body{display:flex;flex-direction:column;gap:1px}
     .fn-set-panel{padding:2px 16px 8px}
     html:not(#_):not(#_) .fn-settings-sheet .delta-set-row{
-      min-height:44px!important;padding:6px 12px!important;gap:10px!important}
+      min-height:44px!important;padding:6px 12px!important;gap:10px!important;
+      border-bottom:none!important}
+    #fn-set-back[hidden]{display:block!important;visibility:hidden}
     html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-title{
       font-size:14.5px!important}
     html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-sub{
