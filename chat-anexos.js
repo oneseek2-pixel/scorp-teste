@@ -1508,7 +1508,6 @@
   }
   setInterval(tick, 900);
   tick();
-})();
 
   /* ---------- figurinhas: Flye / Imgflip / GIPHY / MemeStack ----------
      Imgflip get_memes e MemeStack /v1 sao publicos sem chave.
@@ -1792,3 +1791,5 @@
   setInterval(function () {
     try { enhancePersonalize(); } catch (e) {}
   }, 1200);
+
+})();
