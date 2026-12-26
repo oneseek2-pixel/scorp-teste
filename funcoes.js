@@ -125,28 +125,21 @@
     if (!r.ok || !data || !data.ok)
       throw new Error((data && data.error) ||
         'Não foi possível resgatar agora. Tente de novo.');
-    try {
-      localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
-        activatedAt: new Date().toISOString(),
-        expiresAt: data.expiresAt, premiumDurationDays: 30 }));
-    } catch (e) {}
+    meCache = data.user || null;
     stateCache = null;
     return data;
   }
-  function premiumRecord() {
-    try {
-      var r = JSON.parse(localStorage.getItem('scorp_premium_local_v1') || 'null');
-      if (r && r.expiresAt && Date.parse(r.expiresAt) > Date.now()) return r;
-    } catch (e) {}
-    return null;
-  }
-  function patchPremiumUser(u) {
-    var r = premiumRecord();
-    if (!r || !u) return u;
-    return Object.assign({}, u, {
-      premiumTier: 'premium', verified: u.verified && u.verified !== 'none' ? u.verified : 'blue',
-      premiumExpiresAt: r.expiresAt, premiumActivatedAt: r.activatedAt, premiumDurationDays: 30,
-    });
+  /* Premium so existe se o servidor disser (maratona 2026-12-25):
+     registro local forjavel nao concede selo, coracao nem monetizacao. */
+  try {
+    localStorage.removeItem('scorp_premium_local_v1');
+    localStorage.removeItem('scorp_used_premium_tokens_v1');
+  } catch (e) {}
+  function serverPremium(user) {
+    var u = user || meCache ||
+      (sessionSnapshot() && sessionSnapshot().user);
+    return !!(u && u.premiumTier === 'premium' &&
+      (!u.premiumExpiresAt || Date.parse(u.premiumExpiresAt) > Date.now()));
   }
 
   /* ---------- endpoints que faltam no servidor de teste ---------- */
@@ -460,25 +453,6 @@
 
     var res = await origFetch(input, init);
     if (path.split('?')[0] === '/api/state') noteStateArrived();
-    /* Premium resgatado localmente aparece no perfil/estado */
-    if (premiumRecord() && res.ok &&
-        (path.split('?')[0] === '/api/auth/me' || path.split('?')[0] === '/api/state')) {
-      try {
-        var data = await res.clone().json();
-        var user = await me();
-        if (user) {
-          if (data.user && data.user.id === user.id) data.user = patchPremiumUser(data.user);
-          if (Array.isArray(data.users))
-            data.users = data.users.map(function (x) { return x.id === user.id ? patchPremiumUser(x) : x; });
-          var keep = {};
-          ['x-state-updated-at', 'etag'].forEach(function (name) {
-            var v = res.headers.get(name);
-            if (v) keep[name] = v;
-          });
-          return jsonRes(res.status, data, keep);
-        }
-      } catch (e) {}
-    }
     return res;
   };
 
@@ -6393,7 +6367,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
 
   function monetHasPremium(user) {
-    if (premiumRecord()) return true;
     if (!user) return false;
     if (user.premiumExpiresAt &&
         Date.parse(user.premiumExpiresAt) > Date.now()) return true;
@@ -6669,7 +6642,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var root = document.documentElement;
     root.style.setProperty('--fn-accent', fnPersGet('scorp_accent', '#1d9bf0'));
     root.style.setProperty('--fn-heart',
-      premiumRecord() ? fnPersGet('scorp_heart', '#f91880') : '#f91880');
+      serverPremium() ? fnPersGet('scorp_heart', '#f91880') : '#f91880');
     var fs = fnPersGet('scorp_font_scale', 'padrao');
     root.style.setProperty('--fn-font-scale', fs === 'pequeno' ? '.92' : fs === 'grande' ? '1.12' : '1');
     root.classList.toggle('fn-reduce-motion',
@@ -6681,7 +6654,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         el.getAttribute('aria-label').replace(/Sc\u00f8rp/g, 'Scorp')); });
   }
   function buildPersSection() {
-    var prem = !!premiumRecord();
+    var prem = serverPremium();
     var sec = document.createElement('div');
     sec.id = 'fn-pers'; sec.className = 'fn-pers';
     function swatches(list, key, current, disabled) {
@@ -7073,7 +7046,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
 
   /* Premium zumbi: esconde barra antiga com codigo de exemplo */
   function hidePremiumZombie() {
-    document.querySelectorAll('input[placeholder*="SCORP-VIP"]').forEach(function(i){
+    document.querySelectorAll('input.scorp-prem-token-input').forEach(function(i){
       var box=i.closest('section,div'); if(box) box.style.display='none'; });
   }
 
