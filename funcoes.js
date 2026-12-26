@@ -871,7 +871,7 @@
       esc(text) + '</span></button>';
   }
 
-  var renderSeq = 0, lastRouteAt = 0, titleBeforePage = null, fnPushed = false;
+  var renderSeq = 0, titleBeforePage = null;
   var fnPendingRoute = null, fnPaintedRoute = null;
   function syncNavActive(oscix) {
     document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
@@ -924,12 +924,12 @@
   }
   window.addEventListener('hashchange', function () {
     setTimeout(cleanupInjected, 60); });
-  function closePage() {
+  function closePage(keepHash) {
+    renderSeq++; /* Voltar durante o carregamento cancela o render */
     fnPendingRoute = null; fnPaintedRoute = null;
     delete document.documentElement.dataset.fnRoute;
     syncNavActive(false);
-    /* QA 17:03: apos Voltar, URL/titulo ficavam da pagina fechada */
-    if (currentRoute()) {
+    if (!keepHash && currentRoute()) {
       try { history.replaceState(null, '', location.pathname + location.search + '#home'); }
       catch (e) {}
     }
@@ -938,38 +938,130 @@
     var modal = document.getElementById('scorp-funcoes-modal');
     if (modal) { modal.remove(); modalPushed = false; modalReturnFocus = null; }
     var page = document.getElementById('scorp-funcoes-page');
-    if (page) { renderSeq++; page.remove(); }
-    fnPushed = false;
+    if (page) page.remove();
     cleanupInjected();
     if (titleBeforePage !== null) { document.title = titleBeforePage; titleBeforePage = null; }
   }
-  /* Voltar do navegador fecha o painel e libera o menu (bug QA 16:13):
-     abrir página empurra um estado; popstate fecha. */
+  /* Historico unico (maratona 2026-12-25): clique empurra a entrada
+     ANTES de carregar; hash/deep-link usa a entrada que ja existe e
+     reafirma a URL depois do reset do bundle (replaceState, sem
+     hashchange). Bundle nao usa history.back/pushState: todo
+     popstate e Voltar/Avancar real. */
+  function openRoute(route, mode) {
+    var page = document.getElementById('scorp-funcoes-page');
+    if (page && (fnPaintedRoute === route || fnPendingRoute === route)) {
+      if (location.hash !== '#' + route) {
+        try { history.replaceState({ fnPage: route }, '',
+          location.pathname + location.search + '#' + route); } catch (e) {}
+      }
+      return;
+    }
+    if (mode === 'push') {
+      try { history.pushState({ fnPage: route }, '',
+        location.pathname + location.search + '#' + route); } catch (e) {}
+    } else if (mode === 'replace') {
+      var seqAtOpen = renderSeq + 1;
+      setTimeout(function () {
+        if (seqAtOpen !== renderSeq) return;
+        if (fnPendingRoute !== route && fnPaintedRoute !== route) return;
+        if (location.hash === '#' + route) return;
+        try { history.replaceState({ fnPage: route }, '',
+          location.pathname + location.search + '#' + route); } catch (e) {}
+      }, 0);
+    }
+    renderPage(route);
+  }
   window.addEventListener('popstate', function () {
     if (ignoreNextPop) { ignoreNextPop = false; return; }
     if (document.getElementById('scorp-funcoes-modal')) { closeModal(true); return; }
-    /* Bundle volta no historico ao ver hash desconhecido enquanto a
-       pagina ainda carrega: nao e Voltar do usuario, nao fecha. */
-    if (Date.now() - lastRouteAt < 2500 &&
-        (fnPendingRoute || fnPaintedRoute)) {
-      /* Bundle fez history.back() ao ver hash da nossa pagina:
-         nao e Voltar do usuario. Reafirma a rota e fica. */
-      var r0 = fnPendingRoute || fnPaintedRoute;
-      try { history.replaceState(null, '',
-        location.pathname + location.search + '#' + r0); } catch (e) {}
-      return;
-    }
-    if (document.getElementById('scorp-funcoes-page')) closePage();
+    if (currentRoute()) return; /* hashchange pinta a rota pousada */
+    if (document.getElementById('scorp-funcoes-page') || fnPendingRoute)
+      closePage();
   });
+  function pageHeaderHtml(route) {
+    if (route === 'oscix') return '';
+    return '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
+      (route === 'empresas' || route === 'premium'
+        ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
+          (route === 'premium' ? 'Scorp Premium' : 'Empresarial Premium') +
+          verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
+            .replace('x-verified-icon', 'fn-emp-seal-icon') +
+          '</span>' +
+          '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
+          'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
+          'align-items:center;justify-content:center">✕</button>'
+        : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
+          '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>') +
+      (route === 'articles'
+        ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
+        : '') +
+      '</div></header>';
+  }
+  function ensurePage(route) {
+    var page = document.getElementById('scorp-funcoes-page');
+    if (page && ((route === 'oscix') !==
+        (page.parentNode && page.parentNode.classList &&
+         page.parentNode.classList.contains('x-main')))) {
+      page.remove(); page = null; restoreMain();
+    }
+    if (page) return page;
+    page = document.createElement('div');
+    page.id = 'scorp-funcoes-page';
+    if (route === 'oscix') {
+      var main = document.querySelector('main.x-main');
+      page.style.cssText = 'position:relative;overflow:hidden;box-sizing:border-box;' +
+        'background:var(--bg);width:100%;flex:1 1 auto;min-height:0';
+      if (main) {
+        Array.prototype.forEach.call(main.children, function (el) {
+          if (!el.classList.contains('x-sticky-header')) {
+            mainHidden.push({ el: el, display: el.style.display });
+            el.style.display = 'none';
+          }
+        });
+        main.style.height = 'var(--fn-vvh,100dvh)';
+        main.style.overflow = 'hidden';
+        main.appendChild(page);
+      } else document.body.appendChild(page);
+    } else {
+      page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
+        'background:var(--bg);box-sizing:border-box;' +
+        'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+      document.body.appendChild(page);
+    }
+    return page;
+  }
+  function paintPageShell(route, seq) {
+    if (fnPaintedRoute === route &&
+        document.getElementById('scorp-funcoes-page')) return;
+    var page = ensurePage(route);
+    page.innerHTML =
+      '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
+      'overflow-wrap:anywhere' + (route === 'oscix' ? ';height:100%;display:flex;flex-direction:column;padding-bottom:0' : '') + '">' +
+        pageHeaderHtml(route) +
+        '<div class="scorp-subpage-body" aria-busy="true"' +
+        (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:var(--fn-oscix-pad,12px)"' : '') +
+        '></div></section>';
+    var fnBack = document.getElementById('fn-back');
+    if (fnBack) fnBack.addEventListener('click', function () {
+      closePage(); location.hash = '#home';
+    });
+    /* Skeleton so se demorar: cache quente pinta sem flash. */
+    setTimeout(function () {
+      if (seq !== renderSeq || fnPendingRoute !== route) return;
+      var bodyEl = page.querySelector('.scorp-subpage-body');
+      if (bodyEl && !bodyEl.children.length)
+        bodyEl.innerHTML = feedSkeletonHtml();
+    }, 150);
+  }
   async function renderPage(route) {
     /* FAB fora desde o clique, nao so quando a pagina pinta
        (estado demora e o publicar vazava por cima) */
     document.documentElement.dataset.fnRoute = route;
     fnPendingRoute = route;
     var seq = ++renderSeq;
-    lastRouteAt = Date.now();
     if (titleBeforePage === null) titleBeforePage = document.title;
     document.title = ROUTES[route] + ' · Scorp';
+    paintPageShell(route, seq);
     /* Lag para aparecer (dono, 17:00): a pagina esperava o estado
        inteiro do servidor (1,8 MB, Render dormindo = segundos) antes
        de pintar. Oscix nao precisa de estado: pinta ja e o usuario
@@ -980,8 +1072,11 @@
       user = meCache;
       me().then(function (u) { user = u; });
     } else {
-      st = await state(false).catch(function () { return { posts: [], users: [], spaces: [] }; });
-      user = await me();
+      var both = await Promise.all([
+        state(false).catch(function () {
+          return { posts: [], users: [], spaces: [] }; }),
+        me() ]);
+      st = both[0]; user = both[1];
     }
     if (!st.spaces || !st.spaces.length) {
       /* API sem Spaces (ou fetch falhou): usa o estado que o bundle
@@ -1777,71 +1872,12 @@
         '</div></div>';
     }
 
-    var page = document.getElementById('scorp-funcoes-page');
-    if (page && ((route === 'oscix') !==
-        (page.parentNode && page.parentNode.classList &&
-         page.parentNode.classList.contains('x-main')))) {
-      page.remove(); page = null; restoreMain();
-    }
     cleanupInjected();
-    if (!page) {
-      if (!fnPushed) {
-        try { history.pushState({ fnPage: route }, '', location.href); fnPushed = true; } catch (e) {}
-      }
-      page = document.createElement('div');
-      page.id = 'scorp-funcoes-page';
-      if (route === 'oscix') {
-        /* Pagina propria (ordem do dono 16:49): nao abre na frente do
-           feed. Entra na coluna central, o conteudo do feed sai de
-           cena (navegou), topbar do site e barra/menu continuam. */
-        var main = document.querySelector('main.x-main');
-        /* Barra no lugar certo (dono 17:20): a pagina entra DEPOIS da
-           topbar no main flex; com altura cheia ela nascia abaixo da
-           tela, focar rolava a janela e nunca voltava. flex:1 +
-           min-height:0 ocupa so o espaco entre topbar e fim da tela. */
-        page.style.cssText = 'position:relative;overflow:hidden;box-sizing:border-box;' +
-          'background:var(--bg);width:100%;flex:1 1 auto;min-height:0';
-        if (main) {
-          Array.prototype.forEach.call(main.children, function (el) {
-            if (!el.classList.contains('x-sticky-header')) {
-              mainHidden.push({ el: el, display: el.style.display });
-              el.style.display = 'none';
-            }
-          });
-          main.style.height = 'var(--fn-vvh,100dvh)';
-          main.style.overflow = 'hidden';
-          main.appendChild(page);
-        } else document.body.appendChild(page);
-      } else {
-        page.style.cssText = 'position:fixed;inset:0;overflow-y:auto;overflow-x:hidden;z-index:230;' +
-          'background:var(--bg);box-sizing:border-box;' +
-          'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
-        document.body.appendChild(page);
-      }
-    }
+    var page = ensurePage(route);
     page.innerHTML =
       '<section class="scorp-subpage" style="max-width:600px;margin:0 auto;box-sizing:border-box;' +
       'overflow-wrap:anywhere' + (route === 'oscix' ? ';height:100%;display:flex;flex-direction:column;padding-bottom:0' : '') + '">' +
-        /* x-sticky-header: safe-area + fundo opaco + z da topbar do
-           bundle (sem ele o header grudava sob o notch ao rolar).
-           Artigos: botão Escrever na direita da topbar, como no X. */
-        (route === 'oscix' ? '' :
-        '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
-          (route === 'empresas' || route === 'premium'
-            ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
-              (route === 'premium' ? 'Scorp Premium' : 'Empresarial Premium') +
-              verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
-                .replace('x-verified-icon', 'fn-emp-seal-icon') +
-              '</span>' +
-              '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
-              'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
-              'align-items:center;justify-content:center">✕</button>'
-            : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
-              '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>') +
-          (route === 'articles'
-            ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
-            : '') +
-        '</div></header>') +
+        pageHeaderHtml(route) +
         '<div class="scorp-subpage-body"' +
         (route === 'oscix' ? ' style="flex:1;min-height:0;display:flex;flex-direction:column;padding-top:8px;padding-bottom:var(--fn-oscix-pad,12px)"' : '') +
         '>' + body + '</div>' +
@@ -1851,14 +1887,11 @@
     /* Rota propria no hash (QA 17:48): o bundle reseta hash
        desconhecido p/ #home; replaceState nao dispara hashchange,
        entao reafirma a rota sem o bundle reagir. */
-    var assertHash = function () {
-      if (document.getElementById('scorp-funcoes-page') &&
-          location.hash !== '#' + route) {
-        try { history.replaceState(null, '',
-          location.pathname + location.search + '#' + route); } catch (e) {}
-      }
-    };
-    assertHash(); setTimeout(assertHash, 700); setTimeout(assertHash, 1800);
+    if (seq === renderSeq && fnPaintedRoute === route &&
+        location.hash !== '#' + route) {
+      try { history.replaceState({ fnPage: route }, '',
+        location.pathname + location.search + '#' + route); } catch (e) {}
+    }
     var fnBack = document.getElementById('fn-back');
     if (fnBack) fnBack.addEventListener('click', function () {
       /* O bundle já resetou o hash p/ #home: só trocar o hash não
@@ -1868,15 +1901,8 @@
     page.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
         var target = (b.dataset.go || '').replace(/^#/, '');
-        if (ROUTES[target]) {
-          try { history.replaceState(null, '',
-            location.pathname + location.search + '#' + target); }
-          catch (e) {}
-          renderPage(target);
-        } else {
-          closePage();
-          location.hash = b.dataset.go;
-        }
+        if (ROUTES[target]) openRoute(target, 'push');
+        else { closePage(true); location.hash = b.dataset.go; }
       });
     });
     page.querySelectorAll('[data-open-space]').forEach(function (b) {
@@ -2377,15 +2403,9 @@
   }
   function onHash() {
     var route = currentRoute();
-    var page = document.getElementById('scorp-funcoes-page');
-    if (route) { renderPage(route); return; }
-    /* O bundle reseta hash desconhecido p/ #home logo após abrirmos a
-       página: esse reset não é navegação do usuário, não fecha nem
-       cancela o render. Navegação real fecha via dock/menu/Escape ou
-       hash de outra rota conhecida. */
-    if ((location.hash === '#home' || location.hash === '') &&
-        Date.now() - lastRouteAt < 2500) return;
-    if (page) closePage();
+    if (route) { openRoute(route, 'replace'); return; }
+    if (document.getElementById('scorp-funcoes-page') || fnPendingRoute)
+      closePage();
     cleanupInjected();
   }
   /* Midia quebrada (maratona 2026-12-25): imagem que falha some sem
@@ -2422,10 +2442,10 @@
         if (userTouched) return;
         var h = location.hash || '';
         if (h !== '' && h !== '#home' && h !== '#' + initialRoute) return;
-        if (fnPaintedRoute === initialRoute &&
-            document.getElementById('scorp-funcoes-page')) return;
-        try { history.replaceState(null, '',
+        try { history.replaceState({ fnPage: initialRoute }, '',
           location.pathname + location.search + '#' + initialRoute); } catch (e) {}
+        if (fnPaintedRoute === initialRoute || fnPendingRoute === initialRoute)
+          return;
         renderPage(initialRoute);
       }, ms);
     });
@@ -2488,14 +2508,14 @@
       .trim().replace(/\s+/g, ' ');
   }
   function goMenuTarget(hash) {
-    closePage(); closeModal();
+    closeModal();
+    var seqAtClick = renderSeq;
+    var hashAtClick = location.hash;
     setTimeout(function () {
+      if (renderSeq !== seqAtClick && location.hash !== hashAtClick) return;
       var route = hash.replace('#', '');
-      if (ROUTES[route]) {
-        try { history.replaceState(null, '',
-          location.pathname + location.search + hash); } catch (e) {}
-        renderPage(route);
-      } else location.hash = hash;
+      if (ROUTES[route]) openRoute(route, 'push');
+      else { closePage(true); location.hash = hash; }
     }, 120);
   }
   function confirmSair() {
@@ -4039,14 +4059,9 @@
 
   /* ---------- botão Ø na navegação ---------- */
   function openOscix() {
-    /* QA 17:38: de outra pagina (Perfil), abrir direto fazia o
-       bundle trocar p/ #home e re-renderizar o main por cima do
-       painel (precisava 2o clique). Passa pelo #home primeiro. */
-    var h = location.hash;
-    if (h && h !== '#home' && h !== '#oscix') {
-      location.hash = '#home';
-      setTimeout(function () { location.hash = '#oscix'; renderPage('oscix'); }, 400);
-    } else { location.hash = '#oscix'; renderPage('oscix'); }
+    /* pushState e invisivel ao bundle: abre direto de qualquer tela
+       e Voltar restaura a anterior, sem entrada #home no meio. */
+    openRoute('oscix', 'push');
   }
   /* Icone Oscix fiel a imagem do dono (24/12 02:14; detalhes no
      olho cobrados 15:49): circulo, corte diagonal largo, dois
