@@ -2614,6 +2614,7 @@
     }
     clone.addEventListener('click', function () {
       closeDrawer();
+      if (entry[1] === '#sair' && !token()) { location.hash = '#login'; return; }
       if (entry[1] === '#sair') setTimeout(confirmSair, 140);
       else goMenuTarget(entry[1]);
     });
@@ -2662,6 +2663,15 @@
       if (keep && el.parentNode !== nav) nav.appendChild(el);
       if (keep) el.classList.remove('secondary');
     });
+    /* visitante nao sai de conta nenhuma: ultimo item vira Entrar */
+    var sairEl = drawer.querySelector('[data-fn-label="Sair"]');
+    if (sairEl) {
+      var wantLabel = token() ? 'Sair' : 'Entrar';
+      var lab = sairEl.querySelector('.x-nav-label') ||
+        sairEl.querySelector('span:last-child');
+      if (lab && lab.textContent !== wantLabel) lab.textContent = wantLabel;
+      sairEl.setAttribute('aria-label', wantLabel);
+    }
     /* ordem exata da lista, so se mudou (sem loop no observer) */
     var visible = Array.prototype.slice.call(nav.querySelectorAll('.x-drawer-item'))
       .filter(function (el) { return el.style.display !== 'none'; });
@@ -7401,7 +7411,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   window.addEventListener('hashchange', function () {
     setTimeout(syncChrome, 60); setTimeout(syncChrome, 450);
   });
-  setInterval(function () { if (!document.hidden) syncChrome(); }, 900);
+  setInterval(function () { if (!document.hidden) syncChrome(); }, 2500);
   if (document.readyState === 'loading')
     document.addEventListener('DOMContentLoaded', onHash);
   else onHash();
