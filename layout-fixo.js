@@ -62,6 +62,10 @@
   }
 
   function injectCreatorIllus() {
+    /* dono 03:02: ilustracao azul no topo do Creator fora */
+    document.querySelectorAll('.fn-illus-creator')
+      .forEach(function (el) { el.remove(); });
+    return;
     if (location.hash !== '#analytics') return;
     if (document.querySelector('.fn-illus-creator')) return;
     var main = document.querySelector('main');

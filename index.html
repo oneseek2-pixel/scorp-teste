@@ -44,12 +44,12 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226dono0256" defer></script>
-    <script src="./chat-anexos.js?v=20261226dono0256" defer></script>
-    <script src="./leva-topbar.js?v=20261226dono0256" defer></script>
+    <script src="./funcoes.js?v=20261226dono0305" defer></script>
+    <script src="./chat-anexos.js?v=20261226dono0305" defer></script>
+    <script src="./leva-topbar.js?v=20261226dono0305" defer></script>
     <script src="./cadastro.js?v=20261226cad3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
+    <script src="./layout-fixo.js?v=20261226dono0305" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -4163,6 +4163,66 @@
       border-radius:99px!important;background:#1d9bf0!important}
     html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .scorp-tab-glider{
       display:none!important}
+
+    /* ===== Dono 03:02: Creator limpo, curtos fullscreen com
+       Saiba mais, post visivel ao segurar ===== */
+    .fn-illus-creator{display:none!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-monet{
+      padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-monet-field input{
+      background:rgba(127,127,127,.18)!important;color:inherit!important;
+      border:none!important;border-radius:14px!important;
+      padding:0 16px!important;height:50px!important;width:100%!important;
+      box-sizing:border-box!important;margin-top:8px!important}
+    html[data-theme="light"]:not(#_):not(#_) .fn-monet-field input{
+      background:#eff3f4!important;color:#0f1419!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-monet-wallet{
+      display:block!important}
+    /* video curto preenche a tela */
+    html:not(#_):not(#_):not(#_):not(#_) .scorp-shorts-overlay{
+      inset:0!important;height:100dvh!important}
+    html:not(#_):not(#_):not(#_):not(#_) .scorp-shorts-overlay .scorp-short-video{
+      width:100%!important;height:100%!important;max-width:none!important;
+      max-height:none!important;object-fit:cover!important}
+    html:not(#_):not(#_):not(#_):not(#_) .scorp-shorts-overlay .scorp-short-caption{
+      max-width:calc(100vw - 92px)!important}
+    .lt-short-ads{margin-top:10px;max-width:calc(100vw - 92px)}
+    .lt-short-ads .lt-ads-cta{width:100%}
+    /* segurar post: post nitido acima, fundo leve sem borrao */
+    html:not(#_):not(#_):not(#_):not(#_) .fn-ctx-backdrop{
+      background:rgba(0,0,0,.18)!important;backdrop-filter:none!important;
+      -webkit-backdrop-filter:none!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-ctx-backdrop.fn-ctx-with-preview{
+      flex-direction:column!important;justify-content:flex-end!important;
+      align-items:center!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-ctx-preview{
+      width:100%!important;max-width:420px!important;
+      max-height:36dvh!important;overflow:hidden!important;
+      background:var(--bg,#000)!important;border-radius:20px!important;
+      margin:auto 0 10px!important;pointer-events:none!important;
+      box-shadow:0 14px 44px rgba(0,0,0,.45)!important;flex:0 1 auto!important}
+    html[data-theme="light"]:not(#_):not(#_) .fn-ctx-preview{
+      background:#fff!important;color:#0f1419!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-ctx-with-preview .fn-ctx-menu{
+      max-height:52dvh!important;flex:0 0 auto!important}
+
+    /* Dono 03:04: botao branco vira cinza leve; ativo azul */
+    html:not(#_):not(#_):not(#_):not(#_) button.fn-gray-btn{
+      background:#d7dbdc!important;background-color:#d7dbdc!important;
+      color:#0f1419!important;border-color:transparent!important}
+    html[data-theme="light"]:not(#_):not(#_) button.fn-gray-btn{
+      background:#e7e9ea!important;background-color:#e7e9ea!important}
+    html:not(#_):not(#_):not(#_):not(#_) button.fn-blue-btn{
+      background:#1d9bf0!important;background-color:#1d9bf0!important;
+      color:#fff!important;border-color:transparent!important}
+
+    /* Dono 03:05: pesquisa aberta, largura toda */
+    html:not(#_):not(#_):not(#_):not(#_) .fn-search-host{
+      flex:1 1 auto!important;width:100%!important;min-width:0!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-search-input-wrap.fn-search{
+      width:100%!important;max-width:none!important;margin-left:0!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-search-input-wrap.fn-search .x-search-input{
+      flex:1 1 auto!important;min-width:0!important;width:auto!important}
 </style>
   </head>
   <body>

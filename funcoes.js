@@ -6650,10 +6650,10 @@
         var input = wrap.querySelector('.x-search-input, input');
         if (!input) return;
         wrap.dataset.fnSearch = '1';
-        wrap.classList.add('fn-search', 'fn-search-min');
+        wrap.classList.add('fn-search', 'fn-search-open');
         wrap.setAttribute('role', 'button');
         wrap.setAttribute('aria-label', 'Abrir pesquisa');
-        wrap.setAttribute('aria-expanded', 'false');
+        wrap.setAttribute('aria-expanded', 'true');
         var host = wrap.closest('form') || wrap.parentElement;
         if (host) host.classList.add('fn-search-host');
         /* DM (dono 23:59): pesquisa na topbar; abrir some o icone
@@ -6684,7 +6684,7 @@
           if (input.value && input.value.trim()) return;
           wrap.classList.add('fn-search-min');
           wrap.classList.remove('fn-search-open');
-          wrap.setAttribute('aria-expanded', 'false');
+          wrap.setAttribute('aria-expanded', 'true');
           document.body.classList.remove('fn-dm-search-open');
         }
         wrap.addEventListener('click', function (e) {
@@ -7109,7 +7109,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       var hasPremium = monetHasPremium(user);
       var panel = document.createElement('section');
       panel.id = 'fn-monet'; panel.className = 'fn-monet';
-      function money(v) { return 'US$ ' + v.toFixed(2).replace('.', ','); }
+      function money(v) { return 'R$ ' + (v * MONET_RATE).toFixed(2).replace('.', ','); }
       var rows = myPosts.map(function (p) {
         var r = d.reviews[p.id];
         var status = r ? r.status : 'não enviada';
@@ -7162,17 +7162,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             'um código de acesso abaixo ou na página Premium.</p>') +
         '<label class="fn-monet-field">Código de acesso' +
         '<input id="fn-monet-code" type="text" autocomplete="off" ' +
-        'inputmode="numeric"></label>' +
+        'placeholder="Digite seu código"></label>' +
         '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
         'id="fn-monet-activate">Ativa agora</button>' +
         '<p id="fn-monet-note" role="status"></p>' +
         '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
-        money(balance) + '</strong></div><div><small>Em real</small>' +
-        '<strong>R$ ' + (balance * MONET_RATE).toFixed(2).replace('.', ',') +
-        '</strong></div></div>' +
-        '<small>Conversão com taxa fixa de teste: US$ 1 = R$ ' +
-        MONET_RATE.toFixed(2).replace('.', ',') +
-        ' (não é cotação real).</small>' +
+        money(balance) + '</strong></div></div>' +
         '<h3>Suas publicações</h3>' +
         (rows || '<p>Nenhuma publicação sua ainda. Publique conteúdo ' +
           'original e volte aqui para enviar para revisão.</p>') +
@@ -7184,9 +7179,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             '<label class="fn-monet-field">Chave Pix' +
             '<input id="fn-monet-pix" type="text" autocomplete="off" ' +
             'placeholder="email, telefone, CPF ou chave aleatória"></label>' +
-            '<label class="fn-monet-field">Valor (US$)' +
+            '<label class="fn-monet-field">Valor (R$)' +
             '<input id="fn-monet-amount" type="number" min="0.10" step="0.10" ' +
-            'value="' + balance.toFixed(2) + '"></label>' +
+            'value="' + (balance * MONET_RATE).toFixed(2) + '"></label>' +
             '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
             'id="fn-monet-withdraw">Solicitar saque Pix</button>'
           : '<h3>Saque via Pix</h3><p><small>Saque libera com Premium ' +
@@ -7279,7 +7274,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           if (!hasPremium) { note('Monetização só para Premium.'); return; }
           var pix = document.getElementById('fn-monet-pix').value.trim();
           var amount = Math.round(parseFloat(
-            document.getElementById('fn-monet-amount').value) * 100) / 100;
+            document.getElementById('fn-monet-amount').value) /
+            MONET_RATE * 100) / 100;
           var cur = monetLoad(user);
           if (!pix) { note('Digite a chave Pix.'); return; }
           if (!amount || amount < MONET_MIN_WITHDRAW) {
@@ -10813,7 +10809,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (document.querySelector('.fn-ctx-backdrop'))
       closeCtxMenu(true);
   });
-  function openCtxMenu(title, items, anchor) {
+  function openCtxMenu(title, items, anchor, previewEl) {
     if (!items.length) { cancelHarvest(); return; }
     closeCtxMenu(true, true);
     /* O bundle tambem abre a folha dele no long-press de post:
@@ -10876,6 +10872,18 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         : (idx === btns.length - 1 ? 0 : idx + 1);
       btns[next].focus();
     });
+    if (previewEl && previewEl.cloneNode) {
+      /* post visivel nitido acima do modal (dono 03:02) */
+      backdrop.classList.add('fn-ctx-with-preview');
+      var clone = previewEl.cloneNode(true);
+      clone.classList.add('fn-ctx-preview');
+      clone.removeAttribute('id');
+      clone.querySelectorAll('[id]').forEach(function (n) {
+        n.removeAttribute('id');
+      });
+      clone.setAttribute('aria-hidden', 'true');
+      backdrop.insertBefore(clone, backdrop.firstChild);
+    }
     document.body.appendChild(backdrop);
     if (anchor && anchor.getBoundingClientRect) {
       /* 3 pontinhos: menu nasce do botao, igual menu do + da DM */
@@ -11306,7 +11314,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           return it;
         })));
       /* completo embaixo, igual folha de mensagem */
-      openCtxMenu('Opções do post', all);
+      openCtxMenu('Opções do post', all, null, card);
     });
   }
   function userCtxMenu(row, anchor) {
@@ -11647,6 +11655,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     { passive: true, capture: true });
   document.addEventListener('click', function (e) {
     if (Date.now() < ctxSuppressClickUntil &&
+        !(window.__fnMoreBypass &&
+          Date.now() < window.__fnMoreBypass) &&
         !e.target.closest('.fn-ctx-backdrop')) {
       e.preventDefault();
       e.stopPropagation();
@@ -11917,7 +11927,43 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      mutacoes dentro da pagina da IA/login eram ignoradas pelo
      observer. Hash + intervalo curto e barato resolvem; canvas
      pausa fora de tela e o trabalho por tick e minimo. */
+  function paintWhiteButtons() {
+    document.querySelectorAll('button').forEach(function (b) {
+      var t = String(b.textContent || '').trim();
+      if (!t || t.length > 60) return;
+      var cs = getComputedStyle(b);
+      var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/
+        .exec(cs.backgroundColor || '');
+      if (!m) return;
+      var r = +m[1], g = +m[2], bl = +m[3];
+      var a = m[4] === undefined ? 1 : parseFloat(m[4]);
+      var nearWhite = a > .9 && r > 242 && g > 242 && bl > 242;
+      var active = b.classList.contains('active') ||
+        b.classList.contains('is-active') ||
+        b.getAttribute('aria-pressed') === 'true' ||
+        b.getAttribute('aria-selected') === 'true' ||
+        b.dataset.active === 'true';
+      if (nearWhite && !active) b.classList.add('fn-gray-btn');
+      else if (active && (nearWhite ||
+          b.classList.contains('fn-gray-btn'))) {
+        b.classList.remove('fn-gray-btn');
+        b.classList.add('fn-blue-btn');
+      }
+    });
+  }
+  function hideSearchVideoTab() {
+    if (!/^#(explore|search)/.test(location.hash || '')) return;
+    document.querySelectorAll(
+      'button, [role="tab"], a').forEach(function (el) {
+      var t = String(el.textContent || '').trim();
+      if (/^V[ií]deos?$/.test(t) &&
+          !el.closest('.x-left-nav, .x-mobile-bottom-nav, ' +
+            '.delta-dock, .x-mobile-drawer'))
+        el.style.display = 'none';
+    });
+  }
   function syncChrome() {
+    paintWhiteButtons(); hideSearchVideoTab();
     syncUniverse(); relabelTheme(); guardMenuLeaks(); injectPersonalization(); syncSettingsModal();
     document.body.classList.toggle('fn-gradient-blur-topbar',
       /^#(oscix|post\/|articles|article)/.test(location.hash || ''));

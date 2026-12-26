@@ -490,20 +490,19 @@
         return p.media && p.media[0] &&
           p.media[0].type === 'video';
       }) || adPosts[0];
-      var cap = document.querySelector('.scorp-short-caption');
+      var cap = document.querySelector('.scorp-shorts-overlay .scorp-short-caption') || document.querySelector('.scorp-short-caption');
       var host = cap || document.querySelector(
         '.scorp-shorts-overlay, .scorp-short-item, main');
       if (vidAd && host &&
-          !document.querySelector('.lt-ads-cta')) {
+          !host.querySelector('.lt-short-ads')) {
         var bar = document.createElement('div');
         bar.style.cssText = cap
           ? 'margin-top:10px;max-width:calc(100vw - 96px)'
           : 'position:fixed;left:14px;right:86px;' +
             'bottom:calc(96px + env(safe-area-inset-bottom));' +
             'z-index:90';
-        bar.innerHTML = '<p style="margin:0 0 8px;font-size:14px">' +
-          esc(vidAd.content) +
-          '<span class="lt-ads-badge">Ads</span></p>' +
+        bar.className = 'lt-short-ads';
+        bar.innerHTML =
           '<button type="button" class="lt-ads-cta" ' +
           'style="margin:0">Saiba mais</button>';
         bar.querySelector('button').addEventListener('click',
@@ -511,7 +510,7 @@
             window.open(vidAd.ad.url, '_blank', 'noopener');
           });
         (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
-        setTimeout(function () { bar.remove(); }, 30000);
+
       }
     }
   }
@@ -837,20 +836,19 @@
         return p.media && p.media[0] &&
           p.media[0].type === 'video';
       }) || adPosts[0];
-      var cap = document.querySelector('.scorp-short-caption');
+      var cap = document.querySelector('.scorp-shorts-overlay .scorp-short-caption') || document.querySelector('.scorp-short-caption');
       var host = cap || document.querySelector(
         '.scorp-shorts-overlay, .scorp-short-item, main');
       if (vidAd && host &&
-          !document.querySelector('.lt-ads-cta')) {
+          !host.querySelector('.lt-short-ads')) {
         var bar = document.createElement('div');
         bar.style.cssText = cap
           ? 'margin-top:10px;max-width:calc(100vw - 96px)'
           : 'position:fixed;left:14px;right:86px;' +
             'bottom:calc(96px + env(safe-area-inset-bottom));' +
             'z-index:90';
-        bar.innerHTML = '<p style="margin:0 0 8px;font-size:14px">' +
-          esc(vidAd.content) +
-          '<span class="lt-ads-badge">Ads</span></p>' +
+        bar.className = 'lt-short-ads';
+        bar.innerHTML =
           '<button type="button" class="lt-ads-cta" ' +
           'style="margin:0">Saiba mais</button>';
         bar.querySelector('button').addEventListener('click',
@@ -858,7 +856,7 @@
             window.open(vidAd.ad.url, '_blank', 'noopener');
           });
         (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
-        setTimeout(function () { bar.remove(); }, 30000);
+
       }
     }
   }
