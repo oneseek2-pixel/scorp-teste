@@ -9,7 +9,15 @@
 
   var css = document.createElement('style');
   css.textContent =
-    /* ===== 1. IA: so Pensando, sem topo/meta, texto novo ===== */
+    /* ===== 1. IA: so Pensando, sem topo/meta, texto novo =====
+       Topo escondido leva junto #fn-oscix-new (Novo chat) e os
+       tres pontinhos (cujo modal tambem tem Novo chat). Na caixa
+       (.fn-oscix-box-row) so ha + (criar agente, nao e Novo
+       chat), seletor de modelo e enviar: nenhum equivalente ja
+       existente. Sem reexibir o topo inteiro e sem inventar UI
+       nova, Novo chat fica sem acesso nesta camada; caminho
+       seguro exige decisao de design (ex.: reaproveitar o botao
+       existente na caixa) fora desta correcao minima. */
     '.fn-oscix-top{display:none!important}' +
     '.d345-think{background-image:linear-gradient(100deg,#f5f7fa 35%,' +
     'rgba(150,160,170,.45) 50%,#f5f7fa 65%)!important}' +
@@ -93,12 +101,16 @@
     'width:100%!important}' +
     '.scorp-short-caption .lt-ads-cta{margin-left:auto!important}' +
 
-    /* torcedor no perfil (so perfil, fora das publicacoes) */
+    /* torcedor no perfil (so perfil, fora das publicacoes):
+       nome longo nao estoura a coluna; texto encolhe com … */
     '.d432-fan{display:inline-flex;align-items:center;gap:7px;margin:8px 0 2px;' +
     'padding:6px 13px;border-radius:999px;background:rgba(127,127,127,.16);' +
-    'font-size:13.5px;font-weight:700;border:none;color:inherit;cursor:pointer}' +
+    'font-size:13.5px;font-weight:700;border:none;color:inherit;cursor:pointer;' +
+    'max-width:100%;box-sizing:border-box;min-width:0}' +
     '.d432-fan i{width:10px;height:10px;border-radius:50%;flex:0 0 10px}' +
-    '.d432-fan small{opacity:.6;font-weight:600}' +
+    '.d432-fan-name{flex:1 1 auto;min-width:0;overflow:hidden;' +
+    'text-overflow:ellipsis;white-space:nowrap}' +
+    '.d432-fan small{opacity:.6;font-weight:600;flex:0 0 auto}' +
     '.d432-fan-back{position:fixed;inset:0;z-index:1790;background:rgba(0,0,0,.28)}' +
     '.d432-fan-modal{position:fixed;left:10px;right:10px;z-index:1791;' +
     'bottom:calc(10px + env(safe-area-inset-bottom));max-width:560px;margin:0 auto;' +
@@ -383,39 +395,50 @@
       });
     function close() { back.remove(); modal.remove(); }
     back.addEventListener('click', close);
+    /* erro visivel no modal (inclusive sem rede): modal fica
+       aberto e nada e apagado/salvo pela metade */
+    function fanError(msg) {
+      var err = modal.querySelector('.d432-fan-err');
+      if (!err) {
+        err = document.createElement('p');
+        err.className = 'd432-fan-err';
+        err.setAttribute('role', 'alert');
+        err.style.cssText = 'color:#f4212e;opacity:1';
+        modal.appendChild(err);
+      }
+      err.textContent = msg;
+    }
     modal.querySelector('[data-fan="save"]').addEventListener(
       'click', function () {
         var name = input.value.trim();
         if (name.length < 2) { input.focus(); return; }
         fanApi({ name: name, color: color }).then(function (d) {
           if (!(d && d.fanTeam)) {
-            var err = modal.querySelector('.d432-fan-err');
-            if (!err) {
-              err = document.createElement('p');
-              err.className = 'd432-fan-err';
-              err.style.cssText = 'color:#f4212e;opacity:1';
-              modal.appendChild(err);
-            }
-            err.textContent = (d && d.error) ||
-              'Não deu para salvar agora. Tenta de novo.';
+            fanError((d && d.error) ||
+              'Não deu para salvar agora. Tenta de novo.');
             return;
           }
-          if (d && d.fanTeam) {
-            try {
-              localStorage.setItem('d432_fan_' +
-                String(myUsername() || '').toLowerCase(),
-                JSON.stringify(d.fanTeam));
-            } catch (e) {}
-            close();
-            document.querySelectorAll('.d432-fan')
-              .forEach(function (el) { el.remove(); });
-            sync();
-          }
+          try {
+            localStorage.setItem('d432_fan_' +
+              String(myUsername() || '').toLowerCase(),
+              JSON.stringify(d.fanTeam));
+          } catch (e) {}
+          close();
+          document.querySelectorAll('.d432-fan')
+            .forEach(function (el) { el.remove(); });
+          sync();
+        }).catch(function () {
+          fanError('Sem conexão. Não deu para salvar agora — ' +
+            'confere a internet e tenta de novo.');
         });
       });
     var rm = modal.querySelector('[data-fan="remove"]');
     if (rm) rm.addEventListener('click', function () {
-      fanApi(null, 'DELETE').then(function () {
+      fanApi(null, 'DELETE').then(function (d) {
+        if (d && d.error) {
+          fanError(d.error);
+          return;
+        }
         try {
           localStorage.removeItem('d432_fan_' +
             String(myUsername() || '').toLowerCase());
@@ -424,28 +447,49 @@
         document.querySelectorAll('.d432-fan')
           .forEach(function (el) { el.remove(); });
         sync();
+      }).catch(function () {
+        fanError('Sem conexão. Não deu para tirar agora — ' +
+          'confere a internet e tenta de novo.');
       });
     });
     document.body.appendChild(back);
     document.body.appendChild(modal);
     setTimeout(function () { input.focus(); }, 250);
   }
+  /* fetched POR username (antes um so global: visitar um perfil
+     sem time bloqueava buscar o time de todos os outros).
+     Valor: 'pending'/'done' ou timestamp da falha (retry apos
+     15s, sem martelar /api/state offline a cada sync). */
+  var fanFetched = {};
   function paintFan() {
     var m = /^#profile\/([^/?]+)/.exec(location.hash || '');
-    if (!m) return;
+    if (!m) {
+      /* fora de perfil chip nao fica vazando na tela */
+      document.querySelectorAll('.d432-fan')
+        .forEach(function (el) { el.remove(); });
+      return;
+    }
     var username = decodeURIComponent(m[1]);
+    var userKey = username.toLowerCase();
+    /* chip de OUTRO perfil nunca persiste nem bloqueia este:
+       sai na hora (perfil A -> B reusa o mesmo DOM) */
+    document.querySelectorAll('.d432-fan').forEach(function (el) {
+      if (el.dataset.fanUser !== userKey) el.remove();
+    });
     var user = stateUser(username);
     var fan = user && user.fanTeam;
     if (!fan) {
       try {
         fan = JSON.parse(localStorage.getItem('d432_fan_' +
-          username.toLowerCase()) || 'null');
+          userKey) || 'null');
       } catch (e) {}
     }
-    var own = String(myUsername() || '').toLowerCase() ===
-      username.toLowerCase();
-    if (!fan && !paintFan.fetched) {
-      paintFan.fetched = username.toLowerCase();
+    var own = String(myUsername() || '').toLowerCase() === userKey;
+    var fetchState = fanFetched[userKey];
+    if (!fan && fetchState !== 'pending' && fetchState !== 'done' &&
+        !(typeof fetchState === 'number' &&
+          Date.now() - fetchState < 15000)) {
+      fanFetched[userKey] = 'pending';
       var tok = '';
       try { tok = localStorage.getItem('scorp_auth_token_v1') || ''; }
       catch (e) {}
@@ -453,35 +497,64 @@
         ? { Authorization: 'Bearer ' + tok } : {} })
         .then(function (r) { return r.json(); })
         .then(function (st) {
+          fanFetched[userKey] = 'done';
           var u = (st.users || []).find(function (x) {
             return String(x.username || '').toLowerCase() ===
-              username.toLowerCase();
+              userKey;
           });
           if (u && u.fanTeam) {
             try {
-              localStorage.setItem('d432_fan_' +
-                username.toLowerCase(), JSON.stringify(u.fanTeam));
+              localStorage.setItem('d432_fan_' + userKey,
+                JSON.stringify(u.fanTeam));
             } catch (e) {}
-            document.querySelectorAll('.d432-fan')
-              .forEach(function (el) { el.remove(); });
-            sync();
+            /* so repinta se ainda estamos neste perfil; chip de
+               outro perfil aberto no meio nao e tocado */
+            var now = /^#profile\/([^/?]+)/.exec(
+              location.hash || '');
+            if (now && decodeURIComponent(now[1]).toLowerCase() ===
+                userKey) {
+              document.querySelectorAll('.d432-fan')
+                .forEach(function (el) { el.remove(); });
+              sync();
+            }
           }
-        }).catch(function () {});
+        }).catch(function () {
+          fanFetched[userKey] = Date.now();
+        });
     }
-    if (!fan && !own) return;
+    if (!fan && !own) {
+      document.querySelectorAll('.d432-fan')
+        .forEach(function (el) { el.remove(); });
+      return;
+    }
     var anchor = document.querySelector(
       '.x-profile-bio, [class*="profile-bio"], .x-profile-handle, ' +
       '[class*="profile-handle"]');
-    if (!anchor || document.querySelector('.d432-fan')) return;
+    if (!anchor) return;
+    /* chip certo ja no lugar certo: nao mexe. Chip velho (time
+       mudou, virou/deixou de ser proprio, ancora trocou no
+       re-render): remove e repinta, nao bloqueia. */
+    var sig = userKey + '|' + (own ? 'own' : 'other') + '|' +
+      (fan ? fan.name + '|' + fan.color : '');
+    var existing = document.querySelector('.d432-fan');
+    if (existing) {
+      if (existing.dataset.fanSig === sig &&
+          existing.previousElementSibling === anchor) return;
+      existing.remove();
+    }
     var chip = document.createElement(own ? 'button' : 'span');
     chip.className = 'd432-fan';
+    chip.dataset.fanUser = userKey;
+    chip.dataset.fanSig = sig;
     if (own) chip.type = 'button';
     chip.innerHTML = fan
       ? '<i style="background:' +
         (FAN_COLORS[fan.color] || FAN_COLORS.blue) + '"></i>' +
-        'Torcedor · ' + fan.name.replace(/[<>&"]/g, '') +
-        (own ? ' <small>editar</small>' : '')
-      : '<i style="background:#1d9bf0"></i>Adicionar meu time';
+        '<span class="d432-fan-name">Torcedor · ' +
+        fan.name.replace(/[<>&"]/g, '') + '</span>' +
+        (own ? '<small>editar</small>' : '')
+      : '<i style="background:#1d9bf0"></i>' +
+        '<span class="d432-fan-name">Adicionar meu time</span>';
     if (own) chip.addEventListener('click', function () {
       openFanPicker(fan);
     });

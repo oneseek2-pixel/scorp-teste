@@ -92,6 +92,9 @@
     '.ca-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:400;background:rgba(30,30,34,.96);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}',
     /* lista unica: sem cabecalho de secao separando salas da DM */
     '.fn-rooms.ca-unified{border:none!important;background:transparent!important}',
+    /* filtro da lista: ocultamento proprio, compoe com o
+       display das prefs (arquivada/excluida) sem desfaze-lo */
+    '[data-ca-filter-hide="1"]{display:none!important}',
     '.fn-rooms.ca-unified .fn-rooms-head{display:none!important}',
     /* fundo rabiscos mais claro/equilibrado (dono: escuro demais) */
     '.ca-wall-light{background-color:#101a24!important}',
@@ -291,16 +294,30 @@
       input.tagName === 'TEXTAREA'
         ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
       'value').set;
-    setter.call(input, text);
-    input.dispatchEvent(new Event('input', { bubbles: true }));
+    /* rascunho do usuario nao se perde ao enviar anexo/link */
+    var draft = input.value;
+    function setValue(v) {
+      setter.call(input, v);
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    setValue(text);
     setTimeout(function () {
-      var btns = document.querySelectorAll(
-        '.x-dm-composer-wrap button, .x-dm-input-bar button');
-      for (var i = btns.length - 1; i >= 0; i--) {
-        var b = btns[i];
-        if (!b.disabled && !b.classList.contains('ca-round') &&
-            !b.classList.contains('ca-sticker-btn')) { b.click(); return; }
+      /* enviar original, pela classe — nunca "ultimo botao" */
+      var wrap = input.closest('.x-dm-composer-wrap') || document;
+      var btn = wrap.querySelector('.x-dm-send-btn');
+      if (!btn || btn.disabled) {
+        if (input.value === text) setValue(draft);
+        toast('Não deu para enviar agora. Tente de novo.');
+        return;
       }
+      btn.click();
+      if (draft) setTimeout(function () {
+        /* restaura so se o envio limpou o campo (ou nao mexeu);
+           texto novo digitado nesse meio-tempo fica intacto */
+        if (input.isConnected &&
+            (input.value === '' || input.value === text))
+          setValue(draft);
+      }, 180);
     }, 60);
   }
 
@@ -884,7 +901,14 @@
   /* ---------- composer igual print ---------- */
   function enhanceRoomComposer() {
     var comp = document.querySelector('.fn-room-composer');
-    if (!comp || comp.dataset.caDone) return;
+    if (!comp) return;
+    /* ja montado: re-sincroniza mic/enviar a cada tick. Enviar
+       texto limpa o campo sem evento input e o codigo da sala
+       desabilita o botao — sem isto o mic morria ate digitar. */
+    if (comp.dataset.caDone) {
+      if (comp.__caSyncMic) comp.__caSyncMic();
+      return;
+    }
     var imgBtn = comp.querySelector('[data-fn-room-img]');
     var pill = comp.querySelector('.fn-room-pill');
     var send = comp.querySelector('[data-fn-room-send]');
@@ -900,14 +924,37 @@
     }, true);
     /* figurinhazinha do canto fora (dono 14:12): no menu do + */
     send.classList.add('ca-round');
+    /* Envio em andamento nao reabilita o botao: a sala
+       desabilita no envio (syncSend: vazio ou enviando) e
+       limpa o campo, e o tick transformava em mic clicavel no
+       meio do POST. Trava pelo clique/Enter e pela bolha
+       otimista (data-fn-msg tmp_..., que cobre tambem envio
+       de imagem); sucesso/erro removem a bolha e o finally da
+       sala acerta o disabled, ai o mic volta. Texto digitado
+       durante o envio tambem nao reabilita: campo cheio com
+       botao desabilitado so acontece enviando. */
+    var roomSending = false;
     function syncMic() {
       var has = !!input.value.trim();
+      var tmp = document.querySelector('[data-fn-msg^="tmp_"]');
+      if (roomSending && !tmp) roomSending = false;
+      if (roomSending || tmp || (has && send.disabled)) {
+        send.disabled = true;
+        return;
+      }
+      var mode = has ? 'send' : 'mic';
+      /* idempotente no tick: so mexe no DOM se o modo mudou
+         ou se o botao foi desabilitado por fora (campo vazio
+         = mic habilitado) */
+      if (send.dataset.caMicMode === mode && !send.disabled) return;
+      send.dataset.caMicMode = mode;
       send.classList.toggle('ca-send-round', has);
       send.innerHTML = has ? ICON.send : ICON.mic;
       send.disabled = false;
       send.setAttribute('aria-label', has ? 'Enviar' : 'Gravar áudio');
       send.dataset.caMic = has ? '' : '1';
     }
+    comp.__caSyncMic = syncMic;
     input.addEventListener('input', function () {
       setTimeout(syncMic, 0);
     });
@@ -915,8 +962,25 @@
       if (send.dataset.caMic) {
         e.preventDefault(); e.stopImmediatePropagation();
         startInlineRec(comp);
+      } else if (input.value.trim() ||
+          document.querySelector('[data-fn-msg^="tmp_"]')) {
+        /* envio comecou (o handler da sala ja limpou o campo
+           e pintou a bolha otimista): trava ate ela sair */
+        roomSending = true;
+        syncMic();
       }
     }, true);
+    input.addEventListener('keydown', function (e) {
+      /* Enter envia so fora do toque (mesma regra da sala) */
+      if (e.key === 'Enter' && !e.shiftKey &&
+          (input.value.trim() ||
+            document.querySelector('[data-fn-msg^="tmp_"]')) &&
+          !(window.matchMedia &&
+            window.matchMedia('(pointer: coarse)').matches)) {
+        roomSending = true;
+        syncMic();
+      }
+    });
     wireMicHold(send, comp);
     syncMic();
   }
@@ -985,6 +1049,7 @@
       send.setAttribute('aria-label',
         has ? 'Enviar mensagem' : 'Gravar áudio');
     }
+    if (send.disabled) send.disabled = false;
     if (!input.dataset.caWired) {
       input.dataset.caWired = '1';
       input.addEventListener('input', function () {
@@ -1784,7 +1849,12 @@
      Reuniao / Emoji / GIF / Carregar, subindo do botao. */
   function closePlusMenu() {
     var m = document.querySelector('.ca-plus-menu');
-    if (m) m.remove();
+    if (m) {
+      /* fechamento intencional (item escolhido, clique fora,
+         toggle): o observer do dono1211 nao ressuscita este no */
+      m.dataset.caClosedIntentional = '1';
+      m.remove();
+    }
     document.removeEventListener('pointerdown', plusOutside, true);
   }
   function plusOutside(e) {
@@ -1801,6 +1871,14 @@
     var m = /^#messages\/([^/?]+)/.exec(location.hash || '');
     if (m) return 'dm:' + decodeURIComponent(m[1]);
     return 'dm:' + (location.hash || 'chat');
+  }
+  /* link compartilhado na Reuniao: so https (javascript: e
+     afins nunca viram href clicavel, nem vindos de outro peer) */
+  function httpsUrl(raw) {
+    try {
+      var u = new URL(String(raw || '').trim());
+      return u.protocol === 'https:' ? u.href : null;
+    } catch (e) { return null; }
   }
   function callSignal(type, to, payload) {
     if (!callState) return Promise.resolve();
@@ -1885,10 +1963,12 @@
         p3.pc.addIceCandidate(item.payload.candidate).catch(function () {});
     } else if (item.type === 'share-post') {
       var box = document.querySelector('.ca-call-shared');
-      if (box && item.payload.url) {
+      var sharedUrl = httpsUrl(item.payload && item.payload.url);
+      if (box && sharedUrl) {
         box.hidden = false;
-        box.innerHTML = '<b>Post compartilhado</b><a href="' +
-          esc(item.payload.url) + '">' + esc(item.payload.url) + '</a>';
+        box.innerHTML = '<b>Post compartilhado</b>' +
+          '<a href="' + esc(sharedUrl) +
+          '" rel="noopener noreferrer">' + esc(sharedUrl) + '</a>';
       }
     } else if (item.type === 'leave') {
       var p4 = callState.peers[from];
@@ -1992,12 +2072,18 @@
           };
         } catch (err) {}
       } else if (act === 'post') {
-        var url = prompt('Cole o link do post para compartilhar na reunião:');
-        if (!url) return;
+        var rawUrl = prompt('Cole o link do post para compartilhar na reunião:');
+        if (!rawUrl) return;
+        var url = httpsUrl(rawUrl);
+        if (!url) {
+          toast('Cole um link https:// válido para compartilhar.');
+          return;
+        }
         var box = page.querySelector('.ca-call-shared');
         box.hidden = false;
-        box.innerHTML = '<b>Post compartilhado</b><a href="' +
-          esc(url) + '">' + esc(url) + '</a>';
+        box.innerHTML = '<b>Post compartilhado</b>' +
+          '<a href="' + esc(url) +
+          '" rel="noopener noreferrer">' + esc(url) + '</a>';
         callSignal('share-post', '', { url: url });
       }
     });
@@ -2181,14 +2267,19 @@
         show = !caFollowingHandles ||
           !caFollowingHandles[handle];
       }
-      el.style.display = show ? '' : 'none';
+      /* nunca style.display='': isso desfazia o ocultamento das
+         prefs (arquivada/excluida voltava a lista). Filtro usa
+         atributo proprio; mostrar = so tirar o atributo. */
+      if (show) el.removeAttribute('data-ca-filter-hide');
+      else el.setAttribute('data-ca-filter-hide', '1');
     });
     pane.querySelectorAll('.fn-room-row').forEach(function (el) {
       var kind = el.dataset.fnRoomKind;
-      el.style.display = (caDmFilter === 'tudo' ||
+      var showRoom = caDmFilter === 'tudo' ||
         (caDmFilter === 'grupos' && kind === 'group') ||
-        (caDmFilter === 'canais' && kind === 'channel'))
-        ? '' : 'none';
+        (caDmFilter === 'canais' && kind === 'channel');
+      if (showRoom) el.removeAttribute('data-ca-filter-hide');
+      else el.setAttribute('data-ca-filter-hide', '1');
     });
     var lbl = pane.querySelector('.ca-dm-filter-label');
     if (lbl) {
@@ -2286,7 +2377,8 @@
     var visible = 0;
     pane.querySelectorAll('.x-dm-conv-item, .fn-room-row')
       .forEach(function (el) {
-        if (el.style.display !== 'none') visible++;
+        if (el.style.display !== 'none' &&
+            !el.hasAttribute('data-ca-filter-hide')) visible++;
       });
     var empty = pane.querySelector('.ca-dm-empty');
     var EMPTY_TXT = {

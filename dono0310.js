@@ -225,6 +225,10 @@
   }
 
   /* ============ 2. Editar perfil: exemplo no meio ============ */
+  /* barra de escrever ativa (uma so): hashchange/sync usam p/
+     desligar o listener do visualViewport e tirar a barra
+     mesmo quando a pagina some sem fechar pelo Pronto */
+  var d31WriteActive = null;
   function enhanceEdit() {
     var page = document.querySelector('.scorp-edit-profile-page');
     if (!page || page.dataset.d31Edit) return;
@@ -302,18 +306,22 @@
     function fieldBy(re) {
       return fields.find(function (f) { return re.test(f.label); });
     }
+    /* campo presente manda no exemplo, mesmo apagado: vazio
+       reflete vazio, sem ressuscitar o valor antigo de me.*;
+       me.* so entra quando o campo nao existe na pagina */
+    function fieldVal(f, fallback) {
+      return f ? f.input.value : fallback;
+    }
     function syncExample() {
       var nameF = fieldBy(/^Nome/i);
       var userF = fieldBy(/Usu[aá]rio/i);
       var bioF = fieldBy(/^Bio/i);
       wrap.querySelector('.d31-ex-name').textContent =
-        (nameF && nameF.input.value) || me.name || 'Seu nome';
+        fieldVal(nameF, me.name || 'Seu nome');
       wrap.querySelector('.d31-ex-handle').textContent =
-        '@' + ((userF && userF.input.value) ||
-          me.username || 'voce');
+        '@' + fieldVal(userF, me.username || 'voce');
       wrap.querySelector('.d31-ex-bio').textContent =
-        (bioF && bioF.input.value) || me.bio ||
-        'Sua bio aparece aqui.';
+        fieldVal(bioF, me.bio || 'Sua bio aparece aqui.');
       /* localizacao/site/nascimento (e pronomes/categoria) tambem
          no exemplo, ao vivo (dono 13:04) */
       var locF = fieldBy(/Localiza/i);
@@ -321,11 +329,11 @@
       var birthF = fieldBy(/Nascimento|Data de nasc/i);
       var pronF = fieldBy(/Pronome/i);
       var catF = fieldBy(/Categoria/i);
-      var loc = (locF && locF.input.value) || me.location || '';
-      var site = (siteF && siteF.input.value) || me.website || me.site || '';
-      var birth = (birthF && birthF.input.value) || me.birthDate || '';
-      var pron = (pronF && pronF.input.value) || me.pronouns || '';
-      var cat = (catF && catF.input.value) || me.category || '';
+      var loc = fieldVal(locF, me.location || '');
+      var site = fieldVal(siteF, me.website || me.site || '');
+      var birth = fieldVal(birthF, me.birthDate || '');
+      var pron = fieldVal(pronF, me.pronouns || '');
+      var cat = fieldVal(catF, me.category || '');
       var birthTxt = '';
       if (birth) {
         var bd = new Date(String(birth).slice(0, 10) + 'T12:00:00');
@@ -371,10 +379,61 @@
     });
 
     var bar = null;
-    function closeWrite() {
+    /* barra de escrever colada acima do teclado: bottom sai do
+       visualViewport (altura visivel + offset), sem scrollTo nem
+       pulo da pagina; sem teclado, limpa o inline e volta pro
+       bottom do CSS (12px + safe-area) */
+    var vv = window.visualViewport || null;
+    var vvHandler = null;
+    function placeWrite() {
+      if (!bar || !document.contains(bar)) {
+        detachWriteViewport();
+        return;
+      }
+      if (!vv) return;
+      var kb = Math.max(0, window.innerHeight - vv.height -
+        (vv.offsetTop || 0));
+      bar.style.bottom = kb > 0 ? (Math.round(kb) + 12) + 'px' : '';
+    }
+    function detachWriteViewport() {
+      if (vv && vvHandler) {
+        vv.removeEventListener('resize', vvHandler);
+        vv.removeEventListener('scroll', vvHandler);
+      }
+      vvHandler = null;
+    }
+    function attachWriteViewport() {
+      detachWriteViewport();
+      if (!vv) return;
+      vvHandler = placeWrite;
+      vv.addEventListener('resize', vvHandler);
+      vv.addEventListener('scroll', vvHandler);
+      placeWrite();
+    }
+    function teardownWrite() {
+      /* troca de hash/pagina: listener fora, bottom inline fora,
+         barra fora na hora (sem esperar animacao nem teclado) */
+      detachWriteViewport();
+      if (d31WriteActive && d31WriteActive.page === page)
+        d31WriteActive = null;
       wrap.classList.remove('editing');
       if (bar) {
+        bar.style.bottom = '';
+        bar.remove();
+        bar = null;
+      }
+    }
+    function closeWrite() {
+      wrap.classList.remove('editing');
+      detachWriteViewport();
+      if (d31WriteActive && d31WriteActive.page === page)
+        d31WriteActive = null;
+      if (bar) {
         var old = bar; bar = null;
+        /* bottom inline limpa NA HORA: sem isso a barra descia
+           flutuando no meio da tela (altura do teclado) durante
+           a animacao de fechar */
+        old.style.bottom = '';
         old.classList.remove('on');
         setTimeout(function () { old.remove(); }, 400);
       }
@@ -382,7 +441,7 @@
       syncExample();
     }
     function openWrite(f) {
-      if (bar) bar.remove();
+      if (bar) { detachWriteViewport(); bar.remove(); bar = null; }
       wrap.classList.add('editing');
       bar = document.createElement('div');
       bar.className = 'd31-write';
@@ -406,12 +465,25 @@
           closeWrite();
       });
       document.body.appendChild(bar);
+      d31WriteActive = { page: page, teardown: teardownWrite };
+      attachWriteViewport();
+      var thisBar = bar;
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
+          /* fechou/trocou antes do frame: nao foca campo morto */
+          if (bar !== thisBar) return;
           bar.classList.add('on');
           try { w.focus({ preventScroll: true }); }
           catch (e) { w.focus(); }
-          w.setSelectionRange(w.value.length, w.value.length);
+          /* setSelectionRange so em campo de texto: em date (e
+             number/email etc.) o Chrome lanca InvalidStateError */
+          if (w.tagName === 'TEXTAREA' ||
+              /^(text|search|url|tel|password|)$/.test(w.type || '')) {
+            try {
+              w.setSelectionRange(w.value.length, w.value.length);
+            } catch (e) {}
+          }
+          placeWrite();
         });
       });
     }
@@ -760,6 +832,11 @@
     scheduled = true;
     requestAnimationFrame(function () {
       scheduled = false;
+      /* pagina de editar saiu do DOM com a barra aberta:
+         desliga visualViewport e tira a barra (sem vazar) */
+      if (d31WriteActive &&
+          !document.contains(d31WriteActive.page))
+        d31WriteActive.teardown();
       fixProfileTabs();
       enhanceEdit();
       clearBlockers();
@@ -828,8 +905,12 @@
   new MutationObserver(sync).observe(document.documentElement,
     { childList: true, subtree: true });
   window.addEventListener('hashchange', function () {
+    /* trocar de pagina fecha a barra E remove o listener do
+       visualViewport (antes so tirava o elemento e o listener
+       ficava vivo ate o proximo resize do teclado) */
+    if (d31WriteActive) d31WriteActive.teardown();
     document.querySelectorAll('.d31-write').forEach(
-      function (el) { el.remove(); });
+      function (el) { el.style.bottom = ''; el.remove(); });
     setTimeout(sync, 80);
   });
   setInterval(sync, 1200);

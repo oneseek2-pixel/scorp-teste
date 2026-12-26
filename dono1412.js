@@ -37,9 +37,15 @@
        BRANCOS nos 2 temas, com sombra pra ler sobre a midia ===== */
     H + ':is(.scorp-shorts-overlay,.x-lightbox,.x-lightbox-stage){' +
     'background:#000!important;color:#fff!important}' +
-    H + ':is(.scorp-shorts-overlay,.x-lightbox) :is(button,a,span,p,div){' +
+    /* coracao de dois toques fora da regra branca (ele e os
+       filhos mantem a cor propria); :where() pra exclusao nao
+       subir a especificidade e vencer as excecoes abaixo */
+    H + ':is(.scorp-shorts-overlay,.x-lightbox) ' +
+    ':is(button,a,span,p,div)' +
+    ':not(:where(.scorp-short-heart-fly,.scorp-short-heart-fly *)){' +
     'color:#fff!important;text-shadow:0 1px 6px rgba(0,0,0,.8)!important}' +
-    H + ':is(.scorp-shorts-overlay,.x-lightbox) svg{' +
+    H + ':is(.scorp-shorts-overlay,.x-lightbox) ' +
+    'svg:not(:where(.scorp-short-heart-fly,.scorp-short-heart-fly *)){' +
     'color:#fff!important;stroke:#fff!important;' +
     'filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))!important}' +
     /* botao Seguir continua legivel (fundo claro, texto escuro) */
@@ -48,6 +54,14 @@
     'color:#0f1419!important;text-shadow:none!important}' +
     H + ':is(.scorp-shorts-overlay,.x-lightbox) ' +
     ':is(.scorp-short-follow-btn) :is(span,div){color:#0f1419!important;' +
+    'text-shadow:none!important}' +
+    /* Saiba mais idem: pilula cinza clara, texto escuro (a regra
+       branca acima deixava branco no cinza, ilegivel) */
+    H + ':is(.scorp-shorts-overlay,.x-lightbox) ' +
+    ':is(.lt-ads-cta){color:#0f1419!important;' +
+    'text-shadow:none!important}' +
+    H + ':is(.scorp-shorts-overlay,.x-lightbox) ' +
+    ':is(.lt-ads-cta) :is(span,div){color:#0f1419!important;' +
     'text-shadow:none!important}';
   document.head.appendChild(css);
 
@@ -72,6 +86,10 @@
      pagina de conta sem login avisa em vez de voltar calada */
   function qa() {
     document.querySelectorAll('button,a').forEach(function (b) {
+      /* botao Videos do Explorar: escondido por CSS (dono1322),
+         no do React nao se remove (piscava) */
+      if (b.getAttribute('data-testid') ===
+          'scorp-explore-videos-btn') return;
       var t = (b.textContent || '').trim();
       if (t === 'Vídeos' || b.getAttribute('aria-label') ===
           'Abrir página de Vídeos') b.remove();

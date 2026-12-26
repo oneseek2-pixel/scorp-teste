@@ -1,8 +1,14 @@
 // Service worker do ambiente de teste (GitHub Pages, subcaminho /scorp-teste/).
-// - HTML/JS/CSS sem hash: network-first (aparelho nunca fica preso em versão velha)
-// - Assets com hash do Vite: cache-first
-// - /api/uploads/<id>: serve o arquivo guardado no IndexedDB pelo test-api-shim
-const CACHE_NAME = 'scorp-shell-v202';
+// - Navegação/index.html: network-first (aparelho nunca fica preso em
+//   versão velha; é o index que aponta os ?v= novos das camadas)
+// - Assets com hash do Vite e camadas versionadas (?v=): cache-first.
+//   A chave do cache é a URL inteira, com a query: bump de ?v= é URL
+//   nova, cache miss, arquivo novo — sem revalidar na rede a cada load.
+// - Resto sem versão (ícones, manifest, JS/CSS sem ?v=):
+//   stale-while-revalidate (serve o cache e atualiza atrás).
+// - /api/: direto na rede, sem cache (exceto /api/uploads/<id>, que
+//   serve o arquivo guardado no IndexedDB pelo test-api-shim).
+const CACHE_NAME = 'scorp-shell-v203';
 const MEDIA_CACHE_NAME = 'scorp-media-v176';
 const BASE = new URL(self.registration.scope).pathname; // ex.: /scorp-teste/
 const SHELL_ASSETS = [
@@ -77,28 +83,57 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.pathname.includes('/api/')) return;
 
+  const cacheFirst = () => caches.open(CACHE_NAME).then((cache) =>
+    // match exato, sem ignoreSearch: ?v= novo não casa com o velho.
+    cache.match(req).then((cached) => cached || fetch(req).then((res) => {
+      if (res && res.status === 200) cache.put(req, res.clone()).catch(() => undefined);
+      return res;
+    })));
+
   // Assets com hash (imutáveis): cache-first
   if (url.pathname.startsWith(BASE + 'assets/')) {
+    event.respondWith(cacheFirst());
+    return;
+  }
+
+  // Camadas versionadas (script/CSS com ?v=): cache-first. Atualizar é
+  // bumpar o ?v= no index.html (que é network-first, abaixo).
+  if (url.searchParams.has('v') && /\.(?:js|css)$/.test(url.pathname)) {
+    event.respondWith(cacheFirst());
+    return;
+  }
+
+  // Navegação/index.html: network-first, cache só como reserva offline.
+  const isNavigation = req.mode === 'navigate' ||
+    url.pathname === BASE || url.pathname === BASE + 'index.html' ||
+    url.pathname.endsWith('/');
+  if (isNavigation) {
     event.respondWith(
       caches.open(CACHE_NAME).then((cache) =>
-        cache.match(req).then((cached) => cached || fetch(req).then((res) => {
-          if (res && res.status === 200) cache.put(req, res.clone()).catch(() => undefined);
-          return res;
-        })))
+        fetch(req, { cache: 'no-cache' })
+          .then((res) => {
+            if (res && res.status === 200) cache.put(req, res.clone()).catch(() => undefined);
+            return res;
+          })
+          .catch(() => cache.match(req, { ignoreSearch: true })
+            .then((cached) => cached || cache.match(BASE + 'index.html'))))
     );
     return;
   }
 
-  // Todo o resto (HTML, shim, scripts, CSS, ícones): network-first,
-  // cache só como reserva offline. Nada de versão velha presa.
+  // Resto sem versão (ícones, manifest, JS/CSS sem ?v=):
+  // stale-while-revalidate — responde do cache na hora e atualiza atrás.
   event.respondWith(
     caches.open(CACHE_NAME).then((cache) =>
-      fetch(req, { cache: 'no-cache' })
-        .then((res) => {
-          if (res && res.status === 200) cache.put(req, res.clone()).catch(() => undefined);
-          return res;
-        })
-        .catch(() => cache.match(req, { ignoreSearch: true })))
+      cache.match(req).then((cached) => {
+        const network = fetch(req, { cache: 'no-cache' })
+          .then((res) => {
+            if (res && res.status === 200) cache.put(req, res.clone()).catch(() => undefined);
+            return res;
+          })
+          .catch(() => cached);
+        return cached || network;
+      }))
   );
 });
 

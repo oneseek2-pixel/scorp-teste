@@ -694,18 +694,18 @@
       annualNote: 'R$ 53.400 cobrado anualmente',
       includes: 'Tudo do Básico, mais:',
       feats: ['Afilie seus funcionários',
-        'US$ 1.000/mês em crédito de anúncio (US$ 12.000/ano)*',
+        'R$ 1.000/mês em crédito de anúncio (R$ 12.000/ano)*',
         'Identificadores de prioridade de acesso',
         'Defesa contra conta falsa e roubo de identidade',
         'Estatísticas avançadas', 'Suporte VIP', 'Radar Pro'],
-      note: 'US$ 50 por conta afiliada adicional.' },
+      note: 'R$ 50 por conta afiliada adicional.' },
     { id: 'basico', name: 'Básico',
       monthly: 'R$ 990', annualMonthly: 'R$ 830',
       monthlyNote: 'Cobrado mensalmente',
       annualNote: 'R$ 9.960 cobrado anualmente',
       includes: 'Para começar:',
       feats: ['Selo dourado', 'Premium e Oscix',
-        'US$ 200/mês em crédito de anúncio*',
+        'R$ 200/mês em crédito de anúncio*',
         'Estatísticas padrão', 'Suporte prioritário', 'Radar Básico'],
       note: '' },
     { id: 'grande-porte', name: 'Empresa de grande porte',
@@ -719,7 +719,7 @@
   var BUSINESS_ROWS = [
     ['Selo dourado', '✓', '✓', '✓'],
     ['Premium e Oscix', '✓', '✓', '✓'],
-    ['Crédito anual para anúncios*', 'US$ 2.500', 'US$ 12.000', '✓'],
+    ['Crédito anual para anúncios*', 'R$ 2.500', 'R$ 12.000', '✓'],
     ['Estatísticas', 'Padrão', 'Avançado', 'Avançado'],
     ['Radar', 'Básico', 'Pro', 'Pro'],
     ['Suporte', 'Prioridade', 'VIP', 'Equipe dedicada'],
@@ -1997,13 +1997,11 @@
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
         '1 publicação aprovada</p></div><strong>R$ 0,54</strong></div>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
-        '10 publicações aprovadas</p></div><strong>US$ 1,00</strong></div>' +
+        '10 publicações aprovadas</p></div><strong>R$ 5,40</strong></div>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
-        '100 publicações aprovadas</p></div><strong>US$ 10,00</strong></div>' +
+        '100 publicações aprovadas</p></div><strong>R$ 54,00</strong></div>' +
         '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
-        '300 publicações aprovadas</p></div><strong>US$ 30,00</strong></div>' +
-        '<p><small>Conversão de exemplo com taxa fixa de teste ' +
-        'US$ 1 = R$ 5,40: US$ 10,00 ≈ R$ 54,00. Não é cotação real.</small></p>' +
+        '300 publicações aprovadas</p></div><strong>R$ 162,00</strong></div>' +
         '<h3>Como funciona</h3>' +
         '<p>1. Tenha Premium ativo — monetização é só para Premium. ' +
         'Código de acesso concede Premium por 1 mês na barra do ' +
@@ -2081,10 +2079,10 @@
     } else if (route === 'para-criadores') {
       /* Para criadores (maratona 2026-12-25): reune Programa/Carteira/Premium */
       var gains = [['1 publicação aprovada', 'R$ 0,54'],
-        ['10 publicações aprovadas', 'US$ 1,00'],
-        ['30 aprovadas (1 por dia no mês)', 'US$ 3,00'],
-        ['100 publicações aprovadas', 'US$ 10,00'],
-        ['300 publicações aprovadas', 'US$ 30,00']];
+        ['10 publicações aprovadas', 'R$ 5,40'],
+        ['30 aprovadas (1 por dia no mês)', 'R$ 16,20'],
+        ['100 publicações aprovadas', 'R$ 54,00'],
+        ['300 publicações aprovadas', 'R$ 162,00']];
       body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
         '<h2>Para criadores</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo seu e ganhe ' +
@@ -2096,8 +2094,6 @@
         '<h3>Exemplos</h3>' + gains.map(function (g) {
           return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
             g[0] + '</p></div><strong>' + g[1] + '</strong></div>'; }).join('') +
-        '<p><small>Conversão de exemplo, taxa fixa de teste US$ 1 = R$ 5,40: ' +
-        'US$ 30,00 ≈ R$ 162,00. Não é cotação real.</small></p>' +
         '<h3>Como funciona</h3>' +
         '<p>1. Ative o Premium: ele não se compra, é fila gratuita ou código ' +
         'de acesso de 1 mês.</p>' +
@@ -2369,11 +2365,15 @@
         var pix = document.getElementById('fn-wallet-pix').value.trim();
         var amountBrl = parseFloat(
           document.getElementById('fn-wallet-amount').value);
+        if (!pix) { wnote('Digite a chave Pix.'); return; }
+        /* Mínimo em R$ ANTES de converter: R$ 0,52 arredondaria
+           para US$ 0,10 e furaria o mínimo de R$ 0,54. */
+        if (!isFinite(amountBrl) || amountBrl < 0.54) {
+          wnote('Valor mínimo de saque: R$ 0,54.'); return; }
         var amount = Math.round((amountBrl / 5.40) * 100) / 100;
         var d = monetLoad(user);
-        if (!pix) { wnote('Digite a chave Pix.'); return; }
         if (!amount || amount < 0.10) {
-          wnote('Valor mínimo: R$ 0,54.'); return; }
+          wnote('Valor mínimo de saque: R$ 0,54.'); return; }
         if (amount > monetBalance(d)) {
           wnote('Saldo insuficiente.'); return; }
         var masked = pix.length <= 4 ? '••••'
@@ -4015,6 +4015,8 @@
     var modelBtn = document.getElementById('fn-oscix-model');
     var uso = document.getElementById('fn-oscix-uso');
     if (!chat || !form) return;
+    var sendBtn = form.querySelector('.fn-oscix-send');
+    var oscixSending = false; /* trava: 1 envio por vez */
     var history = [];
     try { history = JSON.parse(localStorage.getItem('scorp_oscix_chat') || '[]'); } catch (e) {}
     var count = 0;
@@ -4167,6 +4169,7 @@
     })();
     syncNavActive(true);
     document.getElementById('fn-oscix-new').onclick = function () {
+      if (oscixSending) return;
       history = [];
       try { localStorage.removeItem('scorp_oscix_chat'); } catch (e) {}
       paint(); input.focus();
@@ -4194,6 +4197,7 @@
         'se ela cair, pesquisa na Wikipedia com fonte. Marque @oscix num ' +
         'comentário que ele responde no fio.</p>');
       modal.querySelector('#fn-ox-new').onclick = function () {
+        if (oscixSending) return;
         history = [];
         try { localStorage.removeItem('scorp_oscix_chat'); } catch (e) {}
         closeModal(); paint(); input.focus();
@@ -4261,25 +4265,35 @@
     var nextAskOpts = null;
     form.addEventListener('submit', async function (e) {
       e.preventDefault();
+      /* Segundo envio nao cria outro "Pensando" nem sobrescreve a
+         resposta: ignora ate o atual resolver (texto fica no campo). */
+      if (oscixSending) return;
       var q = input.value.trim();
       if (!q) return;
+      oscixSending = true;
+      if (sendBtn) sendBtn.disabled = true;
       input.value = '';
       var askOpts = nextAskOpts || { mode: 'chat' };
       nextAskOpts = null;
       if (!askOpts.history)
         askOpts.history = history.filter(function (m) { return m.text; }).slice(-6);
       history.push({ role: 'me', text: q });
+      var ansIdx = history.length; /* indice capturado da resposta */
+      var oxIdx = history.filter(function (m) {
+        return m.role === 'ox'; }).length;
       history.push({ role: 'ox', text: '', loading: true });
       paint();
       var reduceMotion = window.matchMedia &&
         window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       var liveEl = function () {
         var msgs = chat.querySelectorAll('.fn-oscix-msg.ox');
-        return msgs[msgs.length - 1];
+        return msgs[oxIdx] || msgs[msgs.length - 1];
       };
       var scrollFollow = function () { chat.scrollTop = chat.scrollHeight; };
       var streamed = '';
-      var ans = await oscixAsk(askOpts.question || q,
+      var ans;
+      try {
+      ans = await oscixAsk(askOpts.question || q,
         reduceMotion ? null : function (full) {
           streamed = full;
           var el = liveEl();
@@ -4308,7 +4322,12 @@
           step();
         });
       }
-      history[history.length - 1] = { role: 'ox', text: ans.text, source: ans.source,
+      } catch (askErr) {
+        ans = { text: 'Não consegui responder agora. Tente de novo.',
+          source: '', provider: 'oscix' };
+      }
+      if (history[ansIdx] && history[ansIdx].loading)
+        history[ansIdx] = { role: 'ox', text: ans.text, source: ans.source,
         url: ans.url, sources: ans.sources || [],
         provider: ans.provider || 'oscix', model: ans.model || '',
         at: new Date().toISOString() };
@@ -4318,6 +4337,8 @@
         localStorage.setItem('scorp_oscix_chat', JSON.stringify(history));
         localStorage.setItem('scorp_oscix_count', String(count));
       } catch (err) {}
+      oscixSending = false;
+      if (sendBtn) sendBtn.disabled = false;
       paint(); paintUso();
     });
     input.addEventListener('keydown', function (e) {
@@ -6571,15 +6592,33 @@
 
   /* 8) Compartilhar: so as logos dos apps, maiores. Clique abre o
      compartilhamento do app com o link do post. */
-  var fnShareUrl = '';
+  var fnShareUrl = '', fnShareAt = 0;
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest && e.target.closest('.x-action-btn.share');
+    var btn = e.target.closest && e.target.closest(
+      '.x-action-btn.share, .scorp-short-bar-btn.share, ' +
+      '.scorp-options-item, .scorp-lv-action-pill');
     if (!btn) return;
-    var article = btn.closest('article');
-    var link = article && article.querySelector('a[href*="#post/"]');
+    if (!btn.classList.contains('share') &&
+        !/Compartilhar/.test(btn.textContent || '')) return;
+    var host = btn.closest('article') ||
+      btn.closest('section, li, [class*="slide"]');
+    var link = host && host.querySelector('a[href*="#post/"]');
+    /* Sem link identificavel, limpa: nunca reusar o post anterior. */
     fnShareUrl = link ? new URL(link.getAttribute('href'), location.href).href
-      : location.href;
+      : (/^#post\//.test(location.hash || '') ? location.href : '');
+    fnShareAt = Date.now();
   }, true);
+  /* URL resolvida NA ABERTURA do modal e carimbada nele: clique nos
+     apps usa o carimbo, nao um global que outro post sobrescreveu. */
+  function resolveShareUrl(modal) {
+    var link = modal.querySelector('a[href*="#post/"]');
+    if (link) return new URL(link.getAttribute('href'), location.href).href;
+    var field = modal.querySelector('input[value*="#post/"]');
+    if (field) return field.value;
+    if (/^#post\//.test(location.hash || '')) return location.href;
+    if (fnShareUrl && Date.now() - fnShareAt < 10000) return fnShareUrl;
+    return location.href;
+  }
   var SHARE_APPS = [
     { id: 'whatsapp', label: 'WhatsApp', bg: '#25d366',
       svg: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>',
@@ -6602,9 +6641,22 @@
   ];
   function enhanceShareApps() {
     document.querySelectorAll('.x-modal').forEach(function (modal) {
-      if (modal.querySelector('.fn-share-apps')) return;
       var title = modal.querySelector('.x-modal-title');
       if (!title || !/Compartilhar/.test(title.textContent || '')) return;
+      /* Modal reaproveitado p/ outro post: preview mudou ou houve
+         clique de compartilhar novo -> resolve de novo, sem link velho. */
+      var preview = modal.querySelector('.x-modal-post-preview');
+      var sig = preview ? preview.textContent.replace(/\s+/g, ' ')
+        .trim().slice(0, 240) : '';
+      if (modal.dataset.fnShareSig !== sig ||
+          (fnShareAt > Number(modal.dataset.fnShareResolvedAt || 0) &&
+           fnShareUrl && fnShareUrl !== modal.dataset.fnShareUrl &&
+           Date.now() - fnShareAt < 10000)) {
+        modal.dataset.fnShareSig = sig;
+        modal.dataset.fnShareUrl = resolveShareUrl(modal);
+        modal.dataset.fnShareResolvedAt = String(Date.now());
+      }
+      if (modal.querySelector('.fn-share-apps')) return;
       var body = modal.querySelector('.x-modal-body') || modal;
       var row = document.createElement('div');
       row.className = 'fn-share-apps';
@@ -6620,7 +6672,7 @@
           var app = SHARE_APPS.filter(function (a) {
             return a.id === btn.dataset.shareApp;
           })[0];
-          var url = fnShareUrl || location.href;
+          var url = modal.dataset.fnShareUrl || location.href;
           var text = 'Veja na Scorp';
           if (app.id === 'instagram' && navigator.clipboard)
             navigator.clipboard.writeText(url).catch(function () {});
@@ -7150,7 +7202,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             'Premium expirar, créditos aprovados ficam no histórico, ' +
             'mas novas publicações não creditam até renovar.</small></p>'
           : '<p class="fn-monet-warn"><strong>Monetização só para ' +
-            'Premium.</strong> Sem Premium nada é creditado. Ative com ' +
+            'Premium.</strong> Sem Premium atual, novas publicações ' +
+            'não creditam' + (balance > 0
+              ? ', mas seu saldo, saque e extrato continuam aqui: ' +
+                'você pode sacar o que já ganhou.'
+              : '.') + ' Ative com ' +
             'um código de acesso abaixo ou na página Premium.</p>') +
         '<label class="fn-monet-field">Código de acesso' +
         '<input id="fn-monet-code" type="text" autocomplete="off" ' +
@@ -7172,12 +7228,16 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             '<input id="fn-monet-pix" type="text" autocomplete="off" ' +
             'placeholder="email, telefone, CPF ou chave aleatória"></label>' +
             '<label class="fn-monet-field">Valor (R$)' +
-            '<input id="fn-monet-amount" type="number" min="0.10" step="0.10" ' +
+            '<input id="fn-monet-amount" type="number" min="0.54" step="0.54" ' +
             'value="' + (balance * MONET_RATE).toFixed(2) + '"></label>' +
             '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
-            'id="fn-monet-withdraw">Solicitar saque Pix</button>'
-          : '<h3>Saque via Pix</h3><p><small>Saque libera com Premium ' +
-            'ativo e saldo aprovado. Sem Premium, nada é creditado.</small></p>') +
+            'id="fn-monet-withdraw">Sacar</button>'
+          : '<h3>Saque via Pix</h3>' +
+            '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+            'id="fn-monet-withdraw-info" aria-expanded="false">Sacar</button>' +
+            '<p id="fn-monet-withdraw-why" hidden><small>Saque libera com ' +
+            'saldo aprovado, mesmo sem Premium atual. Sem saldo, ative o ' +
+            'Premium e ganhe com publicações aprovadas para sacar.</small></p>') +
         '<h3>Histórico de pagamentos</h3>' +
         (history || '<p>Nenhum crédito ou saque ainda.</p>') +
         (admin
@@ -7218,6 +7278,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           toast(msg);
         }
         if (reviewBtn) {
+          if (!monetHasPremium(user)) {
+            note('Monetização nova só para Premium. Saldo, saque e ' +
+              'extrato continuam aqui.');
+            return;
+          }
           reviewBtn.disabled = true; reviewBtn.textContent = 'Revisando…';
           var post = myPosts.find(function (p) {
             return p.id === reviewBtn.dataset.monetReview; });
@@ -7225,6 +7290,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           note('Revisão: ' + r.status);
           rerender();
         } else if (contestBtn) {
+          if (!monetHasPremium(user)) {
+            note('Monetização nova só para Premium. Saldo, saque e ' +
+              'extrato continuam aqui.');
+            return;
+          }
           var text = window.prompt(
             'Contestação (uma vez): por que esta publicação deve ser aprovada?');
           if (!text) return;
@@ -7262,16 +7332,36 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
               new Date(data2.expiresAt).toLocaleDateString('pt-BR') + '.');
           } catch (e3) { note(e3.message || 'Código inválido.'); return; }
           rerender();
+        } else if (e.target.id === 'fn-monet-withdraw-info') {
+          var why = document.getElementById('fn-monet-withdraw-why');
+          if (why) {
+            why.hidden = !why.hidden;
+            e.target.setAttribute('aria-expanded',
+              why.hidden ? 'false' : 'true');
+          }
         } else if (e.target.id === 'fn-monet-withdraw') {
-          if (!hasPremium) { note('Monetização só para Premium.'); return; }
-          var pix = document.getElementById('fn-monet-pix').value.trim();
-          var amount = Math.round(parseFloat(
-            document.getElementById('fn-monet-amount').value) /
-            MONET_RATE * 100) / 100;
           var cur = monetLoad(user);
+          /* Igual à Carteira: quem já tem saldo pode sacar mesmo
+             sem Premium atual (saldo/saque/extrato continuam).
+             Monetização nova segue só Premium: enviar para
+             revisão/contestar continuam sem botão sem Premium. */
+          if (!monetCanWithdraw(user, monetBalance(cur))) {
+            note('Sem saldo e sem Premium: ative o Premium e ganhe ' +
+              'com publicações aprovadas para sacar.');
+            return;
+          }
+          var pix = document.getElementById('fn-monet-pix').value.trim();
+          var amountBrl = parseFloat(
+            document.getElementById('fn-monet-amount').value);
           if (!pix) { note('Digite a chave Pix.'); return; }
+          /* Mínimo em R$ ANTES de converter: R$ 0,52 arredondaria
+             para US$ 0,10 e furaria o mínimo de R$ 0,54. */
+          if (!isFinite(amountBrl) || amountBrl < 0.54) {
+            note('Valor mínimo de saque: R$ 0,54.'); return; }
+          var amount = Math.round(amountBrl /
+            MONET_RATE * 100) / 100;
           if (!amount || amount < MONET_MIN_WITHDRAW) {
-            note('Valor mínimo: ' + money(MONET_MIN_WITHDRAW)); return; }
+            note('Valor mínimo de saque: R$ 0,54.'); return; }
           if (amount > monetBalance(cur)) {
             note('Saldo insuficiente.'); return; }
           var masked = pix.length <= 4 ? '••••'
@@ -11546,8 +11636,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           gate.addEventListener('click', function (e) {
             if (e.target.closest('[data-fn-gate-login]'))
               location.hash = '#login';
-            if (e.target.closest('[data-fn-gate-signup]'))
-              location.hash = '#signup';
+            if (e.target.closest('[data-fn-gate-signup]')) {
+              /* Cadastro novo de 6 paginas (cadastro.js); o #signup
+                 antigo nao registra. Fallback so se o modulo faltar. */
+              if (window.ScorpCadastro &&
+                  typeof window.ScorpCadastro.open === 'function') {
+                gate.remove();
+                window.ScorpCadastro.open(2);
+              } else location.hash = '#signup';
+            }
             if (e.target.closest('[data-fn-gate-feed]'))
               location.hash = '#home';
           });

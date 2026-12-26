@@ -106,32 +106,62 @@
     setTimeout(closeDrawer, 80);
   }, true);
 
-  /* ===== Explorar: Curtos visivel, Videos fora ===== */
+  /* ===== Explorar: Curtos visivel, Videos fora =====
+     Curtos entra logo APOS a primeira aba (anexado no fim nascia
+     fora da tela na fileira rolavel). Vale na fileira do Explorar
+     e na de resultados de busca (#explore/<termo>); #search nao e
+     rota do bundle (cai na home), mas se a fileira existir la um
+     dia, entra tambem. */
   function exploreFix() {
     document.querySelectorAll('button,a').forEach(function (b) {
+      /* botao Videos do Explorar: escondido por CSS (dono1322),
+         no do React nao se remove (piscava) */
+      if (b.getAttribute('data-testid') ===
+          'scorp-explore-videos-btn') return;
       var t = (b.textContent || '').trim();
       if (t === 'Vídeos' ||
           b.getAttribute('aria-label') === 'Abrir página de Vídeos')
         b.remove();
     });
-    if (!/^#explore/.test(location.hash || '')) return;
-    if (document.querySelector('[data-d1418-curtos]')) return;
-    var tabs = [...document.querySelectorAll('button')].filter(function (b) {
-      return /^(Assuntos do momento|Notícias|Esportes|Entretenimento)$/
-        .test((b.textContent || '').trim());
-    });
-    if (!tabs.length) return;
-    var row = tabs[0].parentElement;
-    if (!row) return;
-    var curtos = tabs[0].cloneNode(false);
-    curtos.removeAttribute('id');
-    curtos.setAttribute('data-d1418-curtos', '1');
-    curtos.textContent = 'Curtos';
-    curtos.setAttribute('aria-label', 'Abrir vídeos curtos');
-    curtos.addEventListener('click', function () {
-      location.hash = '#shorts';
-    });
-    row.appendChild(curtos);
+    if (!/^#(explore|search)(\/|$)/.test(location.hash || '')) return;
+    var row = document.querySelector(
+      '[aria-label="Categorias do Explorar"],' +
+      '[aria-label="Resultados da busca"]');
+    var tabs;
+    if (row) {
+      tabs = [...row.querySelectorAll('button')].filter(function (b) {
+        return !b.hasAttribute('data-d1418-curtos');
+      });
+    } else {
+      tabs = [...document.querySelectorAll('button')].filter(function (b) {
+        return /^(Assuntos do momento|Notícias|Esportes|Entretenimento|Principais|Mais recentes|Pessoas|Mídia)$/
+          .test((b.textContent || '').trim());
+      });
+      if (!tabs.length) return;
+      row = tabs[0].parentElement;
+      tabs = tabs.filter(function (b) { return b.parentElement === row; });
+    }
+    if (!row || !tabs.length) return;
+    var curtos = row.querySelector('[data-d1418-curtos]');
+    if (!curtos) {
+      curtos = tabs[0].cloneNode(false);
+      curtos.removeAttribute('id');
+      curtos.setAttribute('data-d1418-curtos', '1');
+      curtos.textContent = 'Curtos';
+      curtos.setAttribute('aria-label', 'Abrir vídeos curtos');
+      curtos.addEventListener('click', function () {
+        location.hash = '#shorts';
+      });
+    }
+    /* clone nao herda estado da primeira aba */
+    curtos.classList.remove('active', 'is-active', 'selected');
+    curtos.removeAttribute('aria-current');
+    if (curtos.getAttribute('role') === 'tab')
+      curtos.setAttribute('aria-selected', 'false');
+    else curtos.removeAttribute('aria-selected');
+    /* posicao: segunda da fileira, visivel sem rolar */
+    if (curtos.previousElementSibling !== tabs[0])
+      row.insertBefore(curtos, tabs[0].nextSibling);
   }
 
   /* ===== Downloads: link visivel no rodape do menu ===== */

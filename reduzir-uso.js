@@ -1,17 +1,37 @@
 /*
  * Scørp — reduzir uso (Fast Origin Transfer), sem mudar design nem telas.
  *
- * O que faz, só em GET /api/state COM "since=" (o polling silencioso de
- * 4–6s do feed/mensagens/notificações):
- *  1. Deduplica pedidos idênticos em andamento (mesma URL + mesmo auth).
- *  2. Intervalo mínimo de 8s entre polls que vão à rede; no meio, responde
- *     304 sintético (o cliente já trata 304 como "sem novidade").
+ * GET /api/state COM "since=" (o polling silencioso de 4–6s do
+ * feed/mensagens/notificações), caminho original intacto:
+ *  1. Uma só busca por ciclo: o primeiro poll vai à rede e os demais,
+ *     durante o intervalo mínimo, recebem 304 sintético e esperam o
+ *     próximo ciclo (não esperam a resposta do primeiro). O dedupe em
+ *     voo abaixo só junta um poll idêntico que chegue depois do
+ *     intervalo mínimo com o pedido anterior ainda em andamento.
+ *  2. Intervalo mínimo adaptativo entre polls que vão à rede; no meio,
+ *     responde 304 sintético (o cliente já trata 304 como "sem novidade").
  *  3. Backoff quando a API falha (5xx ou rede): 15s -> 30s -> 60s (teto),
  *     em vez de bater na origem a cada 4–6s com o banco fora.
  *
- * O que NÃO toca: login, troca de conta, carregamento inicial e refresh
- * forçado (esses pedem /api/state sem "since="), PUT/DELETE /api/state,
- * /api/sync, posts, DM, uploads e qualquer outra rota.
+ * GET /api/state SEM "since=" e sem If-None-Match (o state inteiro,
+ * ~1,5MB, que as camadas baixavam ~204x/h logado, inclusive
+ * cross-origin para o Worker):
+ *  4. Dedupe de pedidos em voo + cache curto de 25s servindo clone,
+ *     chaveado por URL + Authorization. Visitante (sem auth) tem chave
+ *     própria: nunca recebe o state de uma conta, e uma conta nunca
+ *     recebe o de outra. Só respostas ok entram no cache.
+ *  5. Qualquer escrita (POST/PUT/PATCH/DELETE) em /api/ invalida o
+ *     cache, no início e no fim da escrita. Poll "since=" com 200 e
+ *     evento SSE "state" também invalidam (há novidade no servidor).
+ *  6. Para forçar fresco num chamador específico:
+ *       fetch(url + '?fresh=1', ...)   // "fresh" é removido antes da rede
+ *     Isso fura cache e dedupe, vai à rede e atualiza o cache com a
+ *     resposta nova. Use só onde 25s de atraso não serve (ex.: logo
+ *     após uma ação feita fora desta aba); o uso normal não precisa.
+ *
+ * O que NÃO toca: pedidos com "since=" ou If-None-Match (seguem o
+ * caminho atual, 304 do servidor preservado), login em si, /api/sync,
+ * posts, DM, uploads e qualquer outra rota de leitura.
  */
 (function () {
   'use strict';
@@ -38,8 +58,13 @@
     return MIN_POLL_MS * Math.min(3, 1 + idleStreak);
   }
 
+  var STATE_CACHE_MS = 25000; /* state inteiro: 25s de cache compartilhado */
+
   var originalFetch = window.fetch.bind(window);
-  var inflight = new Map(); // chave -> Promise<Response>
+  var inflight = new Map(); // chave -> Promise<Response> (poll since=)
+  var stateInflight = new Map(); // chave -> Promise<Response> (state inteiro)
+  var stateCache = new Map(); // chave -> {at, res} (res nunca consumida)
+  var stateGen = 0; /* sobe a cada invalidação; resposta velha não recacheia */
   var directoryCache = new Map(); // auth -> {at, status, body}
   var lastNetworkPollAt = 0;
   var backoffUntil = 0;
@@ -59,20 +84,90 @@
     }
   }
 
-  function authKey(headers) {
+  function notModified() {
+    return new Response(null, { status: 304, statusText: 'Not Modified' });
+  }
+
+  /* Lê um header em todas as formas que o fetch aceita, sempre sem
+     diferenciar maiúsculas: objeto simples ({Authorization: ...}),
+     array de pares ([['Authorization', 'Bearer X']]) e Headers
+     (inclusive o de um Request). Sem a forma array, a conta caía na
+     chave anônima compartilhada e podia receber o cache de outra. */
+  function headerValue(headers, names) {
     try {
       if (!headers) return '';
-      if (typeof Headers !== 'undefined' && headers instanceof Headers) {
-        return headers.get('authorization') || '';
+      var wanted = {};
+      for (var i = 0; i < names.length; i++) {
+        wanted[String(names[i]).toLowerCase()] = true;
       }
-      return headers.Authorization || headers.authorization || '';
+      var found = [];
+      function collect(name, value) {
+        if (wanted[String(name).toLowerCase()] &&
+            value != null && value !== '') {
+          found.push(String(value));
+        }
+      }
+      if (Array.isArray(headers)) {
+        for (var k = 0; k < headers.length; k++) {
+          var pair = headers[k];
+          if (pair && pair.length >= 2) collect(pair[0], pair[1]);
+        }
+        return found.join(', ');
+      }
+      if (typeof headers.entries === 'function') {
+        var it = headers.entries();
+        if (it && typeof it.next === 'function') {
+          var step;
+          while (!(step = it.next()).done) {
+            if (step.value && step.value.length >= 2) {
+              collect(step.value[0], step.value[1]);
+            }
+          }
+          return found.join(', ');
+        }
+      }
+      if (typeof headers.get === 'function') {
+        for (var j = 0; j < names.length; j++) {
+          var v = headers.get(names[j]);
+          if (v) return v;
+        }
+        return '';
+      }
+      var keys = Object.keys(headers);
+      for (var m = 0; m < keys.length; m++) {
+        collect(keys[m], headers[keys[m]]);
+      }
+      return found.join(', ');
     } catch (e) {
       return '';
     }
   }
 
-  function notModified() {
-    return new Response(null, { status: 304, statusText: 'Not Modified' });
+  function authKey(headers) {
+    return headerValue(headers, ['authorization']);
+  }
+
+  /* Auth pode vir no init ou num objeto Request. Se o init traz
+     headers, eles SUBSTITUEM os do Request no fetch — então a chave
+     tem que sair só do init, senão o cache é chaveado por uma conta
+     que não foi a enviada na rede. */
+  function effectiveHeaders(input, init) {
+    if (init && init.headers != null) return init.headers;
+    return input && input.headers;
+  }
+
+  function requestAuth(input, init) {
+    return authKey(effectiveHeaders(input, init));
+  }
+
+  function hasHeader(input, init, names) {
+    return !!headerValue(effectiveHeaders(input, init), names);
+  }
+
+  function invalidateStateCache() {
+    stateGen += 1;
+    stateCache.clear();
+    stateInflight.clear();
   }
 
   /* Voltou para a aba: o próximo poll vai à rede na hora, sem
@@ -95,6 +190,7 @@
       try {
         es.addEventListener('state', function () {
           lastNetworkPollAt = 0; idleStreak = 0;
+          invalidateStateCache(); /* novidade: state inteiro cacheado caiu */
         });
       } catch (e) {}
       return es;
@@ -110,6 +206,74 @@
       'GET'
     ).toUpperCase();
 
+    if (url) {
+      var parsed = null;
+      try { parsed = new URL(url, window.location.href); } catch (e) {}
+      if (parsed && parsed.pathname.indexOf('/api/') !== -1) {
+        /* Escrita em /api/ invalida o state inteiro cacheado: no início
+           (ninguém entra no dedupe pré-escrita) e no fim (resposta de
+           leitura que saiu antes da escrita não recacheia dado velho). */
+        if (method !== 'GET' && method !== 'HEAD') {
+          invalidateStateCache();
+          return originalFetch(input, init).then(
+            function (res) { invalidateStateCache(); return res; },
+            function (err) { invalidateStateCache(); throw err; }
+          );
+        }
+        /* State inteiro (sem since=, sem If-None-Match), qualquer
+           origem: dedupe em voo + cache de 25s por URL+Authorization.
+           Com since=/If-None-Match cai no caminho atual, abaixo. */
+        var hasSignal = !!((init && init.signal) || (input && input.signal));
+        if (method === 'GET' && !hasSignal &&
+            /\/api\/state$/.test(parsed.pathname) &&
+            !parsed.searchParams.has('since') &&
+            !hasHeader(input, init, ['if-none-match', 'If-None-Match'])) {
+          var fresh = parsed.searchParams.get('fresh') === '1';
+          var clean = new URL(parsed.href);
+          clean.searchParams.delete('fresh');
+          var skey = clean.href + '|' + requestAuth(input, init);
+          if (!fresh) {
+            var hitState = stateCache.get(skey);
+            if (hitState && Date.now() - hitState.at < STATE_CACHE_MS) {
+              return Promise.resolve(hitState.res.clone());
+            }
+            if (hitState) stateCache.delete(skey);
+            var pendingState = stateInflight.get(skey);
+            if (pendingState) {
+              return pendingState.then(function (res) { return res.clone(); });
+            }
+          }
+          var gen = stateGen;
+          var networkInput = (fresh && typeof input === 'string')
+            ? clean.href : input;
+          var statePromise = originalFetch(networkInput, init).then(
+            function (res) {
+              if (stateInflight.get(skey) === statePromise) {
+                stateInflight.delete(skey);
+              }
+              if (res.ok && gen === stateGen) {
+                if (!stateCache.has(skey) && stateCache.size >= 8) {
+                  stateCache.delete(stateCache.keys().next().value);
+                }
+                /* res fica guardada sem consumir; todo chamador, até o
+                   primeiro, recebe clone — ninguém estraga o cache. */
+                stateCache.set(skey, { at: Date.now(), res: res });
+              }
+              return res;
+            },
+            function (err) {
+              if (stateInflight.get(skey) === statePromise) {
+                stateInflight.delete(skey);
+              }
+              throw err;
+            }
+          );
+          stateInflight.set(skey, statePromise);
+          return statePromise.then(function (res) { return res.clone(); });
+        }
+      }
+    }
+
     /* Directory repete a cada poll e o estado ja traz as contas:
        replay da ultima resposta boa por 60s, por conta. */
     if (url && method === 'GET') {
@@ -117,7 +281,7 @@
         var du = new URL(url, window.location.href);
         if (du.origin === window.location.origin &&
             du.pathname === '/api/users/directory') {
-          var dkey = authKey(init && init.headers);
+          var dkey = requestAuth(input, init);
           var hit = directoryCache.get(dkey);
           if (hit && Date.now() - hit.at < 60000) {
             return Promise.resolve(new Response(hit.body, {
@@ -145,7 +309,7 @@
       return Promise.resolve(notModified());
     }
 
-    var key = url + '|' + authKey(init && init.headers);
+    var key = url + '|' + requestAuth(input, init);
     var pending = inflight.get(key);
     if (pending) {
       return pending.then(function (res) {
@@ -165,7 +329,10 @@
           backoffStep = 0;
           backoffUntil = 0;
           if (res.status === 304) idleStreak += 1;
-          else if (res.status === 200) idleStreak = 0;
+          else if (res.status === 200) {
+            idleStreak = 0;
+            invalidateStateCache(); /* mudou no servidor: state velho fora */
+          }
         }
         return res;
       },

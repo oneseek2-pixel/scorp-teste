@@ -145,6 +145,7 @@
     '.lt-who-card p{opacity:.72;font-size:13px;line-height:1.4;min-height:36px;margin:8px 0}' +
     '.lt-who-card button{border:none;background:#1d9bf0;color:#fff;font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;cursor:pointer}' +
     '.lt-who-card button.on{background:rgba(127,127,127,.25);color:inherit}' +
+    '.lt-who-card [data-lt-profile]{cursor:pointer}' +
     '.lt-ads-badge{font-size:11px;opacity:.55;border:1px solid rgba(127,127,127,.4);border-radius:6px;padding:1px 5px;margin-left:7px;vertical-align:2px}' +
     '.lt-ads-cta{display:block;width:100%;margin-top:10px;border:none;background:#1d9bf0;color:#fff;font:inherit;font-weight:700;padding:12px;border-radius:14px;cursor:pointer;text-align:center}' +
     '.lt-ad-form{display:flex;flex-direction:column;gap:10px;margin-top:14px}' +
@@ -179,7 +180,7 @@
     ['feed', 'Feed'], ['politica', 'Política'],
     ['noticias', 'Notícias'], ['esportes', 'Esportes']];
   var EXTRA_TABS = [
-    ['videos', 'Vídeos', '#videos'],
+    ['curtos', 'Curtos', '#shorts'],
     ['comunidades', 'Comunidades', '#communities'],
     ['listas', 'Listas', '#lists'],
     ['espacos', 'Espaços', '#spaces'],
@@ -192,7 +193,19 @@
   };
   function extraTabs() {
     try {
-      return JSON.parse(localStorage.getItem('lt_extra_tabs') || '[]');
+      var v = JSON.parse(localStorage.getItem('lt_extra_tabs') || '[]');
+      if (!Array.isArray(v)) return [];
+      if (v.indexOf('videos') < 0) return v;
+      /* migracao: aba Videos virou Curtos (#shorts) */
+      var out = [];
+      v.forEach(function (x) {
+        var id = x === 'videos' ? 'curtos' : x;
+        if (out.indexOf(id) < 0) out.push(id);
+      });
+      try {
+        localStorage.setItem('lt_extra_tabs', JSON.stringify(out));
+      } catch (e2) {}
+      return out;
     } catch (e) { return []; }
   }
   var activeCat = 'feed';
@@ -328,7 +341,9 @@
 
   /* ================= 10. Figurinha ao lado do nome ============ */
   var stickerMap = null, stickerAt = 0;
-  async function loadStickers() {
+  function loadStickers() {
+    /* so dados locais (stateUsers/snapshot): nada de baixar
+       /api/state inteiro a cada minuto, nem pra visitante */
     if (stickerMap && Date.now() - stickerAt < 60000) return;
     stickerAt = Date.now();
     var map = {};
@@ -336,20 +351,6 @@
       if (u && u.username && u.nameSticker && u.nameSticker.url)
         map[String(u.username).toLowerCase()] = u.nameSticker.url;
     });
-    try {
-      var r = await fetch(API + '/api/state', {
-        headers: token()
-          ? { Authorization: 'Bearer ' + token() } : {} });
-      if (r.ok) {
-        var st = await r.json();
-        ((st && st.users) || []).forEach(function (u) {
-          if (u && u.username && u.nameSticker &&
-              u.nameSticker.url)
-            map[String(u.username).toLowerCase()] =
-              u.nameSticker.url;
-        });
-      }
-    } catch (e) {}
     var me = meUser();
     if (me && me.username && me.nameSticker && me.nameSticker.url)
       map[String(me.username).toLowerCase()] = me.nameSticker.url;
@@ -465,10 +466,10 @@
         var ad = adPosts.find(function (p) {
           return p.content && text.includes(p.content.slice(0, 40));
         });
-        if (!ad || card.querySelector('.lt-ads-badge')) return;
+        if (!ad || card.querySelector('.lt-ads-cta')) return;
         var name = card.querySelector(
           '.x-post-name, .x-post-author-name');
-        if (name) {
+        if (name && !card.querySelector('.lt-ads-badge')) {
           var b = document.createElement('span');
           b.className = 'lt-ads-badge';
           b.textContent = 'Ads';
@@ -484,35 +485,8 @@
         });
         card.appendChild(cta);
       });
-    /* Videos curtos: botao Saiba mais unico abaixo */
-    if (/^#shorts|^#videos/.test(location.hash || '')) {
-      var vidAd = adPosts.find(function (p) {
-        return p.media && p.media[0] &&
-          p.media[0].type === 'video';
-      }) || adPosts[0];
-      var cap = document.querySelector('.scorp-shorts-overlay .scorp-short-caption') || document.querySelector('.scorp-short-caption');
-      var host = cap || document.querySelector(
-        '.scorp-shorts-overlay, .scorp-short-item, main');
-      if (vidAd && host &&
-          !host.querySelector('.lt-short-ads')) {
-        var bar = document.createElement('div');
-        bar.style.cssText = cap
-          ? 'margin-top:10px;max-width:calc(100vw - 96px)'
-          : 'position:fixed;left:14px;right:86px;' +
-            'bottom:calc(96px + env(safe-area-inset-bottom));' +
-            'z-index:90';
-        bar.className = 'lt-short-ads';
-        bar.innerHTML =
-          '<button type="button" class="lt-ads-cta" ' +
-          'style="margin:0">Saiba mais</button>';
-        bar.querySelector('button').addEventListener('click',
-          function () {
-            window.open(vidAd.ad.url, '_blank', 'noopener');
-          });
-        (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
-
-      }
-    }
+    /* curtos: Saiba mais e do dono0345 (casa com o curto
+       atual); aqui nao, senao bloqueia a versao certa */
   }
   function enhanceWho() {
     if (location.hash && location.hash !== '#home') return;
@@ -811,10 +785,10 @@
         var ad = adPosts.find(function (p) {
           return p.content && text.includes(p.content.slice(0, 40));
         });
-        if (!ad || card.querySelector('.lt-ads-badge')) return;
+        if (!ad || card.querySelector('.lt-ads-cta')) return;
         var name = card.querySelector(
           '.x-post-name, .x-post-author-name');
-        if (name) {
+        if (name && !card.querySelector('.lt-ads-badge')) {
           var b = document.createElement('span');
           b.className = 'lt-ads-badge';
           b.textContent = 'Ads';
@@ -830,35 +804,8 @@
         });
         card.appendChild(cta);
       });
-    /* Videos curtos: botao Saiba mais unico abaixo */
-    if (/^#shorts|^#videos/.test(location.hash || '')) {
-      var vidAd = adPosts.find(function (p) {
-        return p.media && p.media[0] &&
-          p.media[0].type === 'video';
-      }) || adPosts[0];
-      var cap = document.querySelector('.scorp-shorts-overlay .scorp-short-caption') || document.querySelector('.scorp-short-caption');
-      var host = cap || document.querySelector(
-        '.scorp-shorts-overlay, .scorp-short-item, main');
-      if (vidAd && host &&
-          !host.querySelector('.lt-short-ads')) {
-        var bar = document.createElement('div');
-        bar.style.cssText = cap
-          ? 'margin-top:10px;max-width:calc(100vw - 96px)'
-          : 'position:fixed;left:14px;right:86px;' +
-            'bottom:calc(96px + env(safe-area-inset-bottom));' +
-            'z-index:90';
-        bar.className = 'lt-short-ads';
-        bar.innerHTML =
-          '<button type="button" class="lt-ads-cta" ' +
-          'style="margin:0">Saiba mais</button>';
-        bar.querySelector('button').addEventListener('click',
-          function () {
-            window.open(vidAd.ad.url, '_blank', 'noopener');
-          });
-        (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
-
-      }
-    }
+    /* curtos: Saiba mais e do dono0345 (casa com o curto
+       atual); aqui nao, senao bloqueia a versao certa */
   }
   function enhanceWho() {
     if (location.hash && location.hash !== '#home') return;
@@ -868,25 +815,59 @@
     var me = meUser() || {};
     var users = stateUsers().filter(function (u) {
       return u && u.username && u.username !== me.username &&
+        /^u_[0-9a-f]{16}$/.test(u.id || '') &&
         !/prova|auditoria|qa_|teste|cloudflare/i.test(u.username+' '+(u.name||''));
     }).slice(0, 8);
     if (!users.length) return;
+    var followingSet = {};
+    try {
+      var lst = JSON.parse(localStorage.getItem(
+        'x_complete_app_state_v1') || 'null');
+      [lst && lst.followingIds, lst && lst.following,
+       me.followingIds, me.following].forEach(function (arr) {
+        if (Array.isArray(arr)) arr.forEach(function (id) {
+          followingSet[id] = 1;
+        });
+      });
+    } catch (e) {}
+    function jaSegue(u) {
+      if (u.isFollowing || u.following === true) return true;
+      if (followingSet[u.id] || followingSet[u.username])
+        return true;
+      return !!(Array.isArray(u.followers) && me.id &&
+        u.followers.indexOf(me.id) >= 0);
+    }
     var sec = document.createElement('section');
     sec.className = 'lt-who';
     sec.innerHTML = '<h2>Quem seguir</h2><div class="lt-who-row">' +
       users.map(function (u) {
+        var on = jaSegue(u);
         return '<div class="lt-who-card">' +
-          '<img src="' + esc(u.avatar ||
+          '<img data-lt-profile="' + esc(u.username) +
+          '" src="' + esc(u.avatar ||
             './assets/default_avatar.svg') + '" alt="">' +
-          '<b>' + esc(u.name || u.username) + '</b>' +
-          '<small>@' + esc(u.username) + '</small>' +
+          '<b data-lt-profile="' + esc(u.username) + '">' +
+          esc(u.name || u.username) + '</b>' +
+          '<small data-lt-profile="' + esc(u.username) +
+          '">@' + esc(u.username) + '</small>' +
           '<p>' + esc(String(u.bio || '').slice(0, 70)) + '</p>' +
           '<button type="button" data-lt-follow="' +
-          esc(u.username) + '">Seguir</button></div>';
+          esc(u.username) + '"' + (on ? ' class="on"' : '') +
+          '>' + (on ? 'Seguindo' : 'Seguir') +
+          '</button></div>';
       }).join('') + '</div>';
+    sec.querySelectorAll('[data-lt-profile]').forEach(
+      function (el) {
+        el.addEventListener('click', function () {
+          location.hash = '#profile/' +
+            encodeURIComponent(el.dataset.ltProfile);
+        });
+      });
     sec.querySelectorAll('[data-lt-follow]').forEach(
       function (b) {
         b.addEventListener('click', async function () {
+          var antes = b.textContent;
+          var antesOn = b.classList.contains('on');
           b.disabled = true;
           try {
             var r = await fetch(API + '/api/follow', {
@@ -899,7 +880,10 @@
             if (!r.ok) throw new Error(d.error || 'Erro');
             b.textContent = d.following ? 'Seguindo' : 'Seguir';
             b.classList.toggle('on', !!d.following);
-          } catch (e) { b.textContent = 'Seguir'; }
+          } catch (e) {
+            b.textContent = antes;
+            b.classList.toggle('on', antesOn);
+          }
           b.disabled = false;
         });
       });

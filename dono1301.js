@@ -118,7 +118,7 @@
     'stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/>' +
     '<path d="M21 3v6h-6"/></svg>';
   document.body.appendChild(ptr);
-  var ptrY = null, ptrDy = 0, ptrBusy = false;
+  var ptrY = null, ptrX = null, ptrDy = 0, ptrBusy = false;
   function ptrShow(dy) {
     var p = Math.min(dy / 80, 1);
     ptr.style.opacity = String(p);
@@ -130,34 +130,64 @@
     ptr.classList.remove('spin');
     ptr.style.opacity = '0';
     ptr.style.transform = 'translate(-50%,-70px)';
+    ptr.querySelector('svg').style.transform = '';
+  }
+  /* Cancela o gesto sem atualizar: zera o estado e esconde a
+     bolinha. Nao mexe em ptrBusy (atualizacao ja disparada). */
+  function ptrCancel() {
+    ptrY = null; ptrX = null; ptrDy = 0;
+    if (!ptrBusy) ptrHide();
   }
   document.addEventListener('touchstart', function (e) {
+    /* multitoque nao e pull-to-refresh */
+    if (e.touches.length !== 1) { ptrCancel(); return; }
     if (ptrBusy || !/^#(home)?$/.test(location.hash || '#home')) {
-      ptrY = null; return;
+      ptrY = null; ptrX = null; return;
     }
     var sc = document.scrollingElement;
-    if (sc && sc.scrollTop > 2) { ptrY = null; return; }
+    if (sc && sc.scrollTop > 2) { ptrY = null; ptrX = null; return; }
     if (e.target.closest &&
         e.target.closest('.x-home-tabs-row,.x-m4a-profile-tabs,' +
           'button,a,input,textarea,.fn-ctx-backdrop')) {
-      ptrY = null; return;
+      ptrY = null; ptrX = null; return;
     }
-    ptrY = e.touches[0].clientY; ptrDy = 0;
+    ptrY = e.touches[0].clientY;
+    ptrX = e.touches[0].clientX; ptrDy = 0;
   }, { passive: true });
   document.addEventListener('touchmove', function (e) {
     if (ptrY === null || ptrBusy) return;
+    /* segundo dedo no meio do gesto: cancela */
+    if (e.touches.length !== 1) { ptrCancel(); return; }
     ptrDy = e.touches[0].clientY - ptrY;
+    var dx = e.touches[0].clientX - ptrX;
+    /* gesto predominantemente horizontal (abas/carrossel):
+       cancela de vez, nao dispara ao soltar */
+    if (Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(ptrDy)) {
+      ptrCancel(); return;
+    }
     if (ptrDy > 8) ptrShow(ptrDy);
+    else if (ptrDy <= 0) ptrHide();
   }, { passive: true });
-  document.addEventListener('touchend', function () {
+  document.addEventListener('touchend', function (e) {
     if (ptrY === null) return;
-    var dy = ptrDy; ptrY = null; ptrDy = 0;
+    /* ainda ha dedo na tela: nao e o fim do gesto */
+    if (e.touches && e.touches.length > 0) { ptrCancel(); return; }
+    var dy = ptrDy; ptrY = null; ptrX = null; ptrDy = 0;
     if (dy < 80 || ptrBusy) { ptrHide(); return; }
     ptrBusy = true;
     ptr.classList.add('spin');
     ptr.style.opacity = '1';
     ptr.style.transform = 'translate(-50%,8px)';
+    /* Mantido location.reload(): neste arquivo nao ha caminho
+       provado de refresh de estado do feed (nenhuma API/evento
+       do bundle exposto aqui); trocar sem prova arrisca gesto
+       que gira e nao atualiza. Revisar se o bundle expuser um. */
     setTimeout(function () { location.reload(); }, 650);
+  }, { passive: true });
+  /* Sistema interrompeu o toque (ligacao, gesto do SO, etc.):
+     sem isto a bolinha ficava visivel e o estado preso. */
+  document.addEventListener('touchcancel', function () {
+    ptrCancel();
   }, { passive: true });
 })();
 

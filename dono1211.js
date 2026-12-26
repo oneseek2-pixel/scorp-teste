@@ -49,7 +49,11 @@
 
   /* --- overlays nao sobrevivem a troca de rota; Escape fecha --- */
   function cleanOverlays() {
-    qa('.fn-ctx-backdrop,.ca-plus-menu,.scorp-options-backdrop').forEach(function (e) { e.remove(); });
+    qa('.fn-ctx-backdrop,.ca-plus-menu,.scorp-options-backdrop').forEach(function (e) {
+      /* fechamento intencional: observer do menu + nao ressuscita */
+      if (e.classList.contains('ca-plus-menu')) e.dataset.caClosedIntentional = '1';
+      e.remove();
+    });
   }
   window.addEventListener('hashchange', function () {
     cleanOverlays();
@@ -89,17 +93,37 @@
       qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  /* --- menu + da DM nao some sozinho --- */
-  var plusAllowClose = false;
+  /* --- menu +/filtro da DM nao some sozinho, mas escolher um
+     item fecha de vez: toque num botao do menu (ou fechamento
+     marcado pelo chat-anexos) e intencional, nao ressuscita --- */
+  /* plusAllowClose vale so para o gesto que o ligou: reseta ao
+     abrir o menu (no adicionado) e expira em 2s. Sem isso, um
+     fechamento intencional antigo vazava para o menu reaberto e
+     a remocao espontanea seguinte nao ressuscitava mais. O
+     fechamento intencional de verdade continua marcado no no
+     (caClosedIntentional) e nunca ressuscita. */
+  var plusAllowClose = false, plusAllowCloseAt = 0;
   document.addEventListener('pointerdown', function (e) {
-    if (!e.target.closest || !e.target.closest('.ca-plus-menu')) plusAllowClose = true;
-    else plusAllowClose = false;
+    var inMenu = e.target.closest && e.target.closest('.ca-plus-menu');
+    var onItem = e.target.closest && e.target.closest('.ca-plus-menu button');
+    plusAllowClose = !inMenu || !!onItem;
+    plusAllowCloseAt = Date.now();
   }, true);
   new MutationObserver(function (muts) {
     muts.forEach(function (m) {
+      Array.prototype.forEach.call(m.addedNodes, function (n) {
+        if (n.nodeType === 1 && n.classList &&
+            n.classList.contains('ca-plus-menu'))
+          plusAllowClose = false; /* abriu (ou ressuscitou): zera */
+      });
       Array.prototype.forEach.call(m.removedNodes, function (n) {
-        if (n.nodeType === 1 && n.classList && n.classList.contains('ca-plus-menu') &&
-            !plusAllowClose && /messages|dm-/.test(location.hash) &&
+        if (n.nodeType !== 1 || !n.classList ||
+            !n.classList.contains('ca-plus-menu')) return;
+        var allow = plusAllowClose &&
+          Date.now() - plusAllowCloseAt < 2000;
+        plusAllowClose = false; /* gesto consumido, nao vaza */
+        if (!(n.dataset && n.dataset.caClosedIntentional) &&
+            !allow && /messages|dm-/.test(location.hash) &&
             !document.querySelector('.ca-plus-menu')) {
           document.body.appendChild(n);
         }
@@ -180,22 +204,53 @@
     if (inp) setTimeout(function () { inp.focus(); }, 60);
   }, true);
 
-  /* --- textos: dolar vira real, gramatica, acentos Premium --- */
+  /* --- textos: gramatica, acentos Premium ---
+     Conversor US$->R$ removido (26/12): a fonte ja esta em R$
+     (funcoes.js sem literal US$, wmoney formata R$; bundle idem)
+     e varrer o body alterava texto de post de usuario. */
+  /* Texto de usuario NUNCA e alterado: post (article, menos o
+     card Premium .fn-emp-card), bolha de sala/DM, previa da
+     lista, bio, descricao de grupo, resposta do Oscix e campo
+     editavel ficam fora. Cada troca ainda e escopada na UI
+     dela (Premium, Configuracoes, contador ancorado no inicio
+     do no, rotulo exato de botao fora do menu de contexto). */
+  var USER_CONTENT = 'article:not(.fn-emp-card),[data-fn-msg],' +
+    '.fn-room-bubble,.x-dm-messages,.x-dm-conv-item,.fn-room-row,' +
+    '.fn-room-details-desc,.fn-room-member,[class*="bio"],' +
+    '[class*="Bio"],[class*="post-text"],[class*="PostText"],' +
+    '[class*="oscix"],[contenteditable="true"]';
+  var FIXABLE = /1 membros|1 assinantes|Configurações de busca|So quem tem|Seus numeros|num lugar so|Usó único|Deixar de seguir/;
   function fixTexts(root) {
     var walker = document.createTreeWalker(root || document.body, NodeFilter.SHOW_TEXT);
     var n;
     while ((n = walker.nextNode())) {
       var v = n.nodeValue, o = v;
-      v = v.replace(/US\$\s*([\d.,]+)/g, function (_, num) {
-        var val = parseFloat(num.replace(/\./g, '').replace(',', '.')) * 5.4;
-        return 'R$ ' + val.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      });
-      v = v.replace(/US\$ 1 = R\$ 5,40[^\n]*/g, '');
-      v = v.replace(/\b1 membros\b/g, '1 membro').replace(/\b1 assinantes\b/g, '1 assinante');
-      v = v.replace(/Configurações de busca/g, 'Buscar nas configurações');
-      v = v.replace(/\bSo quem tem\b/g, 'Só quem tem').replace(/Seus numeros/g, 'Seus números')
-           .replace(/num lugar so/g, 'num lugar só').replace(/Usó único/g, 'Uso único');
-      v = v.replace(/Deixar de seguir/g, 'Seguindo');
+      if (!FIXABLE.test(v)) continue;
+      var el = n.parentElement;
+      if (!el) continue;
+      /* .x-follow-hover e rotulo de botao da UI, mesmo dentro
+         de article; o resto do conteudo do usuario, nunca */
+      if (el.closest(USER_CONTENT) && !el.closest('.x-follow-hover'))
+        continue;
+      if (el.closest('.fn-emp,.d345-sheet')) {
+        v = v.replace(/\bSo quem tem\b/g, 'Só quem tem')
+             .replace(/Seus numeros/g, 'Seus números')
+             .replace(/num lugar so/g, 'num lugar só')
+             .replace(/Usó único/g, 'Uso único');
+      }
+      if (el.closest('[data-testid="settings-root"],.delta-settings-root'))
+        v = v.replace(/Configurações de busca/g, 'Buscar nas configurações');
+      /* contador da UI comeca o no ("1 membros · @handle");
+         frase de usuario com a expressao no meio nao entra */
+      if (/^\s*1 (membros|assinantes)\b/.test(v))
+        v = v.replace(/\b1 membros\b/g, '1 membro')
+             .replace(/\b1 assinantes\b/g, '1 assinante');
+      /* so o rotulo exato do botao Seguir/Seguindo; item do
+         menu de contexto ("Deixar de seguir") mantem o nome
+         da acao, e texto solto nunca vira "Seguindo" */
+      if (v.trim() === 'Deixar de seguir' && el.closest('button') &&
+          !el.closest('.fn-ctx-menu'))
+        v = v.replace('Deixar de seguir', 'Seguindo');
       if (v !== o) n.nodeValue = v;
     }
   }
@@ -226,20 +281,31 @@
     }
   }, true);
 
-  /* --- carteira: saque sem saldo explica --- */
-  function fixWallet() {
-    if (!/carteira/.test(location.hash)) return;
-    var saldoZero = /R\$\s*0,00/.test(document.body.textContent);
-    qa('button').forEach(function (b) {
-      if (txt(b) === 'Sacar' && saldoZero && !b.dataset.d1211) {
-        b.dataset.d1211 = '1';
-        b.addEventListener('click', function (e) {
-          e.preventDefault(); e.stopPropagation();
-          alert('Seu saldo está em R$ 0,00. Publique como Premium aprovado para acumular e sacar.');
-        }, true);
-      }
-    });
+  /* --- carteira: saque sem saldo explica ---
+     Saldo lido so do elemento da Carteira ("Saldo disponivel"
+     em .fn-monet-wallet strong), nunca do body inteiro — um
+     "R$ 0,00" em extrato/post nao pode bloquear quem tem saldo.
+     Sem elemento legivel, nao intercepta. Rele no clique. */
+  function walletBalance() {
+    var el = q('.fn-wallet-page .fn-monet-wallet strong');
+    if (!el) return null;
+    var m = /R\$\s*([\d.]+,\d{2})/.exec(el.textContent || '');
+    if (!m) return null;
+    var val = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+    return isNaN(val) ? null : val;
   }
+  /* Interceptacao em capture no document, nao no botao: no
+     mesmo no, o handler original (registrado antes) rodava
+     primeiro e abria o saque mesmo com saldo zero. Em capture
+     no document o clique e barrado antes de descer ao botao,
+     so quando o saldo e exatamente 0; com saldo (ou sem saldo
+     legivel) o clique passa normal para o handler original. */
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('#fn-wallet-sacar-open');
+    if (!b || walletBalance() !== 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    alert('Seu saldo está em R$ 0,00. Publique como Premium aprovado para acumular e sacar.');
+  }, true);
 
   /* --- visitante nao entra em perfil/carteira como @visitante.
      Configuracoes NUNCA e expulsa daqui: o guardiao rodava a
@@ -264,7 +330,7 @@
   var tick = 0;
   setInterval(function () {
     tick++;
-    fixSearch(); dedupeCta(); fixWallet(); guardVisitor();
+    fixSearch(); dedupeCta(); guardVisitor();
     if (tick % 2 === 0) fixTexts(document.body);
     /* Premium: esconde carrossel de exemplos (cards @usuario no topo) */
     if (/premium/.test(location.hash)) {

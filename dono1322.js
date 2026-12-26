@@ -12,6 +12,11 @@
   var L = 'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
   var css = document.createElement('style');
   css.textContent =
+    /* Explorar: botao Videos (longos) nunca pinta — so curtos.
+       CSS nesta camada (a primeira das tres) esconde antes do
+       primeiro paint, sem remover o no do React (remover em
+       intervalo fazia piscar). */
+    '[data-testid="scorp-explore-videos-btn"]{display:none!important}' +
     /* ===== 1. estrutura: caixa, margens, sem rolagem lateral ===== */
     '*,*::before,*::after{box-sizing:border-box}' +
     'html,body{max-width:100%;overflow-x:clip}' +
@@ -31,14 +36,13 @@
     'flex:0 0 auto!important;white-space:nowrap!important;min-width:0!important}' +
     H + '.x-sticky-header{max-width:100%!important}' +
 
-    /* ===== 4/5. feed: avatar/nome/data alinhados, acoes equilibradas ===== */
-    H + '.x-post-actions{display:flex!important;align-items:center!important;' +
-    'width:100%!important;max-width:100%!important;margin-left:0!important;padding-right:0!important}' +
-    H + '.x-post-actions>*{flex:1 1 0!important;min-width:0!important}' +
-    H + '.x-post-actions .x-post-actions-right{display:contents!important}' +
-    H + '.x-post-actions .x-action-btn{display:flex!important;align-items:center!important;' +
-    'justify-content:flex-start!important;gap:4px!important;min-height:40px!important}' +
-    H + '.x-post-actions .x-post-actions-right .x-action-btn{justify-content:center!important}' +
+    /* ===== 4/5. feed: barra de acoes SEM regra aqui. O grid
+       travado do index.html (repeat(4,minmax(0,1fr)) 84px, altura
+       fixa, contador com largura reservada) e a trava
+       anti-deslocamento; a regra antiga desta camada
+       (display:flex + filhos flex:1 + grupo direito
+       display:contents) desfazia o grid e os slots mexiam com o
+       contador. Nao reintroduzir flex/display:contents aqui. */
 
     /* ===== 6. cards de Spaces dentro do container ===== */
     H + ':is(.x-space-embed,[class*="space-card"],[class*="spaces-card"]){' +
@@ -132,6 +136,10 @@
   function killExploreVideos() {
     if (!/^#(explore|search)/.test(location.hash || '')) return;
     document.querySelectorAll('button, a').forEach(function (b) {
+      /* o botao do Explorar fica no DOM (escondido por CSS acima);
+         remover no do React fazia piscar */
+      if (b.getAttribute('data-testid') ===
+          'scorp-explore-videos-btn') return;
       var t = (b.textContent || '').trim();
       var aria = b.getAttribute('aria-label') || '';
       if (t === 'Vídeos' || aria === 'Abrir página de Vídeos') b.remove();

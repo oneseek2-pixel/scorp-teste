@@ -26,7 +26,7 @@
          de estado ativo/curtido continua preenchido) */
       'svg.lucide{stroke-width:2;stroke-linecap:round;stroke-linejoin:round}' +
       /* spin do topo: um so, discreto, fixo sob a topbar, sem
-         deslocar nada; aparece so carregando (skeleton) */
+         deslocar nada; so carregando sem skeleton visivel */
       'html:not(#_):not(#_) #fn-top-spin{position:fixed;left:50%;' +
       'top:calc(var(--fn-topbar-h,86px) + 10px);width:22px;height:22px;' +
       'margin-left:-11px;z-index:80;pointer-events:none;display:none;' +
@@ -35,6 +35,12 @@
       '#fn-top-spin svg{width:22px;height:22px;display:block;' +
       'animation:fn-top-spin-rot .8s linear infinite}' +
       '@keyframes fn-top-spin-rot{to{transform:rotate(360deg)}}' +
+      /* drawer/menu: fim da lista nunca atras do dock (68px +
+         safe-area) e largura contida no celular. So isto: quadrado
+         e cor do tema continuam do dono1135, sem tocar aqui. */
+      'html:not(#_):not(#_):not(#_):not(#_):not(#_) .x-mobile-drawer{' +
+      'box-sizing:border-box!important;max-width:min(320px,88vw)!important;' +
+      'padding-bottom:calc(68px + env(safe-area-inset-bottom,0px))!important}' +
       /* icone trabalhado duotone (estilo Iconscout) Carteira/paginas */
       '.fn-ico-chip{display:inline-flex;align-items:center;justify-content:center;' +
       'width:38px;height:38px;border-radius:12px;flex:0 0 auto;' +
@@ -52,12 +58,22 @@
     document.head.appendChild(fixoStyle);
   }
 
-  function fixObs() {
-    /* Dono 15:49: tira botao OBS no Ao vivo (aba OBS Studio/RTMP
-       do Estúdio de Live e qualquer botao rotulado OBS). */
+  /* Varredura de botoes (uma passada so; antes eram duas, em
+     fixObs + fixVideos, a cada tick inclusive de scroll):
+     1) dono 15:49: esconde botao OBS no Ao vivo (aba OBS
+        Studio/RTMP do Estudio de Live e qualquer rotulado OBS);
+     2) so videos curtos: esconde a aba/botao "Longos".
+     Botao novo so nasce de mutacao do DOM (nunca de scroll),
+     por isso esta passada roda no tick completo (mutacao/hash,
+     com throttle), nao no tick de scroll. Guarda display!=='none'
+     nos dois: sem ela, reescrever o style a cada passada gerava
+     mutacao nova e realimentava o MutationObserver. */
+  function fixButtons() {
     document.querySelectorAll('button').forEach(function (b) {
-      if (/\bOBS\b/.test(b.textContent || '') &&
-          b.style.display !== 'none') b.style.display = 'none';
+      if (b.style.display === 'none') return;
+      var label = (b.textContent || '').trim();
+      if (label === 'Longos' || /\bOBS\b/.test(label))
+        b.style.display = 'none';
     });
   }
 
@@ -94,8 +110,19 @@
         'aria-hidden="true"><path d="M21 12a9 9 0 1 1-6.2-8.56"/></svg>';
       document.body.appendChild(el);
     }
-    var loading = !!document.querySelector(
-      '.scorp-skeleton-list,[aria-busy="true"]');
+    /* Sem spinner duplicado: skeleton visivel ja e o indicador
+       de carregamento; o spin do topo so aparece carregando
+       (aria-busy) SEM skeleton na tela. Skeleton escondido
+       (display:none/sem caixa) nao conta. */
+    var skeletonVisible = false;
+    document.querySelectorAll('.scorp-skeleton-list')
+      .forEach(function (s) {
+        if (s.getClientRects().length &&
+            getComputedStyle(s).visibility !== 'hidden')
+          skeletonVisible = true;
+      });
+    var loading = !skeletonVisible &&
+      !!document.querySelector('[aria-busy="true"]');
     el.classList.toggle('on', loading);
   }
 
@@ -141,13 +168,9 @@
   }
 
   function fixVideos() {
-    if (location.hash === '#videos' || location.hash.indexOf('#videos/') === 0) {
+    /* So o redirecionamento; esconder "Longos" e do fixButtons. */
+    if (location.hash === '#videos' || location.hash.indexOf('#videos/') === 0)
       location.hash = '#shorts';
-      return;
-    }
-    document.querySelectorAll('button').forEach(function (b) {
-      if (b.textContent.trim() === 'Longos') b.style.display = 'none';
-    });
   }
 
   function fixGuestBadges() {
@@ -222,21 +245,55 @@
     if (/mais opções|compartilhar|repostar/i.test(label)) lockScroll();
   }, true);
 
-  var scheduled = false;
-  function tick() {
+  /* Tick em dois niveis. Antes, TODO scroll (captura, a cada
+     frame via rAF) varria todos os <button> duas vezes
+     (OBS + Longos) mais badges/skeleton/ilustracao — trabalho
+     que scroll nao muda: botao/skeleton/badge so nascem de
+     mutacao do DOM. Agora:
+     - rapido (scroll e mutacao, coalescido em rAF): so o que o
+       scroll/menu pode quebrar na hora — dock, push do drawer
+       e trava/restaura do modal;
+     - completo (mutacao/hash/inicial): o resto, com throttle
+       de 250ms e execucao final garantida (trailing), para
+       rajada de mutacoes nao virar varredura por frame nem
+       perder o estado final. */
+  var scheduled = false, pendingFull = false;
+  var lastFull = 0, fullTimer = null;
+  function runFull() {
+    lastFull = Date.now();
+    fixVideos(); fixGuestBadges(); fixButtons();
+    syncTopSpin(); injectCreatorIllus();
+  }
+  function tick(full) {
+    if (full) pendingFull = true;
     if (scheduled) return;
     scheduled = true;
     requestAnimationFrame(function () {
       scheduled = false;
-      fixDock(); fixPush(); fixVideos(); fixGuestBadges();
-      fixObs(); syncTopSpin(); injectCreatorIllus();
+      fixDock(); fixPush();
       if (modalOpen()) lockScroll(); else unlockScroll();
+      if (!pendingFull) return;
+      var wait = 250 - (Date.now() - lastFull);
+      if (wait <= 0) { pendingFull = false; runFull(); return; }
+      if (!fullTimer) {
+        fullTimer = setTimeout(function () {
+          fullTimer = null;
+          if (!pendingFull) return;
+          pendingFull = false;
+          fixDock(); fixPush();
+          runFull();
+        }, wait);
+      }
     });
   }
-  new MutationObserver(tick).observe(document.documentElement,
-    { childList: true, subtree: true, attributes: true,
-      attributeFilter: ['class', 'style'] });
-  window.addEventListener('hashchange', function () { fixVideos(); tick(); });
-  window.addEventListener('scroll', tick, true);
-  tick();
+  new MutationObserver(function () { tick(true); })
+    .observe(document.documentElement,
+      { childList: true, subtree: true, attributes: true,
+        attributeFilter: ['class', 'style'] });
+  window.addEventListener('hashchange', function () {
+    fixVideos(); tick(true);
+  });
+  window.addEventListener('scroll', function () { tick(false); },
+    { capture: true, passive: true });
+  tick(true);
 })();
