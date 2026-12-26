@@ -29,12 +29,13 @@
   var MIN_POLL_DM_MS = 3000;
   var MIN_POLL_HIDDEN_MS = 60000;
   var BACKOFF_STEPS_MS = [15000, 30000, 60000];
+  var idleStreak = 0; /* 304 seguidos: feed parado espaça até 30s */
 
   function minPollMs() {
     if (document.hidden) return MIN_POLL_HIDDEN_MS;
     var h = window.location.hash || '';
     if (h.indexOf('#messages') === 0) return MIN_POLL_DM_MS;
-    return MIN_POLL_MS;
+    return MIN_POLL_MS * Math.min(3, 1 + idleStreak);
   }
 
   var originalFetch = window.fetch.bind(window);
@@ -76,8 +77,14 @@
   /* Voltou para a aba: o próximo poll vai à rede na hora, sem
      esperar o intervalo de aba escondida. */
   document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) lastNetworkPollAt = 0;
+    if (!document.hidden) { lastNetworkPollAt = 0; idleStreak = 0; }
   });
+  /* Uso real zera o espaçamento de feed parado; nao fura o minimo
+     de 10s desde o ultimo poll de rede. */
+  ['pointerdown', 'keydown'].forEach(function (ev) {
+    document.addEventListener(ev, function () { idleStreak = 0; }, true);
+  });
+  window.addEventListener('focus', function () { idleStreak = 0; });
 
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input && input.url;
@@ -108,13 +115,15 @@
     var promise = originalFetch(input, init).then(
       function (res) {
         inflight.delete(key);
-        if (res.status >= 500) {
+        if (res.status >= 500 || res.status === 429) {
           var step = Math.min(backoffStep, BACKOFF_STEPS_MS.length - 1);
           backoffUntil = Date.now() + BACKOFF_STEPS_MS[step];
           backoffStep += 1;
         } else {
           backoffStep = 0;
           backoffUntil = 0;
+          if (res.status === 304) idleStreak += 1;
+          else if (res.status === 200) idleStreak = 0;
         }
         return res;
       },
