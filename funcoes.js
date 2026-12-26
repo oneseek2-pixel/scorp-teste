@@ -641,7 +641,19 @@
       '.fn-emp-field small{opacity:.6;font-size:13px;line-height:1.4}' +
       '.fn-emp-terms{display:flex;gap:11px;align-items:flex-start;margin-top:16px;' +
       'font-size:14px;line-height:1.45;opacity:.85;cursor:pointer}' +
-      '.fn-emp-terms input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}';
+      '.fn-emp-terms input{width:20px;height:20px;flex:0 0 20px;margin-top:1px}' +
+      /* Novidades + Para criadores (maratona 2026-12-25) */
+      '.fn-news-list{display:flex;flex-direction:column}' +
+      '.fn-news-item{display:flex;gap:14px;padding:18px 0;border-bottom:1px solid rgba(127,127,127,.18)}' +
+      '.fn-news-item:last-child{border-bottom:none}' +
+      '.fn-news-ico{flex:0 0 40px;width:40px;height:40px;border-radius:12px;background:rgba(127,127,127,.14);display:flex;align-items:center;justify-content:center}' +
+      '.fn-news-main{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:4px}' +
+      '.fn-news-main small{opacity:.6;font-size:13px}' +
+      '.fn-news-main h3{margin:0;font-size:16px;font-weight:400}' +
+      '.fn-news-main p{margin:0 0 8px;opacity:.72;line-height:1.45;font-size:14.5px}' +
+      '.fn-news-main .fn-monet-btn,.fn-news-ctas .fn-monet-btn{min-height:44px}' +
+      '.fn-news-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}' +
+      '.fn-news-ctas .x-btn{min-height:48px;padding:0 22px;border:none!important;box-shadow:none!important}';
     document.head.appendChild(empStyle);
   }
   var BUSINESS_PLANS = [
@@ -837,7 +849,8 @@
   var ROUTES = { articles: 'Artigos', history: 'História', live: 'Ao vivo',
     about: 'Sobre a Scorp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
-    'programa-criadores': 'Programa de Criadores' }; /* #videos direto: só curtos, não cai na home */
+    'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
+    'para-criadores': 'Para criadores' }; /* #videos direto: só curtos, não cai na home */
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -1212,7 +1225,9 @@
         '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-privacy">Privacidade</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#settings">Configurações</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#download">Baixar o app</button>';
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#download">Baixar o app</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#novidades">Novidades</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#para-criadores">Para criadores</button>';
     } else if (route === 'download') {
       var ua = navigator.userAgent || '';
       var platform = /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Android/i.test(ua) ? 'Android' : 'Computador';
@@ -1633,6 +1648,78 @@
         '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
         'data-go="#carteira">Abrir minha Carteira</button>' +
         '</div>';
+    } else if (route === 'novidades') {
+      /* Novidades (maratona 2026-12-25): marcos reais, sem enrolacao */
+      var NEWS_ICONS = {
+        cloud: '<path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>',
+        mic: '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+        gear: '<circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.2 4.2l2.8 2.8M17 17l2.8 2.8M1 12h4M19 12h4M4.2 19.8 7 17M17 7l2.8-2.8"/>',
+        wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
+        bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>' };
+      var news = [
+        ['cloud', '24 de dezembro de 2026', 'Casa nova',
+         'A Scorp migrou para o Cloudflare: site e servidor no ar sem plano pago, contas novas aqui e produção antiga intacta.',
+         '#about', 'Sobre a Scorp'],
+        ['mic', '24 de dezembro de 2026', 'Space com áudio',
+         'Space ao vivo com som de verdade e gravação nova com áudio. Entra, fala e ouve na hora.',
+         '#live', 'Ver Spaces'],
+        ['gear', '24 de dezembro de 2026', 'Configurações em modal',
+         'Configurações abre por cima da home, com Personalizar dentro. Fecha e você volta de onde estava.',
+         '#settings', 'Abrir Configurações'],
+        ['wallet', '23 de dezembro de 2026', 'Carteira e criadores',
+         'Carteira com saldo e extratos, e monetização de criadores em teste: US$ 0,10 por publicação aprovada, só para Premium. Sem Pix real por enquanto.',
+         '#para-criadores', 'Para criadores'],
+        ['bot', '22 de dezembro de 2026', 'Oscix',
+         'A IA da Scorp chegou: chat próprio, pesquisa na internet com fontes e menção @oscix nos posts.',
+         '#oscix', 'Abrir o Oscix']];
+      body = '<div class="fn-emp">' +
+        '<h2>O que mudou na Scorp<br><span class="fn-emp-dim">Novidades recentes, sem enrolação</span></h2>' +
+        '<div class="fn-news-list">' + news.map(function (n) {
+          return '<article class="fn-news-item"><span class="fn-news-ico" aria-hidden="true">' +
+            empIcon(NEWS_ICONS[n[0]]) + '</span><div class="fn-news-main">' +
+            '<small>' + n[1] + '</small><h3>' + n[2] + '</h3><p>' + n[3] + '</p>' +
+            '<button type="button" class="fn-monet-btn" data-go="' + n[4] + '">' + n[5] + '</button>' +
+            '</div></article>'; }).join('') + '</div>' +
+        '<div class="fn-emp-footer"><h2>Feito para quem posta todo dia</h2>' +
+        '<p class="fn-emp-lead">Conheça o programa para criadores pequenos.</p>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#para-criadores">Para criadores</button>' +
+        '</div></div>';
+    } else if (route === 'para-criadores') {
+      /* Para criadores (maratona 2026-12-25): reune Programa/Carteira/Premium */
+      var gains = [['1 publicação aprovada', 'US$ 0,10'],
+        ['10 publicações aprovadas', 'US$ 1,00'],
+        ['30 aprovadas (1 por dia no mês)', 'US$ 3,00'],
+        ['100 publicações aprovadas', 'US$ 10,00'],
+        ['300 publicações aprovadas', 'US$ 30,00']];
+      body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
+        '<h2>Para criadores</h2>' +
+        '<p class="fn-monet-rule">Publique conteúdo seu e ganhe ' +
+        '<strong>US$ 0,10 por publicação aprovada</strong>, creditado na sua ' +
+        'Carteira. Só quem tem Premium participa.</p>' +
+        '<p class="fn-monet-warn">Ambiente de teste: nenhum Pix real sai por ' +
+        'enquanto. Saldo e saque ficam registrados como pendentes até o ' +
+        'lançamento definitivo.</p>' +
+        '<h3>Exemplos</h3>' + gains.map(function (g) {
+          return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+            g[0] + '</p></div><strong>' + g[1] + '</strong></div>'; }).join('') +
+        '<p><small>Conversão de exemplo, taxa fixa de teste US$ 1 = R$ 5,40: ' +
+        'US$ 30,00 ≈ R$ 162,00. Não é cotação real.</small></p>' +
+        '<h3>Como funciona</h3>' +
+        '<p>1. Ative o Premium: ele não se compra, é fila gratuita ou código ' +
+        'de acesso de 1 mês.</p>' +
+        '<p>2. Publique conteúdo original seu, com qualidade. Cópia, spam e ' +
+        'repetição são rejeitados.</p>' +
+        '<p>3. Envie para revisão no Creator Studio; a IA avalia e mostra o ' +
+        'motivo. Sem resposta, fica “em revisão”.</p>' +
+        '<p>4. Aprovou, creditou: US$ 0,10 na Carteira, uma vez por publicação.</p>' +
+        '<div class="fn-emp-card"><h3>A meta: 20 Brunos</h3>' +
+        '<p class="fn-emp-lead">Queremos cerca de 20 criadores pequenos ' +
+        'postando conteúdo real todo dia. Se você posta todo dia, esse lugar é seu.</p></div>' +
+        '<div class="fn-news-ctas">' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#premium">Ativar Premium</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#carteira">Abrir minha Carteira</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#programa-criadores">Regras do Programa</button>' +
+        '</div></div>';
     }
 
     var page = document.getElementById('scorp-funcoes-page');
@@ -2231,7 +2318,31 @@
     cleanupInjected();
   }
   window.addEventListener('hashchange', onHash);
-  if (currentRoute()) renderPage(currentRoute());
+  if (currentRoute()) {
+    renderPage(currentRoute());
+    /* Deep-link frio (maratona 2026-12-25): o bundle, ao subir, reseta
+       hash que nao conhece para #home e a pagina some antes de pintar.
+       Reafirma a rota inicial poucas vezes nos primeiros segundos, so
+       se a pessoa ainda nao tocou em nada e o hash continua home/vazio
+       ou na propria rota. Toque ou outra rota cancela. */
+    var initialRoute = currentRoute();
+    var userTouched = false;
+    var markTouched = function () { userTouched = true; };
+    window.addEventListener('pointerdown', markTouched, { once: true });
+    window.addEventListener('keydown', markTouched, { once: true });
+    [900, 2200, 3800].forEach(function (ms) {
+      setTimeout(function () {
+        if (userTouched) return;
+        var h = location.hash || '';
+        if (h !== '' && h !== '#home' && h !== '#' + initialRoute) return;
+        if (fnPaintedRoute === initialRoute &&
+            document.getElementById('scorp-funcoes-page')) return;
+        try { history.replaceState(null, '',
+          location.pathname + location.search + '#' + initialRoute); } catch (e) {}
+        renderPage(initialRoute);
+      }, ms);
+    });
+  }
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); window.__SCORP_INSTALL_PROMPT__ = e;
   });
