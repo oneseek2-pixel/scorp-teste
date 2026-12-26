@@ -853,7 +853,7 @@
     about: 'Sobre a Scorp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
-    'para-criadores': 'Para criadores' }; /* #videos direto: só curtos, não cai na home */
+    'para-criadores': 'Para criadores', status: 'Status do servidor' }; /* #videos direto: só curtos, não cai na home */
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -1230,7 +1230,26 @@
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#download">Baixar o app</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#novidades">Novidades</button>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#para-criadores">Para criadores</button>';
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#para-criadores">Para criadores</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#status">Status do servidor</button>';
+    } else if (route === 'status') {
+      /* Status (maratona 2026-12-25): saude real do servidor, sem inventar */
+      body = '<div class="fn-emp">' +
+        '<h2>Status do servidor<br><span class="fn-emp-dim">Como a Scorp está agora</span></h2>' +
+        '<div class="fn-emp-card"><h3 id="fn-status-title">Verificando…</h3>' +
+        '<p class="fn-emp-lead" id="fn-status-body">Consultando o servidor da Scorp.</p></div>' +
+        '<div class="fn-news-list">' +
+        '<article class="fn-news-item"><div class="fn-news-main"><small>Site</small>' +
+        '<h3>scorp-teste.pages.dev</h3><p>Cloudflare Pages, plano grátis.</p></div></article>' +
+        '<article class="fn-news-item"><div class="fn-news-main"><small>Servidor</small>' +
+        '<h3 id="fn-status-api">—</h3><p>Cloudflare Workers com banco persistente.</p></div></article>' +
+        '<article class="fn-news-item"><div class="fn-news-main"><small>Contas e posts</small>' +
+        '<h3 id="fn-status-counts">—</h3><p>Números reais do ambiente atual.</p></div></article>' +
+        '</div>' +
+        '<div class="fn-news-ctas">' +
+        '<button type="button" class="fn-monet-btn" id="fn-status-refresh">Verificar de novo</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#novidades">Novidades</button>' +
+        '</div></div>';
     } else if (route === 'download') {
       var ua = navigator.userAgent || '';
       var platform = /iPhone|iPad/i.test(ua) ? 'iPhone/iPad' : /Android/i.test(ua) ? 'Android' : 'Computador';
@@ -1573,12 +1592,14 @@
           esc(x.status) + '</small></div><strong>-' +
           wmoney(x.amountUsd) + '</strong></div>';
       }).join('');
+      var canWithdraw = !!user && (monetHasPremium(user) || wbal > 0);
       body = '<div class="fn-monet">' + fnIllus('carteira') +
         '<div class="fn-monet-wallet"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path class="fn-ico-soft" d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span><div><small>Saldo</small><strong>' +
         wmoney(wbal) + '</strong></div><div><small>Em real</small><strong>R$ ' +
         (wbal * 5.40).toFixed(2).replace('.', ',') + '</strong></div></div>' +
         '<small>Taxa fixa de teste: US$ 1 = R$ 5,40. Ambiente de teste: ' +
         'nenhum Pix real sai até backend e conta de pagamento definitivos.</small>' +
+        (canWithdraw ?
         '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M12 2l7 7-7 7-7-7Z"/><circle cx="12" cy="9" r="2.2"/><path d="M12 16v6"/></svg></span>Sacar</h3>' +
         '<label class="fn-monet-field">Chave Pix' +
         '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
@@ -1587,7 +1608,17 @@
         'value="' + wbal.toFixed(2) + '"></label>' +
         '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
         'id="fn-wallet-withdraw">Sacar</button>' +
-        '<p id="fn-wallet-note" role="status"></p>' +
+        '<p id="fn-wallet-note" role="status"></p>'
+        : '<div class="fn-emp-card"><h3>' +
+          (user ? 'Monetização é só para Premium' : 'Entre para ver sua Carteira') +
+          '</h3><p class="fn-emp-lead">' +
+          (user ? 'Ative o Premium para publicar, ser aprovado e sacar. Créditos já aprovados continuam no extrato.'
+                : 'Sua Carteira, saldo e extratos ficam na sua conta.') +
+          '</p><div class="fn-news-ctas">' +
+          (user ? '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#premium">Ativar Premium</button>' +
+                  '<button type="button" class="fn-monet-btn" data-go="#para-criadores">Para criadores</button>'
+                : '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Entrar</button>') +
+          '</div></div>') +
         '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6"/></svg></span>Extratos</h3>' +
         (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
         '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="fn-ico-soft" cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.3"/></svg></span>Informações</h3>' +
@@ -2030,6 +2061,35 @@
       });
     }
     if (route === 'oscix') bindOscix(function () { return user; });
+    if (route === 'status') {
+      var loadStatus = async function () {
+        var t = document.getElementById('fn-status-title');
+        var b = document.getElementById('fn-status-body');
+        var apiEl = document.getElementById('fn-status-api');
+        var countsEl = document.getElementById('fn-status-counts');
+        if (!t) return;
+        var started = Date.now();
+        try {
+          var r = await origFetch(API + '/api/health', { cache: 'no-store' });
+          var d = await r.json();
+          var ms = Date.now() - started;
+          if (d && d.ok) {
+            t.textContent = 'Tudo no ar';
+            b.textContent = 'Servidor respondeu em ' + ms + ' ms. Dados ' +
+              (d.persistent ? 'persistentes (não somem ao reiniciar).' : 'temporários.');
+            if (apiEl) apiEl.textContent = 'Versão ' + d.version + ' · respondendo';
+            if (countsEl) countsEl.textContent = d.users + ' contas · ' + d.posts + ' posts';
+          } else throw new Error('health');
+        } catch (e) {
+          t.textContent = 'Servidor não respondeu';
+          b.textContent = 'Tente de novo em alguns minutos. Seus dados não são apagados por isso.';
+          if (apiEl) apiEl.textContent = 'Sem resposta agora';
+        }
+      };
+      loadStatus();
+      var refreshBtn = document.getElementById('fn-status-refresh');
+      if (refreshBtn) refreshBtn.addEventListener('click', loadStatus);
+    }
     if (route === 'about') {
       var terms = document.getElementById('fn-terms');
       var privacy = document.getElementById('fn-privacy');
