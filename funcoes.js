@@ -1731,7 +1731,7 @@
           'Detectamos e derrubamos perfis que se passam pela sua empresa.'],
         ['suporte', 'Suporte VIP',
           'Atendimento prioritário de quem conhece a sua conta.']];
-      body = '<div class="fn-emp">' + fnIllus('empresas') +
+      body = '<div class="fn-emp">' +
         '<h2>A maneira mais rápida de crescer na Scorp</h2>' +
         '<div class="fn-emp-carousel" id="fn-emp-carousel" ' +
         'aria-label="Exemplos de perfis na Scorp">' +
@@ -1937,13 +1937,13 @@
           wmoney(x.amountUsd) + '</strong></div>';
       }).join('');
       var canWithdraw = !!user && (monetHasPremium(user) || wbal > 0);
-      body = '<div class="fn-monet">' + fnIllus('carteira') +
-        '<div class="fn-monet-wallet"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path class="fn-ico-soft" d="M18 12a2 2 0 0 0 0 4h4v-4Z"/></svg></span><div><small>Saldo</small><strong>' +
+      body = '<div class="fn-monet">' +
+        '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
         wmoney(wbal) + '</strong></div></div>' +
         '<small>Ambiente de teste: nenhum Pix real sai até backend ' +
         'e conta de pagamento definitivos.</small>' +
         (canWithdraw ?
-        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M12 2l7 7-7 7-7-7Z"/><circle cx="12" cy="9" r="2.2"/><path d="M12 16v6"/></svg></span>Sacar</h3>' +
+        '<h3 class="fn-h-ico">Sacar</h3>' +
         '<label class="fn-monet-field">Chave Pix' +
         '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
         '<label class="fn-monet-field">Valor (R$)' +
@@ -1962,9 +1962,9 @@
                   '<button type="button" class="fn-monet-btn" data-go="#para-criadores">Para criadores</button>'
                 : '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Entrar</button>') +
           '</div></div>') +
-        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><path class="fn-ico-soft" d="M6 2h12v20l-3-2-3 2-3-2-3 2Z"/><path d="M9 7h6M9 11h6"/></svg></span>Extratos</h3>' +
+        '<h3 class="fn-h-ico">Extratos</h3>' +
         (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
-        '<h3 class="fn-h-ico"><span class="fn-ico-chip" aria-hidden="true"><svg viewBox="0 0 24 24"><circle class="fn-ico-soft" cx="12" cy="12" r="9"/><path d="M12 11v5"/><circle cx="12" cy="8" r="1.3"/></svg></span>Informações</h3>' +
+        '<h3 class="fn-h-ico">Informações</h3>' +
         '<div class="fn-wallet-info">' +
         '<button type="button" class="fn-monet-btn" ' +
         'data-go="#programa-criadores">Programa de Criadores</button>' +

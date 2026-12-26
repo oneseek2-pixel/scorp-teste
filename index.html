@@ -44,8 +44,9 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226batepapo2" defer></script>
-    <script src="./chat-anexos.js?v=20261226batepapo2" defer></script>
+    <script src="./funcoes.js?v=20261226topbar1" defer></script>
+    <script src="./chat-anexos.js?v=20261226topbar1" defer></script>
+    <script src="./leva-topbar.js?v=20261226topbar1" defer></script>
     <script src="./cadastro.js?v=20261226cad2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -2185,8 +2186,8 @@
       --scorp-thread-line:rgba(255,255,255,.14)!important}
     html[data-theme="dim"] a{color:#1da1f2}
     html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider{
-      background:var(--fn-accent)!important}
-    html[data-theme="dim"] .x-tab.active:after{background:var(--fn-accent)!important}
+      background:#1d9bf0!important}
+    html[data-theme="dim"] .x-tab.active:after{background:#1d9bf0!important}
 
     /* Linha das abas mais fina e mais larga (dono 01:38), todas
        as abas com indicador; cor segue o tema (azul no Escuro). */
@@ -2199,7 +2200,7 @@
       height:44px!important;min-height:44px!important;padding-top:0!important;
       padding-bottom:0!important}
     html[data-theme="dim"]:not(#_):not(#_) .scorp-tab-glider:not(.scorp-pill-glider){
-      background:var(--fn-accent)!important}
+      background:#1d9bf0!important}
 
     /* Creator Studio limpo (dono 01:41) */
     .fn-monet{position:relative!important;clear:both;
@@ -2227,7 +2228,7 @@
       background:var(--tab-indicator,currentColor)!important;
       pointer-events:none!important}
     html[data-theme="dim"]:not(#_):not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
-      background:var(--fn-accent)!important}
+      background:#1d9bf0!important}
     /* Spinner iPhone: 12 tracos radiais curtos acendendo em
        passos (antes o anel mascarado lia como circulo azul).
        Vale p/ topo dos posts, pull-to-refresh, botoes, composer
@@ -2904,15 +2905,15 @@
        personalizavel, coracao Premium, Scorp sem ø */
     #fn-ios-spinner{display:none!important}
     :root{--fn-accent:#1d9bf0;--fn-heart:#f91880}
-    html[data-theme="dim"]{--btn-primary-bg:var(--fn-accent)!important;
-      --accent:var(--fn-accent)!important;--tab-indicator:var(--fn-accent)!important;
-      --scorp-blue:var(--fn-accent)!important;--sds-cta-bg:var(--fn-accent)!important}
-    html[data-theme="light"]{--btn-primary-bg:var(--fn-accent)!important;
-      --accent:var(--fn-accent)!important;--tab-indicator:var(--fn-accent)!important;
-      --scorp-blue:var(--fn-accent)!important;--sds-cta-bg:var(--fn-accent)!important}
+    html[data-theme="dim"]{--btn-primary-bg:#1d9bf0!important;
+      --accent:#1d9bf0!important;--tab-indicator:#1d9bf0!important;
+      --scorp-blue:#1d9bf0!important;--sds-cta-bg:#1d9bf0!important}
+    html[data-theme="light"]{--btn-primary-bg:#1d9bf0!important;
+      --accent:#1d9bf0!important;--tab-indicator:#1d9bf0!important;
+      --scorp-blue:#1d9bf0!important;--sds-cta-bg:#1d9bf0!important}
     html:not(#_):not(#_) :is(.x-btn-primary,.sds-btn-primary,
       .delta-btn-solid,.fn-monet-primary,.x-fab,.delta-fab){
-      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+      background:#1d9bf0!important;color:#fff!important;border:none!important}
     html[data-theme="dim"]:not(#_):not(#_) :is(.x-btn-outline,
       .sds-btn-outline,.delta-btn-outline,.x-btn-inverse,
       .sds-btn-secondary,.fn-monet-btn){
@@ -2920,12 +2921,12 @@
     html[data-theme="light"]:not(#_):not(#_) :is(.x-btn-outline,
       .sds-btn-outline,.delta-btn-outline,.x-btn-inverse,
       .sds-btn-secondary,.fn-monet-btn){
-      background:#fff!important;color:var(--fn-accent)!important;
-      border:1px solid var(--fn-accent)!important}
+      background:#fff!important;color:#1d9bf0!important;
+      border:1px solid #1d9bf0!important}
     html:not(#_):not(#_) :is(a,.x-mention,.x-hashtag,.fn-mention){
       color:var(--fn-accent)!important}
     html:not(#_):not(#_) .x-tab.active:not(.scorp-profile-tab)::after{
-      background:var(--fn-accent)!important}
+      background:#1d9bf0!important}
     html:not(#_):not(#_) .x-action-btn.like:is(.active,[aria-pressed="true"]){
       color:var(--fn-heart)!important}
     html:not(#_):not(#_) .x-action-btn.like:is(.active,[aria-pressed="true"]) svg{
@@ -3095,12 +3096,12 @@
     .fn-pers-swatch{width:44px;height:44px;border-radius:50%;border:2px solid transparent;
       cursor:pointer;padding:0}
     .fn-pers-swatch[aria-pressed="true"]{border-color:var(--text-primary,#fff);
-      outline:2px solid var(--fn-accent);outline-offset:2px}
+      outline:2px solid #1d9bf0;outline-offset:2px}
     .fn-pers-swatch:disabled{opacity:.35;cursor:not-allowed}
     .fn-pers-opt{min-height:44px;padding:10px 16px;border-radius:999px;
       background:#fff;color:#0f1419;border:none;cursor:pointer;font-size:14px}
     html[data-theme="light"] .fn-pers-opt{border:1px solid var(--fn-accent);
-      color:var(--fn-accent)}
+      color:#1d9bf0}
     .fn-pers-opt[aria-pressed="true"]{background:var(--fn-accent)!important;color:#fff!important}
     /* Configuracoes igual print do dono 25/12 23:08: modal grande
        flutuando com margem pequena, busca em pilula + X fora,
@@ -3242,19 +3243,19 @@
 
     /* 04:59 boas-vindas branco/azul; modal cinza limpo; busca DM */
     html:not(#_):not(#_) .scorp-welcome-btn-primary{
-      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+      background:#1d9bf0!important;color:#fff!important;border:none!important}
     html[data-theme="dim"]:not(#_):not(#_) .scorp-welcome-btn-secondary{
       background:#fff!important;color:#0f1419!important;border:none!important}
     html[data-theme="light"]:not(#_):not(#_) .scorp-welcome-btn-secondary{
-      background:#fff!important;color:var(--fn-accent)!important;
-      border:1px solid var(--fn-accent)!important}
+      background:#fff!important;color:#1d9bf0!important;
+      border:1px solid #1d9bf0!important}
     html:not(#_):not(#_) :is(.x-modal,.fn-modal) :is(.x-btn-outline,
       .sds-btn-outline,.delta-btn-outline){
       background:rgba(255,255,255,.09)!important;color:#f5f7fa!important;border:none!important}
     html:not(#_):not(#_) .fn-search input{background:transparent!important}
     html:not(#_):not(#_) .x-home-page{overscroll-behavior-y:auto!important}
     html:not(#_):not(#_):not(#_) .fn-monet-primary{
-      background:var(--fn-accent)!important;color:#fff!important;border:none!important}
+      background:#1d9bf0!important;color:#fff!important;border:none!important}
 
     html:not(#_):not(#_) :is(.x-post-text,.x-post-name,.delta-set-row){
       font-size:calc(14px * var(--fn-font-scale,1))!important}
@@ -3375,7 +3376,7 @@
     html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
       .delta-auth-wizard) :is(input,select,textarea):focus{
       border:none!important;outline:none!important;
-      box-shadow:0 0 0 2px var(--fn-accent,#1d9bf0)!important}
+       box-shadow:0 0 0 2px #1d9bf0!important}
     html:not(#_):not(#_) :is(.delta-auth-screen,.scorp-auth-wizard,
       .delta-auth-wizard) label{font-weight:400!important}
     /* "Ver" da senha dentro da largura do campo, sem espremer */

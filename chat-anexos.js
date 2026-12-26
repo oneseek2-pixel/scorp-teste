@@ -221,7 +221,16 @@
     '.ca-editor-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 14px}',
     '.ca-editor-tools button{border:none!important;background:rgba(60,60,66,.9);color:#fff;font-family:inherit;font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:999px;cursor:pointer}',
     '.ca-editor-tools button.on{background:#1d9bf0}',
-    '@media (prefers-reduced-motion:reduce){.ca-sheet{animation:none}.ca-rec-dot{animation:none}}'
+    '.ca-inline-rec{flex:1;display:flex;align-items:center;gap:10px;min-height:52px;padding:4px 6px;border-radius:999px;background:color-mix(in srgb,var(--bg,#000) 72%,#808080 28%);backdrop-filter:blur(14px);animation:caRecIn .26s cubic-bezier(.2,.8,.3,1)}' +
+    '@keyframes caRecIn{from{transform:scaleX(.72);opacity:.4}to{transform:none;opacity:1}}' +
+    '.ca-inline-rec button{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:none!important;cursor:pointer;display:flex;align-items:center;justify-content:center;background:rgba(127,127,127,.28);color:inherit}' +
+    '.ca-inline-rec .ca-rec-send{background:#1d9bf0;color:#fff}' +
+    '.ca-inline-rec .ca-rec-cancel{color:#f4212e}' +
+    '.ca-rec-time{font-weight:700;font-variant-numeric:tabular-nums;min-width:42px}' +
+    '.ca-rec-wave{flex:1;display:flex;align-items:center;gap:3px;height:30px;overflow:hidden}' +
+    '.ca-rec-wave i{flex:1;min-width:3px;border-radius:99px;background:#1d9bf0;height:8px}' +
+    '.ca-inline-rec.paused .ca-rec-wave i{background:rgba(127,127,127,.6)}' +
+    '@media (prefers-reduced-motion:reduce){.ca-sheet{animation:none}.ca-rec-dot{animation:none}.ca-inline-rec{animation:none}}'
   ].join('\n');
   document.head.appendChild(css);
 
@@ -711,6 +720,142 @@
     } catch (e) { toast('Não deu para ouvir esse áudio.'); }
   }
 
+
+  /* Gravador na propria barra (dono 01:51): mic expande o
+     composer virando gravador no lugar, sem modal subindo.
+     Tocar comeca; segurar e soltar pausa; cancelar/enviar reais. */
+  var inlineRec = null;
+  async function startInlineRec(bar) {
+    if (inlineRec || !bar) return;
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia ||
+        typeof MediaRecorder === 'undefined') {
+      toast('Este aparelho não permite gravar áudio no navegador.');
+      return;
+    }
+    var stream;
+    try {
+      stream = await navigator.mediaDevices
+        .getUserMedia({ audio: true });
+    } catch (e) {
+      toast('Sem permissão de microfone não dá para gravar. ' +
+        'Libere nas configurações do navegador.');
+      return;
+    }
+    var hidden = [...bar.children].map(function (el) {
+      var d = el.style.display;
+      el.style.display = 'none';
+      return [el, d];
+    });
+    var rec = document.createElement('div');
+    rec.className = 'ca-inline-rec';
+    rec.innerHTML =
+      '<button type="button" class="ca-rec-cancel" ' +
+      'aria-label="Cancelar áudio">' + ICON.x + '</button>' +
+      '<span class="ca-rec-dot"></span>' +
+      '<span class="ca-rec-time">0:00</span>' +
+      '<span class="ca-rec-wave">' +
+      '<i></i>'.repeat(18) + '</span>' +
+      '<button type="button" class="ca-rec-pause" ' +
+      'aria-label="Pausar">❚❚</button>' +
+      '<button type="button" class="ca-rec-send" ' +
+      'aria-label="Enviar áudio">' + ICON.send + '</button>';
+    bar.appendChild(rec);
+    var chunks = [], startedAt = Date.now(), pausedMs = 0,
+      pauseAt = 0, timer = null, waveTimer = null;
+    var recorder = new MediaRecorder(stream);
+    var bars = rec.querySelectorAll('.ca-rec-wave i');
+    function elapsed() {
+      return (Date.now() - startedAt - pausedMs -
+        (pauseAt ? Date.now() - pauseAt : 0)) / 1000;
+    }
+    function tick() {
+      rec.querySelector('.ca-rec-time').textContent =
+        fmtDur(elapsed());
+    }
+    function wave() {
+      bars.forEach(function (b) {
+        b.style.height = (6 + Math.random() * 22) + 'px';
+      });
+    }
+    function cleanup() {
+      clearInterval(timer); clearInterval(waveTimer);
+      stream.getTracks().forEach(function (t) { t.stop(); });
+      rec.remove();
+      hidden.forEach(function (h) { h[0].style.display = h[1]; });
+      inlineRec = null;
+    }
+    recorder.ondataavailable = function (e) {
+      if (e.data.size) chunks.push(e.data);
+    };
+    var sendAfterStop = false;
+    recorder.onstop = async function () {
+      var dur = elapsed();
+      var blob = new Blob(chunks,
+        { type: recorder.mimeType || 'audio/webm' });
+      cleanup();
+      if (!sendAfterStop || dur < 0.4) return;
+      try {
+        var ext = /mp4|m4a/.test(blob.type) ? 'm4a' : 'webm';
+        var url = await uploadRaw(blob, blob.type);
+        await sendRich({ kind: 'audio', attachmentUrl: url,
+          attachmentName: 'audio.' + ext,
+          durationSec: Math.round(dur) },
+          'Áudio: ' + API + url);
+        refreshRich(true);
+      } catch (e) { toast(e.message); }
+    };
+    inlineRec = { recorder: recorder, rec: rec,
+      pause: function () {
+        if (recorder.state === 'recording') {
+          recorder.pause(); pauseAt = Date.now();
+          rec.classList.add('paused');
+          rec.querySelector('.ca-rec-pause').textContent = '▶';
+          rec.querySelector('.ca-rec-pause')
+            .setAttribute('aria-label', 'Continuar');
+        }
+      } };
+    rec.querySelector('.ca-rec-cancel')
+      .addEventListener('click', function () {
+        sendAfterStop = false;
+        if (recorder.state !== 'inactive') recorder.stop();
+        else cleanup();
+      });
+    rec.querySelector('.ca-rec-pause')
+      .addEventListener('click', function () {
+        if (recorder.state === 'recording') inlineRec.pause();
+        else if (recorder.state === 'paused') {
+          recorder.resume();
+          pausedMs += Date.now() - pauseAt; pauseAt = 0;
+          rec.classList.remove('paused');
+          this.textContent = '❚❚';
+          this.setAttribute('aria-label', 'Pausar');
+        }
+      });
+    rec.querySelector('.ca-rec-send')
+      .addEventListener('click', function () {
+        sendAfterStop = true;
+        if (recorder.state !== 'inactive') recorder.stop();
+      });
+    recorder.start();
+    timer = setInterval(tick, 250);
+    waveTimer = setInterval(wave, 140);
+    wave(); tick();
+  }
+  function wireMicHold(btn, bar) {
+    if (!btn || btn.dataset.caHold) return;
+    btn.dataset.caHold = '1';
+    var downAt = 0;
+    btn.addEventListener('pointerdown', function () {
+      downAt = Date.now();
+    });
+    btn.addEventListener('pointerup', function () {
+      /* Segurar e soltar: pausa o gravador expandido. */
+      if (inlineRec && Date.now() - downAt > 450)
+        inlineRec.pause();
+    });
+  }
+
   /* ---------- composer igual print ---------- */
   function enhanceRoomComposer() {
     var comp = document.querySelector('.fn-room-composer');
@@ -750,9 +895,10 @@
     send.addEventListener('click', function (e) {
       if (send.dataset.caMic) {
         e.preventDefault(); e.stopImmediatePropagation();
-        openAttach('audio');
+        startInlineRec(comp);
       }
     }, true);
+    wireMicHold(send, comp);
     syncMic();
   }
   /* DM 1-1 com EXATAMENTE o composer do grupo/canal (dono
@@ -805,13 +951,14 @@
       send.type = 'button';
       send.className = 'ca-round ca-dm-send-clone';
       send.addEventListener('click', function () {
-        if (send.dataset.caMode === 'mic') openAttach('audio');
+        if (send.dataset.caMode === 'mic') startInlineRec(bar);
         else {
           var o = wrap.querySelector('.x-dm-send-btn');
           if (o) o.click();
         }
       });
       bar.appendChild(send);
+      wireMicHold(send, bar);
     }
     var has = !!input.value.trim() ||
       !!wrap.querySelector('.x-dm-attach-preview,' +
@@ -864,11 +1011,13 @@
     var wrap = document.createElement('div');
     wrap.className = 'ca-sheet-wrap';
     wrap.dataset.caTitle = title;
+    var noX = title === 'GIFs';
     wrap.innerHTML = '<div class="ca-sheet" role="dialog" aria-label="' +
       esc(title) + '"><div class="ca-sheet-grab"></div>' +
       '<div class="ca-sheet-head">' +
-      '<button type="button" class="ca-sheet-x" aria-label="Fechar">' +
-      ICON.x + '</button>' +
+      (noX ? '<span style="flex:0 0 36px"></span>'
+        : '<button type="button" class="ca-sheet-x" ' +
+          'aria-label="Fechar">' + ICON.x + '</button>') +
       '<span class="ca-sheet-title">' + esc(title) + '</span>' +
       (onSend
         ? '<button type="button" class="ca-sheet-send">Enviar</button>'
@@ -887,8 +1036,33 @@
     wrap.addEventListener('click', function (e) {
       if (e.target === wrap) closeSheet();
     });
-    wrap.querySelector('.ca-sheet-x').addEventListener('click',
-      closeSheet);
+    var sheetX = wrap.querySelector('.ca-sheet-x');
+    if (sheetX) sheetX.addEventListener('click', closeSheet);
+    /* GIF sem X (dono 01:48): so alca; deslizar p/ baixo ou
+       clicar fora fecha. */
+    var grab = wrap.querySelector('.ca-sheet-grab');
+    var sheetEl = wrap.querySelector('.ca-sheet');
+    var dragY = null;
+    [grab, wrap.querySelector('.ca-sheet-head')].forEach(
+      function (el) {
+        if (!el) return;
+        el.style.touchAction = 'none';
+        el.addEventListener('pointerdown', function (e) {
+          dragY = e.clientY;
+        });
+        el.addEventListener('pointermove', function (e) {
+          if (dragY === null) return;
+          var dy = Math.max(0, e.clientY - dragY);
+          sheetEl.style.transform = 'translateY(' + dy + 'px)';
+        });
+        el.addEventListener('pointerup', function (e) {
+          if (dragY === null) return;
+          var dy = e.clientY - dragY;
+          dragY = null;
+          sheetEl.style.transform = '';
+          if (dy > 70) closeSheet();
+        });
+      });
     wrap.querySelectorAll('[data-ca-tab]').forEach(function (b) {
       b.addEventListener('click', function () {
         openAttach(b.dataset.caTab);
@@ -1614,8 +1788,6 @@
     m.innerHTML =
       '<button type="button" data-ca-plus="reuniao">' + ICON.video +
         'Reunião</button>' +
-      '<button type="button" data-ca-plus="emoji">' + ICON.sticker +
-        'Emoji</button>' +
       '<button type="button" data-ca-plus="gif">' +
         '<span class="ca-plus-gif">GIF</span>GIF</button>' +
       '<button type="button" data-ca-plus="carregar">' + ICON.upload +
@@ -1632,7 +1804,6 @@
       var act = b.dataset.caPlus;
       closePlusMenu();
       if (act === 'carregar') openAttach('galeria');
-      else if (act === 'emoji') openStickers();
       else if (act === 'gif') openGifs();
       else if (act === 'reuniao') {
         /* Sem reuniao dentro da conversa ainda: abre o Space
@@ -1647,7 +1818,7 @@
      GIPHY so com chave do usuario no aparelho; sem chave, Imgflip
      e MemeStack (fontes ja ligadas, sem chave). */
   function openGifs() {
-    openSheet('GIFs', null, function (body) {
+    openSheet('GIFs', null, function (body) { /* sem X: so alca */
       body.innerHTML =
         '<div class="ca-gif-search">' +
         '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
