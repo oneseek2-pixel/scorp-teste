@@ -689,7 +689,7 @@
     if (!bubble || e.target.closest(
         'button, a, input, textarea, .d31-msg-menu, ' +
         '.d31-msg-reactions')) return;
-    e.stopPropagation();
+    /* dono 03:45: nao parar o toque (DM nao clicava nada) */
     var x = e.clientX, y = e.clientY;
     msgPress = { x: x, y: y, timer: setTimeout(function () {
       msgPress = null;
