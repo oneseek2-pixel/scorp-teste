@@ -68,4 +68,47 @@
   document.addEventListener('click', schedule, true);
   setInterval(purge, 2500);
   schedule();
+  /* QA 14:16: Videos no Explorar fora, menu visitante sem Sair,
+     pagina de conta sem login avisa em vez de voltar calada */
+  function qa() {
+    document.querySelectorAll('button,a').forEach(function (b) {
+      var t = (b.textContent || '').trim();
+      if (t === 'Vídeos' || b.getAttribute('aria-label') ===
+          'Abrir página de Vídeos') b.remove();
+    });
+    var logged = false;
+    try { logged = !!localStorage.getItem('scorp_auth_token_v1'); }
+    catch (e) {}
+    if (!logged) {
+      document.querySelectorAll('.x-drawer-item,button,a')
+        .forEach(function (el) {
+          if ((el.textContent || '').trim() === 'Sair') {
+            var lab = el.querySelector('.x-nav-label,span:last-child');
+            if (lab) lab.textContent = 'Entrar';
+            el.setAttribute('aria-label', 'Entrar');
+          }
+        });
+    }
+  }
+  var lastHash = location.hash || '';
+  window.addEventListener('hashchange', function () {
+    var cur = location.hash || '';
+    var logged = false;
+    try { logged = !!localStorage.getItem('scorp_auth_token_v1'); }
+    catch (e) {}
+    if (!logged && /^#(profile|wallet|carteira)/.test(lastHash) &&
+        /^#home/.test(cur)) {
+      var toast = document.createElement('div');
+      toast.textContent = 'Entre para continuar — esta área é da sua conta.';
+      toast.style.cssText = 'position:fixed;left:50%;bottom:96px;' +
+        'transform:translateX(-50%);z-index:99999;background:#1d9bf0;' +
+        'color:#fff;padding:10px 16px;border-radius:999px;' +
+        'font:600 14px system-ui;max-width:88vw;text-align:center';
+      document.body.appendChild(toast);
+      setTimeout(function () { toast.remove(); }, 3200);
+    }
+    lastHash = cur;
+    schedule();
+  });
+  setInterval(qa, 1500); qa();
 })();
