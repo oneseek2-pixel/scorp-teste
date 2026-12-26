@@ -656,7 +656,12 @@
       '.fn-news-main p{margin:0 0 8px;opacity:.72;line-height:1.45;font-size:14.5px}' +
       '.fn-news-main .fn-monet-btn,.fn-news-ctas .fn-monet-btn{min-height:44px}' +
       '.fn-news-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}' +
-      '.fn-news-ctas .x-btn{min-height:48px;padding:0 22px;border:none!important;box-shadow:none!important}';
+      '.fn-news-ctas .x-btn{min-height:48px;padding:0 22px;border:none!important;box-shadow:none!important}' +
+      '.fn-faq details{padding:16px 0;border-bottom:1px solid rgba(127,127,127,.18)}' +
+      '.fn-faq summary{cursor:pointer;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:12px}' +
+      '.fn-faq summary::-webkit-details-marker{display:none}' +
+      '.fn-faq p{margin:10px 0 0;opacity:.72;line-height:1.5;font-size:14.5px}' +
+      'img.fn-img-broken{visibility:hidden!important}';
     document.head.appendChild(empStyle);
   }
   var BUSINESS_PLANS = [
@@ -853,7 +858,8 @@
     about: 'Sobre a Scorp', download: 'Baixar o app', s9: 'S9 · Gorjetas', shorts: 'Vídeos curtos', oscix: 'Oscix', 'scorp-ads': 'Ads', empresas: 'Empresarial Premium',
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
-    'para-criadores': 'Para criadores', status: 'Status do servidor' }; /* #videos direto: só curtos, não cai na home */
+    'para-criadores': 'Para criadores', status: 'Status do servidor',
+    ajuda: 'Ajuda' }; /* #videos direto: só curtos, não cai na home */
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -1231,7 +1237,37 @@
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#download">Baixar o app</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#novidades">Novidades</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#para-criadores">Para criadores</button>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#status">Status do servidor</button>';
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#status">Status do servidor</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#ajuda">Ajuda</button>';
+    } else if (route === 'ajuda') {
+      /* Ajuda (maratona 2026-12-25): respostas curtas e honestas */
+      var faqs = [
+        ['Como entro na Scorp?',
+         'Toque em Entrar ou Criar conta na página inicial. Contas antigas da produção pausada não existem neste ambiente: crie uma conta nova aqui.'],
+        ['O que é o selo azul e o dourado?',
+         'Azul é Premium e contas verificadas. Dourado é só @scorp, @oscix e empresa com Empresarial Premium.'],
+        ['Como ganho dinheiro como criador?',
+         'Com Premium ativo, publique conteúdo original e envie para revisão no Creator Studio. Publicação aprovada credita US$ 0,10 na Carteira. No teste, nenhum Pix real sai ainda.'],
+        ['Como ativo o Premium?',
+         'Ele não se compra: entre na fila gratuita ou use um código de acesso de 1 mês na página Premium.'],
+        ['O Space tem som de verdade?',
+         'Sim: áudio ao vivo entre quem fala e quem ouve, e gravação nova com som. Gravações antigas, de antes da correção, ficaram sem áudio.'],
+        ['Quem é o Oscix?',
+         'A IA oficial da Scorp. Chat próprio, pesquisa na internet com fontes e resposta quando você menciona @oscix.'],
+        ['Meus dados somem?',
+         'Neste ambiente os dados ficam salvos no servidor e não resetam ao reiniciar. Ainda é ambiente de teste: não guarde nada insubstituível aqui.'],
+        ['O app nativo já saiu?',
+         'Ainda não. Dá para instalar a Scorp na tela inicial do aparelho pela página Baixar o app.']];
+      body = '<div class="fn-emp">' +
+        '<h2>Ajuda<br><span class="fn-emp-dim">Respostas curtas, sem enrolação</span></h2>' +
+        '<div class="fn-faq">' + faqs.map(function (f) {
+          return '<details><summary>' + f[0] + '<span aria-hidden="true">+</span></summary>' +
+            '<p>' + f[1] + '</p></details>'; }).join('') + '</div>' +
+        '<div class="fn-news-ctas">' +
+        '<button type="button" class="fn-monet-btn" data-go="#para-criadores">Para criadores</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#status">Status do servidor</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#novidades">Novidades</button>' +
+        '</div></div>';
     } else if (route === 'status') {
       /* Status (maratona 2026-12-25): saude real do servidor, sem inventar */
       body = '<div class="fn-emp">' +
@@ -2367,6 +2403,22 @@
     if (page) closePage();
     cleanupInjected();
   }
+  /* Midia quebrada (maratona 2026-12-25): imagem que falha some sem
+     encolher a caixa (zero deslocamento); avatar cai no padrao. */
+  document.addEventListener('error', function (e) {
+    var el = e.target;
+    if (!el || el.tagName !== 'IMG' || el.dataset.fnBroken) return;
+    el.dataset.fnBroken = '1';
+    var src = el.getAttribute('src') || '';
+    if (/avatar|profile/i.test(el.className || '') ||
+        /default_avatar/.test(src)) {
+      if (!/default_avatar/.test(src)) el.src = './assets/default_avatar.svg';
+      return;
+    }
+    el.classList.add('fn-img-broken');
+    if (el.parentElement)
+      el.parentElement.style.background = 'rgba(127,127,127,.12)';
+  }, true);
   window.addEventListener('hashchange', onHash);
   if (currentRoute()) {
     renderPage(currentRoute());
