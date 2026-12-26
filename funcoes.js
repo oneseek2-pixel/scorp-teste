@@ -7187,7 +7187,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   new MutationObserver(function (muts) {
     var relevant = muts.some(function (m) {
       var t = m.target;
-      return !(t.closest && t.closest('#scorp-funcoes-page, #scorp-funcoes-modal, .fn-video-link-card, .fn-composer-video-preview'));
+      return !(t.closest && t.closest('#scorp-funcoes-page, #scorp-funcoes-modal, .fn-video-link-card, .fn-composer-video-preview, .fn-room-page, .fn-rooms'));
     });
     if (!relevant || fnObsScheduled) return;
     fnObsScheduled = true;
@@ -7200,7 +7200,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       fixVerifiedBadges(); enhanceQuoteCards(); enhanceVideoLinks();
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
-      enhanceDmDetails(); enhanceShareApps();
+      enhanceDmDetails(); enhanceShareApps(); enhanceRooms();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
       syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization(); syncSettingsModal(); hidePremiumZombie();
       document.body.classList.toggle('fn-gradient-blur-topbar',
@@ -7397,6 +7397,1187 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       if (!wasPlaying && recPlay.ctx) recPlay.ctx.suspend();
     }, 60);
   }, true);
+
+  /* ===== Composer sobe e DESCE (dono 25/12 22:09: "a parte de
+     baixo de escrever sobe nao desce") =====
+     O bundle marca html.scorp-keyboard-open e grava
+     --scorp-vv-height/--scorp-kb-offset a partir do visualViewport,
+     mas no Android o fechamento do teclado (voltar do sistema com
+     foco preso no campo, vv que nao restaura, blur sem resize) pode
+     deixar classe/variaveis presas: a DM usa --scorp-vv-height na
+     altura SEMPRE, entao o composer fica flutuando no meio da tela.
+     Guarda da camada: teclado aberto + campo focado = barra colada
+     acima do teclado; fechou ou perdeu o foco = limpa classe e
+     variaveis residuais (DM, grupo, canal e vizinhos voltam ao
+     rodape). No app nativo o inset vem da ponte: com campo focado
+     nao mexe; sem foco, limpa igual. */
+  var KB_EDITABLE = 'input:not([type="checkbox"]):not([type="radio"])' +
+    ':not([type="button"]):not([type="submit"]):not([type="reset"])' +
+    ':not([type="file"]):not([type="range"]):not([type="color"])' +
+    ':not([type="hidden"]), textarea, [contenteditable="true"]';
+  function kbFocused() {
+    var a = document.activeElement;
+    return !!(a && a.matches && a.matches(KB_EDITABLE));
+  }
+  function kbAmount() {
+    var vv = window.visualViewport;
+    if (!vv) return 0;
+    return Math.round(window.innerHeight - vv.height - vv.offsetTop);
+  }
+  function kbClearResidue() {
+    var r = document.documentElement;
+    r.classList.remove('scorp-keyboard-open');
+    r.style.removeProperty('--scorp-vv-height');
+    r.style.removeProperty('--scorp-kb-offset');
+    r.style.removeProperty('--scorp-vv-top');
+    r.style.removeProperty('--fn-vvh');
+    r.style.removeProperty('--fn-oscix-pad');
+  }
+  function kbSync() {
+    var r = document.documentElement;
+    var vv = window.visualViewport;
+    var focused = kbFocused();
+    var kb = kbAmount();
+    var nativeApp = r.getAttribute('data-native-app') === 'true';
+    if (focused && kb > 80 && vv) {
+      /* aberto: barra colada acima do teclado, sem vao. So grava
+         se mudou: o observer abaixo reagiria a propria gravacao. */
+      if (!r.classList.contains('scorp-keyboard-open'))
+        r.classList.add('scorp-keyboard-open');
+      var setVar = function (name, value) {
+        if (r.style.getPropertyValue(name) !== value)
+          r.style.setProperty(name, value);
+      };
+      setVar('--scorp-vv-height', Math.round(vv.height) + 'px');
+      setVar('--scorp-kb-offset', kb + 'px');
+      setVar('--scorp-vv-top', Math.round(vv.offsetTop) + 'px');
+      return;
+    }
+    if (focused && nativeApp) return; /* inset da ponte manda */
+    if (!focused || kb <= 80) {
+      var vh = parseInt(r.style.getPropertyValue('--scorp-vv-height'), 10);
+      var off = parseInt(r.style.getPropertyValue('--scorp-kb-offset'), 10);
+      var fv = parseInt(r.style.getPropertyValue('--fn-vvh'), 10);
+      var stale = r.classList.contains('scorp-keyboard-open') ||
+        (off > 80) ||
+        (vh && (vh < window.innerHeight - 80 ||
+                vh > window.innerHeight + 80)) ||
+        (!focused && fv && fv < window.innerHeight - 80);
+      if (stale) kbClearResidue();
+    }
+  }
+  (function kbGuard() {
+    var vv = window.visualViewport;
+    if (vv) {
+      vv.addEventListener('resize', kbSync, { passive: true });
+      vv.addEventListener('scroll', kbSync, { passive: true });
+    }
+    window.addEventListener('resize', kbSync, { passive: true });
+    window.addEventListener('orientationchange', function () {
+      setTimeout(kbSync, 200);
+    });
+    document.addEventListener('focusin', function () {
+      kbSync(); setTimeout(kbSync, 320);
+    });
+    document.addEventListener('focusout', function () {
+      /* depois do bundle (120ms) e do Oscix (60ms): se o teclado
+         fechou ou o foco saiu, o residuo cai aqui */
+      setTimeout(kbSync, 160); setTimeout(kbSync, 450);
+    });
+    window.addEventListener('hashchange', function () {
+      setTimeout(kbSync, 60); setTimeout(kbSync, 400);
+    });
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) setTimeout(kbSync, 80);
+    });
+    /* Bundle regravando variavel velha sem campo focado (vv preso):
+       o observer desfaz na hora, sem brigar quando ha teclado real */
+    new MutationObserver(function () { kbSync(); })
+      .observe(document.documentElement,
+        { attributes: true, attributeFilter: ['class', 'style'] });
+  })();
+
+  /* ===== Grupos e canais na DM (dono 25/12 22:09) =====
+     "pagina de criar grupos e canais onde milhares de pessoas
+     entram e conversa e seja mesma coisa telegram mais uma coisa
+     e que seja na dm nada de feed". Tudo dentro de Mensagens:
+     secao acima das conversas, busca da DM acha publicos, sala em
+     overlay sobre a DM (#dm-grupo/<id> e #dm-canal/<id>, sem
+     colidir com a conversa do bundle). API /api/rooms (contrato
+     da frente do servidor); sem a rota no servidor, a secao
+     degrada honesta e re-sonda — DM 1-1 nunca quebra por isso. */
+  var ROOM_ICON = {
+    users: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    mega: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
+    lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>',
+    plus: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+    back: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>',
+    dots: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+    send: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></svg>',
+    trash: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>'
+  };
+  var ROOM_COLORS = ['#1d9bf0', '#7856ff', '#00ba7c', '#ff7a00',
+    '#f91880', '#0ea5a4', '#e0245e', '#657786'];
+  function roomColor(id) {
+    var s = String(id || ''), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return ROOM_COLORS[h % ROOM_COLORS.length];
+  }
+  function roomInitials(name) {
+    var parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    return (parts[0][0] + (parts[1] ? parts[1][0] : '')).toUpperCase();
+  }
+  function roomFmtCount(n) {
+    n = Number(n) || 0;
+    if (n >= 1000000) return (n / 1000000).toFixed(1).replace('.', ',') + ' mi';
+    if (n >= 10000) return Math.round(n / 1000) + ' mil';
+    return n.toLocaleString('pt-BR');
+  }
+  function roomTime(at) {
+    var t = typeof at === 'number' ? at : Date.parse(at || '');
+    if (!t || isNaN(t)) return '';
+    var d = new Date(t), now = new Date();
+    var hh = String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0');
+    if (d.toDateString() === now.toDateString()) return hh;
+    var dd = String(d.getDate()).padStart(2, '0') + '/' +
+      String(d.getMonth() + 1).padStart(2, '0');
+    return d.getFullYear() === now.getFullYear() ? dd : dd + '/' + d.getFullYear();
+  }
+  function roomMeId() {
+    if (meCache && meCache.id) return meCache.id;
+    var snap = sessionSnapshot();
+    return snap && snap.user ? snap.user.id : null;
+  }
+  function roomLogged() { return !!(token() || sessionSnapshot()); }
+  async function roomApi(path, method, body) {
+    await me(); /* restaura token do snapshot, se preciso */
+    var r = await origFetch(API + path, {
+      method: method || 'GET', headers: authHeaders(),
+      body: body ? JSON.stringify(body) : undefined,
+      cache: 'no-store'
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) {
+      var err = new Error((d && d.error) ||
+        'Não deu para concluir agora. Tente de novo.');
+      err.status = r.status;
+      throw err;
+    }
+    return d || {};
+  }
+  function normReactions(msg) {
+    var raw = msg && msg.reactions;
+    var out = [], byEmoji = {};
+    function add(emoji, count, mine) {
+      if (!emoji) return;
+      if (!byEmoji[emoji]) {
+        byEmoji[emoji] = { emoji: emoji, count: 0, mine: false };
+        out.push(byEmoji[emoji]);
+      }
+      byEmoji[emoji].count += count || 0;
+      if (mine) byEmoji[emoji].mine = true;
+    }
+    var myId = roomMeId();
+    if (Array.isArray(raw)) {
+      raw.forEach(function (x) {
+        if (!x) return;
+        if (typeof x === 'string') { add(x, 1, false); return; }
+        if (x.userId || x.authorId) {
+          add(x.emoji, 1, String(x.userId || x.authorId) === String(myId));
+        } else {
+          add(x.emoji, Number(x.count) || 0,
+            !!(x.mine || x.me || x.reactedByMe));
+        }
+      });
+    } else if (raw && typeof raw === 'object') {
+      Object.keys(raw).forEach(function (emoji) {
+        var v = raw[emoji];
+        if (Array.isArray(v)) {
+          add(emoji, v.length,
+            v.map(String).indexOf(String(myId)) >= 0);
+        } else if (v && typeof v === 'object') {
+          /* formato do servidor: {emoji: {count, mine}} */
+          add(emoji, Number(v.count) || 0, !!(v.mine || v.me));
+        } else add(emoji, Number(v) || 0, false);
+      });
+    }
+    return out.filter(function (x) { return x.count > 0; });
+  }
+  function normMember(m) {
+    m = m || {};
+    return {
+      id: m.id || m.userId || '',
+      name: m.name || m.displayName || m.username || m.handle || 'Pessoa',
+      handle: m.handle || m.username || '',
+      avatar: m.avatar || m.avatarUrl || '',
+      role: m.role || ''
+    };
+  }
+
+  /* ----- secao na lista da DM ----- */
+  var roomsList = { items: [], query: '', loadedAt: 0, loading: false,
+    unavailable: false, retryAt: 0, error: '' };
+  function roomsSection() { return document.querySelector('.fn-rooms'); }
+  function enhanceRooms() {
+    if (!/^#messages(\/|$)/.test(location.hash || '')) return;
+    var pane = document.querySelector('.x-dm-list-pane');
+    if (!pane) return;
+    var section = roomsSection();
+    if (!section) {
+      section = document.createElement('section');
+      section.className = 'fn-rooms';
+      section.setAttribute('aria-label', 'Grupos e canais');
+      section.innerHTML =
+        '<div class="fn-rooms-head"><span class="fn-rooms-title">' +
+          'Grupos e canais</span></div>' +
+        '<div class="fn-rooms-create">' +
+          '<button type="button" data-fn-new-room="group">' +
+            ROOM_ICON.plus + 'Novo grupo</button>' +
+          '<button type="button" class="alt" data-fn-new-room="channel">' +
+            ROOM_ICON.plus + 'Novo canal</button></div>' +
+        '<div class="fn-rooms-list" data-fn-rooms-list></div>';
+      var scroll = pane.querySelector('.x-dm-list-scroll');
+      if (scroll) pane.insertBefore(section, scroll);
+      else pane.appendChild(section);
+      section.addEventListener('click', function (e) {
+        var create = e.target.closest && e.target.closest('[data-fn-new-room]');
+        if (create && !create.disabled) {
+          openCreateRoom(create.dataset.fnNewRoom); return;
+        }
+        var row = e.target.closest && e.target.closest('[data-fn-room]');
+        if (row) {
+          openRoom(row.dataset.fnRoomKind, row.dataset.fnRoom,
+            { fromApp: true });
+          return;
+        }
+        if (e.target.closest && e.target.closest('[data-fn-rooms-retry]')) {
+          roomsList.retryAt = 0; loadRooms(roomsList.query, true);
+        }
+        if (e.target.closest && e.target.closest('[data-fn-rooms-login]')) {
+          location.hash = '#home';
+        }
+      });
+      paintRooms();
+    }
+    var stale = Date.now() - roomsList.loadedAt > 30000;
+    var retryDue = roomsList.unavailable && Date.now() > roomsList.retryAt;
+    if ((stale || retryDue) && !roomsList.loading)
+      loadRooms(roomsList.query);
+  }
+  async function loadRooms(query, force) {
+    if (roomsList.loading && !force) return;
+    if (!roomLogged()) { paintRooms(); return; }
+    roomsList.loading = true;
+    try {
+      var path = '/api/rooms' + (query
+        ? '?q=' + encodeURIComponent(query) : '');
+      var d = await roomApi(path);
+      roomsList.items = Array.isArray(d.rooms) ? d.rooms : [];
+      roomsList.unavailable = false;
+      roomsList.error = '';
+      roomsList.loadedAt = Date.now();
+    } catch (e) {
+      if (e && e.status === 404) {
+        roomsList.unavailable = true;
+        roomsList.retryAt = Date.now() + 60000;
+        roomsList.items = [];
+      } else {
+        roomsList.error = 'Não deu para carregar grupos e canais agora.';
+      }
+      roomsList.loadedAt = Date.now();
+    } finally {
+      roomsList.loading = false;
+      paintRooms();
+    }
+  }
+  function roomRowHtml(r) {
+    var kind = r.kind === 'channel' ? 'channel' : 'group';
+    var last = r.lastMessage;
+    var sub = last && last.text
+      ? (last.authorName ? last.authorName + ': ' : '') + last.text
+      : (r.description || (kind === 'channel'
+          ? 'Canal' : 'Grupo') + (r.handle ? ' · @' + r.handle : ''));
+    var count = roomFmtCount(r.memberCount) + (kind === 'channel'
+      ? (Number(r.memberCount) === 1 ? ' assinante' : ' assinantes')
+      : (Number(r.memberCount) === 1 ? ' membro' : ' membros'));
+    return '<button type="button" class="fn-room-row" data-fn-room="' +
+      esc(r.id) + '" data-fn-room-kind="' + kind + '">' +
+      '<span class="fn-room-ava" style="background:' + roomColor(r.id) + '">' +
+        esc(roomInitials(r.name)) +
+        '<span class="fn-room-kind">' +
+          (kind === 'channel' ? ROOM_ICON.mega : ROOM_ICON.users) +
+        '</span></span>' +
+      '<span class="fn-room-main">' +
+        '<span class="fn-room-name"><span>' + esc(r.name) + '</span>' +
+          (r.visibility === 'private' ? ROOM_ICON.lock : '') + '</span>' +
+        '<span class="fn-room-sub">' + esc(sub) + '</span></span>' +
+      '<span class="fn-room-side">' +
+        (last && last.at ? esc(roomTime(last.at)) + '<br>' : '') +
+        esc(count) + '</span></button>';
+  }
+  function paintRooms() {
+    var section = roomsSection();
+    if (!section) return;
+    var list = section.querySelector('[data-fn-rooms-list]');
+    var createRow = section.querySelector('.fn-rooms-create');
+    if (!roomLogged()) {
+      createRow.style.display = 'none';
+      list.innerHTML = '<p class="fn-rooms-note">Entre na sua conta para ' +
+        'criar grupos e canais e conversar com todo mundo por aqui.' +
+        '<br><button type="button" data-fn-rooms-login>Entrar</button></p>';
+      return;
+    }
+    createRow.style.display = '';
+    section.querySelectorAll('[data-fn-new-room]').forEach(function (b) {
+      b.disabled = roomsList.unavailable;
+    });
+    if (roomsList.unavailable) {
+      list.innerHTML = '<p class="fn-rooms-note">Grupos e canais ainda ' +
+        'não estão disponíveis neste servidor. Suas conversas seguem ' +
+        'normais aqui embaixo.</p>';
+      return;
+    }
+    if (roomsList.error && !roomsList.items.length) {
+      list.innerHTML = '<p class="fn-rooms-note">' + esc(roomsList.error) +
+        '<br><button type="button" data-fn-rooms-retry>' +
+        'Tentar de novo</button></p>';
+      return;
+    }
+    if (!roomsList.items.length) {
+      list.innerHTML = '<p class="fn-rooms-note">' +
+        (roomsList.query
+          ? 'Nenhum grupo ou canal público com esse nome.'
+          : 'Nenhum grupo ou canal ainda. Crie o primeiro ou busque ' +
+            'um público na pesquisa acima.') + '</p>';
+      return;
+    }
+    var prevScroll = list.scrollTop;
+    list.innerHTML = roomsList.items.map(roomRowHtml).join('');
+    list.scrollTop = prevScroll;
+  }
+  /* Busca da DM tambem acha grupos/canais publicos (mesmo campo,
+     sem duplicar): o bundle filtra as conversas, a camada busca
+     as salas com o mesmo texto. */
+  var roomsSearchTimer = null;
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.closest('.x-dm-layout')) return;
+    if (!t.closest('.x-search-input-wrap')) return;
+    var q = String(t.value || '').trim();
+    clearTimeout(roomsSearchTimer);
+    roomsSearchTimer = setTimeout(function () {
+      if (q === roomsList.query) return;
+      roomsList.query = q;
+      loadRooms(q, true);
+    }, 350);
+  });
+
+  /* ----- criar grupo/canal ----- */
+  function openCreateRoom(kind) {
+    if (!roomLogged()) { location.hash = '#home'; return; }
+    var isChannel = kind === 'channel';
+    var vis = 'public';
+    var modal = openModal(isChannel ? 'Novo canal' : 'Novo grupo',
+      '<div class="fn-room-field"><label for="fn-room-name">Nome</label>' +
+        '<input class="x-input" id="fn-room-name" type="text" ' +
+        'maxlength="80" placeholder="' +
+        (isChannel ? 'Nome do canal' : 'Nome do grupo') + '"></div>' +
+      '<div class="fn-room-field"><label for="fn-room-desc">' +
+        'Descrição (opcional)</label>' +
+        '<textarea class="x-input" id="fn-room-desc" rows="2" ' +
+        'maxlength="240" placeholder="Sobre o que é?"></textarea></div>' +
+      '<div class="fn-room-field"><label>Quem pode entrar</label>' +
+        '<div class="fn-room-seg">' +
+          '<button type="button" class="on" data-fn-vis="public">' +
+            (isChannel ? ROOM_ICON.mega : ROOM_ICON.users) + 'Público</button>' +
+          '<button type="button" data-fn-vis="private">' +
+            ROOM_ICON.lock + 'Privado</button></div></div>' +
+      '<div class="fn-room-field"><label for="fn-room-handle">' +
+        '@ do ' + (isChannel ? 'canal' : 'grupo') + ' (opcional)</label>' +
+        '<input class="x-input" id="fn-room-handle" type="text" ' +
+        'maxlength="30" placeholder="@nomedogrupo" ' +
+        'autocapitalize="none" autocomplete="off"></div>' +
+      '<p class="fn-room-form-err" data-fn-room-err hidden></p>',
+      '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
+        'data-close>Cancelar</button>' +
+      '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
+        'id="fn-room-create">Criar ' + (isChannel ? 'canal' : 'grupo') +
+        '</button>');
+    modal.querySelectorAll('[data-fn-vis]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        vis = b.dataset.fnVis;
+        modal.querySelectorAll('[data-fn-vis]').forEach(function (x) {
+          x.classList.toggle('on', x === b);
+        });
+      });
+    });
+    var errEl = modal.querySelector('[data-fn-room-err]');
+    var createBtn = modal.querySelector('#fn-room-create');
+    createBtn.addEventListener('click', async function () {
+      var name = modal.querySelector('#fn-room-name').value.trim();
+      var desc = modal.querySelector('#fn-room-desc').value.trim();
+      var handle = modal.querySelector('#fn-room-handle').value
+        .trim().replace(/^@/, '');
+      errEl.hidden = true;
+      if (!name) {
+        errEl.textContent = 'Dá um nome para continuar.';
+        errEl.hidden = false;
+        modal.querySelector('#fn-room-name').focus();
+        return;
+      }
+      if (handle && !/^[a-zA-Z0-9_]{3,30}$/.test(handle)) {
+        errEl.textContent = 'O @ só aceita letras, números e _, ' +
+          'de 3 a 30 caracteres.';
+        errEl.hidden = false;
+        return;
+      }
+      createBtn.disabled = true;
+      createBtn.textContent = 'Criando…';
+      try {
+        var body = { kind: kind, name: name, visibility: vis };
+        if (desc) body.description = desc;
+        if (handle) body.handle = handle;
+        var d = await roomApi('/api/rooms', 'POST', body);
+        var room = d.room || d;
+        if (!room || !room.id) throw new Error('O servidor não ' +
+          'confirmou a criação. Tente de novo.');
+        roomsList.loadedAt = 0;
+        /* fecha o modal reaproveitando a entrada dele no historico:
+           Voltar da sala cai na lista da DM, sem residuo */
+        var m = document.getElementById('scorp-funcoes-modal');
+        if (m) m.remove();
+        var pushed = modalPushed;
+        modalPushed = false; modalReturnFocus = null;
+        openRoom(kind, room.id, { fromApp: true, replace: pushed,
+          prefetched: room });
+      } catch (e) {
+        createBtn.disabled = false;
+        createBtn.textContent = 'Criar ' + (isChannel ? 'canal' : 'grupo');
+        errEl.textContent = e && e.status === 404
+          ? 'Grupos e canais ainda não estão disponíveis neste servidor.'
+          : String((e && e.message) || 'Não deu para criar agora.');
+        errEl.hidden = false;
+      }
+    });
+  }
+
+  /* ----- sala aberta ----- */
+  var roomState = null;
+  function roomHash(kind, id) {
+    return '#dm-' + (kind === 'channel' ? 'canal' : 'grupo') + '/' +
+      encodeURIComponent(id);
+  }
+  function roomFromHash() {
+    var m = /^#dm-(grupo|canal)\/(.+)$/.exec(location.hash || '');
+    if (!m) return null;
+    return { kind: m[1] === 'canal' ? 'channel' : 'group',
+      id: decodeURIComponent(m[2]) };
+  }
+  function syncRoomRoute() {
+    var target = roomFromHash();
+    if (target) {
+      if (!roomState || roomState.id !== target.id)
+        openRoom(target.kind, target.id,
+          { fromApp: false, viaHash: true });
+    } else if (roomState) {
+      /* Bundle reseta hash que nao conhece para #home ao avancar
+         ou no deep-link frio: se a sala acabou de abrir pelo hash
+         e ninguem tocou nela, reafirma a URL em vez de fechar.
+         Voltar de verdade cai em #messages e fecha normal. */
+      var h = location.hash || '';
+      if ((h === '' || h === '#home') && roomState.viaHash &&
+          !roomState.touched &&
+          Date.now() - roomState.openedAt < 5000) {
+        try {
+          history.replaceState({ fnRoom: roomState.id }, '',
+            location.pathname + location.search +
+            roomHash(roomState.kind, roomState.id));
+        } catch (e) {}
+        return;
+      }
+      closeRoom();
+    }
+  }
+  window.addEventListener('hashchange', syncRoomRoute);
+  window.addEventListener('popstate', function () {
+    setTimeout(syncRoomRoute, 0);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !roomState) return;
+    if (document.getElementById('scorp-funcoes-modal')) return;
+    roomBack();
+  });
+  function roomBack() {
+    if (roomState && roomState.fromApp) history.back();
+    else location.hash = '#messages';
+  }
+  function openRoom(kind, id, opts) {
+    opts = opts || {};
+    if (roomState && roomState.id === id &&
+        document.querySelector('.fn-room-page')) return;
+    closeRoom(true);
+    roomState = { id: id, kind: kind, room: opts.prefetched || null,
+      members: [], messages: [], hasMore: false, loadingOlder: false,
+      pollTimer: null, fromApp: !!opts.fromApp, openActionsFor: null,
+      sending: false, viaHash: !!opts.viaHash, touched: false,
+      openedAt: Date.now() };
+    if (opts.viaHash) {
+      /* Deep-link frio: bundle reseta o hash e o SW pode recarregar
+         a pagina em seguida; a intencao sobrevive ao reload por
+         poucos segundos (sessionStorage, sem tocar em nada mais) */
+      try {
+        var prevIntent = JSON.parse(
+          sessionStorage.getItem('fn_room_intent') || 'null');
+        if (!prevIntent || prevIntent.id !== id)
+          sessionStorage.setItem('fn_room_intent', JSON.stringify(
+            { kind: kind, id: id, at: Date.now() }));
+      } catch (e) {}
+    }
+    var hash = roomHash(kind, id);
+    if (location.hash !== hash) {
+      try {
+        if (opts.replace)
+          history.replaceState({ fnRoom: id }, '',
+            location.pathname + location.search + hash);
+        else
+          history.pushState({ fnRoom: id }, '',
+            location.pathname + location.search + hash);
+      } catch (e) { location.hash = hash; }
+    }
+    var page = document.createElement('div');
+    page.className = 'fn-room-page';
+    page.setAttribute('role', 'dialog');
+    page.setAttribute('aria-label',
+      kind === 'channel' ? 'Canal' : 'Grupo');
+    page.innerHTML = '<div class="fn-room-col">' +
+      '<header class="fn-room-head">' +
+        '<button type="button" class="fn-room-icon-btn" data-fn-room-back ' +
+          'aria-label="Voltar para Mensagens">' + ROOM_ICON.back + '</button>' +
+        '<button type="button" class="fn-room-head-main" data-fn-room-info>' +
+          '<span class="fn-room-head-ava" data-fn-room-ava ' +
+            'style="background:' + roomColor(id) + '">?</span>' +
+          '<span class="fn-room-head-text">' +
+            '<span class="fn-room-head-name" data-fn-room-name>' +
+              'Carregando…</span>' +
+            '<span class="fn-room-head-sub" data-fn-room-sub></span>' +
+          '</span></button>' +
+        '<button type="button" class="fn-room-icon-btn" data-fn-room-menu ' +
+          'aria-label="Opções">' + ROOM_ICON.dots + '</button>' +
+      '</header>' +
+      '<div class="fn-room-msgs" data-fn-room-msgs aria-live="polite">' +
+        '<div class="fn-room-empty">Carregando…</div></div>' +
+      '<p class="fn-room-err" data-fn-room-err hidden></p>' +
+      '<div data-fn-room-footer></div>' +
+      '</div>';
+    document.body.appendChild(page);
+    page.addEventListener('click', onRoomClick);
+    page.addEventListener('pointerdown', function () {
+      if (roomState) roomState.touched = true;
+    });
+    if (roomState.room) paintRoom();
+    fetchRoom(true);
+    roomState.pollTimer = setInterval(pollRoom, 4000);
+  }
+  function closeRoom(silent) {
+    if (!silent) {
+      try { sessionStorage.removeItem('fn_room_intent'); } catch (e) {}
+    }
+    if (!roomState) return;
+    if (roomState.pollTimer) clearInterval(roomState.pollTimer);
+    roomState = null;
+    document.querySelectorAll('.fn-room-page').forEach(function (el) {
+      el.remove();
+    });
+    document.title = 'Scorp';
+    kbSync();
+    if (!silent) {
+      roomsList.loadedAt = 0;
+      if (/^#messages/.test(location.hash || '')) enhanceRooms();
+    }
+  }
+  async function fetchRoom(scrollBottom) {
+    var st = roomState;
+    if (!st) return;
+    try {
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id));
+      if (roomState !== st) return;
+      st.room = d.room || d;
+      st.kind = st.room.kind || st.kind;
+      st.members = Array.isArray(d.members) ? d.members.map(normMember) : [];
+      st.messages = Array.isArray(d.messages) ? d.messages : [];
+      st.hasMore = st.messages.length >= 50;
+      paintRoom(scrollBottom);
+    } catch (e) {
+      if (roomState !== st) return;
+      paintRoomError(e);
+    }
+  }
+  function paintRoomError(e) {
+    var page = document.querySelector('.fn-room-page');
+    if (!page || !roomState) return;
+    var msg = e && e.status === 404
+      ? 'Este ' + (roomState.kind === 'channel' ? 'canal' : 'grupo') +
+        ' não foi encontrado aqui.'
+      : e && (e.status === 401 || e.status === 403)
+        ? 'Você não tem acesso a este ' +
+          (roomState.kind === 'channel' ? 'canal' : 'grupo') +
+          ' privado.'
+        : 'Não deu para abrir agora. Confira a conexão e tente de novo.';
+    page.querySelector('[data-fn-room-name]').textContent =
+      roomState.kind === 'channel' ? 'Canal' : 'Grupo';
+    page.querySelector('[data-fn-room-sub]').textContent = '';
+    page.querySelector('[data-fn-room-msgs]').innerHTML =
+      '<div class="fn-room-empty"><strong>Ops</strong>' + esc(msg) +
+      '<br><br><button type="button" class="fn-room-older" ' +
+      'data-fn-room-retry>Tentar de novo</button></div>';
+    page.querySelector('[data-fn-room-footer]').innerHTML = '';
+  }
+  function roomCanPost() {
+    var r = roomState && roomState.room;
+    if (!r || !r.joined) return false;
+    if (r.kind !== 'channel') return true;
+    return r.role === 'owner' || r.role === 'admin' ||
+      String(r.ownerId) === String(roomMeId());
+  }
+  function paintRoom(scrollBottom) {
+    var st = roomState;
+    var page = document.querySelector('.fn-room-page');
+    if (!st || !page || !st.room) return;
+    var r = st.room;
+    var isChannel = r.kind === 'channel';
+    document.title = r.name + ' · Scorp';
+    page.querySelector('[data-fn-room-ava]').textContent =
+      roomInitials(r.name);
+    page.querySelector('[data-fn-room-ava]').style.background =
+      roomColor(r.id);
+    page.querySelector('[data-fn-room-name]').innerHTML =
+      '<span>' + esc(r.name) + '</span>' +
+      (r.visibility === 'private' ? ROOM_ICON.lock : '');
+    page.querySelector('[data-fn-room-sub]').textContent =
+      roomFmtCount(r.memberCount) +
+      (isChannel ? ' assinantes' : ' membros') +
+      (r.handle ? ' · @' + r.handle : '');
+    paintRoomMsgs(scrollBottom);
+    paintRoomFooter();
+  }
+  function paintRoomFooter() {
+    var st = roomState;
+    var page = document.querySelector('.fn-room-page');
+    if (!st || !page || !st.room) return;
+    var r = st.room;
+    var footer = page.querySelector('[data-fn-room-footer]');
+    var existingInput = footer.querySelector('.fn-room-input');
+    var draft = existingInput ? existingInput.value : '';
+    if (!roomLogged()) {
+      footer.innerHTML = '<div class="fn-room-join">' +
+        '<button type="button" data-fn-room-login>Entrar para participar' +
+        '</button></div>';
+      return;
+    }
+    if (!r.joined) {
+      footer.innerHTML = '<div class="fn-room-join">' +
+        '<button type="button" data-fn-room-join>' +
+        (r.kind === 'channel' ? 'Assinar canal' : 'Entrar no grupo') +
+        '</button></div>';
+      return;
+    }
+    if (!roomCanPost()) {
+      footer.innerHTML = '<p class="fn-room-notice">' +
+        'Só administradores publicam neste canal</p>';
+      return;
+    }
+    footer.innerHTML = '<div class="fn-room-composer">' +
+      '<span class="fn-room-pill">' +
+        '<textarea class="fn-room-input" rows="1" maxlength="4000" ' +
+        'placeholder="Mensagem" aria-label="Mensagem"></textarea></span>' +
+      '<button type="button" class="fn-room-send" data-fn-room-send ' +
+        'aria-label="Enviar" disabled>' + ROOM_ICON.send + '</button></div>';
+    var input = footer.querySelector('.fn-room-input');
+    var send = footer.querySelector('[data-fn-room-send]');
+    if (draft) input.value = draft;
+    function syncSend() {
+      send.disabled = !input.value.trim() || st.sending;
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 112) + 'px';
+    }
+    input.addEventListener('input', syncSend);
+    input.addEventListener('keydown', function (e) {
+      var coarse = window.matchMedia &&
+        window.matchMedia('(pointer: coarse)').matches;
+      if (e.key === 'Enter' && !e.shiftKey && !coarse) {
+        e.preventDefault(); sendRoomMsg();
+      }
+    });
+    send.addEventListener('click', sendRoomMsg);
+    syncSend();
+  }
+  function roomMsgHtml(m) {
+    var st = roomState;
+    var mine = String(m.authorId) === String(roomMeId());
+    var reactions = normReactions(m);
+    var html = '<div class="fn-room-msg' + (mine ? ' mine' : '') +
+      '" data-fn-msg="' + esc(m.id) + '">';
+    if (!mine && m.authorName)
+      html += '<span class="fn-room-author">' + esc(m.authorName) + '</span>';
+    html += '<div class="fn-room-bubble" data-fn-bubble>' +
+      esc(m.text) + '</div>';
+    if (reactions.length) {
+      html += '<span class="fn-room-reactions">' + reactions.map(
+        function (x) {
+          return '<button type="button" class="fn-room-react-chip' +
+            (x.mine ? ' mine' : '') + '" data-fn-react="' +
+            esc(x.emoji) + '">' + esc(x.emoji) + ' ' + x.count +
+            '</button>';
+        }).join('') + '</span>';
+    }
+    if (st.openActionsFor === m.id && !m._temp) {
+      var canDelete = mine || (st.room &&
+        (st.room.role === 'owner' ||
+         String(st.room.ownerId) === String(roomMeId())));
+      html += '<span class="fn-room-actions">' +
+        ['❤️', '👍', '😂', '😮', '😢', '🙏'].map(function (emoji) {
+          return '<button type="button" data-fn-react="' + emoji +
+            '" aria-label="Reagir com ' + emoji + '">' + emoji +
+            '</button>';
+        }).join('') +
+        (canDelete
+          ? '<button type="button" data-fn-msg-delete ' +
+            'aria-label="Apagar mensagem">' + ROOM_ICON.trash + '</button>'
+          : '') + '</span>';
+    }
+    html += '<span class="fn-room-meta">' +
+      (m._temp ? 'Enviando…' : esc(roomTime(m.at))) + '</span></div>';
+    return html;
+  }
+  function paintRoomMsgs(scrollBottom) {
+    var st = roomState;
+    var page = document.querySelector('.fn-room-page');
+    if (!st || !page) return;
+    var box = page.querySelector('[data-fn-room-msgs]');
+    var nearBottom = box.scrollHeight - box.scrollTop -
+      box.clientHeight < 240;
+    var prevTop = box.scrollTop, prevHeight = box.scrollHeight;
+    if (st.room && !st.room.joined) {
+      box.innerHTML = '<div class="fn-room-empty"><strong>' +
+        esc(st.room.name) + '</strong>' +
+        esc(st.room.description ||
+          (st.room.kind === 'channel'
+            ? 'Assine para acompanhar as publicações.'
+            : 'Entre para conversar com todo mundo.')) +
+        '<br>' + roomFmtCount(st.room.memberCount) +
+        (st.room.kind === 'channel' ? ' assinantes' : ' membros') +
+        '</div>';
+      return;
+    }
+    if (!st.messages.length) {
+      box.innerHTML = '<div class="fn-room-empty"><strong>' +
+        (st.room && st.room.kind === 'channel'
+          ? 'Nenhuma publicação ainda'
+          : 'Nenhuma mensagem ainda') + '</strong>' +
+        (roomCanPost()
+          ? 'Manda a primeira aqui embaixo.'
+          : 'Quando publicarem, aparece aqui.') + '</div>';
+      return;
+    }
+    box.innerHTML =
+      (st.hasMore
+        ? '<button type="button" class="fn-room-older" ' +
+          'data-fn-room-older' + (st.loadingOlder ? ' disabled' : '') +
+          '>' + (st.loadingOlder
+            ? 'Carregando…' : 'Carregar mensagens anteriores') +
+          '</button>'
+        : '') +
+      st.messages.map(roomMsgHtml).join('');
+    if (scrollBottom || nearBottom) box.scrollTop = box.scrollHeight;
+    else if (prevHeight) box.scrollTop = prevTop;
+  }
+  function roomErr(text) {
+    var page = document.querySelector('.fn-room-page');
+    if (!page) return;
+    var el = page.querySelector('[data-fn-room-err]');
+    el.textContent = text || '';
+    el.hidden = !text;
+    if (text) setTimeout(function () {
+      if (el.textContent === text) { el.hidden = true; el.textContent = ''; }
+    }, 5000);
+  }
+  async function sendRoomMsg() {
+    var st = roomState;
+    var page = document.querySelector('.fn-room-page');
+    if (!st || !page || st.sending) return;
+    var input = page.querySelector('.fn-room-input');
+    var text = input ? input.value.trim() : '';
+    if (!text) return;
+    st.sending = true;
+    var meUser = meCache || (sessionSnapshot() || {}).user || {};
+    var temp = { id: uid('tmp'), roomId: st.id, authorId: roomMeId(),
+      authorName: meUser.name || '', text: text, at: Date.now(),
+      reactions: [], _temp: true };
+    st.messages.push(temp);
+    input.value = '';
+    input.dispatchEvent(new Event('input'));
+    paintRoomMsgs(true);
+    try {
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        '/messages', 'POST', { text: text });
+      if (roomState !== st) return;
+      var msg = d.message || d;
+      var idx = st.messages.indexOf(temp);
+      if (msg && msg.id) {
+        if (idx >= 0) st.messages[idx] = msg;
+        else st.messages.push(msg);
+      } else if (idx >= 0) st.messages.splice(idx, 1);
+      roomErr('');
+      paintRoomMsgs(true);
+    } catch (e) {
+      if (roomState !== st) return;
+      var i2 = st.messages.indexOf(temp);
+      if (i2 >= 0) st.messages.splice(i2, 1);
+      var input2 = page.querySelector('.fn-room-input');
+      if (input2 && !input2.value) {
+        input2.value = text;
+        input2.dispatchEvent(new Event('input'));
+      }
+      paintRoomMsgs(true);
+      roomErr(String((e && e.message) ||
+        'Não deu para enviar agora.'));
+    } finally {
+      st.sending = false;
+      var send = page.querySelector('[data-fn-room-send]');
+      var input3 = page.querySelector('.fn-room-input');
+      if (send && input3) send.disabled = !input3.value.trim();
+    }
+  }
+  async function pollRoom() {
+    var st = roomState;
+    if (!st || document.hidden || !st.room || !st.room.joined) return;
+    try {
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        '/messages?limit=50');
+      if (roomState !== st) return;
+      var fresh = Array.isArray(d.messages) ? d.messages : [];
+      if (!fresh.length) return;
+      var box = document.querySelector('[data-fn-room-msgs]');
+      var nearBottom = !box || box.scrollHeight - box.scrollTop -
+        box.clientHeight < 240;
+      var byId = {};
+      st.messages.forEach(function (m) { byId[m.id] = m; });
+      var freshIds = {};
+      var added = 0;
+      fresh.forEach(function (m) {
+        freshIds[m.id] = true;
+        if (byId[m.id]) Object.assign(byId[m.id], m);
+        else { st.messages.push(m); added++; }
+      });
+      /* apagadas dentro da janela recente somem tambem aqui */
+      if (fresh.length) {
+        var oldestFresh = fresh[0].at;
+        st.messages = st.messages.filter(function (m) {
+          return m._temp || freshIds[m.id] ||
+            (typeof m.at === 'number' ? m.at
+              : Date.parse(m.at || '')) <
+              (typeof oldestFresh === 'number' ? oldestFresh
+                : Date.parse(oldestFresh || ''));
+        });
+      }
+      st.messages.sort(function (a, b) {
+        var ta = typeof a.at === 'number' ? a.at : Date.parse(a.at || '');
+        var tb = typeof b.at === 'number' ? b.at : Date.parse(b.at || '');
+        return ta - tb;
+      });
+      paintRoomMsgs(nearBottom);
+      if (added && !nearBottom) showRoomNewPill();
+    } catch (e) { /* poll silencioso: proximo ciclo tenta de novo */ }
+  }
+  function showRoomNewPill() {
+    var page = document.querySelector('.fn-room-page');
+    if (!page || page.querySelector('.fn-room-newpill')) return;
+    var pill = document.createElement('button');
+    pill.type = 'button';
+    pill.className = 'fn-room-newpill';
+    pill.textContent = 'Novas mensagens';
+    pill.addEventListener('click', function () {
+      var box = page.querySelector('[data-fn-room-msgs]');
+      if (box) box.scrollTop = box.scrollHeight;
+      pill.remove();
+    });
+    page.querySelector('.fn-room-col').appendChild(pill);
+    setTimeout(function () { pill.remove(); }, 6000);
+  }
+  async function loadOlderRoom() {
+    var st = roomState;
+    if (!st || st.loadingOlder || !st.messages.length) return;
+    st.loadingOlder = true;
+    paintRoomMsgs(false);
+    var box = document.querySelector('[data-fn-room-msgs]');
+    var prevHeight = box ? box.scrollHeight : 0;
+    var prevTop = box ? box.scrollTop : 0;
+    try {
+      var oldest = st.messages[0];
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        '/messages?before=' + encodeURIComponent(oldest.id) + '&limit=50');
+      if (roomState !== st) return;
+      var older = Array.isArray(d.messages) ? d.messages : [];
+      var known = {};
+      st.messages.forEach(function (m) { known[m.id] = true; });
+      older = older.filter(function (m) { return !known[m.id]; });
+      st.messages = older.concat(st.messages);
+      st.hasMore = older.length >= 50;
+      st.loadingOlder = false;
+      paintRoomMsgs(false);
+      var box2 = document.querySelector('[data-fn-room-msgs]');
+      if (box2) box2.scrollTop = prevTop + (box2.scrollHeight - prevHeight);
+    } catch (e) {
+      st.loadingOlder = false;
+      paintRoomMsgs(false);
+      roomErr('Não deu para carregar as mensagens anteriores.');
+    }
+  }
+  async function reactRoomMsg(msgId, emoji) {
+    var st = roomState;
+    if (!st) return;
+    try {
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        '/messages/' + encodeURIComponent(msgId) + '/react',
+        'POST', { emoji: emoji });
+      if (roomState !== st) return;
+      var msg = d.message || d;
+      var idx = st.messages.findIndex(function (m) {
+        return String(m.id) === String(msgId);
+      });
+      if (idx >= 0 && msg && msg.id) st.messages[idx] = msg;
+      st.openActionsFor = null;
+      paintRoomMsgs(false);
+    } catch (e) {
+      roomErr(String((e && e.message) || 'Não deu para reagir agora.'));
+    }
+  }
+  async function deleteRoomMsg(msgId) {
+    var st = roomState;
+    if (!st) return;
+    try {
+      await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        '/messages/' + encodeURIComponent(msgId), 'DELETE');
+      if (roomState !== st) return;
+      st.messages = st.messages.filter(function (m) {
+        return String(m.id) !== String(msgId);
+      });
+      st.openActionsFor = null;
+      paintRoomMsgs(false);
+    } catch (e) {
+      roomErr(String((e && e.message) || 'Não deu para apagar agora.'));
+    }
+  }
+  function openRoomMembers() {
+    var st = roomState;
+    if (!st || !st.room) return;
+    var r = st.room;
+    var isChannel = r.kind === 'channel';
+    var membersHtml = st.members.length
+      ? st.members.map(function (m) {
+          var role = m.role === 'owner' ? 'Dono'
+            : m.role === 'admin' ? 'Admin' : '';
+          return '<div class="fn-room-member">' +
+            '<span class="fn-room-member-ava" style="background:' +
+              roomColor(m.id || m.handle) + '">' +
+              (m.avatar
+                ? '<img loading="lazy" decoding="async" src="' +
+                  esc(m.avatar) + '" alt="">'
+                : esc(roomInitials(m.name))) + '</span>' +
+            '<span style="flex:1;min-width:0">' +
+              '<span style="display:block;font-weight:600;white-space:' +
+                'nowrap;overflow:hidden;text-overflow:ellipsis">' +
+                esc(m.name) + '</span>' +
+              (m.handle
+                ? '<span style="opacity:.65;font-size:13px">@' +
+                  esc(m.handle) + '</span>' : '') + '</span>' +
+            (role
+              ? '<span style="opacity:.75;font-size:13px">' + role +
+                '</span>' : '') + '</div>';
+        }).join('')
+      : '<p style="opacity:.75;line-height:1.5">A lista de ' +
+        (isChannel ? 'assinantes' : 'membros') +
+        ' aparece aqui quando você entra.</p>';
+    openModal(r.name,
+      (r.description
+        ? '<p style="line-height:1.55;margin:0 0 12px">' +
+          esc(r.description) + '</p>' : '') +
+      '<p style="opacity:.75;margin:0 0 8px">' +
+        roomFmtCount(r.memberCount) +
+        (isChannel ? ' assinantes' : ' membros') +
+        (r.handle ? ' · @' + esc(r.handle) : '') +
+        (r.visibility === 'private' ? ' · Privado' : ' · Público') +
+        '</p>' + membersHtml +
+      (st.members.length >= 50
+        ? '<p style="opacity:.65;font-size:13px;margin-top:8px">' +
+          'Mostrando os primeiros 50.</p>' : ''));
+  }
+  function openRoomMenu() {
+    var st = roomState;
+    if (!st || !st.room) return;
+    var r = st.room;
+    var isChannel = r.kind === 'channel';
+    var isOwner = r.role === 'owner' ||
+      String(r.ownerId) === String(roomMeId());
+    var opt = function (id, label, desc) {
+      return '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
+        'id="' + id + '" style="display:flex;width:100%;min-height:56px;' +
+        'align-items:center;gap:10px;justify-content:flex-start;' +
+        'text-align:left;white-space:normal;margin-bottom:8px">' +
+        '<span style="flex:1;min-width:0"><strong>' + label + '</strong>' +
+        (desc ? '<br><small style="opacity:.7">' + desc + '</small>' : '') +
+        '</span></button>';
+    };
+    var modal = openModal(r.name,
+      opt('fn-room-opt-members',
+        isChannel ? 'Assinantes' : 'Membros',
+        roomFmtCount(r.memberCount) +
+          (isChannel ? ' assinantes' : ' membros')) +
+      (r.joined && !isOwner
+        ? opt('fn-room-opt-leave',
+            isChannel ? 'Sair do canal' : 'Sair do grupo', '')
+        : '') +
+      (isOwner
+        ? opt('fn-room-opt-delete',
+            isChannel ? 'Apagar canal' : 'Apagar grupo',
+            'Apaga para todo mundo, sem volta')
+        : ''));
+    modal.querySelector('#fn-room-opt-members')
+      .addEventListener('click', function () {
+        closeModal(); setTimeout(openRoomMembers, 60);
+      });
+    var leave = modal.querySelector('#fn-room-opt-leave');
+    if (leave) leave.addEventListener('click', async function () {
+      leave.disabled = true;
+      try {
+        await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+          '/leave', 'POST', {});
+        closeModal();
+        roomsList.loadedAt = 0;
+        fetchRoom(true);
+      } catch (e) {
+        leave.disabled = false;
+        toast(String((e && e.message) || 'Não deu para sair agora.'));
+      }
+    });
+    var del = modal.querySelector('#fn-room-opt-delete');
+    if (del) del.addEventListener('click', function () {
+      var confirm = openModal(
+        isChannel ? 'Apagar canal?' : 'Apagar grupo?',
+        '<p style="line-height:1.55;margin:0">Isso apaga o ' +
+          (isChannel ? 'canal' : 'grupo') + ' e todas as mensagens ' +
+          'para todo mundo. Não tem volta.</p>' +
+        '<p class="fn-room-form-err" data-fn-room-err hidden></p>',
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
+          'data-close>Cancelar</button>' +
+        '<button type="button" class="x-btn x-btn-md" ' +
+          'id="fn-room-delete-confirm" style="background:#f4212e;' +
+          'color:#fff;border:none">Apagar</button>');
+      confirm.querySelector('#fn-room-delete-confirm')
+        .addEventListener('click', async function (ev) {
+          ev.target.disabled = true;
+          try {
+            await roomApi('/api/rooms/' + encodeURIComponent(st.id),
+              'DELETE');
+            closeModal();
+            roomsList.loadedAt = 0;
+            roomBack();
+          } catch (e) {
+            ev.target.disabled = false;
+            var errEl = confirm.querySelector('[data-fn-room-err]');
+            errEl.textContent = String((e && e.message) ||
+              'Não deu para apagar agora.');
+            errEl.hidden = false;
+          }
+        });
+    });
+  }
+  function onRoomClick(e) {
+    var st = roomState;
+    if (!st) return;
+    var t = e.target;
+    if (t.closest('[data-fn-room-back]')) { roomBack(); return; }
+    if (t.closest('[data-fn-room-menu]')) { openRoomMenu(); return; }
+    if (t.closest('[data-fn-room-info]')) { openRoomMembers(); return; }
+    if (t.closest('[data-fn-room-retry]')) { fetchRoom(true); return; }
+    if (t.closest('[data-fn-room-login]')) {
+      location.hash = '#home'; return;
+    }
+    var join = t.closest('[data-fn-room-join]');
+    if (join) {
+      join.disabled = true;
+      join.textContent = 'Entrando…';
+      roomApi('/api/rooms/' + encodeURIComponent(st.id) + '/join',
+        'POST', {}).then(function () {
+          roomsList.loadedAt = 0;
+          fetchRoom(true);
+        }).catch(function (err) {
+          join.disabled = false;
+          join.textContent = st.kind === 'channel'
+            ? 'Assinar canal' : 'Entrar no grupo';
+          roomErr(String((err && err.message) ||
+            'Não deu para entrar agora.'));
+        });
+      return;
+    }
+    if (t.closest('[data-fn-room-older]')) { loadOlderRoom(); return; }
+    var react = t.closest('[data-fn-react]');
+    if (react) {
+      var rowR = react.closest('[data-fn-msg]');
+      if (rowR) reactRoomMsg(rowR.dataset.fnMsg, react.dataset.fnReact);
+      return;
+    }
+    if (t.closest('[data-fn-msg-delete]')) {
+      var rowD = t.closest('[data-fn-msg]');
+      if (rowD) deleteRoomMsg(rowD.dataset.fnMsg);
+      return;
+    }
+    var bubble = t.closest('[data-fn-bubble]');
+    if (bubble) {
+      var row = bubble.closest('[data-fn-msg]');
+      if (!row) return;
+      st.openActionsFor = st.openActionsFor === row.dataset.fnMsg
+        ? null : row.dataset.fnMsg;
+      paintRoomMsgs(false);
+    }
+  }
+  /* Deep-link frio #dm-grupo/<id>: o bundle pode resetar o hash
+     para #home ao subir; reafirma poucas vezes se ninguem tocou */
+  if (!roomFromHash()) {
+    /* Reload do SW logo apos o reset do bundle: reabre a sala do
+       deep-link se a intencao ainda esta fresca */
+    try {
+      var intent = JSON.parse(
+        sessionStorage.getItem('fn_room_intent') || 'null');
+      var hNow = location.hash || '';
+      if (intent && intent.id && Date.now() - intent.at < 15000 &&
+          (hNow === '' || hNow === '#home')) {
+        openRoom(intent.kind, intent.id,
+          { fromApp: false, viaHash: true, replace: true });
+      }
+    } catch (e) {}
+  }
+  if (roomFromHash() || roomState) {
+    if (roomFromHash()) syncRoomRoute();
+    var roomTouched = false;
+    var markRoomTouched = function () { roomTouched = true; };
+    window.addEventListener('pointerdown', markRoomTouched, { once: true });
+    window.addEventListener('keydown', markRoomTouched, { once: true });
+    [900, 2200, 3800].forEach(function (ms) {
+      setTimeout(function () {
+        if (roomTouched || !roomState) return;
+        var h = location.hash || '';
+        if (h !== '' && h !== '#home') return;
+        try {
+          history.replaceState({ fnRoom: roomState.id }, '',
+            location.pathname + location.search +
+            roomHash(roomState.kind, roomState.id));
+        } catch (e) {}
+      }, ms);
+    });
+  }
 
   /* Sincronia leve (03:16/03:19): fundo estrelado e Gradient Blur
      nao apareciam porque so rodavam em mutacao "relevante" e as

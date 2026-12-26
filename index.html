@@ -44,7 +44,7 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225dm3" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261225perf1" defer></script>
+    <script src="./funcoes.js?v=20261225salas1" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
@@ -2421,6 +2421,183 @@
       html:not(#_):not(#_) .x-dm-textarea{
         flex:1 1 auto!important;min-width:0!important;width:auto!important}
     }
+    /* ===== Grupos e canais na DM (dono 25/12 22:09): tudo dentro
+       de Mensagens, nada no feed. Secao acima das conversas +
+       sala em overlay com composer igual ao da DM. ===== */
+    .fn-rooms{flex:0 1 auto;min-height:0;display:flex;flex-direction:column;
+      border-bottom:1px solid var(--border-subtle,rgba(127,127,127,.18));
+      background:var(--bg);color:var(--text-primary)}
+    .fn-rooms-head{display:flex;align-items:center;gap:8px;
+      padding:12px 16px 8px}
+    .fn-rooms-title{flex:1;min-width:0;font-size:15px;font-weight:700;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fn-rooms-create{display:flex;gap:8px;padding:0 16px 10px}
+    .fn-rooms-create button{flex:1;min-height:40px;border-radius:999px;
+      border:none!important;cursor:pointer;font-family:inherit;
+      font-size:14px;font-weight:600;display:inline-flex;align-items:center;
+      justify-content:center;gap:6px;background:var(--btn-primary-bg,#eff3f4);
+      color:var(--btn-primary-text,#0f1419)}
+    .fn-rooms-create button.alt{background:var(--btn-inverse-bg,#eff3f4);
+      color:var(--text-inverse,#0f1419)}
+    .fn-rooms-create button:disabled{opacity:.45;cursor:default}
+    .fn-rooms-create button:active{transform:scale(.98)}
+    .fn-rooms-list{overflow-y:auto;min-height:0;max-height:38dvh;
+      overscroll-behavior:contain}
+    .fn-room-row{display:flex;align-items:center;gap:11px;width:100%;
+      text-align:left;background:transparent;border:none!important;
+      cursor:pointer;font-family:inherit;color:inherit;
+      padding:10px 16px;box-sizing:border-box}
+    .fn-room-row:active{background:rgba(127,127,127,.14)}
+    .fn-room-ava{position:relative;flex:0 0 44px;width:44px;height:44px;
+      border-radius:50%;display:flex;align-items:center;justify-content:center;
+      font-size:16px;font-weight:700;color:#fff}
+    .fn-room-ava .fn-room-kind{position:absolute;right:-3px;bottom:-3px;
+      width:20px;height:20px;border-radius:50%;background:var(--bg);
+      display:flex;align-items:center;justify-content:center;
+      color:var(--text-primary)}
+    .fn-room-main{flex:1;min-width:0}
+    .fn-room-name{display:flex;align-items:center;gap:5px;font-size:15px;
+      font-weight:600;white-space:nowrap;overflow:hidden}
+    .fn-room-name span{overflow:hidden;text-overflow:ellipsis}
+    .fn-room-name svg{flex:0 0 auto;opacity:.6}
+    .fn-room-kind svg{width:12px;height:12px}
+    .fn-room-sub{display:block;font-size:13.5px;color:var(--text-secondary,#71767b);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px}
+    .fn-room-side{flex:0 0 auto;text-align:right;font-size:12px;
+      color:var(--text-secondary,#71767b);line-height:1.5}
+    .fn-rooms-note{padding:4px 16px 14px;font-size:13.5px;line-height:1.45;
+      color:var(--text-secondary,#71767b)}
+    .fn-rooms-note button{margin-top:8px;min-height:38px;padding:0 18px;
+      border-radius:999px;border:none!important;cursor:pointer;
+      font-family:inherit;font-size:14px;font-weight:600;
+      background:var(--scorp-blue,#1d9bf0);color:#fff}
+    /* Sala (grupo/canal): pagina fixa sobre a DM, coluna central no
+       PC, composer colado embaixo; com teclado a altura segue o
+       visualViewport (mesma variavel da DM) e fechou volta a 100dvh */
+    .fn-room-page{position:fixed;top:0;left:0;right:0;height:100dvh;
+      z-index:140;background:var(--bg);color:var(--text-primary);
+      display:flex;justify-content:center;overscroll-behavior:contain}
+    html.scorp-keyboard-open .fn-room-page{
+      height:var(--scorp-vv-height,100dvh)}
+    .fn-room-col{flex:1;min-width:0;max-width:640px;display:flex;
+      flex-direction:column;min-height:0;box-sizing:border-box}
+    @media (min-width:1025px){
+      .fn-room-col{border-left:1px solid var(--border-subtle,rgba(127,127,127,.18));
+        border-right:1px solid var(--border-subtle,rgba(127,127,127,.18))}}
+    .fn-room-head{flex:0 0 auto;display:flex;align-items:center;gap:10px;
+      padding:calc(8px + env(safe-area-inset-top,0px)) 12px 8px;
+      background:var(--bg)}
+    .fn-room-icon-btn{width:44px;height:44px;flex:0 0 44px;border-radius:50%;
+      border:none!important;background:transparent;color:inherit;
+      cursor:pointer;display:inline-flex;align-items:center;
+      justify-content:center}
+    .fn-room-icon-btn:active{background:rgba(127,127,127,.16)}
+    .fn-room-head-main{flex:1;min-width:0;display:flex;align-items:center;
+      gap:10px;background:transparent;border:none!important;cursor:pointer;
+      font-family:inherit;color:inherit;text-align:left;padding:2px 0}
+    .fn-room-head-ava{flex:0 0 40px;width:40px;height:40px;border-radius:50%;
+      display:flex;align-items:center;justify-content:center;
+      font-size:15px;font-weight:700;color:#fff}
+    .fn-room-head-text{min-width:0}
+    .fn-room-head-name{font-size:16px;font-weight:700;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}
+    .fn-room-head-sub{font-size:13px;color:var(--text-secondary,#71767b);
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fn-room-msgs{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;
+      padding:10px 14px 14px;display:flex;flex-direction:column;gap:2px;
+      overscroll-behavior:contain}
+    .fn-room-older{align-self:center;min-height:36px;padding:0 16px;
+      margin:2px 0 10px;border-radius:999px;border:none!important;
+      cursor:pointer;font-family:inherit;font-size:13.5px;font-weight:600;
+      background:rgba(127,127,127,.16);color:inherit}
+    .fn-room-msg{display:flex;flex-direction:column;max-width:82%;
+      align-self:flex-start;margin-top:12px}
+    .fn-room-msg.mine{align-self:flex-end;align-items:flex-end}
+    .fn-room-author{font-size:12.5px;font-weight:600;margin:0 6px 2px;
+      color:var(--scorp-blue,#1d9bf0);white-space:nowrap;overflow:hidden;
+      text-overflow:ellipsis;max-width:100%}
+    .fn-room-bubble{padding:9px 13px;border-radius:18px;font-size:15px;
+      line-height:1.42;white-space:pre-wrap;word-break:break-word;
+      background:rgba(127,127,127,.16);color:var(--text-primary);
+      border-bottom-left-radius:6px;cursor:pointer}
+    .fn-room-msg.mine .fn-room-bubble{
+      background:var(--btn-inverse-bg,#eff3f4);
+      color:var(--text-inverse,#0f1419);border-bottom-left-radius:18px;
+      border-bottom-right-radius:6px}
+    .fn-room-meta{font-size:11.5px;color:var(--text-secondary,#71767b);
+      margin:2px 6px 0}
+    .fn-room-reactions{display:flex;gap:4px;flex-wrap:wrap;margin:3px 2px 0}
+    .fn-room-react-chip{min-height:26px;padding:0 8px;border-radius:999px;
+      border:none!important;cursor:pointer;font-family:inherit;font-size:13px;
+      background:rgba(127,127,127,.16);color:inherit;display:inline-flex;
+      align-items:center;gap:4px}
+    .fn-room-react-chip.mine{background:var(--scorp-blue,#1d9bf0);color:#fff}
+    .fn-room-actions{display:flex;gap:2px;align-items:center;margin:4px 2px 0;
+      padding:4px 6px;border-radius:999px;background:#2a2d31;color:#f5f7fa}
+    .fn-room-actions button{width:38px;height:38px;border-radius:50%;
+      border:none!important;background:transparent;cursor:pointer;
+      font-size:18px;display:inline-flex;align-items:center;
+      justify-content:center;color:inherit}
+    .fn-room-actions button:active{background:rgba(255,255,255,.14)}
+    .fn-room-empty{margin:auto;text-align:center;padding:24px;
+      color:var(--text-secondary,#71767b);font-size:14.5px;line-height:1.5;
+      max-width:340px}
+    .fn-room-empty strong{display:block;color:var(--text-primary);
+      font-size:17px;margin-bottom:6px}
+    .fn-room-join{flex:0 0 auto;padding:12px 16px
+      calc(12px + env(safe-area-inset-bottom,0px));background:var(--bg)}
+    .fn-room-join button{width:100%;min-height:48px;border-radius:999px;
+      border:none!important;cursor:pointer;font-family:inherit;
+      font-size:15px;font-weight:700;background:var(--scorp-blue,#1d9bf0);
+      color:#fff}
+    .fn-room-join button:disabled{opacity:.5}
+    .fn-room-composer{flex:0 0 auto;display:flex;align-items:flex-end;gap:8px;
+      padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));
+      background:var(--bg)}
+    html.scorp-keyboard-open .fn-room-composer{
+      padding-bottom:8px}
+    .fn-room-pill{flex:1;min-width:0;display:flex;align-items:flex-end;
+      background:rgba(127,127,127,.14);border-radius:22px;padding:4px 6px 4px 14px}
+    .fn-room-input{flex:1;min-width:0;resize:none;border:none!important;
+      outline:none!important;background:transparent;color:inherit;
+      font-family:inherit;font-size:15px;line-height:1.4;max-height:112px;
+      padding:7px 0}
+    .fn-room-send{flex:0 0 44px;width:44px;height:44px;border-radius:50%;
+      border:none!important;cursor:pointer;display:inline-flex;
+      align-items:center;justify-content:center;
+      background:var(--scorp-blue,#1d9bf0);color:#fff}
+    .fn-room-send:disabled{opacity:.4;cursor:default}
+    .fn-room-send:active{transform:scale(.92)}
+    .fn-room-notice{flex:0 0 auto;text-align:center;padding:14px 16px
+      calc(14px + env(safe-area-inset-bottom,0px));
+      color:var(--text-secondary,#71767b);font-size:13.5px;background:var(--bg)}
+    .fn-room-err{flex:0 0 auto;margin:0 16px 6px;font-size:13px;
+      color:#f4212e;line-height:1.4}
+    .fn-room-newpill{position:absolute;left:50%;transform:translateX(-50%);
+      bottom:84px;min-height:36px;padding:0 16px;border-radius:999px;
+      border:none!important;cursor:pointer;font-family:inherit;
+      font-size:13.5px;font-weight:600;background:var(--scorp-blue,#1d9bf0);
+      color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);z-index:2}
+    /* Criar grupo/canal no modal cinza opaco: campos sem contorno,
+       visibilidade em botoes limpos */
+    .fn-room-field{margin-bottom:12px}
+    .fn-room-field label{display:block;font-size:13px;opacity:.75;
+      margin:0 2px 6px}
+    .fn-room-seg{display:flex;gap:8px}
+    .fn-room-seg button{flex:1;min-height:44px;border-radius:14px;
+      border:none!important;cursor:pointer;font-family:inherit;
+      font-size:14px;font-weight:600;background:rgba(255,255,255,.09);
+      color:#f5f7fa;display:inline-flex;align-items:center;
+      justify-content:center;gap:6px}
+    .fn-room-seg button.on{background:#f5f7fa;color:#0f1419}
+    .fn-room-form-err{margin:10px 2px 0;font-size:13.5px;color:#ff6b7a;
+      line-height:1.45}
+    .fn-room-member{display:flex;align-items:center;gap:11px;padding:9px 2px}
+    .fn-room-member-ava{flex:0 0 40px;width:40px;height:40px;
+      border-radius:50%;overflow:hidden;display:flex;align-items:center;
+      justify-content:center;font-size:14px;font-weight:700;color:#fff;
+      background:rgba(127,127,127,.3)}
+    .fn-room-member-ava img{width:100%;height:100%;object-fit:cover}
     /* Linha do fio (dono 02:32): so entre avatares, sem cruzar
        divisoria nem encostar no nome seguinte */
     html:not(#_):not(#_) .x-thread-line{
