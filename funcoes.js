@@ -644,7 +644,47 @@
       '.fn-faq summary{cursor:pointer;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:12px}' +
       '.fn-faq summary::-webkit-details-marker{display:none}' +
       '.fn-faq p{margin:10px 0 0;opacity:.72;line-height:1.5;font-size:14.5px}' +
-      'img.fn-img-broken{visibility:hidden!important}';
+      'img.fn-img-broken{visibility:hidden!important}' +
+      /* QA 23:38 Premium: card inteiro no repouso, snap e respiro
+         no fim do carrossel (so Premium; Empresas mantem o loop) */
+      '.fn-prem .fn-emp-carousel{scroll-snap-type:x mandatory;' +
+      'scroll-padding-left:16px}' +
+      'html:not(#_):not(#_) .fn-prem .fn-prem-card{' +
+      'scroll-snap-align:start;' +
+      'flex:0 0 min(300px,calc(100vw - 72px))!important;' +
+      'width:min(300px,calc(100vw - 72px))!important}' +
+      '.fn-prem .fn-emp-carousel::after{content:"";flex:0 0 4px}' +
+      /* QA 23:38 visitante: convite cobre a casca logada (perfil/
+         notificacoes/mensagens/listas), tema Branco/Escuro */
+      'body .fn-visitor-gate{position:fixed;inset:0;z-index:1200;' +
+      'max-width:none;margin:0;border-radius:0;padding:24px;' +
+      'background:var(--bg,#000);color:inherit;display:flex;' +
+      'flex-direction:column;align-items:center;justify-content:center;' +
+      'gap:10px;text-align:center;box-sizing:border-box}' +
+      'body .fn-visitor-gate strong{font-size:24px;font-weight:600}' +
+      'body .fn-visitor-gate>span{max-width:340px;opacity:.72;' +
+      'font-size:15px;line-height:1.5}' +
+      'body .fn-visitor-gate-actions{display:flex;gap:10px;' +
+      'margin-top:10px;opacity:1!important;flex-wrap:wrap;' +
+      'justify-content:center}' +
+      'body .fn-visitor-gate-actions button{min-height:48px;' +
+      'padding:0 28px;border:none;border-radius:999px;cursor:pointer;' +
+      'font:inherit;font-size:15px;font-weight:600;white-space:nowrap;' +
+      'background:#1d9bf0;' +
+      'color:#fff}' +
+      'body .fn-visitor-gate-actions button.alt{' +
+      'background:rgba(127,127,127,.18);color:inherit}' +
+      'body .fn-visitor-gate-feed{background:none;border:none;' +
+      'color:inherit;opacity:.65;font:inherit;font-size:14px;' +
+      'cursor:pointer;padding:10px;min-height:44px}' +
+      /* QA 23:38 links discretos (footer PC + rodape do drawer) */
+      '.fn-footer-links{display:flex;flex-wrap:wrap;gap:2px 14px;' +
+      'padding:10px 2px;font-size:13px}' +
+      '.fn-footer-links button{background:none;border:none;' +
+      'color:inherit;opacity:.62;font:inherit;cursor:pointer;' +
+      'padding:6px 0;min-height:32px}' +
+      '.x-mobile-drawer .fn-footer-links{padding:12px 20px 18px;' +
+      'position:sticky;bottom:0;background:var(--bg,#000);z-index:2}';
     document.head.appendChild(empStyle);
   }
   var BUSINESS_PLANS = [
@@ -823,7 +863,7 @@
              document.querySelector('.fn-settings-sheet')) closeSettingsSheet();
     else {
       var page = document.getElementById('scorp-funcoes-page');
-      if (page) { closePage(); location.hash = '#home'; }
+      if (page) closePageToHome();
     }
   });
   document.addEventListener('click', function (e) {
@@ -843,6 +883,13 @@
     'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
     'para-criadores': 'Para criadores', status: 'Status do servidor',
     ajuda: 'Ajuda', 'feed-transparente': 'Feed transparente' }; /* #videos direto: só curtos, não cai na home */
+  /* QA 23:38: apelidos de deep-link abrem a pagina certa direto */
+  var ROUTE_ALIASES = { downloads: 'download', download: 'download',
+    creators: 'para-criadores', criadores: 'para-criadores',
+    'para-criadores': 'para-criadores', videos: 'shorts',
+    shorts: 'shorts', premium: 'premium', novidades: 'novidades',
+    'feed-transparente': 'feed-transparente', status: 'status',
+    ajuda: 'ajuda' };
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -875,6 +922,23 @@
 
   var renderSeq = 0, titleBeforePage = null;
   var fnPendingRoute = null, fnPaintedRoute = null;
+  /* QA 23:38 rotas: hash digitado (#downloads/#creators) e
+     preservado; abertura recente + sem toque = reset do bundle,
+     nao navegacao da pessoa. */
+  var fnRouteHash = null, fnRouteOpenedAt = 0, fnLastTouchAt = 0;
+  document.addEventListener('pointerdown', function () {
+    fnLastTouchAt = Date.now();
+    try { sessionStorage.removeItem('fn_route_intent'); } catch (e) {}
+  }, { passive: true, capture: true });
+  document.addEventListener('keydown', function () {
+    fnLastTouchAt = Date.now();
+  }, { capture: true });
+  function routeHashFor(route) {
+    if (route === 'shorts') return '#shorts';
+    return (fnRouteHash &&
+      ROUTE_ALIASES[fnRouteHash.replace(/^#\/?/, '')] === route)
+      ? fnRouteHash : '#' + route;
+  }
   function syncNavActive(oscix) {
     document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
       b.classList.toggle('active', !!oscix);
@@ -928,7 +992,7 @@
     setTimeout(cleanupInjected, 60); });
   function closePage(keepHash) {
     renderSeq++; /* Voltar durante o carregamento cancela o render */
-    fnPendingRoute = null; fnPaintedRoute = null;
+    fnPendingRoute = null; fnPaintedRoute = null; fnRouteHash = null;
     delete document.documentElement.dataset.fnRoute;
     syncNavActive(false);
     if (!keepHash && currentRoute()) {
@@ -944,41 +1008,102 @@
     cleanupInjected();
     if (titleBeforePage !== null) { document.title = titleBeforePage; titleBeforePage = null; }
   }
+  /* QA 23:38 fechar/voltar: URL e tela juntas. O replaceState p/
+     #home nao dispara hashchange e o bundle ficava na tela antiga
+     (Premium fechado com Perfil/Premium atras e URL home). Aqui a
+     troca de hash e real; se o bundle nao seguir, clica na home. */
+  function clickHomeNav() {
+    var btn = Array.prototype.find.call(
+      document.querySelectorAll(
+        '.delta-dock button, .x-mobile-bottom-nav button, ' +
+        '.x-left-nav button'),
+      function (b) {
+        return (b.getAttribute('aria-label') || '').trim() ===
+          'Página Inicial'; });
+    if (btn) btn.click();
+  }
+  function syncBundleHome() {
+    [350, 900].forEach(function (ms) {
+      setTimeout(function () {
+        if (location.hash !== '#home' && location.hash !== '') return;
+        if (document.getElementById('scorp-funcoes-page')) return;
+        var main = document.querySelector('main.x-main');
+        var route = document.documentElement.dataset.route;
+        var empty = !main ||
+          !(main.innerText || '').replace(/\s+/g, ' ').trim();
+        if (empty || (route && route !== 'home')) clickHomeNav();
+      }, ms);
+    });
+  }
+  function closePageToHome() {
+    try { sessionStorage.removeItem('fn_route_intent'); } catch (e) {}
+    closePage(true);
+    if (location.hash !== '#home') location.hash = '#home';
+    else clickHomeNav();
+    syncBundleHome();
+  }
   /* Historico unico (maratona 2026-12-25): clique empurra a entrada
      ANTES de carregar; hash/deep-link usa a entrada que ja existe e
      reafirma a URL depois do reset do bundle (replaceState, sem
      hashchange). Bundle nao usa history.back/pushState: todo
      popstate e Voltar/Avancar real. */
+  /* Bundle reseta o hash p/ #home via replaceState (sem
+     hashchange) enquanto carrega: reafirma a rota da pagina
+     pintada nos primeiros segundos, sem toque depois da abertura.
+     Voltar/nav fecham a pagina antes, entao nao ressuscita. */
+  function scheduleRouteReaffirm(route) {
+    [400, 900, 1600, 2600, 4000].forEach(function (ms) {
+      setTimeout(function () {
+        if (fnPaintedRoute !== route && fnPendingRoute !== route)
+          return;
+        if (fnLastTouchAt > fnRouteOpenedAt + 50) return;
+        var h = location.hash || '';
+        if (h !== '' && h !== '#home') return;
+        try { history.replaceState({ fnPage: route }, '',
+          location.pathname + location.search + routeHashFor(route)); }
+        catch (e) {}
+      }, ms);
+    });
+  }
   function openRoute(route, mode) {
+    fnRouteOpenedAt = Date.now();
+    scheduleRouteReaffirm(route);
+    var targetHash = routeHashFor(route);
     var page = document.getElementById('scorp-funcoes-page');
     if (page && (fnPaintedRoute === route || fnPendingRoute === route)) {
-      if (location.hash !== '#' + route) {
+      if (location.hash !== targetHash) {
         try { history.replaceState({ fnPage: route }, '',
-          location.pathname + location.search + '#' + route); } catch (e) {}
+          location.pathname + location.search + targetHash); } catch (e) {}
       }
       return;
     }
     if (mode === 'push') {
+      fnRouteHash = null; targetHash = '#' + route;
       try { history.pushState({ fnPage: route }, '',
-        location.pathname + location.search + '#' + route); } catch (e) {}
+        location.pathname + location.search + targetHash); } catch (e) {}
     } else if (mode === 'replace') {
       var seqAtOpen = renderSeq + 1;
       setTimeout(function () {
         if (seqAtOpen !== renderSeq) return;
         if (fnPendingRoute !== route && fnPaintedRoute !== route) return;
-        if (location.hash === '#' + route) return;
+        if (location.hash === targetHash) return;
         try { history.replaceState({ fnPage: route }, '',
-          location.pathname + location.search + '#' + route); } catch (e) {}
+          location.pathname + location.search + targetHash); } catch (e) {}
       }, 0);
     }
     renderPage(route);
   }
   window.addEventListener('popstate', function () {
     if (ignoreNextPop) { ignoreNextPop = false; return; }
+    try { sessionStorage.removeItem('fn_route_intent'); } catch (e) {}
     if (document.getElementById('scorp-funcoes-modal')) { closeModal(true); return; }
     if (currentRoute()) return; /* hashchange pinta a rota pousada */
-    if (document.getElementById('scorp-funcoes-page') || fnPendingRoute)
-      closePage();
+    if (document.getElementById('scorp-funcoes-page') || fnPendingRoute) {
+      closePage(true);
+      /* Voltar p/ home: sem coluna preta/vazia nem tela antiga */
+      if (location.hash === '#home' || location.hash === '')
+        syncBundleHome();
+    }
   });
   function pageHeaderHtml(route) {
     if (route === 'oscix') return '';
@@ -1054,7 +1179,7 @@
         '></div></section>';
     var fnBack = document.getElementById('fn-back');
     if (fnBack) fnBack.addEventListener('click', function () {
-      closePage(); location.hash = '#home';
+      closePageToHome();
     });
     /* Skeleton imediato: nunca tela preta vazia esperando estado
        (QA 23:08 Premium). Cache quente repinta por cima. */
@@ -1067,6 +1192,8 @@
        (estado demora e o publicar vazava por cima) */
     document.documentElement.dataset.fnRoute = route;
     fnPendingRoute = route;
+    if (!fnRouteOpenedAt || Date.now() - fnRouteOpenedAt > 5000)
+      fnRouteOpenedAt = Date.now();
     var seq = ++renderSeq;
     if (titleBeforePage === null) titleBeforePage = document.title;
     document.title = ROUTES[route] + ' · Scorp';
@@ -1084,10 +1211,45 @@
        de pintar. Oscix nao precisa de estado: pinta ja e o usuario
        resolve em paralelo. Outras paginas usam o cache de 5s. */
     var st, user;
-    if (route === 'oscix') {
+    /* QA 23:38: pagina estatica nao espera o estado inteiro
+       (skeleton/preto por segundos no Premium/downloads). Pinta ja
+       com cache/sessao do aparelho; usuario real resolve em
+       paralelo e so repinta se identidade/Premium mudar. */
+    var STATIC_ROUTES = { premium: 1, novidades: 1,
+      'para-criadores': 1, 'feed-transparente': 1, ajuda: 1,
+      status: 1, download: 1, 'programa-criadores': 1,
+      carteira: 1, about: 1 };
+    if (route === 'oscix' || STATIC_ROUTES[route]) {
       st = stateCache || { posts: [], users: [], spaces: [] };
-      user = meCache;
-      me().then(function (u) { user = u; });
+      var snapUser = sessionSnapshot();
+      user = meCache || (snapUser && snapUser.user) || null;
+      if (route !== 'oscix') {
+        var seqStatic = seq, userStatic = user;
+        Promise.all([
+          state(false).catch(function () { return null; }),
+          me().catch(function () { return null; })])
+          .then(function (both) {
+            if (seqStatic !== renderSeq ||
+                fnPaintedRoute !== route) return;
+            var st2 = both[0], u2 = both[1];
+            if (route === 'about' && st2) {
+              var counts = document.getElementById('fn-about-counts');
+              if (counts) counts.textContent =
+                (st2.users || []).length + ' contas · ' +
+                (st2.posts || []).length + ' posts · ' +
+                (st2.spaces || []).length + ' Spaces · ' +
+                (st2.communities || []).length + ' comunidades';
+              return;
+            }
+            var idBefore = userStatic && userStatic.id;
+            var idAfter = u2 && u2.id;
+            if (idBefore !== idAfter ||
+                monetHasPremium(u2) !== monetHasPremium(userStatic))
+              renderPage(route);
+          });
+      } else {
+        me().then(function (u) { user = u; });
+      }
     } else {
       var both = await Promise.all([
         state(false).catch(function () {
@@ -1307,21 +1469,27 @@
         return match ? match[0] : '';
       }
       var videoUrl = videoUrlOf;
-      body = '<button type="button" class="x-btn x-btn-md x-btn-primary" data-compose="1">Publicar vídeo curto</button>' +
+      body = (user
+        ? '<button type="button" class="x-btn x-btn-md x-btn-primary" data-compose="1">Publicar vídeo curto</button>'
+        : '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#login">Entrar para publicar</button>') +
         (videos.length ? videos.map(function (p) {
           var url = videoUrl(p);
           return '<div class="scorp-subpage-section">' +
             (url && url.indexOf('blob:') !== 0 ? '<video controls playsinline preload="metadata" src="' +
               esc(url.charAt(0) === '/' ? 'https://scorp-teste-api.oneseek2.workers.dev' + url : url) +
               '" onerror="this.outerHTML=\'<p>Não foi possível carregar este vídeo.</p>\'"' +
-              ' style="width:100%;aspect-ratio:9/16;max-height:70vh;object-fit:cover;background:#000"></video>' : '') +
+              ' style="display:block;width:100%;max-height:70vh;object-fit:contain;background:#000;border-radius:16px"></video>' : '') +
             postRow(st, p) + '</div>';
-        }).join('') : '<p>Nenhum vídeo curto ainda. Publique um vídeo no feed.</p>');
+        }).join('') : '<p>Nenhum vídeo curto ainda.' +
+          (user ? ' Publique um vídeo no feed.' : '') + '</p>');
     } else if (route === 'about') {
       body = '<div class="scorp-subpage-section"><strong>Scorp</strong>' +
         '<span>Posts reais, números reais, Spaces de áudio ao vivo e Lives com PC.</span>' +
-        '<span>' + (st.users || []).length + ' contas · ' + posts.length + ' posts · ' +
-        (st.spaces || []).length + ' Spaces · ' + (st.communities || []).length + ' comunidades</span>' +
+        '<span id="fn-about-counts">' + ((st.users || []).length || posts.length
+          ? (st.users || []).length + ' contas · ' + posts.length + ' posts · ' +
+            (st.spaces || []).length + ' Spaces · ' +
+            (st.communities || []).length + ' comunidades'
+          : 'Contando contas e posts…') + '</span>' +
         '<span>Ambiente de teste — dados descartáveis, contas de produção não existem aqui.</span></div>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-terms">Termos de uso</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" id="fn-privacy">Privacidade</button>' +
@@ -1411,7 +1579,11 @@
         '<div class="scorp-subpage-section"><strong>iPhone</strong>' +
         '<span>No Safari: Compartilhar → Adicionar à Tela de Início → Adicionar.</span></div>' +
         '<div class="scorp-subpage-section"><strong>Computador</strong>' +
-        '<span>No Chrome/Edge: ícone de instalar na barra de endereço.</span></div>';
+        '<span>No Chrome/Edge: ícone de instalar na barra de endereço.</span></div>' +
+        '<div class="scorp-subpage-section"><strong>App nativo</strong>' +
+        '<span>O aplicativo nativo Android/iOS está em preparação e ainda ' +
+        'não é distribuído. Por enquanto, instale a Scorp pela tela ' +
+        'inicial do aparelho — nenhum APK ou perfil para baixar.</span></div>';
     } else if (route === 'scorp-ads') {
       var drafts = [];
       try { drafts = JSON.parse(localStorage.getItem('scorp_ad_drafts_v1') || '[]'); } catch (e) {}
@@ -1932,15 +2104,16 @@
        desconhecido p/ #home; replaceState nao dispara hashchange,
        entao reafirma a rota sem o bundle reagir. */
     if (seq === renderSeq && fnPaintedRoute === route &&
-        location.hash !== '#' + route) {
+        location.hash !== routeHashFor(route)) {
       try { history.replaceState({ fnPage: route }, '',
-        location.pathname + location.search + '#' + route); } catch (e) {}
+        location.pathname + location.search + routeHashFor(route)); }
+      catch (e) {}
     }
     var fnBack = document.getElementById('fn-back');
     if (fnBack) fnBack.addEventListener('click', function () {
       /* O bundle já resetou o hash p/ #home: só trocar o hash não
          dispara hashchange e o Voltar morria. Fecha a página direto. */
-      closePage(); location.hash = '#home';
+      closePageToHome();
     });
     page.querySelectorAll('[data-go]').forEach(function (b) {
       b.addEventListener('click', function () {
@@ -1967,7 +2140,7 @@
     });
     var composeBtn = page.querySelector('[data-compose]');
     if (composeBtn) composeBtn.addEventListener('click', function () {
-      closePage(); location.hash = '#home';
+      closePage(true); location.hash = '#home'; syncBundleHome();
       var tries = 0;
       var timer = setInterval(function () {
         tries++;
@@ -2020,7 +2193,7 @@
           renderPage('articles');
         });
         document.getElementById('fn-open-original').addEventListener('click', function () {
-          closePage(); location.hash = '#post/' + p.id;
+          closePage(true); location.hash = '#post/' + p.id;
         });
         bindWriteButtons(user);
       };
@@ -2443,14 +2616,36 @@
 
   function currentRoute() {
     var h = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
-    if (h === 'downloads') h = 'download';
+    if (ROUTE_ALIASES[h]) h = ROUTE_ALIASES[h];
     return ROUTES[h] ? h : null;
   }
   function onHash() {
     var route = currentRoute();
-    if (route) { openRoute(route, 'replace'); return; }
+    if (route) {
+      fnRouteHash = location.hash;
+      openRoute(route, 'replace');
+      return;
+    }
+    /* QA 23:38: bundle reseta hash desconhecido p/ #home logo apos
+       abrir (#videos sumia, #downloads passava pela home). Sem
+       toque depois da abertura e rota recem-aberta, e reset do
+       bundle: reafirma a pagina em vez de fechar. Voltar real
+       passa por popstate (fecha antes) e clique na nav fecha no
+       clique; os dois limpam a rota pendente antes daqui. */
+    var open = fnPendingRoute || fnPaintedRoute;
+    var h = location.hash || '';
+    if (open && (h === '#home' || h === '') &&
+        Date.now() - fnRouteOpenedAt < 5000 &&
+        fnLastTouchAt <= fnRouteOpenedAt + 50) {
+      try { history.replaceState({ fnPage: open }, '',
+        location.pathname + location.search + routeHashFor(open)); }
+      catch (e) {}
+      if (!document.getElementById('scorp-funcoes-page'))
+        renderPage(open);
+      return;
+    }
     if (document.getElementById('scorp-funcoes-page') || fnPendingRoute)
-      closePage();
+      closePage(true);
     cleanupInjected();
   }
   /* Midia quebrada (maratona 2026-12-25): imagem que falha some sem
@@ -2470,14 +2665,38 @@
       el.parentElement.style.background = 'rgba(127,127,127,.12)';
   }, true);
   window.addEventListener('hashchange', onHash);
-  if (currentRoute()) {
-    renderPage(currentRoute());
-    /* Deep-link frio (maratona 2026-12-25): o bundle, ao subir, reseta
-       hash que nao conhece para #home e a pagina some antes de pintar.
-       Reafirma a rota inicial poucas vezes nos primeiros segundos, so
-       se a pessoa ainda nao tocou em nada e o hash continua home/vazio
-       ou na propria rota. Toque ou outra rota cancela. */
-    var initialRoute = currentRoute();
+  /* Deep-link frio (maratona 2026-12-25 + QA 23:38): o bundle, ao
+     subir, reseta hash que nao conhece para #home e o SW pode
+     recarregar a pagina ja com #home — a intencao fica em
+     sessionStorage por 15s e sobrevive ao reload. Toque, Voltar
+     ou outra rota cancela. */
+  var initialRoute = currentRoute();
+  var initialHash = location.hash || '';
+  if (!initialRoute && (initialHash === '' || initialHash === '#home')) {
+    try {
+      var intent = JSON.parse(
+        sessionStorage.getItem('fn_route_intent') || 'null');
+      if (intent && ROUTES[intent.route] &&
+          Date.now() - intent.at < 15000) {
+        initialRoute = intent.route;
+        initialHash = intent.hash || '#' + intent.route;
+      }
+    } catch (e) {}
+  }
+  if (initialRoute) {
+    fnRouteHash = initialHash;
+    fnRouteOpenedAt = Date.now();
+    try {
+      sessionStorage.setItem('fn_route_intent', JSON.stringify(
+        { route: initialRoute, hash: initialHash, at: Date.now() }));
+    } catch (e) {}
+    if (location.hash !== initialHash) {
+      try { history.replaceState({ fnPage: initialRoute }, '',
+        location.pathname + location.search + initialHash); }
+      catch (e) {}
+    }
+    renderPage(initialRoute);
+    scheduleRouteReaffirm(initialRoute);
     var userTouched = false;
     var markTouched = function () { userTouched = true; };
     window.addEventListener('pointerdown', markTouched, { once: true });
@@ -2485,12 +2704,12 @@
     [900, 2200, 3800].forEach(function (ms) {
       setTimeout(function () {
         if (userTouched) return;
+        if (fnPaintedRoute === initialRoute ||
+            fnPendingRoute === initialRoute) return;
         var h = location.hash || '';
-        if (h !== '' && h !== '#home' && h !== '#' + initialRoute) return;
+        if (h !== '' && h !== '#home' && h !== initialHash) return;
         try { history.replaceState({ fnPage: initialRoute }, '',
-          location.pathname + location.search + '#' + initialRoute); } catch (e) {}
-        if (fnPaintedRoute === initialRoute || fnPendingRoute === initialRoute)
-          return;
+          location.pathname + location.search + initialHash); } catch (e) {}
         renderPage(initialRoute);
       }, ms);
     });
@@ -2698,6 +2917,7 @@
        Configuracoes > Mais. */
     drawer.querySelectorAll('button, a').forEach(function (el) {
       if (el.classList.contains('x-drawer-item') ||
+          el.closest('[data-fn-footer]') ||
           el.classList.contains('x-drawer-close-btn') ||
           el.classList.contains('x-drawer-avatar-btn') ||
           el.classList.contains('x-drawer-user-btn')) return;
@@ -2735,6 +2955,52 @@
       }
       pop.appendChild(el);
     });
+  }
+  /* QA 23:38: Novidades/Para criadores/Feed transparente/Videos
+     sem entrada. Links discretos no footer (PC) e no rodape do
+     drawer (celular), fora dos 11 itens do menu. */
+  var FOOTER_LINKS = [['Novidades', 'novidades'],
+    ['Para criadores', 'para-criadores'],
+    ['Feed transparente', 'feed-transparente'],
+    ['Vídeos', 'shorts'], ['Ajuda', 'ajuda'], ['Status', 'status']];
+  function makeFooterLinks() {
+    var box = document.createElement('div');
+    box.className = 'fn-footer-links';
+    box.setAttribute('data-fn-footer', '1');
+    FOOTER_LINKS.forEach(function (entry) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = entry[0];
+      b.addEventListener('click', function () {
+        closeDrawer();
+        goMenuTarget('#' + entry[1]);
+      });
+      box.appendChild(b);
+    });
+    return box;
+  }
+  function injectFooterLinks() {
+    var drawer = document.querySelector('.x-mobile-drawer');
+    if (drawer && !drawer.querySelector('[data-fn-footer]'))
+      drawer.appendChild(makeFooterLinks());
+    if (window.innerWidth >= 1025 &&
+        !document.querySelector('main [data-fn-footer], ' +
+          'aside [data-fn-footer], [class*="right"] [data-fn-footer]')) {
+      var terms = Array.prototype.find.call(
+        document.querySelectorAll('a, button'),
+        function (el) {
+          return (el.textContent || '').trim() === 'Termos de Uso' &&
+            !el.closest('.x-mobile-drawer'); });
+      var host = terms && terms.parentElement;
+      while (host && host !== document.body &&
+             !/©|Scorp/.test(host.textContent || '')) {
+        if (host.querySelectorAll('a, button').length >= 4) break;
+        host = host.parentElement;
+      }
+      if (host && host !== document.body &&
+          !host.querySelector('[data-fn-footer]'))
+        host.appendChild(makeFooterLinks());
+    }
   }
   /* Dono 24/12 15:49: tirar aqueles botoes do "Mais" nas
      Configuracoes. Secao removida; funcoes seguem nos lugares
@@ -3517,7 +3783,7 @@
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-close>Agora não</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-primary" id="fn-agent-login">Entrar</button>');
       m0.querySelector('#fn-agent-login').onclick = function () {
-        closeModal(); closePage(); location.hash = '#home';
+        closeModal(); closePageToHome();
       };
       return;
     }
@@ -4592,6 +4858,12 @@
     });
   }
   function syncFab() {
+    /* QA 23:38: visitante nao posta nem abre conversa */
+    if (!token()) {
+      var fab0 = document.getElementById('fn-fab');
+      if (fab0) fab0.remove();
+      return;
+    }
     var h = (location.hash || '').replace(/^#\/?/, '');
     var profile = h.match(/^profile\/([\w.]+)/);
     /* FAB mensagem+ so na LISTA de DM; dentro da conversa ele
@@ -7793,7 +8065,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     fnObsScheduled = true;
     requestAnimationFrame(function () {
       fnObsScheduled = false;
-      injectMenu(); injectPcMenu(); injectSettingsExtras(); unifyIcons(); enhanceFeedArticles();
+      injectMenu(); injectPcMenu(); injectFooterLinks(); injectSettingsExtras(); unifyIcons(); enhanceFeedArticles();
       injectOscixNav(); fixBadgeFallbacks(); fixAvatarFallbacks();
       fixMorePopover(); syncFab(); fixLabels();
       maybeShowFeedSkeleton(); enhanceProfileCta();
@@ -10914,8 +11186,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     openCtxMenu('Notificação', items);
   }
 
-  /* QA 25/12 22:38: uma verdade so no download, visitante sem
-     casca de area logada, Status coerente, glifo quebrado fora. */
+  /* QA 25/12 22:38 + 23:38: uma verdade so no download,
+     visitante sem casca de area logada, Status pelo health real,
+     glifo quebrado fora. */
+  var fnHealthCache = null, fnHealthAt = 0;
   function enhanceQaFixes() {
     document.querySelectorAll(
       'a[href*="SCORP-Android.apk"], a[href*="mobileconfig"]')
@@ -10943,56 +11217,118 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             el.setAttribute('aria-label', 'Fechar');
         }
       });
-    /* Status: sem incidente nao e "em atencao" */
-    document.querySelectorAll('h1, h2, h3, strong').forEach(
+    /* Status do bundle: reflete o health real (versao inclusive),
+       nao um "Em atencao" fixo divergindo do servidor ok */
+    var atencao = Array.prototype.filter.call(
+      document.querySelectorAll('h1, h2, h3, strong'),
       function (el) {
-        if (/^Em atenção$/i.test(String(el.textContent || '').trim()) &&
-            /sem incidentes|não há incidentes|nenhum incidente/i
-              .test(document.body.textContent || ''))
-          el.textContent = 'Tudo no ar';
-      });
+        return /^Em atenção$/i.test(
+          String(el.textContent || '').trim()); });
+    if (atencao.length) {
+      var paintStatus = function (d) {
+        if (!d || !d.ok) return;
+        atencao.forEach(function (el) {
+          el.textContent = 'Tudo no ar · API v' + d.version; });
+      };
+      if (fnHealthCache && Date.now() - fnHealthAt < 30000)
+        paintStatus(fnHealthCache);
+      else if (!fnHealthCache || Date.now() - fnHealthAt >= 30000) {
+        fnHealthAt = Date.now();
+        origFetch(API + '/api/health', { cache: 'no-store' })
+          .then(function (r) { return r.json(); })
+          .then(function (d) { fnHealthCache = d; paintStatus(d); })
+          .catch(function () {});
+      }
+    }
     var logged = !!token();
     /* Instalar App: uma verdade so, sem promessa de APK/perfil */
-    document.querySelectorAll('p, span, div, li').forEach(function (el) {
-      if (el.children.length) return;
-      var tx = String(el.textContent || '');
-      if (/Instale diretamente no Android \(APK assinado\)/.test(tx))
-        el.textContent = 'O app nativo Android/iOS está em preparação. ' +
-          'Por enquanto, instale a Scorp pela tela inicial do aparelho.';
-    });
+    var installTexts = {
+      'APK Android, iPhone, termos e versão':
+        'Tela inicial, termos e versão · app nativo em preparação',
+      'Instalar aplicativo oficial Scorp':
+        'Instalar a Scorp pela tela inicial',
+      'Reexibir instalador do App': 'Ver como instalar',
+      'Plataformas Web · Android APK (v2+v3) · iPhone iOS':
+        'Plataformas Web · app nativo Android/iOS em preparação' };
+    var bodyText = document.body ? document.body.textContent || '' : '';
+    if (/APK|Instalar aplicativo oficial|Reexibir instalador/
+        .test(bodyText)) {
+      var walker = document.createTreeWalker(
+        document.body, NodeFilter.SHOW_TEXT);
+      var node;
+      while ((node = walker.nextNode())) {
+        var tx = String(node.nodeValue || '').trim();
+        if (installTexts[tx]) node.nodeValue = installTexts[tx];
+        else if (tx.indexOf('Android APK (v2+v3)') >= 0)
+          node.nodeValue = node.nodeValue.replace(
+            'Web · Android APK (v2+v3) · iPhone iOS',
+            'Web · app nativo Android/iOS em preparação');
+        else if (/Instale diretamente no Android \(APK assinado\)/
+            .test(tx))
+          node.nodeValue = 'O app nativo Android/iOS está em ' +
+            'preparação. Por enquanto, instale a Scorp pela tela ' +
+            'inicial do aparelho.';
+      }
+    }
     if (!logged) {
-      document.querySelectorAll('button, a').forEach(function (el) {
-        var t = String(el.textContent || '').trim();
-        if (/^(Sair|Editar perfil|Postar)$/.test(t) ||
-            el.classList.contains('scorp-android-fab') ||
-            el.getAttribute('data-testid') === 'scorp-home-fab')
-          el.style.display = 'none';
-      });
       var h = (location.hash || '').replace(/^#\/?/, '');
-      var gated = /^(notifications|messages|lists|bookmarks)/.test(h) ||
-        h === 'profile/visitante';
+      var hideRe = /^(Sair|Editar perfil|Postar|Publicar post|Publicar post com #hashtag|Publicar vídeo curto|Nova mensagem|Nova conversa, grupo ou canal|Nova Lista|Criar primeira Lista|Nova pasta|Criar comunidade|Iniciar Space|Estúdio de Live com PC|Escrever|Escrever artigo)$/;
+      document.querySelectorAll('button, a').forEach(function (el) {
+        if (el.closest('.fn-visitor-gate, [data-fn-footer]')) return;
+        var t = String(el.textContent || '').trim()
+          .replace(/\s+/g, ' ');
+        var label = (el.getAttribute('aria-label') || '').trim();
+        var hide = hideRe.test(t) ||
+          /^(Novo post|Nova conversa, grupo ou canal)$/.test(label) ||
+          el.id === 'fn-fab' ||
+          el.classList.contains('scorp-android-fab') ||
+          el.getAttribute('data-testid') === 'scorp-home-fab' ||
+          (h === 'spaces' && t === 'Novo') ||
+          (/^settings/.test(h) && /^Sua conta\b/.test(t));
+        if (hide && el.style.display !== 'none') {
+          el.dataset.fnVisitorHidden = '1';
+          el.style.display = 'none';
+        }
+      });
+      /* Area da conta: convite Entrar/Criar conta cobrindo a casca
+         (perfil @visitante com Editar/Publicar nao aparece) */
+      var gated = /^(notifications|messages|lists|bookmarks|analytics)(\/|$)/.test(h) ||
+        h === 'profile' || h === 'profile/visitante';
       var existing = document.querySelector('.fn-visitor-gate');
-      if (gated && !existing) {
-        var gate = document.createElement('div');
-        gate.className = 'fn-visitor-gate';
-        gate.innerHTML = '<strong>Entre para continuar</strong>' +
-          '<span>Esta área é da sua conta. Visitando, você pode ' +
-          'ver o feed e os perfis públicos.</span>' +
-          '<span class="fn-visitor-gate-actions">' +
-          '<button type="button" data-fn-gate-login>Entrar</button>' +
-          '<button type="button" class="alt" ' +
-          'data-fn-gate-signup>Criar conta</button></span>';
-        gate.addEventListener('click', function (e) {
-          if (e.target.closest('[data-fn-gate-login]'))
-            location.hash = '#login';
-          if (e.target.closest('[data-fn-gate-signup]'))
-            location.hash = '#signup';
-        });
-        document.body.appendChild(gate);
-      } else if (!gated && existing) {
+      if (gated && !document.getElementById('scorp-funcoes-page')) {
+        if (!existing) {
+          var gate = document.createElement('div');
+          gate.className = 'fn-visitor-gate';
+          gate.setAttribute('role', 'dialog');
+          gate.setAttribute('aria-label', 'Entre para continuar');
+          gate.innerHTML = '<strong>Entre para continuar</strong>' +
+            '<span>Esta área é da sua conta. Visitando, você pode ' +
+            'ver o feed, os vídeos e os perfis públicos.</span>' +
+            '<span class="fn-visitor-gate-actions">' +
+            '<button type="button" data-fn-gate-login>Entrar</button>' +
+            '<button type="button" class="alt" ' +
+            'data-fn-gate-signup>Criar conta</button></span>' +
+            '<button type="button" class="fn-visitor-gate-feed" ' +
+            'data-fn-gate-feed>Ver o feed</button>';
+          gate.addEventListener('click', function (e) {
+            if (e.target.closest('[data-fn-gate-login]'))
+              location.hash = '#login';
+            if (e.target.closest('[data-fn-gate-signup]'))
+              location.hash = '#signup';
+            if (e.target.closest('[data-fn-gate-feed]'))
+              location.hash = '#home';
+          });
+          document.body.appendChild(gate);
+        }
+      } else if (existing) {
         existing.remove();
       }
     } else {
+      document.querySelectorAll('[data-fn-visitor-hidden]')
+        .forEach(function (el) {
+          el.style.display = '';
+          delete el.dataset.fnVisitorHidden;
+        });
       var gate2 = document.querySelector('.fn-visitor-gate');
       if (gate2) gate2.remove();
     }

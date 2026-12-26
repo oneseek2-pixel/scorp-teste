@@ -1,0 +1,1794 @@
+/* Scorp chat unificado + anexos (dono 25/12 23:52, prints Telegram).
+   DM normal, grupo e canal no mesmo lugar, mesmo composer e
+   mesmos anexos. Modulo separado carregado depois do funcoes.js:
+   so melhora DOM e usa a API de salas; nao quebra o bundle. */
+(function () {
+  'use strict';
+  var API = 'https://scorp-teste-api.oneseek2.workers.dev';
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function token() {
+    try { return localStorage.getItem('scorp_auth_token_v1') || ''; }
+    catch (e) { return ''; }
+  }
+  function headers(extra) {
+    var h = { 'Content-Type': 'application/json' };
+    if (token()) h.Authorization = 'Bearer ' + token();
+    return Object.assign(h, extra || {});
+  }
+  async function api(path, method, body) {
+    var r = await fetch(API + path, {
+      method: method || 'GET', headers: headers(),
+      body: body ? JSON.stringify(body) : undefined, cache: 'no-store'
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok) {
+      var e = new Error((d && d.error) ||
+        'Não deu para concluir agora. Tente de novo.');
+      e.status = r.status; throw e;
+    }
+    return d || {};
+  }
+  async function uploadRaw(file, type) {
+    var r = await fetch(API + '/api/upload', {
+      method: 'POST',
+      headers: headers({ 'Content-Type': type || file.type ||
+        'application/octet-stream' }),
+      body: file
+    });
+    var d = await r.json().catch(function () { return null; });
+    if (!r.ok || !d || !d.url)
+      throw new Error((d && d.error) || 'Upload falhou. Tente de novo.');
+    return d.url;
+  }
+  function toast(msg) {
+    var old = document.querySelector('.ca-toast');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'ca-toast'; el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 3400);
+  }
+  function fmtSize(n) {
+    n = Number(n) || 0;
+    if (n < 1024) return n + ' B';
+    if (n < 1048576) return (n / 1024).toFixed(0) + ' KB';
+    return (n / 1048576).toFixed(1).replace('.', ',') + ' MB';
+  }
+  function fmtDur(s) {
+    s = Math.max(0, Math.round(Number(s) || 0));
+    return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+  }
+  var ICON = {
+    clip: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4 21.85 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg>',
+    sticker: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 3H6a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h12a3 3 0 0 0 3-3V6a3 3 0 0 0-3-3Z"/><path d="M8.5 10h.01M15.5 10h.01"/><path d="M9 15c.8 1 1.8 1.5 3 1.5s2.2-.5 3-1.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>',
+    pencil: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>',
+    img: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+    file: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
+    poll: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
+    list: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></svg>',
+    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16" fill="currentColor" stroke="none"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></svg>',
+    play: '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="6 3 20 12 6 21"/></svg>',
+    check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+  };
+
+  /* ---------- CSS ---------- */
+  var css = document.createElement('style');
+  css.textContent = [
+    '.ca-toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:400;background:rgba(30,30,34,.96);color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;max-width:88vw;text-align:center;box-shadow:0 8px 30px rgba(0,0,0,.35)}',
+    /* lista unica: sem cabecalho de secao separando salas da DM */
+    '.fn-rooms.ca-unified{border:none!important;background:transparent!important}',
+    '.fn-rooms.ca-unified .fn-rooms-head{display:none!important}',
+    /* fundo rabiscos mais claro/equilibrado (dono: escuro demais) */
+    '.ca-wall-light{background:linear-gradient(180deg,#16222e,#101a24 55%,#0d1620)!important}',
+    'html[data-theme="light"] .ca-wall-light{background:linear-gradient(180deg,#e8efe9,#dde8df)!important}',
+    /* composer igual print: clipe redondo, pilula, mic/enviar redondo */
+    '.ca-round{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:none!important;cursor:pointer;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg,#000) 78%,#808080 22%);color:var(--text-primary,#fff);transition:transform .15s}',
+    '.ca-round:active{transform:scale(.92)}',
+    '.ca-round svg{width:23px;height:23px}',
+    '.ca-send-round{background:#1d9bf0!important;color:#fff!important}',
+    '.ca-send-round svg{width:21px;height:21px;margin-left:2px}',
+    '.ca-sticker-btn{flex:0 0 34px;width:34px;height:34px;border-radius:50%;border:none!important;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-secondary,#71767b);align-self:center}',
+    '.ca-sticker-btn svg{width:24px;height:24px}',
+    '.fn-room-composer{gap:8px!important;align-items:flex-end!important}',
+    '.fn-room-pill{display:flex!important;align-items:flex-end;flex:1;min-width:0}',
+    '.fn-room-pill .fn-room-input{flex:1;min-width:0}',
+    /* apelido verde/azul no card da mensagem */
+    '.ca-nick{display:block;font-size:12px;font-weight:700;margin:-1px 0 3px}',
+    '.ca-nick.verde{color:#00a86b}.ca-nick.azul{color:#1d9bf0}',
+    '.fn-room-msg.mine .ca-nick{color:#0b7a4b}',
+    /* mensagens ricas */
+    '.ca-rich{display:block;min-width:230px;max-width:320px}',
+    '.ca-file{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:rgba(127,127,127,.16);border:none!important;border-radius:12px;padding:10px;cursor:pointer;font-family:inherit;color:inherit}',
+    '.ca-file-ic{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#1d9bf0;color:#fff;display:flex;align-items:center;justify-content:center}',
+    '.ca-file-ic svg{width:21px;height:21px}',
+    '.ca-file b{display:block;font-size:14px;word-break:break-all}',
+    '.ca-file small{opacity:.65;font-size:12px}',
+    '.ca-audio{display:flex;gap:10px;align-items:center;min-width:220px}',
+    '.ca-audio-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:none!important;background:#1d9bf0;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ca-audio-btn svg{width:18px;height:18px}',
+    '.ca-audio-bar{flex:1;height:5px;border-radius:99px;background:rgba(127,127,127,.35);overflow:hidden}',
+    '.ca-audio-fill{height:100%;width:0;background:#1d9bf0;border-radius:99px}',
+    '.ca-video{width:100%;max-width:320px;border-radius:12px;display:block;background:#000}',
+    '.ca-loc{display:block;width:100%;text-align:left;border:none!important;cursor:pointer;font-family:inherit;color:inherit;padding:0;background:transparent}',
+    '.ca-loc-map{height:130px;border-radius:12px;position:relative;overflow:hidden;background:linear-gradient(135deg,#22384a,#16242f)}',
+    'html[data-theme="light"] .ca-loc-map{background:linear-gradient(135deg,#cfe3d2,#bcd4e8)}',
+    '.ca-loc-map:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 26px,rgba(255,255,255,.14) 26px 28px),repeating-linear-gradient(90deg,transparent 0 26px,rgba(255,255,255,.14) 26px 28px)}',
+    '.ca-loc-pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-90%);color:#f4212e}.ca-loc-pin svg{width:34px;height:34px}',
+    '.ca-poll-q{font-weight:700;font-size:15px;display:block}',
+    '.ca-poll-desc{opacity:.7;font-size:13px;display:block;margin:2px 0 8px}',
+    '.ca-poll-opt{display:block;width:100%;text-align:left;border:none!important;background:transparent;cursor:pointer;font-family:inherit;color:inherit;padding:7px 0;position:relative}',
+    '.ca-poll-row{display:flex;justify-content:space-between;gap:8px;font-size:14px}',
+    '.ca-poll-track{height:5px;border-radius:99px;background:rgba(127,127,127,.3);margin-top:5px;overflow:hidden}',
+    '.ca-poll-fill{height:100%;background:#1d9bf0;border-radius:99px;transition:width .4s}',
+    '.ca-poll-opt.mine .ca-poll-fill{background:#00ba7c}',
+    '.ca-poll-meta{font-size:12px;opacity:.65;display:block;margin-top:7px}',
+    '.ca-check-item{display:flex;gap:9px;align-items:flex-start;width:100%;text-align:left;border:none!important;background:transparent;cursor:pointer;font-family:inherit;color:inherit;padding:6px 0;font-size:14.5px}',
+    '.ca-check-box{flex:0 0 21px;width:21px;height:21px;border-radius:6px;border:2px solid rgba(127,127,127,.7);display:flex;align-items:center;justify-content:center;color:#fff;margin-top:1px}',
+    '.ca-check-item.done .ca-check-box{background:#00ba7c;border-color:#00ba7c}',
+    '.ca-check-box svg{width:13px;height:13px}',
+    '.ca-check-item.done .ca-check-text{text-decoration:line-through;opacity:.6}',
+    '.ca-check-by{font-size:11.5px;opacity:.6;display:block}',
+    /* sheet de anexos igual prints */
+    '.ca-sheet-wrap{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.28);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center}',
+    '.ca-sheet{width:min(560px,100%);max-height:92dvh;display:flex;flex-direction:column;background:#1c1c1e;color:#fff;border-radius:26px 26px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;animation:caUp .32s cubic-bezier(.32,.72,.24,1)}',
+    'html[data-theme="light"] .ca-sheet{background:#f4f4f6;color:#0f1419}',
+    '@keyframes caUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}',
+    '.ca-sheet-grab{width:40px;height:5px;border-radius:99px;background:rgba(127,127,127,.55);margin:4px auto 8px}',
+    '.ca-sheet-head{display:flex;align-items:center;gap:10px;min-height:44px}',
+    '.ca-sheet-title{flex:1;text-align:center;font-weight:700;font-size:16.5px}',
+    '.ca-sheet-x{flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:none!important;background:rgba(127,127,127,.22);color:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ca-sheet-x svg{width:19px;height:19px}',
+    '.ca-sheet-send{border:none!important;background:rgba(127,127,127,.28);color:inherit;font-family:inherit;font-weight:700;font-size:14.5px;padding:9px 18px;border-radius:999px;cursor:pointer}',
+    '.ca-sheet-send.on{background:#1d9bf0;color:#fff}',
+    '.ca-sheet-body{overflow-y:auto;min-height:220px;padding:6px 2px 12px}',
+    '.ca-tabs{display:flex;gap:2px;background:rgba(127,127,127,.18);border-radius:999px;padding:5px;margin-top:8px}',
+    '.ca-tab{flex:1;border:none!important;background:transparent;color:inherit;font-family:inherit;font-size:11px;font-weight:600;cursor:pointer;border-radius:999px;padding:7px 0 6px;display:flex;flex-direction:column;align-items:center;gap:3px;opacity:.75}',
+    '.ca-tab svg{width:21px;height:21px}',
+    '.ca-tab.on{background:rgba(127,127,127,.34);opacity:1}',
+    '.ca-gal-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}',
+    '.ca-gal-item{position:relative;aspect-ratio:1;border:none!important;padding:0;cursor:pointer;background:rgba(127,127,127,.2);overflow:hidden;border-radius:4px}',
+    '.ca-gal-item img{width:100%;height:100%;object-fit:cover;display:block}',
+    '.ca-gal-sel{position:absolute;top:7px;right:7px;width:24px;height:24px;border-radius:50%;border:2px solid #fff;background:rgba(0,0,0,.35);color:#fff;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700}',
+    '.ca-gal-item.sel .ca-gal-sel{background:#1d9bf0}',
+    '.ca-gal-item.sel img{transform:scale(.94);border-radius:10px}',
+    '.ca-big-btn{display:flex;gap:12px;align-items:center;width:100%;text-align:left;border:none!important;background:rgba(127,127,127,.16);color:inherit;font-family:inherit;border-radius:16px;padding:15px;cursor:pointer;font-size:15.5px;font-weight:600;margin-bottom:9px}',
+    '.ca-big-btn small{display:block;font-weight:400;opacity:.65;font-size:13px;margin-top:2px}',
+    '.ca-big-btn .ca-file-ic{flex-basis:40px;width:40px;height:40px}',
+    '.ca-field{width:100%;box-sizing:border-box;border:none!important;background:rgba(127,127,127,.16);color:inherit;font-family:inherit;font-size:15.5px;border-radius:14px;padding:14px;margin-bottom:9px;outline:none}',
+    '.ca-label{font-size:12px;font-weight:700;letter-spacing:.06em;opacity:.6;margin:14px 2px 8px;text-transform:uppercase}',
+    '.ca-toggle-row{display:flex;gap:12px;align-items:center;padding:12px 2px}',
+    '.ca-toggle-row div{flex:1}.ca-toggle-row b{font-size:15px;display:block}',
+    '.ca-toggle-row small{opacity:.65;font-size:13px}',
+    '.ca-switch{flex:0 0 51px;width:51px;height:31px;border-radius:999px;border:none!important;background:rgba(127,127,127,.45);cursor:pointer;position:relative;transition:background .2s}',
+    '.ca-switch:after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:left .2s}',
+    '.ca-switch.on{background:#30d158}.ca-switch.on:after{left:22px}',
+    '.ca-note{font-size:13px;opacity:.65;line-height:1.5;text-align:center;padding:10px 18px}',
+    '.ca-err{color:#f4212e;font-size:13.5px;text-align:center;padding:6px}',
+    '.ca-rec-dot{width:14px;height:14px;border-radius:50%;background:#f4212e;animation:caPulse 1s infinite;display:inline-block}',
+    '@keyframes caPulse{50%{opacity:.3}}',
+    /* camera fullscreen + editor */
+    '.ca-cam{position:fixed;inset:0;z-index:320;background:#000;color:#fff;display:flex;flex-direction:column}',
+    '.ca-cam video{flex:1;min-height:0;width:100%;object-fit:cover;background:#000}',
+    '.ca-cam-top{display:flex;justify-content:space-between;align-items:center;padding:calc(12px + env(safe-area-inset-top)) 16px 8px}',
+    '.ca-cam-btn{width:42px;height:42px;border-radius:50%;border:none!important;background:rgba(40,40,44,.75);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}',
+    '.ca-cam-btn svg{width:21px;height:21px}',
+    '.ca-cam-bottom{padding:14px 20px calc(20px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:16px}',
+    '.ca-cam-zoom{display:flex;gap:4px;background:rgba(40,40,44,.75);border-radius:999px;padding:4px}',
+    '.ca-cam-zoom button{border:none!important;background:transparent;color:#fff;font-family:inherit;font-size:12.5px;font-weight:700;width:38px;height:30px;border-radius:999px;cursor:pointer}',
+    '.ca-cam-zoom button.on{background:rgba(255,255,255,.22);color:#ffd60a}',
+    '.ca-cam-row{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:420px}',
+    '.ca-cam-modes{display:flex;background:rgba(40,40,44,.85);border-radius:999px;padding:4px}',
+    '.ca-cam-modes button{border:none!important;background:transparent;color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;letter-spacing:.04em;padding:9px 20px;border-radius:999px;cursor:pointer}',
+    '.ca-cam-modes button.on{background:rgba(255,255,255,.2);color:#ffd60a}',
+    '.ca-shutter{width:74px;height:74px;border-radius:50%;border:5px solid #fff!important;background:#fff;cursor:pointer;padding:0}',
+    '.ca-shutter.rec{background:#f4212e;border-radius:22px}',
+    '.ca-editor-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:10px}',
+    '.ca-editor-img img,.ca-editor-img canvas{max-width:100%;max-height:100%;border-radius:14px}',
+    '.ca-editor-tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:8px 14px}',
+    '.ca-editor-tools button{border:none!important;background:rgba(60,60,66,.9);color:#fff;font-family:inherit;font-weight:600;font-size:13.5px;padding:9px 15px;border-radius:999px;cursor:pointer}',
+    '.ca-editor-tools button.on{background:#1d9bf0}',
+    '@media (prefers-reduced-motion:reduce){.ca-sheet{animation:none}.ca-rec-dot{animation:none}}'
+  ].join('\n');
+  document.head.appendChild(css);
+
+  /* ---------- contexto da conversa aberta ---------- */
+  function roomIdFromHash() {
+    var m = /^#dm-(?:grupo|canal)\/([^/?]+)/.exec(location.hash || '');
+    return m ? decodeURIComponent(m[1]) : null;
+  }
+  function inRoom() { return !!document.querySelector('.fn-room-page'); }
+  function inDmChat() {
+    return !!document.querySelector('.x-dm-chat-pane .x-dm-messages, ' +
+      '.x-dm-layout .x-dm-messages');
+  }
+  /* Envia mensagem rica na sala; na DM 1-1 manda texto/link pela
+     caixa existente (mesmo composer), sem fingir interacao. */
+  async function sendRich(body, dmText) {
+    var rid = roomIdFromHash();
+    if (rid && inRoom()) {
+      await api('/api/rooms/' + encodeURIComponent(rid) + '/messages',
+        'POST', body);
+      refreshRich(true);
+      return;
+    }
+    if (dmText) { sendDmText(dmText); return; }
+    throw new Error('Abra uma conversa para enviar.');
+  }
+  function sendDmText(text) {
+    var input = document.querySelector(
+      '.x-dm-composer-wrap textarea, .x-dm-input-bar textarea, ' +
+      '.x-dm-composer-wrap input[type="text"]');
+    if (!input) { toast('Abra a conversa para enviar.'); return; }
+    var setter = Object.getOwnPropertyDescriptor(
+      input.tagName === 'TEXTAREA'
+        ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype,
+      'value').set;
+    setter.call(input, text);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    setTimeout(function () {
+      var btns = document.querySelectorAll(
+        '.x-dm-composer-wrap button, .x-dm-input-bar button');
+      for (var i = btns.length - 1; i >= 0; i--) {
+        var b = btns[i];
+        if (!b.disabled && !b.classList.contains('ca-round') &&
+            !b.classList.contains('ca-sticker-btn')) { b.click(); return; }
+      }
+    }, 60);
+  }
+
+  /* ---------- 1. tudo no mesmo lugar ---------- */
+  function unifyList() {
+    var section = document.querySelector('.fn-rooms');
+    var scroll = document.querySelector('.x-dm-list-scroll');
+    if (!section || !scroll) return;
+    section.classList.add('ca-unified');
+    if (section.parentNode !== scroll)
+      scroll.insertBefore(section, scroll.firstChild);
+  }
+
+  /* ---------- fundo rabiscos mais claro ---------- */
+  function lightenWall() {
+    var rid = roomIdFromHash();
+    var box = document.querySelector('[data-fn-room-msgs]');
+    if (box && rid) {
+      var prefs = {};
+      try {
+        prefs = JSON.parse(localStorage.getItem(
+          'fn_room_wall_' + rid) || '{}');
+      } catch (e) {}
+      var isDefault = !prefs.wall || prefs.wall === 'doodles';
+      box.classList.toggle('ca-wall-light', isDefault);
+      if (isDefault) {
+        /* doodles sutis por cima do gradiente claro */
+        var cur = box.style.background || '';
+        if (cur.indexOf('data:image/svg') >= 0 &&
+            box.dataset.caWall !== cur) {
+          box.dataset.caWall = cur;
+          box.style.backgroundImage =
+            cur.replace(/rgba\(150,150,175,\.34\)/g,
+              'rgba(190,210,230,.16)');
+        }
+      }
+    }
+    var dm = document.querySelector('.x-dm-messages');
+    if (dm) dm.classList.add('ca-wall-light');
+  }
+
+  /* ---------- 2. personalizar la em cima ---------- */
+  function headerButton() {
+    var head = document.querySelector('.fn-room-head');
+    if (!head || head.querySelector('.ca-personalize')) return;
+    var dots = head.querySelector('[data-fn-room-menu]');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'fn-room-icon-btn ca-personalize';
+    btn.setAttribute('aria-label', 'Personalizar grupo ou canal');
+    btn.title = 'Personalizar';
+    btn.innerHTML = ICON.pencil;
+    btn.addEventListener('click', function () {
+      var main = head.querySelector('[data-fn-room-info]');
+      if (main) main.click();
+    });
+    if (dots) head.insertBefore(btn, dots);
+    else head.appendChild(btn);
+  }
+
+  /* ---------- apelidos + moderador personaliza (detalhes) ---------- */
+  var detCache = { rid: null, at: 0, data: null };
+  async function roomData(rid) {
+    if (detCache.rid === rid && Date.now() - detCache.at < 8000)
+      return detCache.data;
+    var d = await api('/api/rooms/' + encodeURIComponent(rid));
+    detCache = { rid: rid, at: Date.now(), data: d };
+    return d;
+  }
+  function nickColor(id) {
+    var s = String(id || ''), h = 0;
+    for (var i = 0; i < s.length; i++)
+      h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return h % 2 ? 'verde' : 'azul';
+  }
+  async function enhanceDetails() {
+    var page = document.querySelector('.fn-room-details');
+    var rid = roomIdFromHash();
+    if (!page || !rid || page.dataset.caBusy) return;
+    page.dataset.caBusy = '1';
+    try {
+      var d = await roomData(rid);
+      var room = d.room || {};
+      var role = room.role || '';
+      var canNick = ['owner', 'admin', 'moderator'].indexOf(role) >= 0;
+      var byHandle = {};
+      (d.members || []).forEach(function (m) {
+        if (m.handle) byHandle[String(m.handle).toLowerCase()] = m;
+      });
+      page.querySelectorAll('.fn-room-member').forEach(function (row) {
+        if (row.dataset.caNick) return;
+        var txt = row.textContent || '';
+        var hm = /@([a-z0-9_]+)/i.exec(txt);
+        var member = hm && byHandle[hm[1].toLowerCase()];
+        if (!member) return;
+        row.dataset.caNick = '1';
+        if (member.nickname) {
+          var tag = document.createElement('span');
+          tag.className = 'ca-nick ' + nickColor(member.id);
+          tag.textContent = '“' + member.nickname + '”';
+          var nameSpan = row.querySelector('span span');
+          if (nameSpan && nameSpan.parentNode)
+            nameSpan.parentNode.appendChild(tag);
+        }
+        if (canNick && member.role !== 'owner') {
+          var b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = member.nickname ? 'Editar apelido' : 'Apelido';
+          b.style.cssText = 'border:none;background:rgba(127,127,127,.18);' +
+            'color:inherit;font-family:inherit;font-size:12.5px;' +
+            'font-weight:600;padding:7px 11px;border-radius:999px;cursor:pointer';
+          b.addEventListener('click', async function () {
+            var nick = window.prompt(
+              'Apelido de ' + member.name +
+              ' (vazio remove). Aparece verde/azul nas mensagens.',
+              member.nickname || '');
+            if (nick === null) return;
+            try {
+              await api('/api/rooms/' + encodeURIComponent(rid) +
+                '/members/' + encodeURIComponent(member.id) +
+                '/nickname', 'PATCH', { nickname: nick.trim() });
+              detCache.at = 0;
+              toast(nick.trim() ? 'Apelido salvo' : 'Apelido removido');
+              var back = page.querySelector('[data-det-back]');
+              if (back) back.click();
+              setTimeout(function () {
+                var main = document.querySelector(
+                  '[data-fn-room-info]');
+                if (main) main.click();
+              }, 250);
+            } catch (e) { toast(e.message); }
+          });
+          row.appendChild(b);
+        }
+      });
+      /* Moderador tambem personaliza nome/foto: se a pagina nao
+         trouxe o formulario de editar, injeta o dele. */
+      if (role === 'moderator' && !page.querySelector('#fn-det-name') &&
+          !page.querySelector('.ca-mod-edit')) {
+        var scroll = page.querySelector('.fn-room-details-scroll') || page;
+        var box = document.createElement('div');
+        box.className = 'ca-mod-edit';
+        box.innerHTML = '<h3>Personalizar</h3>' +
+          '<div class="fn-room-field"><label>Nome</label>' +
+          '<input class="x-input ca-mod-name" maxlength="80" value="' +
+          esc(room.name || '') + '"></div>' +
+          '<div class="fn-room-field"><label>Descrição</label>' +
+          '<textarea class="x-input ca-mod-desc" rows="2" ' +
+          'maxlength="280">' + esc(room.description || '') +
+          '</textarea></div>' +
+          '<div class="fn-room-details-actions">' +
+          '<button type="button" class="alt ca-mod-photo">Trocar foto</button>' +
+          '<button type="button" class="ca-mod-save">Salvar</button></div>' +
+          '<input type="file" accept="image/*" class="ca-mod-file" hidden>';
+        scroll.appendChild(box);
+        var photoUrl = room.photoUrl || null;
+        var file = box.querySelector('.ca-mod-file');
+        box.querySelector('.ca-mod-photo').addEventListener('click',
+          function () { file.click(); });
+        file.addEventListener('change', async function () {
+          var f = file.files && file.files[0];
+          if (!f) return;
+          try {
+            var small = await compressImage(f, 512, 0.85);
+            photoUrl = await uploadRaw(small.blob, 'image/jpeg');
+            toast('Foto pronta — toque em Salvar');
+          } catch (e) { toast(e.message); }
+        });
+        box.querySelector('.ca-mod-save').addEventListener('click',
+          async function () {
+            try {
+              await api('/api/rooms/' + encodeURIComponent(rid),
+                'PATCH', {
+                  name: box.querySelector('.ca-mod-name').value.trim(),
+                  description:
+                    box.querySelector('.ca-mod-desc').value.trim(),
+                  photoUrl: photoUrl
+                });
+              detCache.at = 0;
+              toast('Salvo');
+            } catch (e) { toast(e.message); }
+          });
+      }
+    } catch (e) { /* detalhes seguem sem o extra */ }
+    finally { delete page.dataset.caBusy; }
+  }
+  function compressImage(file, maxSide, quality) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        var scale = Math.min(1, maxSide /
+          Math.max(img.width, img.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        c.toBlob(function (blob) {
+          if (!blob) return reject(new Error('Não deu para abrir a imagem.'));
+          resolve({ blob: blob, width: c.width, height: c.height,
+            dataUrl: c.toDataURL('image/jpeg', quality || 0.82) });
+        }, 'image/jpeg', quality || 0.82);
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('Não deu para abrir essa imagem.'));
+      };
+      img.src = url;
+    });
+  }
+
+  /* ---------- mensagens ricas + apelido na bolha ---------- */
+  var richCache = { rid: null, at: 0, byId: {} };
+  async function refreshRich(force) {
+    var rid = roomIdFromHash();
+    if (!rid || !inRoom()) return;
+    if (!force && richCache.rid === rid &&
+        Date.now() - richCache.at < 3500) { paintRich(); return; }
+    try {
+      var d = await api('/api/rooms/' + encodeURIComponent(rid) +
+        '/messages?limit=100');
+      richCache = { rid: rid, at: Date.now(), byId: {} };
+      (d.messages || []).forEach(function (m) {
+        richCache.byId[m.id] = m;
+      });
+      paintRich();
+    } catch (e) { /* previa sem membro: sem extra */ }
+  }
+  function attachmentBlobUrl(url) {
+    return fetch(API + url, { headers: headers() })
+      .then(function (r) {
+        if (!r.ok) throw new Error('arquivo ' + r.status);
+        return r.blob();
+      }).then(function (b) { return URL.createObjectURL(b); });
+  }
+  function richHtml(m) {
+    var h = '';
+    if (m.kind === 'file' && m.attachment) {
+      h += '<button type="button" class="ca-file" data-ca-file="' +
+        esc(m.attachment.url) + '" data-ca-name="' +
+        esc(m.attachment.name || 'arquivo') + '">' +
+        '<span class="ca-file-ic">' + ICON.file + '</span><span>' +
+        '<b>' + esc(m.attachment.name || 'Arquivo') + '</b><small>' +
+        esc(fmtSize(m.attachment.size)) + ' · tocar para baixar</small>' +
+        '</span></button>';
+    } else if (m.kind === 'audio' && m.attachment) {
+      h += '<span class="ca-audio"><button type="button" ' +
+        'class="ca-audio-btn" data-ca-audio="' +
+        esc(m.attachment.url) + '" aria-label="Ouvir áudio">' +
+        ICON.play + '</button><span class="ca-audio-bar">' +
+        '<span class="ca-audio-fill"></span></span><small>' +
+        esc(fmtDur(m.attachment.durationSec)) + '</small></span>';
+    } else if (m.kind === 'video' && m.attachment) {
+      h += '<video class="ca-video" controls playsinline ' +
+        'preload="metadata" data-ca-video="' +
+        esc(m.attachment.url) + '"></video>';
+    } else if (m.kind === 'location' && m.location) {
+      var lat = Number(m.location.lat), lng = Number(m.location.lng);
+      h += '<button type="button" class="ca-loc" data-ca-loc="' +
+        lat + ',' + lng + '"><span class="ca-loc-map">' +
+        '<span class="ca-loc-pin">' + ICON.pin + '</span></span>' +
+        '<b style="display:block;margin-top:7px">Localização</b>' +
+        '<small style="opacity:.65">' + lat.toFixed(5) + ', ' +
+        lng.toFixed(5) +
+        (m.location.accuracy
+          ? ' · precisão de ' + Math.round(m.location.accuracy) + ' m'
+          : '') + ' · abrir no mapa</small></button>';
+    } else if (m.kind === 'poll' && m.poll) {
+      var p = m.poll;
+      var total = Number(p.totalVotes) || 0;
+      var opts = (p.options || []).slice();
+      if (p.shuffle) {
+        var seed = String(m.id);
+        opts.sort(function (a, b) {
+          return (seed + a.id) < (seed + b.id) ? -1 : 1;
+        });
+      }
+      h += '<span class="ca-poll-q">' + esc(p.question) + '</span>' +
+        (p.description
+          ? '<span class="ca-poll-desc">' + esc(p.description) + '</span>'
+          : '');
+      opts.forEach(function (o) {
+        var votes = Number(o.votes) || 0;
+        var pct = total ? Math.round(votes * 100 / total) : 0;
+        var mine = (p.myVotes || []).indexOf(o.id) >= 0;
+        var correctIds = p.correctIndexes || p.correctIds || [];
+        var correct = correctIds.indexOf(o.id) >= 0;
+        h += '<button type="button" class="ca-poll-opt' +
+          (mine ? ' mine' : '') + '" data-ca-vote="' + esc(o.id) +
+          '" data-ca-msg="' + esc(m.id) + '">' +
+          '<span class="ca-poll-row"><span>' + esc(o.text) +
+          (mine ? ' ✓' : '') + (correct ? ' · correta' : '') +
+          '</span><b>' + pct + '%</b></span>' +
+          '<span class="ca-poll-track"><span class="ca-poll-fill" ' +
+          'style="display:block;width:' + pct + '%"></span></span>' +
+          (p.showVoters && o.voters && o.voters.length
+            ? '<small style="opacity:.6">' +
+              esc(o.voters.map(function (v) {
+                return v.name || ('@' + v.handle);
+              }).join(', ')) + '</small>' : '') +
+          '</button>';
+      });
+      h += '<span class="ca-poll-meta">' + total +
+        (total === 1 ? ' voto' : ' votos') +
+        (p.multiple ? ' · várias respostas' : '') +
+        (p.closesAt && Date.parse(p.closesAt) < Date.now()
+          ? ' · encerrada' : '') + '</span>' +
+        (p.allowAdd
+          ? '<button type="button" class="ca-poll-opt" ' +
+            'data-ca-addopt="' + esc(m.id) +
+            '" style="color:#1d9bf0;font-weight:600">+ Adicionar opção</button>'
+          : '');
+    } else if (m.kind === 'checklist' && m.checklist) {
+      var c = m.checklist;
+      h += '<span class="ca-poll-q">' + esc(c.title) + '</span>';
+      (c.items || []).forEach(function (it) {
+        h += '<button type="button" class="ca-check-item' +
+          (it.doneBy ? ' done' : '') + '" data-ca-check="' +
+          esc(it.id) + '" data-ca-msg="' + esc(m.id) + '">' +
+          '<span class="ca-check-box">' +
+          (it.doneBy ? ICON.check : '') + '</span><span>' +
+          '<span class="ca-check-text">' + esc(it.text) + '</span>' +
+          (it.doneByName
+            ? '<span class="ca-check-by">feito por ' +
+              esc(it.doneByName) + '</span>' : '') +
+          '</span></button>';
+      });
+    }
+    return h ? '<span class="ca-rich">' + h + '</span>' : '';
+  }
+  function paintRich() {
+    document.querySelectorAll('[data-fn-msg]').forEach(function (row) {
+      var m = richCache.byId[row.dataset.fnMsg];
+      if (!m) return;
+      var bubble = row.querySelector('.fn-room-bubble');
+      if (!bubble) return;
+      if (m.authorNickname &&
+          !bubble.querySelector('.ca-nick')) {
+        var nick = document.createElement('span');
+        nick.className = 'ca-nick ' + nickColor(m.authorId);
+        nick.textContent = '“' + m.authorNickname + '”';
+        var author = bubble.querySelector('.fn-room-author');
+        if (author && author.nextSibling)
+          bubble.insertBefore(nick, author.nextSibling);
+        else bubble.insertBefore(nick, bubble.firstChild);
+      }
+      var sig = JSON.stringify([m.kind, m.poll && m.poll.totalVotes,
+        m.poll && m.poll.myVotes,
+        m.checklist && m.checklist.items.map(function (i) {
+          return i.doneBy;
+        })]);
+      if (bubble.dataset.caSig === sig) return;
+      bubble.dataset.caSig = sig;
+      var old = bubble.querySelector('.ca-rich');
+      if (old) old.remove();
+      var html = richHtml(m);
+      if (!html) return;
+      var time = bubble.querySelector('.fn-room-time');
+      var wrap = document.createElement('span');
+      wrap.innerHTML = html;
+      var node = wrap.firstChild;
+      if (time) bubble.insertBefore(node, time);
+      else bubble.appendChild(node);
+      node.querySelectorAll('[data-ca-video]').forEach(function (v) {
+        attachmentBlobUrl(v.dataset.caVideo).then(function (u) {
+          v.src = u;
+        }).catch(function () {});
+      });
+    });
+  }
+  document.addEventListener('click', async function (e) {
+    var rid = roomIdFromHash();
+    var vote = e.target.closest && e.target.closest('[data-ca-vote]');
+    var check = e.target.closest && e.target.closest('[data-ca-check]');
+    var addOpt = e.target.closest && e.target.closest('[data-ca-addopt]');
+    var fileBtn = e.target.closest && e.target.closest('[data-ca-file]');
+    var audioBtn = e.target.closest && e.target.closest('[data-ca-audio]');
+    var locBtn = e.target.closest && e.target.closest('[data-ca-loc]');
+    try {
+      if (vote && rid) {
+        var msg = richCache.byId[vote.dataset.caMsg];
+        var mine = (msg && msg.poll && msg.poll.myVotes) || [];
+        var next;
+        if (msg && msg.poll && msg.poll.multiple) {
+          next = mine.indexOf(vote.dataset.caVote) >= 0
+            ? mine.filter(function (x) { return x !== vote.dataset.caVote; })
+            : mine.concat([vote.dataset.caVote]);
+        } else next = [vote.dataset.caVote];
+        await api('/api/rooms/' + encodeURIComponent(rid) +
+          '/messages/' + encodeURIComponent(vote.dataset.caMsg) +
+          '/vote', 'POST', { optionIds: next });
+        refreshRich(true);
+      } else if (check && rid) {
+        await api('/api/rooms/' + encodeURIComponent(rid) +
+          '/messages/' + encodeURIComponent(check.dataset.caMsg) +
+          '/check', 'POST', { itemId: check.dataset.caCheck });
+        refreshRich(true);
+      } else if (addOpt && rid) {
+        var text = window.prompt('Nova opção da enquete:');
+        if (!text || !text.trim()) return;
+        await api('/api/rooms/' + encodeURIComponent(rid) +
+          '/messages/' + encodeURIComponent(addOpt.dataset.caAddopt) +
+          '/options', 'POST', { text: text.trim() });
+        refreshRich(true);
+      } else if (fileBtn) {
+        var u = await attachmentBlobUrl(fileBtn.dataset.caFile);
+        var a = document.createElement('a');
+        a.href = u; a.download = fileBtn.dataset.caName || 'arquivo';
+        document.body.appendChild(a); a.click(); a.remove();
+      } else if (audioBtn) {
+        playAudio(audioBtn);
+      } else if (locBtn) {
+        window.open('https://www.google.com/maps?q=' +
+          encodeURIComponent(locBtn.dataset.caLoc),
+          '_blank', 'noopener');
+      }
+    } catch (err) { toast(err.message); }
+  });
+  var currentAudio = null;
+  async function playAudio(btn) {
+    if (currentAudio && currentAudio.btn === btn) {
+      currentAudio.el.pause(); currentAudio = null;
+      btn.innerHTML = ICON.play; return;
+    }
+    try {
+      var u = await attachmentBlobUrl(btn.dataset.caAudio);
+      var el = new Audio(u);
+      var fill = btn.parentNode.querySelector('.ca-audio-fill');
+      el.addEventListener('timeupdate', function () {
+        if (fill && el.duration)
+          fill.style.width = (el.currentTime * 100 / el.duration) + '%';
+      });
+      el.addEventListener('ended', function () {
+        btn.innerHTML = ICON.play;
+        if (fill) fill.style.width = '0';
+        currentAudio = null;
+      });
+      currentAudio = { el: el, btn: btn };
+      btn.innerHTML = '<b style="font-size:15px">❚❚</b>';
+      el.play();
+    } catch (e) { toast('Não deu para ouvir esse áudio.'); }
+  }
+
+  /* ---------- composer igual print ---------- */
+  function enhanceRoomComposer() {
+    var comp = document.querySelector('.fn-room-composer');
+    if (!comp || comp.dataset.caDone) return;
+    var imgBtn = comp.querySelector('[data-fn-room-img]');
+    var pill = comp.querySelector('.fn-room-pill');
+    var send = comp.querySelector('[data-fn-room-send]');
+    var input = comp.querySelector('.fn-room-input');
+    if (!imgBtn || !pill || !send || !input) return;
+    comp.dataset.caDone = '1';
+    imgBtn.className = 'ca-round ca-clip';
+    imgBtn.innerHTML = ICON.clip;
+    imgBtn.setAttribute('aria-label', 'Anexar');
+    imgBtn.addEventListener('click', function (e) {
+      e.preventDefault(); e.stopImmediatePropagation();
+      openAttach('galeria');
+    }, true);
+    var sticker = document.createElement('button');
+    sticker.type = 'button';
+    sticker.className = 'ca-sticker-btn';
+    sticker.setAttribute('aria-label', 'Figurinhas');
+    sticker.innerHTML = ICON.sticker;
+    sticker.addEventListener('click', openStickers);
+    pill.appendChild(sticker);
+    send.classList.add('ca-round');
+    function syncMic() {
+      var has = !!input.value.trim();
+      send.classList.toggle('ca-send-round', has);
+      send.innerHTML = has ? ICON.send : ICON.mic;
+      send.disabled = false;
+      send.setAttribute('aria-label', has ? 'Enviar' : 'Gravar áudio');
+      send.dataset.caMic = has ? '' : '1';
+    }
+    input.addEventListener('input', function () {
+      setTimeout(syncMic, 0);
+    });
+    send.addEventListener('click', function (e) {
+      if (send.dataset.caMic) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        openAttach('audio');
+      }
+    }, true);
+    syncMic();
+  }
+  function enhanceDmComposer() {
+    var wrap = document.querySelector('.x-dm-composer-wrap');
+    if (!wrap || wrap.dataset.caDone) return;
+    var input = wrap.querySelector('textarea, input[type="text"]');
+    if (!input) return;
+    wrap.dataset.caDone = '1';
+    var clip = document.createElement('button');
+    clip.type = 'button';
+    clip.className = 'ca-round ca-clip';
+    clip.setAttribute('aria-label', 'Anexar');
+    clip.innerHTML = ICON.clip;
+    clip.addEventListener('click', function () { openAttach('galeria'); });
+    var bar = wrap.querySelector('.x-dm-input-bar') || wrap;
+    bar.insertBefore(clip, bar.firstChild);
+    var sticker = document.createElement('button');
+    sticker.type = 'button';
+    sticker.className = 'ca-sticker-btn';
+    sticker.setAttribute('aria-label', 'Figurinhas');
+    sticker.innerHTML = ICON.sticker;
+    sticker.addEventListener('click', openStickers);
+    var pill = wrap.querySelector('.x-dm-input-pill') || input.parentNode;
+    if (pill) pill.appendChild(sticker);
+  }
+  function openStickers() {
+    openSheet('Figurinhas', null, function (body) {
+      body.innerHTML = '<p class="ca-note" style="font-size:15px;' +
+        'padding-top:44px">Figurinhas em breve.<br>' +
+        'O pack está sendo preparado.</p>';
+    });
+  }
+
+  /* ---------- sheet de anexos (prints) ---------- */
+  var TABS = [
+    ['galeria', 'Galeria', ICON.img],
+    ['arquivo', 'Arquivo', ICON.file],
+    ['localizacao', 'Localização', ICON.pin],
+    ['enquete', 'Enquete', ICON.poll],
+    ['lista', 'Lista', ICON.list],
+    ['audio', 'Áudio', ICON.audio]
+  ];
+  var sheetState = null;
+  function closeSheet() {
+    var w = document.querySelector('.ca-sheet-wrap');
+    if (w) w.remove();
+    if (sheetState && sheetState.cleanup) sheetState.cleanup();
+    sheetState = null;
+  }
+  function openSheet(title, activeTab, renderBody, onSend) {
+    closeSheet();
+    var wrap = document.createElement('div');
+    wrap.className = 'ca-sheet-wrap';
+    wrap.innerHTML = '<div class="ca-sheet" role="dialog" aria-label="' +
+      esc(title) + '"><div class="ca-sheet-grab"></div>' +
+      '<div class="ca-sheet-head">' +
+      '<button type="button" class="ca-sheet-x" aria-label="Fechar">' +
+      ICON.x + '</button>' +
+      '<span class="ca-sheet-title">' + esc(title) + '</span>' +
+      (onSend
+        ? '<button type="button" class="ca-sheet-send">Enviar</button>'
+        : '<span style="flex:0 0 36px"></span>') +
+      '</div><div class="ca-sheet-body"></div>' +
+      (activeTab
+        ? '<div class="ca-tabs">' + TABS.map(function (t) {
+            return '<button type="button" class="ca-tab' +
+              (t[0] === activeTab ? ' on' : '') + '" data-ca-tab="' +
+              t[0] + '">' + t[2] + esc(t[1]) + '</button>';
+          }).join('') + '</div>'
+        : '') +
+      '</div>';
+    document.body.appendChild(wrap);
+    sheetState = { cleanup: null };
+    wrap.addEventListener('click', function (e) {
+      if (e.target === wrap) closeSheet();
+    });
+    wrap.querySelector('.ca-sheet-x').addEventListener('click',
+      closeSheet);
+    wrap.querySelectorAll('[data-ca-tab]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        openAttach(b.dataset.caTab);
+      });
+    });
+    var sendBtn = wrap.querySelector('.ca-sheet-send');
+    if (sendBtn && onSend)
+      sendBtn.addEventListener('click', function () {
+        onSend(sendBtn);
+      });
+    renderBody(wrap.querySelector('.ca-sheet-body'), sendBtn);
+    return wrap;
+  }
+  function sheetErr(body, msg) {
+    var e = body.querySelector('.ca-err');
+    if (!e) {
+      e = document.createElement('p');
+      e.className = 'ca-err';
+      body.appendChild(e);
+    }
+    e.textContent = msg;
+  }
+  function openAttach(tab) {
+    if (tab === 'galeria') return tabGaleria();
+    if (tab === 'arquivo') return tabArquivo();
+    if (tab === 'localizacao') return tabLocalizacao();
+    if (tab === 'enquete') return tabEnquete();
+    if (tab === 'lista') return tabLista();
+    if (tab === 'audio') return tabAudio();
+  }
+
+  function tabGaleria() {
+    var chosen = [];
+    openSheet('Recentes', 'galeria', function (body, sendBtn) {
+      body.innerHTML =
+        '<button type="button" class="ca-big-btn" data-ca-camera>' +
+        '<span class="ca-file-ic">' + ICON.cam + '</span><span>' +
+        'Câmera<small>Tirar foto ou gravar vídeo aqui na Scorp</small>' +
+        '</span></button>' +
+        '<button type="button" class="ca-big-btn" data-ca-pick>' +
+        '<span class="ca-file-ic">' + ICON.img + '</span><span>' +
+        'Escolher da galeria<small>Selecione uma ou várias imagens' +
+        '</small></span></button>' +
+        '<div class="ca-gal-grid"></div>' +
+        '<input class="ca-field" data-ca-caption maxlength="2000" ' +
+        'placeholder="Legenda (opcional)" style="margin-top:10px" hidden>' +
+        '<input type="file" accept="image/*" multiple hidden data-ca-files>';
+      var grid = body.querySelector('.ca-gal-grid');
+      var files = body.querySelector('[data-ca-files]');
+      var caption = body.querySelector('[data-ca-caption]');
+      body.querySelector('[data-ca-camera]').addEventListener('click',
+        function () { closeSheet(); openCamera(); });
+      body.querySelector('[data-ca-pick]').addEventListener('click',
+        function () { files.click(); });
+      files.addEventListener('change', function () {
+        chosen = Array.prototype.slice.call(files.files || [])
+          .filter(function (f) { return /^image\//.test(f.type); })
+          .slice(0, 10);
+        grid.innerHTML = chosen.map(function (f, i) {
+          return '<button type="button" class="ca-gal-item sel" ' +
+            'data-i="' + i + '"><img src="' +
+            URL.createObjectURL(f) + '" alt="">' +
+            '<span class="ca-gal-sel">' + (i + 1) + '</span></button>';
+        }).join('');
+        grid.querySelectorAll('.ca-gal-item').forEach(function (el) {
+          el.addEventListener('click', function () {
+            el.classList.toggle('sel');
+            syncSend();
+          });
+        });
+        caption.hidden = !chosen.length;
+        syncSend();
+      });
+      function syncSend() {
+        var n = grid.querySelectorAll('.ca-gal-item.sel').length;
+        sendBtn.classList.toggle('on', n > 0);
+        sendBtn.textContent = n > 1 ? 'Enviar ' + n : 'Enviar';
+      }
+      body.dataset.caption = '';
+      caption.addEventListener('input', function () {
+        body.dataset.caption = caption.value;
+      });
+      body._chosen = function () {
+        return Array.prototype.map.call(
+          grid.querySelectorAll('.ca-gal-item.sel'),
+          function (el) { return chosen[Number(el.dataset.i)]; });
+      };
+      body._caption = function () { return caption.value.trim(); };
+    }, async function (sendBtn) {
+      var body = document.querySelector('.ca-sheet-body');
+      var list = body._chosen ? body._chosen() : [];
+      if (!list.length) { toast('Escolha uma imagem primeiro.'); return; }
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Enviando…';
+      try {
+        for (var i = 0; i < list.length; i++) {
+          var small = await compressImage(list[i], 1600, 0.82);
+          var url = await uploadRaw(small.blob, 'image/jpeg');
+          await sendRich({
+            text: i === 0 ? body._caption() : '',
+            imageUrl: url, imageW: small.width, imageH: small.height
+          }, API + url);
+        }
+        closeSheet();
+      } catch (e) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Enviar';
+        sheetErr(body, e.message);
+      }
+    });
+  }
+
+  function tabArquivo() {
+    openSheet('Arquivo', 'arquivo', function (body) {
+      body.innerHTML =
+        '<button type="button" class="ca-big-btn" data-ca-gal>' +
+        '<span class="ca-file-ic">' + ICON.img + '</span><span>' +
+        'Selecionar da Galeria</span></button>' +
+        '<button type="button" class="ca-big-btn" data-ca-files-btn>' +
+        '<span class="ca-file-ic">' + ICON.file + '</span><span>' +
+        'Selecionar dos Arquivos</span></button>' +
+        '<p class="ca-note">Envie arquivos de até 10 MB nesta conversa. ' +
+        'Só quem está na conversa consegue baixar.</p>' +
+        '<input type="file" hidden data-ca-file>' +
+        '<input type="file" accept="image/*,video/*" hidden data-ca-galfile>';
+      var file = body.querySelector('[data-ca-file]');
+      var gal = body.querySelector('[data-ca-galfile]');
+      body.querySelector('[data-ca-files-btn]').addEventListener(
+        'click', function () { file.click(); });
+      body.querySelector('[data-ca-gal]').addEventListener(
+        'click', function () { gal.click(); });
+      async function sendFile(f) {
+        if (!f) return;
+        if (f.size > 10 * 1048576) {
+          sheetErr(body, 'Arquivo maior que 10 MB. Envie um menor.');
+          return;
+        }
+        body.innerHTML = '<p class="ca-note">Enviando ' +
+          esc(f.name) + ' (' + fmtSize(f.size) + ')…</p>';
+        try {
+          var url = await uploadRaw(f);
+          var kind = /^video\//.test(f.type) ? 'video'
+            : /^audio\//.test(f.type) ? 'audio' : 'file';
+          await sendRich({ kind: kind, attachmentUrl: url,
+            attachmentName: f.name }, f.name + ' ' + API + url);
+          closeSheet();
+        } catch (e) { sheetErr(body, e.message); }
+      }
+      file.addEventListener('change', function () {
+        sendFile(file.files && file.files[0]);
+      });
+      gal.addEventListener('change', function () {
+        sendFile(gal.files && gal.files[0]);
+      });
+    });
+  }
+
+  function tabLocalizacao() {
+    openSheet('Localização', 'localizacao', function (body) {
+      body.innerHTML =
+        '<div class="ca-loc-map" style="height:240px;border-radius:16px">' +
+        '<span class="ca-loc-pin">' + ICON.pin + '</span></div>' +
+        '<div style="height:12px"></div>' +
+        '<button type="button" class="ca-big-btn" data-ca-loc-send>' +
+        '<span class="ca-file-ic">' + ICON.pin + '</span><span>' +
+        'Enviar minha localização atual' +
+        '<small data-ca-loc-sub>Usa o GPS deste aparelho, com sua ' +
+        'permissão</small></span></button>' +
+        '<p class="ca-note">Compartilhar em tempo real ainda não ' +
+        'existe aqui — só a localização atual, uma vez.</p>';
+      body.querySelector('[data-ca-loc-send]').addEventListener(
+        'click', function () {
+          var sub = body.querySelector('[data-ca-loc-sub]');
+          if (!navigator.geolocation) {
+            sheetErr(body,
+              'Este aparelho não oferece localização ao navegador.');
+            return;
+          }
+          sub.textContent = 'Procurando sua localização…';
+          navigator.geolocation.getCurrentPosition(
+            async function (pos) {
+              var lat = pos.coords.latitude, lng = pos.coords.longitude;
+              sub.textContent = 'Precisão de ' +
+                Math.round(pos.coords.accuracy || 0) + ' metros';
+              try {
+                await sendRich({ kind: 'location',
+                  location: { lat: lat, lng: lng,
+                    accuracy: pos.coords.accuracy } },
+                  'Localização: https://www.google.com/maps?q=' +
+                  lat + ',' + lng);
+                closeSheet();
+              } catch (e) { sheetErr(body, e.message); }
+            },
+            function () {
+              sub.textContent = 'Permissão negada ou GPS desligado.';
+              sheetErr(body, 'Sem permissão de localização não dá ' +
+                'para enviar. Libere nas configurações do navegador ' +
+                'e tente de novo.');
+            },
+            { enableHighAccuracy: true, timeout: 15000 });
+        });
+    });
+  }
+
+  function toggleRow(id, title, desc, on) {
+    return '<div class="ca-toggle-row"><div><b>' + esc(title) +
+      '</b><small>' + esc(desc) + '</small></div>' +
+      '<button type="button" class="ca-switch' + (on ? ' on' : '') +
+      '" data-ca-toggle="' + id + '" aria-label="' + esc(title) +
+      '"></button></div>';
+  }
+  function wireToggles(body) {
+    var state = {};
+    body.querySelectorAll('[data-ca-toggle]').forEach(function (b) {
+      state[b.dataset.caToggle] = b.classList.contains('on');
+      b.addEventListener('click', function () {
+        b.classList.toggle('on');
+        state[b.dataset.caToggle] = b.classList.contains('on');
+      });
+    });
+    return state;
+  }
+
+  function tabEnquete() {
+    var toggles;
+    openSheet('Nova Enquete', 'enquete', function (body) {
+      body.innerHTML =
+        '<p class="ca-label">Pergunta</p>' +
+        '<input class="ca-field" data-ca-q maxlength="200" ' +
+        'placeholder="Faça uma Pergunta">' +
+        '<input class="ca-field" data-ca-desc maxlength="280" ' +
+        'placeholder="Adicionar Descrição (opcional)">' +
+        '<p class="ca-label">Opções</p>' +
+        '<div data-ca-opts>' +
+        '<input class="ca-field" data-ca-opt maxlength="100" ' +
+        'placeholder="Opção">' +
+        '<input class="ca-field" data-ca-opt maxlength="100" ' +
+        'placeholder="Opção"></div>' +
+        '<button type="button" class="ca-big-btn" data-ca-add-opt>' +
+        '<span style="font-size:20px;padding:0 8px">+</span><span>' +
+        'Adicionar uma Opção<small>Adicione até 12 opções</small>' +
+        '</span></button>' +
+        '<p class="ca-label">Configurações</p>' +
+        toggleRow('showVoters', 'Mostrar Quem Votou',
+          'Mostrar nomes de quem votou em cada opção', true) +
+        toggleRow('multiple', 'Permitir Várias Respostas',
+          'É possível selecionar várias opções', false) +
+        toggleRow('allowAdd', 'Permitir Adição de Opções',
+          'Participantes podem sugerir novas opções', false) +
+        toggleRow('allowChange', 'Alteração de Votos',
+          'Permitir alterações de votos', true) +
+        toggleRow('shuffle', 'Embaralhar Opções',
+          'As respostas têm ordem aleatória para cada usuário', false) +
+        toggleRow('quiz', 'Definir Resposta Correta',
+          'A primeira opção é a correta (quiz)', false) +
+        '<p class="ca-label">Duração (opcional)</p>' +
+        '<input class="ca-field" data-ca-duration type="number" ' +
+        'min="1" max="10080" placeholder="Minutos até encerrar">';
+      toggles = wireToggles(body);
+      body.querySelector('[data-ca-add-opt]').addEventListener(
+        'click', function () {
+          var opts = body.querySelectorAll('[data-ca-opt]');
+          if (opts.length >= 12) {
+            toast('Máximo de 12 opções.'); return;
+          }
+          var input = document.createElement('input');
+          input.className = 'ca-field';
+          input.dataset.caOpt = '';
+          input.maxLength = 100;
+          input.placeholder = 'Opção';
+          body.querySelector('[data-ca-opts]').appendChild(input);
+          input.focus();
+        });
+    }, async function (sendBtn) {
+      var body = document.querySelector('.ca-sheet-body');
+      var q = body.querySelector('[data-ca-q]').value.trim();
+      var desc = body.querySelector('[data-ca-desc]').value.trim();
+      var opts = Array.prototype.map.call(
+        body.querySelectorAll('[data-ca-opt]'),
+        function (i) { return i.value.trim(); }).filter(Boolean);
+      if (!q) { sheetErr(body, 'Escreva a pergunta.'); return; }
+      if (opts.length < 2) {
+        sheetErr(body, 'Coloque pelo menos 2 opções.'); return;
+      }
+      var dur = Number(body.querySelector('[data-ca-duration]').value);
+      sendBtn.disabled = true;
+      try {
+        await sendRich({ kind: 'poll', poll: {
+          question: q, description: desc, options: opts,
+          showVoters: !!toggles.showVoters,
+          multiple: !!toggles.multiple,
+          allowAdd: !!toggles.allowAdd,
+          allowChange: !!toggles.allowChange,
+          shuffle: !!toggles.shuffle,
+          correctIndexes: toggles.quiz ? [0] : [],
+          durationMin: dur > 0 ? dur : null
+        } }, 'Enquete: ' + q + '\n' + opts.map(function (o, i) {
+          return (i + 1) + '. ' + o;
+        }).join('\n'));
+        closeSheet();
+      } catch (e) {
+        sendBtn.disabled = false;
+        sheetErr(body, e.message);
+      }
+    });
+  }
+
+  function tabLista() {
+    openSheet('Nova Lista', 'lista', function (body) {
+      body.innerHTML =
+        '<input class="ca-field" data-ca-title maxlength="120" ' +
+        'placeholder="Título da lista">' +
+        '<p class="ca-label">Itens</p>' +
+        '<div data-ca-items>' +
+        '<input class="ca-field" data-ca-item maxlength="120" ' +
+        'placeholder="Item">' +
+        '<input class="ca-field" data-ca-item maxlength="120" ' +
+        'placeholder="Item"></div>' +
+        '<button type="button" class="ca-big-btn" data-ca-add-item>' +
+        '<span style="font-size:20px;padding:0 8px">+</span><span>' +
+        'Adicionar item<small>Até 30 itens; todo mundo pode marcar' +
+        '</small></span></button>';
+      body.querySelector('[data-ca-add-item]').addEventListener(
+        'click', function () {
+          if (body.querySelectorAll('[data-ca-item]').length >= 30) {
+            toast('Máximo de 30 itens.'); return;
+          }
+          var input = document.createElement('input');
+          input.className = 'ca-field';
+          input.dataset.caItem = '';
+          input.maxLength = 120;
+          input.placeholder = 'Item';
+          body.querySelector('[data-ca-items]').appendChild(input);
+          input.focus();
+        });
+    }, async function (sendBtn) {
+      var body = document.querySelector('.ca-sheet-body');
+      var title = body.querySelector('[data-ca-title]').value.trim();
+      var items = Array.prototype.map.call(
+        body.querySelectorAll('[data-ca-item]'),
+        function (i) { return i.value.trim(); }).filter(Boolean);
+      if (!title) { sheetErr(body, 'Dá um título para a lista.'); return; }
+      if (!items.length) {
+        sheetErr(body, 'Coloque pelo menos 1 item.'); return;
+      }
+      sendBtn.disabled = true;
+      try {
+        await sendRich({ kind: 'checklist',
+          checklist: { title: title, items: items } },
+          'Lista: ' + title + '\n' + items.map(function (i) {
+            return '☐ ' + i;
+          }).join('\n'));
+        closeSheet();
+      } catch (e) {
+        sendBtn.disabled = false;
+        sheetErr(body, e.message);
+      }
+    });
+  }
+
+  function tabAudio() {
+    openSheet('Áudio', 'audio', function (body) {
+      body.innerHTML =
+        '<p class="ca-note" style="padding-top:26px">Grave um áudio ' +
+        'nesta conversa, igual mensagem de voz.</p>' +
+        '<div style="text-align:center;padding:14px">' +
+        '<button type="button" class="ca-shutter" data-ca-rec ' +
+        'style="background:#1d9bf0;border-color:rgba(127,127,127,.4)!important" ' +
+        'aria-label="Gravar"></button>' +
+        '<p data-ca-rec-status style="font-weight:600;margin:14px 0 0">' +
+        'Toque para gravar</p></div>' +
+        '<div data-ca-rec-preview></div>';
+      var btn = body.querySelector('[data-ca-rec]');
+      var status = body.querySelector('[data-ca-rec-status]');
+      var recorder = null, chunks = [], startedAt = 0, timer = null;
+      btn.addEventListener('click', async function () {
+        if (recorder && recorder.state === 'recording') {
+          recorder.stop(); return;
+        }
+        if (!navigator.mediaDevices ||
+            !navigator.mediaDevices.getUserMedia ||
+            typeof MediaRecorder === 'undefined') {
+          sheetErr(body, 'Este aparelho não permite gravar áudio ' +
+            'no navegador.');
+          return;
+        }
+        try {
+          var stream = await navigator.mediaDevices
+            .getUserMedia({ audio: true });
+          chunks = [];
+          recorder = new MediaRecorder(stream);
+          recorder.ondataavailable = function (e) {
+            if (e.data.size) chunks.push(e.data);
+          };
+          recorder.onstop = function () {
+            clearInterval(timer);
+            stream.getTracks().forEach(function (t) { t.stop(); });
+            btn.classList.remove('rec');
+            var dur = (Date.now() - startedAt) / 1000;
+            var blob = new Blob(chunks,
+              { type: recorder.mimeType || 'audio/webm' });
+            status.textContent = 'Gravado · ' + fmtDur(dur);
+            var prev = body.querySelector('[data-ca-rec-preview]');
+            prev.innerHTML =
+              '<audio controls src="' + URL.createObjectURL(blob) +
+              '" style="width:100%"></audio>' +
+              '<button type="button" class="ca-big-btn" ' +
+              'data-ca-rec-send style="justify-content:center;' +
+              'background:#1d9bf0;color:#fff;margin-top:10px">' +
+              'Enviar áudio</button>';
+            prev.querySelector('[data-ca-rec-send]')
+              .addEventListener('click', async function () {
+                this.disabled = true;
+                this.textContent = 'Enviando…';
+                try {
+                  var ext = (blob.type.indexOf('mp4') >= 0 ||
+                    blob.type.indexOf('m4a') >= 0) ? 'm4a' : 'webm';
+                  var url = await uploadRaw(blob, blob.type);
+                  await sendRich({ kind: 'audio', attachmentUrl: url,
+                    attachmentName: 'audio.' + ext,
+                    durationSec: Math.round(dur) },
+                    'Áudio: ' + API + url);
+                  closeSheet();
+                } catch (e) { sheetErr(body, e.message); }
+              });
+          };
+          startedAt = Date.now();
+          recorder.start();
+          btn.classList.add('rec');
+          status.innerHTML = '<span class="ca-rec-dot"></span> ' +
+            'Gravando 0:00 — toque para parar';
+          timer = setInterval(function () {
+            status.innerHTML = '<span class="ca-rec-dot"></span> ' +
+              'Gravando ' + fmtDur((Date.now() - startedAt) / 1000) +
+              ' — toque para parar';
+          }, 500);
+        } catch (e) {
+          sheetErr(body, 'Sem permissão de microfone não dá para ' +
+            'gravar. Libere nas configurações do navegador.');
+        }
+      });
+    });
+  }
+
+  /* ---------- camera propria fullscreen + editor ---------- */
+  async function openCamera() {
+    if (!navigator.mediaDevices ||
+        !navigator.mediaDevices.getUserMedia) {
+      toast('Sem câmera neste aparelho — use a galeria.');
+      openAttach('galeria');
+      return;
+    }
+    var mode = 'foto', facing = 'environment', stream = null;
+    var recorder = null, chunks = [], recStarted = 0;
+    var el = document.createElement('div');
+    el.className = 'ca-cam';
+    el.innerHTML =
+      '<div class="ca-cam-top">' +
+      '<button type="button" class="ca-cam-btn" data-ca-cam-x ' +
+      'aria-label="Fechar câmera">' + ICON.x + '</button>' +
+      '<span data-ca-cam-status style="font-weight:600"></span>' +
+      '<button type="button" class="ca-cam-btn" data-ca-flip ' +
+      'aria-label="Virar câmera"><svg viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15.36-6.36L21 8"/>' +
+      '<path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.36 6.36L3 16"/>' +
+      '<path d="M3 21v-5h5"/></svg></button></div>' +
+      '<video autoplay playsinline muted></video>' +
+      '<div class="ca-cam-bottom">' +
+      '<div class="ca-cam-zoom">' +
+      '<button type="button" data-ca-zoom="0.5">0.5</button>' +
+      '<button type="button" class="on" data-ca-zoom="1">1×</button>' +
+      '<button type="button" data-ca-zoom="2">2</button></div>' +
+      '<div class="ca-cam-row">' +
+      '<span style="width:74px"></span>' +
+      '<button type="button" class="ca-shutter" data-ca-shutter ' +
+      'aria-label="Capturar"></button>' +
+      '<span style="width:74px"></span></div>' +
+      '<div class="ca-cam-modes">' +
+      '<button type="button" data-ca-mode="video">VÍDEO</button>' +
+      '<button type="button" class="on" data-ca-mode="foto">FOTO</button>' +
+      '</div></div>';
+    document.body.appendChild(el);
+    var video = el.querySelector('video');
+    var status = el.querySelector('[data-ca-cam-status]');
+    function stopStream() {
+      if (stream) stream.getTracks().forEach(function (t) { t.stop(); });
+      stream = null;
+    }
+    function close() { stopStream(); el.remove(); }
+    async function start() {
+      stopStream();
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: facing }, audio: mode === 'video'
+        });
+        video.srcObject = stream;
+        status.textContent = '';
+      } catch (e) {
+        status.textContent = '';
+        close();
+        toast('Sem permissão de câmera. Libere nas configurações ' +
+          'do navegador ou use a galeria.');
+        openAttach('galeria');
+      }
+    }
+    el.querySelector('[data-ca-cam-x]').addEventListener('click', close);
+    el.querySelector('[data-ca-flip]').addEventListener('click',
+      function () {
+        facing = facing === 'environment' ? 'user' : 'environment';
+        start();
+      });
+    el.querySelectorAll('[data-ca-mode]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        mode = b.dataset.caMode;
+        el.querySelectorAll('[data-ca-mode]').forEach(function (x) {
+          x.classList.toggle('on', x === b);
+        });
+        start();
+      });
+    });
+    el.querySelectorAll('[data-ca-zoom]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        el.querySelectorAll('[data-ca-zoom]').forEach(function (x) {
+          x.classList.toggle('on', x === b);
+        });
+        var z = Number(b.dataset.caZoom);
+        var track = stream && stream.getVideoTracks()[0];
+        var caps = track && track.getCapabilities
+          ? track.getCapabilities() : {};
+        if (track && caps.zoom) {
+          try {
+            await track.applyConstraints({
+              advanced: [{ zoom: Math.min(caps.zoom.max,
+                Math.max(caps.zoom.min, z)) }]
+            });
+            video.style.transform = '';
+            return;
+          } catch (e) { /* cai no zoom visual */ }
+        }
+        video.style.transform = z === 1 ? '' : 'scale(' + z + ')';
+      });
+    });
+    var shutter = el.querySelector('[data-ca-shutter]');
+    shutter.addEventListener('click', function () {
+      if (mode === 'foto') {
+        var c = document.createElement('canvas');
+        c.width = video.videoWidth || 1280;
+        c.height = video.videoHeight || 720;
+        c.getContext('2d').drawImage(video, 0, 0, c.width, c.height);
+        close();
+        openEditor(c);
+        return;
+      }
+      if (recorder && recorder.state === 'recording') {
+        recorder.stop(); return;
+      }
+      if (typeof MediaRecorder === 'undefined') {
+        toast('Este aparelho não grava vídeo no navegador.');
+        return;
+      }
+      chunks = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = function (e) {
+        if (e.data.size) chunks.push(e.data);
+      };
+      recorder.onstop = async function () {
+        shutter.classList.remove('rec');
+        var dur = (Date.now() - recStarted) / 1000;
+        var blob = new Blob(chunks,
+          { type: recorder.mimeType || 'video/webm' });
+        close();
+        if (blob.size > 15 * 1048576) {
+          toast('Vídeo maior que 15 MB. Grave um mais curto.');
+          return;
+        }
+        toast('Enviando vídeo…');
+        try {
+          var url = await uploadRaw(blob, blob.type);
+          await sendRich({ kind: 'video', attachmentUrl: url,
+            attachmentName: 'video.' +
+              (blob.type.indexOf('mp4') >= 0 ? 'mp4' : 'webm'),
+            durationSec: Math.round(dur) }, 'Vídeo: ' + API + url);
+          toast('Vídeo enviado');
+        } catch (e) { toast(e.message); }
+      };
+      recStarted = Date.now();
+      recorder.start();
+      shutter.classList.add('rec');
+      status.textContent = 'Gravando… toque para parar';
+    });
+    start();
+  }
+
+  /* Personalizar imagem fullscreen: girar, filtros, legenda */
+  function openEditor(sourceCanvas) {
+    var rotation = 0, filter = 'none';
+    var el = document.createElement('div');
+    el.className = 'ca-cam';
+    el.innerHTML =
+      '<div class="ca-cam-top">' +
+      '<button type="button" class="ca-cam-btn" data-ca-ed-x ' +
+      'aria-label="Fechar">' + ICON.x + '</button>' +
+      '<span style="font-weight:700">Personalizar imagem</span>' +
+      '<button type="button" class="ca-sheet-send on" data-ca-ed-send>' +
+      'Enviar</button></div>' +
+      '<div class="ca-editor-img"></div>' +
+      '<div class="ca-editor-tools">' +
+      '<button type="button" data-ca-ed-rotate>Girar</button>' +
+      '<button type="button" class="on" data-ca-ed-filter="none">Normal</button>' +
+      '<button type="button" data-ca-ed-filter="grayscale(1)">Preto e branco</button>' +
+      '<button type="button" data-ca-ed-filter="sepia(.7)">Sépia</button>' +
+      '<button type="button" data-ca-ed-filter="saturate(1.7)">Vivo</button>' +
+      '<button type="button" data-ca-ed-filter="contrast(1.25) brightness(1.05)">Contraste</button>' +
+      '</div>' +
+      '<div style="padding:4px 16px calc(16px + env(safe-area-inset-bottom))">' +
+      '<input class="ca-field" data-ca-ed-caption maxlength="2000" ' +
+      'placeholder="Legenda (opcional)" ' +
+      'style="background:rgba(60,60,66,.9);color:#fff;margin:0"></div>';
+    document.body.appendChild(el);
+    var holder = el.querySelector('.ca-editor-img');
+    function render() {
+      var c = document.createElement('canvas');
+      var swap = rotation % 180 !== 0;
+      c.width = swap ? sourceCanvas.height : sourceCanvas.width;
+      c.height = swap ? sourceCanvas.width : sourceCanvas.height;
+      var ctx = c.getContext('2d');
+      ctx.filter = filter;
+      ctx.translate(c.width / 2, c.height / 2);
+      ctx.rotate(rotation * Math.PI / 180);
+      ctx.drawImage(sourceCanvas, -sourceCanvas.width / 2,
+        -sourceCanvas.height / 2);
+      holder.innerHTML = '';
+      holder.appendChild(c);
+      return c;
+    }
+    var current = render();
+    el.querySelector('[data-ca-ed-x]').addEventListener('click',
+      function () { el.remove(); });
+    el.querySelector('[data-ca-ed-rotate]').addEventListener('click',
+      function () {
+        rotation = (rotation + 90) % 360;
+        current = render();
+      });
+    el.querySelectorAll('[data-ca-ed-filter]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        filter = b.dataset.caEdFilter;
+        el.querySelectorAll('[data-ca-ed-filter]').forEach(
+          function (x) { x.classList.toggle('on', x === b); });
+        current = render();
+      });
+    });
+    el.querySelector('[data-ca-ed-send]').addEventListener('click',
+      async function () {
+        var btn = this;
+        btn.disabled = true;
+        btn.textContent = 'Enviando…';
+        try {
+          var blob = await new Promise(function (resolve) {
+            var scale = Math.min(1, 1600 /
+              Math.max(current.width, current.height));
+            if (scale >= 1) {
+              current.toBlob(resolve, 'image/jpeg', 0.85);
+              return;
+            }
+            var c2 = document.createElement('canvas');
+            c2.width = Math.round(current.width * scale);
+            c2.height = Math.round(current.height * scale);
+            c2.getContext('2d').drawImage(current, 0, 0,
+              c2.width, c2.height);
+            c2.toBlob(resolve, 'image/jpeg', 0.85);
+          });
+          var url = await uploadRaw(blob, 'image/jpeg');
+          await sendRich({
+            text: el.querySelector('[data-ca-ed-caption]')
+              .value.trim(),
+            imageUrl: url, imageW: current.width,
+            imageH: current.height
+          }, API + url);
+          el.remove();
+        } catch (e) {
+          btn.disabled = false;
+          btn.textContent = 'Enviar';
+          toast(e.message);
+        }
+      });
+  }
+
+  /* ---------- loop de melhoria (leve) ---------- */
+  function tick() {
+    try {
+      unifyList();
+      lightenWall();
+      headerButton();
+      enhanceDetails();
+      enhanceRoomComposer();
+      enhanceDmComposer();
+      if (inRoom()) refreshRich(false);
+    } catch (e) { /* nunca quebrar a pagina */ }
+  }
+  setInterval(tick, 900);
+  tick();
+})();
+
+  /* ---------- figurinhas: Flye / Imgflip / GIPHY / MemeStack ----------
+     Imgflip get_memes e MemeStack /v1 sao publicos sem chave.
+     Flye.win e GIPHY exigem chave: usa a chave do proprio usuario,
+     guardada so neste aparelho; nenhuma chave de terceiro embutida. */
+  var stickerCss = document.createElement('style');
+  stickerCss.textContent = [
+    '.ca-stk-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}',
+    '.ca-stk-item{border:none!important;background:rgba(127,127,127,.14);border-radius:14px;padding:6px;cursor:pointer;aspect-ratio:1;display:flex;align-items:center;justify-content:center;overflow:hidden}',
+    '.ca-stk-item img{max-width:100%;max-height:100%;border-radius:8px}',
+    '.ca-stk-search{display:flex;gap:8px;margin-bottom:12px}',
+    '.ca-stk-search .ca-field{margin:0;flex:1}',
+    '.ca-stk-search button{border:none!important;background:#1d9bf0;color:#fff;font-family:inherit;font-weight:700;border-radius:14px;padding:0 18px;cursor:pointer}',
+    '.ca-sticker-msg{width:150px;max-width:60vw;border-radius:12px;display:block}',
+    '.ca-name-sticker{width:22px;height:22px;object-fit:contain;vertical-align:-5px;margin-left:4px}',
+    '.ca-src-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}',
+    '.ca-src-tabs button{border:none!important;background:rgba(127,127,127,.18);color:inherit;font-family:inherit;font-weight:600;font-size:13.5px;padding:8px 14px;border-radius:999px;cursor:pointer}',
+    '.ca-src-tabs button.on{background:#1d9bf0;color:#fff}'
+  ].join('\n');
+  document.head.appendChild(stickerCss);
+
+  var stickerCache = {};
+  async function stickerFetch(source, q) {
+    var key = source + ':' + q;
+    if (stickerCache[key]) return stickerCache[key];
+    var items = [];
+    if (source === 'imgflip') {
+      var r = await fetch('https://api.imgflip.com/get_memes');
+      var d = await r.json();
+      items = ((d.data && d.data.memes) || [])
+        .filter(function (m) {
+          return !q || m.name.toLowerCase().indexOf(q) >= 0;
+        }).slice(0, 30)
+        .map(function (m) {
+          return { url: m.url, name: m.name, source: 'imgflip' };
+        });
+    } else if (source === 'memestack') {
+      var u = 'https://api.memestack.ai/v1/images/search?limit=24' +
+        '&kind=meme' + (q ? '&q=' + encodeURIComponent(q) : '');
+      var r2 = await fetch(u);
+      if (!r2.ok) throw new Error('MemeStack não respondeu agora.');
+      var d2 = await r2.json();
+      items = (d2.images || []).map(function (i) {
+        return { url: i.image_url, thumb: i.thumbnail_url || i.image_url,
+          name: i.caption || 'Meme', source: 'memestack' };
+      }).filter(function (i) { return i.url; });
+    } else if (source === 'flye') {
+      var fk = '';
+      try { fk = localStorage.getItem('scorp_flye_key') || ''; } catch (e) {}
+      if (!fk) throw new Error('__needkey_flye');
+      var r3 = await fetch('https://flye.win/v1/stickers/search?q=' +
+        encodeURIComponent(q || 'feliz') + '&limit=24',
+        { headers: { Authorization: 'Bearer ' + fk } });
+      if (!r3.ok) throw new Error('Flye não aceitou a chave ou não respondeu.');
+      var d3 = await r3.json();
+      var list = d3.stickers || d3.results || d3.data || [];
+      items = list.map(function (s) {
+        return { url: s.url || s.link || s.image_url || s.media_url,
+          name: s.name || s.title || 'Figurinha', source: 'flye' };
+      }).filter(function (i) { return i.url; });
+    } else if (source === 'giphy') {
+      var gk = '';
+      try { gk = localStorage.getItem('scorp_giphy_key') || ''; } catch (e) {}
+      if (!gk) throw new Error('__needkey_giphy');
+      var gu = 'https://api.giphy.com/v1/gifs/' +
+        (q ? 'search' : 'trending') + '?api_key=' +
+        encodeURIComponent(gk) + '&limit=24&rating=pg-13' +
+        (q ? '&q=' + encodeURIComponent(q) : '');
+      var r4 = await fetch(gu);
+      if (!r4.ok) throw new Error('GIPHY não aceitou a chave ou não respondeu.');
+      var d4 = await r4.json();
+      items = (d4.data || []).map(function (g) {
+        var img = g.images && (g.images.fixed_width || g.images.original);
+        return { url: img && img.url, name: g.title || 'GIF',
+          source: 'giphy' };
+      }).filter(function (i) { return i.url; });
+    }
+    stickerCache[key] = items;
+    return items;
+  }
+
+  /* mode: 'send' envia na conversa; 'name' escolhe figurinha do nome */
+  function openStickers() { openStickerPanel('send'); }
+  function openStickerPanel(mode) {
+    var sources = [
+      ['flye', 'Figurinhas'], ['imgflip', 'Memes'],
+      ['giphy', 'GIFs'], ['memestack', 'Memes estáticos']
+    ];
+    var current = 'imgflip';
+    openSheet(mode === 'name'
+      ? 'Figurinha ao lado do nome' : 'Figurinhas', null,
+      function (body) {
+        body.innerHTML =
+          '<div class="ca-src-tabs">' + sources.map(function (s) {
+            return '<button type="button" data-ca-src="' + s[0] + '"' +
+              (s[0] === current ? ' class="on"' : '') + '>' + s[1] +
+              '</button>';
+          }).join('') + '</div>' +
+          '<div class="ca-stk-search">' +
+          '<input class="ca-field" data-ca-stk-q ' +
+          'placeholder="Buscar…"><button type="button" ' +
+          'data-ca-stk-go>Buscar</button></div>' +
+          '<div data-ca-stk-area></div>' +
+          '<p class="ca-note">Fontes: Flye.win, Imgflip, GIPHY e ' +
+          'MemeStack. A imagem vem da fonte, sem ocupar o servidor ' +
+          'da Scorp.</p>';
+        var area = body.querySelector('[data-ca-stk-area]');
+        var input = body.querySelector('[data-ca-stk-q]');
+        async function load() {
+          var q = input.value.trim().toLowerCase();
+          area.innerHTML = '<p class="ca-note">Carregando…</p>';
+          try {
+            var items = await stickerFetch(current, q);
+            if (!items.length) {
+              area.innerHTML = '<p class="ca-note">Nada encontrado ' +
+                'aqui. Tenta outro termo.</p>';
+              return;
+            }
+            area.innerHTML = '<div class="ca-stk-grid">' +
+              items.map(function (it, i) {
+                return '<button type="button" class="ca-stk-item" ' +
+                  'data-i="' + i + '" title="' + esc(it.name) + '">' +
+                  '<img loading="lazy" src="' +
+                  esc(it.thumb || it.url) + '" alt="' +
+                  esc(it.name) + '" onerror="this.parentNode.remove()">' +
+                  '</button>';
+              }).join('') + '</div>';
+            area.querySelectorAll('.ca-stk-item').forEach(
+              function (el) {
+                el.addEventListener('click', async function () {
+                  var it = items[Number(el.dataset.i)];
+                  try {
+                    if (mode === 'name') {
+                      await api('/api/me/name-sticker', 'PATCH',
+                        { url: it.url, source: it.source });
+                      toast('Figurinha do nome atualizada');
+                    } else {
+                      await sendRich({ kind: 'sticker',
+                        stickerUrl: it.url, stickerSource: it.source },
+                        it.url);
+                    }
+                    closeSheet();
+                    refreshRich(true);
+                  } catch (e) {
+                    if (e.status === 403)
+                      sheetErr(body, 'Figurinha ao lado do nome é ' +
+                        'só Premium. Ative o Premium ou use um ' +
+                        'código de acesso.');
+                    else sheetErr(body, e.message);
+                  }
+                });
+              });
+          } catch (e) {
+            if (String(e.message).indexOf('__needkey_') === 0) {
+              var src = e.message.replace('__needkey_', '');
+              var label = src === 'flye' ? 'Flye.win' : 'GIPHY';
+              area.innerHTML = '<p class="ca-note">A fonte ' + label +
+                ' exige chave própria. Cole a sua chave — fica só ' +
+                'neste aparelho, nunca vai para o servidor.</p>' +
+                '<div class="ca-stk-search">' +
+                '<input class="ca-field" data-ca-key ' +
+                'placeholder="Sua chave ' + label + '">' +
+                '<button type="button" data-ca-key-save>Salvar</button>' +
+                '</div>';
+              area.querySelector('[data-ca-key-save]')
+                .addEventListener('click', function () {
+                  var v = area.querySelector('[data-ca-key]')
+                    .value.trim();
+                  if (!v) return;
+                  try {
+                    localStorage.setItem('scorp_' + src + '_key', v);
+                  } catch (err) {}
+                  load();
+                });
+            } else {
+              area.innerHTML = '<p class="ca-note">' +
+                esc(e.message) + '</p>';
+            }
+          }
+        }
+        body.querySelectorAll('[data-ca-src]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            current = b.dataset.caSrc;
+            body.querySelectorAll('[data-ca-src]').forEach(
+              function (x) {
+                x.classList.toggle('on', x === b);
+              });
+            load();
+          });
+        });
+        body.querySelector('[data-ca-stk-go]').addEventListener(
+          'click', load);
+        input.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') load();
+        });
+        load();
+      });
+  }
+
+  /* figurinha na bolha + ao lado do nome no chat */
+  var paintRichBase = paintRich;
+  paintRich = function () {
+    paintRichBase();
+    document.querySelectorAll('[data-fn-msg]').forEach(function (row) {
+      var m = richCache.byId[row.dataset.fnMsg];
+      if (!m) return;
+      var bubble = row.querySelector('.fn-room-bubble');
+      if (!bubble) return;
+      if (m.authorNameSticker && m.authorNameSticker.url &&
+          !bubble.querySelector('.ca-name-sticker')) {
+        var img = document.createElement('img');
+        img.className = 'ca-name-sticker';
+        img.src = m.authorNameSticker.url;
+        img.alt = '';
+        img.title = 'Figurinha Premium';
+        var author = bubble.querySelector('.fn-room-author');
+        if (author) author.appendChild(img);
+      }
+      if (m.kind === 'sticker' && m.stickerUrl &&
+          !bubble.querySelector('.ca-sticker-msg')) {
+        var simg = document.createElement('img');
+        simg.className = 'ca-sticker-msg';
+        simg.src = m.stickerUrl;
+        simg.alt = 'Figurinha';
+        simg.loading = 'lazy';
+        var time = bubble.querySelector('.fn-room-time');
+        if (time) bubble.insertBefore(simg, time);
+        else bubble.appendChild(simg);
+      }
+    });
+  };
+
+  /* escolher em Personalizar (Configurações) */
+  function enhancePersonalize() {
+    var sec = document.getElementById('fn-pers');
+    if (!sec || sec.querySelector('.ca-name-sticker-sec')) return;
+    var snap = null;
+    try {
+      snap = JSON.parse(localStorage.getItem(
+        'scorp_session_snapshot_v1') || 'null');
+    } catch (e) {}
+    var user = snap && snap.user ? snap.user : {};
+    var prem = user.premiumTier === 'premium' &&
+      user.premiumExpiresAt &&
+      Date.parse(user.premiumExpiresAt) > Date.now();
+    var box = document.createElement('div');
+    box.className = 'ca-name-sticker-sec';
+    box.innerHTML = '<h3>Figurinha ao lado do nome</h3><p>' +
+      (prem
+        ? 'Aparece ao lado do seu nome no perfil e no chat. ' +
+          'Benefício Premium ativo. Se o Premium expirar, ela ' +
+          'some e volta ao renovar.'
+        : 'Só no Premium: uma figurinha ao lado do seu nome no ' +
+          'perfil e no chat.') + '</p>' +
+      '<div class="fn-pers-row">' +
+      (user.nameSticker && user.nameSticker.url
+        ? '<img class="ca-name-sticker" style="width:34px;height:34px" src="' +
+          esc(user.nameSticker.url) + '" alt="">' : '') +
+      '<button type="button" class="fn-pers-opt" data-ca-pick-name>' +
+      (prem ? 'Escolher figurinha' : 'Ver Premium e código de acesso') +
+      '</button>' +
+      (prem && user.nameSticker
+        ? '<button type="button" class="fn-pers-opt" ' +
+          'data-ca-remove-name>Remover</button>' : '') +
+      '</div>';
+    sec.appendChild(box);
+    box.querySelector('[data-ca-pick-name]').addEventListener(
+      'click', function () {
+        if (!prem) { location.hash = '#premium'; return; }
+        openStickerPanel('name');
+      });
+    var rm = box.querySelector('[data-ca-remove-name]');
+    if (rm) rm.addEventListener('click', async function () {
+      try {
+        await api('/api/me/name-sticker', 'PATCH', { url: null });
+        toast('Figurinha removida');
+        box.remove();
+      } catch (e) { toast(e.message); }
+    });
+  }
+  setInterval(function () {
+    try { enhancePersonalize(); } catch (e) {}
+  }, 1200);
