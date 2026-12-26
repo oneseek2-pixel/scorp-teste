@@ -991,8 +991,17 @@
           '</span>' +
           '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
           'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
-          'align-items:center;justify-content:center">✕</button>'
-        : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar">←</button>' +
+          'align-items:center;justify-content:center">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+        : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar" ' +
+          'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
+          'align-items:center;justify-content:center">' +
+          '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+          'stroke-linejoin="round"><path d="m12 19-7-7 7-7"/>' +
+          '<path d="M19 12H5"/></svg></button>' +
           '<span class="x-header-title" style="flex:1">' + esc(ROUTES[route]) + '</span>') +
       (route === 'articles'
         ? '<button type="button" class="x-btn x-btn-sm x-btn-primary fn-write-article">Escrever</button>'
@@ -1047,13 +1056,11 @@
     if (fnBack) fnBack.addEventListener('click', function () {
       closePage(); location.hash = '#home';
     });
-    /* Skeleton so se demorar: cache quente pinta sem flash. */
-    setTimeout(function () {
-      if (seq !== renderSeq || fnPendingRoute !== route) return;
-      var bodyEl = page.querySelector('.scorp-subpage-body');
-      if (bodyEl && !bodyEl.children.length)
-        bodyEl.innerHTML = feedSkeletonHtml();
-    }, 150);
+    /* Skeleton imediato: nunca tela preta vazia esperando estado
+       (QA 23:08 Premium). Cache quente repinta por cima. */
+    var bodyNow = page.querySelector('.scorp-subpage-body');
+    if (bodyNow && !bodyNow.children.length)
+      bodyNow.innerHTML = feedSkeletonHtml();
   }
   async function renderPage(route) {
     /* FAB fora desde o clique, nao so quando a pagina pinta
@@ -4463,6 +4470,127 @@
       return u ? u.username : null;
     } catch (e) { return null; }
   }
+  /* FAB da DM (dono 23:18): modal com Nova conversa/Novo grupo/
+     Novo canal juntos, abrindo na direcao do botao (origem nele,
+     fecha voltando para ele). Grupo/canal saem do topo da lista. */
+  function openDmCreateMenu(fab) {
+    if (!token()) { location.hash = '#home'; return; }
+    var r = fab.getBoundingClientRect();
+    var modal = openModal('Nova conversa',
+      '<div class="fn-dm-create-menu">' +
+      '<button type="button" data-dm-create="dm">' +
+        '<strong>Nova conversa</strong>' +
+        '<small>Mensagem privada com uma pessoa</small></button>' +
+      '<button type="button" data-dm-create="group">' +
+        '<strong>Novo grupo</strong>' +
+        '<small>Todo mundo conversa junto</small></button>' +
+      '<button type="button" data-dm-create="channel">' +
+        '<strong>Novo canal</strong>' +
+        '<small>Só dono e admins publicam</small></button></div>');
+    var box = modal.querySelector('.x-modal') || modal;
+    box.classList.add('fn-from-fab');
+    box.style.transformOrigin =
+      Math.round(r.left + r.width / 2) + 'px ' +
+      Math.round(r.top + r.height / 2) + 'px';
+    modal.querySelectorAll('[data-dm-create]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var kind = b.dataset.dmCreate;
+        closeModal();
+        setTimeout(function () {
+          if (kind === 'dm') location.hash = '#new-message';
+          else openCreateRoom(kind);
+        }, 80);
+      });
+    });
+  }
+  /* ---------- Emotes animados + links azuis (dono 23:22) ----------
+     Texto exibido: link vira azul clicavel abrindo EXTERNO, emoji
+     conhecido ganha animacao leve. DOM walker sobre texto puro
+     (nunca innerHTML de texto do usuario: sem XSS), idempotente,
+     fora de codigo/mencao/hashtag/link ja existente. */
+  var FN_EMOTE_CLASS = {
+    '❤️':'pulse','❤':'pulse','💙':'pulse','💜':'pulse','🧡':'pulse',
+    '💛':'pulse','💚':'pulse','🖤':'pulse','🤍':'pulse','💔':'pulse',
+    '🔥':'sway','😂':'bounce','🤣':'bounce','😆':'bounce','😁':'bounce',
+    '👍':'wiggle','👏':'wiggle','🙌':'wiggle','👋':'wiggle',
+    '⭐':'spin','🌟':'spin','✨':'spin','💫':'spin',
+    '😢':'shake','😭':'shake','🥺':'shake',
+    '😍':'pulse','🥰':'pulse','😘':'pulse','🎉':'bounce','🚀':'sway',
+    '👀':'wiggle','💯':'bounce','🙏':'wiggle','😎':'sway','🤔':'sway'
+  };
+  var FN_EMOTE_RE = new RegExp('(' +
+    Object.keys(FN_EMOTE_CLASS).join('|') + ')', 'g');
+  var FN_LINK_RE = /(https?:\/\/[^\s<>"']+|www\.[^\s<>"']+|\b[a-z0-9][a-z0-9-]*(?:\.[a-z0-9][a-z0-9-]*)*\.(?:com\.br|com|net|org|io|dev|app|me|co|br|gg|tv|site|online)(?:\/[^\s<>"']*)?)/gi;
+  function richTextNode(node) {
+    var text = node.nodeValue;
+    if (!text || (!FN_LINK_RE.test(text) && !FN_EMOTE_RE.test(text))) {
+      FN_LINK_RE.lastIndex = 0; FN_EMOTE_RE.lastIndex = 0; return;
+    }
+    FN_LINK_RE.lastIndex = 0; FN_EMOTE_RE.lastIndex = 0;
+    var frag = document.createDocumentFragment();
+    var pos = 0, m;
+    function pushText(t) {
+      if (!t) return;
+      var parts = t.split(FN_EMOTE_RE);
+      parts.forEach(function (part) {
+        if (!part) return;
+        if (FN_EMOTE_CLASS[part]) {
+          var sp = document.createElement('span');
+          sp.className = 'fn-emote fn-emote-' + FN_EMOTE_CLASS[part];
+          sp.textContent = part;
+          frag.appendChild(sp);
+        } else frag.appendChild(document.createTextNode(part));
+      });
+    }
+    while ((m = FN_LINK_RE.exec(text))) {
+      var url = m[0];
+      var trail = '';
+      while (/[.,;:!?)]$/.test(url) &&
+             !(url.endsWith(')') && url.indexOf('(') >= 0)) {
+        trail = url.slice(-1) + trail; url = url.slice(0, -1);
+      }
+      if (!url) continue;
+      pushText(text.slice(pos, m.index));
+      var a = document.createElement('a');
+      a.className = 'fn-rich-link';
+      a.href = /^https?:\/\//i.test(url) ? url : 'https://' + url;
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+      a.textContent = url;
+      frag.appendChild(a);
+      if (trail) pushText(trail);
+      pos = m.index + m[0].length;
+    }
+    pushText(text.slice(pos));
+    node.parentNode.replaceChild(frag, node);
+  }
+  function enhanceRichText() {
+    var roots = document.querySelectorAll(
+      '.x-post-text, .fn-room-text, .x-dm-bubble, ' +
+      '.x-profile-bio, .scorp-profile-bio');
+    roots.forEach(function (root) {
+      if (root.dataset.fnRich === root.textContent) return;
+      root.dataset.fnRich = root.textContent;
+      var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: function (n) {
+          var p = n.parentElement;
+          if (!p || p.closest('a, code, pre, button, .fn-emote, ' +
+              '.x-mention, .x-hashtag, .fn-mention'))
+            return NodeFilter.FILTER_REJECT;
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+      var nodes = [];
+      while (walker.nextNode()) nodes.push(walker.currentNode);
+      nodes.forEach(richTextNode);
+      /* mensagem so com emoji vai maior, estilo chat */
+      var only = root.textContent.trim();
+      var emotes = only.match(FN_EMOTE_RE) || [];
+      FN_EMOTE_RE.lastIndex = 0;
+      if (emotes.length && emotes.join('') === only.replace(/\s/g, ''))
+        root.classList.add('fn-emote-only');
+    });
+  }
   function syncFab() {
     var h = (location.hash || '').replace(/^#\/?/, '');
     var profile = h.match(/^profile\/([\w.]+)/);
@@ -4513,14 +4641,14 @@
         }, 250);
       };
     } else {
-      fab.setAttribute('aria-label', 'Nova mensagem: procurar pessoas para conversar');
+      fab.setAttribute('aria-label', 'Nova conversa, grupo ou canal');
       fab.innerHTML = '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" ' +
         'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
         'stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7' +
         ' 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6' +
         ' 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>' +
         '<path d="M12 8v6M9 11h6"/></svg>';
-      fab.onclick = function () { location.hash = '#new-message'; };
+      fab.onclick = function () { openDmCreateMenu(fab); };
     }
   }
   window.addEventListener('hashchange', function () { setTimeout(syncFab, 350); });
@@ -5673,10 +5801,10 @@
       '") 0 0/260px 260px repeat';
   }
   var DM_WALLS = [
-    { id: 'nenhum', label: 'Padrão', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
-    { id: 'doodles', label: 'Rabiscos', bg: wallDoodleCss('rgba(150,150,175,.34)'), sw: wallDoodleCss('rgba(190,190,215,.65)') + ', #101014' },
+    { id: 'doodles', label: 'Rabiscos (padrão)', bg: wallDoodleCss('rgba(150,150,175,.34)'), sw: wallDoodleCss('rgba(190,190,215,.65)') + ', #101014' },
     { id: 'doodles-roxo', label: 'Rabiscos roxos', bg: wallDoodleCss('rgba(140,110,255,.40)'), sw: wallDoodleCss('rgba(160,130,255,.8)') + ', #14101f' },
     { id: 'doodles-azul', label: 'Rabiscos azuis', bg: wallDoodleCss('rgba(60,160,245,.38)'), sw: wallDoodleCss('rgba(90,180,255,.8)') + ', #0b141d' },
+    { id: 'nenhum', label: 'Liso', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
     { id: 'pontos', label: 'Pontos', bg: 'radial-gradient(rgba(127,127,127,.22) 1.2px, transparent 1.3px) 0 0/22px 22px', sw: 'radial-gradient(rgba(127,127,127,.5) 1.5px, transparent 1.6px) 0 0/12px 12px, rgba(127,127,127,.14)' },
     { id: 'oceano', label: 'Oceano', bg: 'linear-gradient(180deg, rgba(14,165,164,.20), rgba(29,155,240,.10) 55%, transparent)', sw: 'linear-gradient(180deg,#0ea5a4,#1d9bf0)' },
     { id: 'por-do-sol', label: 'Pôr do sol', bg: 'linear-gradient(180deg, rgba(255,122,0,.18), rgba(249,24,128,.12) 55%, transparent)', sw: 'linear-gradient(180deg,#ff7a00,#f91880)' },
@@ -5686,10 +5814,17 @@
     { id: 'foto', label: 'Foto própria', bg: '', sw: 'linear-gradient(135deg,#7856ff,#1d9bf0 55%,#00ba7c)' }
   ];
   function wallLabel(id) {
+    if (!id) return 'Rabiscos (padrão)';
     var w = DM_WALLS.filter(function (x) { return x.id === id; })[0];
-    return w ? w.label : 'Padrão';
+    return w ? w.label : 'Rabiscos (padrão)';
   }
   function wallCss(id, photo) {
+    /* Padrao de toda conversa (dono 23:15): rabiscos para quem
+       nunca escolheu; escolha salva (liso/gradiente/foto) fica. */
+    if (!id) id = 'doodles';
+    if (id === 'doodles' &&
+        document.documentElement.getAttribute('data-theme') === 'light')
+      return wallDoodleCss('rgba(90,100,130,.30)');
     if (id === 'foto' && photo)
       return 'linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),' +
         'url("' + photo + '") center/cover no-repeat';
@@ -5754,7 +5889,7 @@
           ? 'url("' + photo + '") center/cover no-repeat' : w.sw;
         return '<button type="button" class="fn-dm-wall" data-wall="' +
           w.id + '" aria-label="' + esc(w.label) + '" aria-pressed="' +
-          ((current || 'nenhum') === w.id) + '" style="background:' +
+          ((current || 'doodles') === w.id) + '" style="background:' +
           bg + '"><span class="fn-wall-label">' + esc(w.label) +
           '</span></button>';
       }).join('') + '</div>' +
@@ -7096,43 +7231,52 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   function injectPersonalization() { applyPersonalization(); }
 
-  /* Configuracoes = modal compacto sobre a tela atual (dono
-     24/12 17:05): nao abre mais a pagina de Configuracoes.
-     Tocar no menu abre a folha menor sobre a home, botoes
-     menores; Personalizar e opcoes navegam dentro do modal.
-     Opcao profunda carrega o conteudo do bundle dentro da
-     mesma folha compacta, sem pagina visivel atras. */
+  /* Configuracoes = modal grande igual print do dono 25/12 23:08:
+     busca em pilula no topo, X fora da pilula, linhas altas limpas
+     sem subtitulo/divisoria, Conta com @ a direita, divisoria fina
+     so antes do ultimo grupo (Exibicao e acessibilidade). So opcoes
+     reais da Scorp; o 3o campo e palavra-chave da busca (subopcoes),
+     nao aparece na tela. Opcao profunda carrega o conteudo real do
+     bundle dentro da mesma folha; voltar retorna a ESTA lista. */
   var fnSettingsPrevHash = '#home', fnSettingsClosing = false;
   var fnSettingsDeep = false, fnSettingsAllowPage = false;
   var fnSettingsToken = 0;
+  var fnSettingsDeepOpened = false;
+  var fnSettingsListScroll = 0, fnSettingsQuery = '';
   var FN_SET_OPTIONS = [
-    ['account', 'Sua conta', 'Dados, @ exclusivo, senha e sair',
+    ['account', 'Conta', 'sua conta dados nome usuario email telefone senha sair link perfil',
       '<path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'],
-    ['personalizar', 'Personalizar', 'Cor, coração, texto e animações',
-      '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'],
-    ['verification', 'Verificação e planos', 'Assinatura Premium e selos oficiais',
-      '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
-    ['affiliates', 'Afiliados e conta secundária', 'Perfis afiliados e selos',
-      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
-    ['security', 'Segurança e criptografia', 'Criptografia, 2FA e sessões ativas',
-      '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'],
-    ['privacy', 'Privacidade', 'Conta privada, DMs e bloqueios',
+    ['security', 'Segurança e acesso', 'seguranca criptografia 2fa dois fatores sessoes ativas servidor senha acesso',
       '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'],
-    ['display', 'Exibição e acessibilidade', 'Tema, texto e acessibilidade',
-      '<rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" x2="12" y1="17" y2="21"/>'],
-    ['notifications', 'Notificações', 'Alertas e preferências',
+    ['privacy', 'Privacidade e segurança', 'privacidade conta privada mensagens diretas dm bloqueios silenciar amigos proximos confirmacoes leitura filtro',
+      '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>'],
+    ['verification', 'Premium', 'premium verificacao planos assinatura selo azul dourado codigo acesso empresas',
+      '<path d="M6 3h12l4 6-10 13L2 9Z"/><path d="M11 3 8 9l4 13 4-13-3-6"/><path d="M2 9h20"/>'],
+    ['para-criadores', 'Para criadores', 'criadores monetizacao programa carteira premium ganhar publicacao',
+      '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 13v3"/><path d="M12 9v7"/><path d="M17 5v11"/>'],
+    ['notifications', 'Notificações', 'notificacoes alertas curtidas respostas mencoes seguidores spaces silenciar',
       '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'],
-    ['content', 'Conteúdo e interesses', 'Feed, temas e interesses',
-      '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>'],
-    ['spaces-live', 'Spaces e Lives com PC', 'Áudio, lives e transmissão',
+    ['spaces-live', 'Espaços', 'espacos spaces lives audio gravacoes transmissao pc obs estudio',
       '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>'],
-    ['storage', 'Armazenamento e dados', 'Qualidade, rascunhos e limpeza',
+    ['personalizar', 'Personalizar', 'personalizar cor destaque coracao arco perfil anel foto texto animacoes premium',
+      '<circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>'],
+    ['affiliates', 'Afiliados e conta secundária', 'afiliados conta secundaria perfis selos vincular',
+      '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+    ['content', 'Conteúdo e interesses', 'conteudo interesses feed temas categorias regiao algoritmo tendencias',
+      '<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>'],
+    ['storage', 'Armazenamento e dados', 'armazenamento dados qualidade video rascunhos limpeza economia cache',
       '<ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5V19A9 3 0 0 0 21 19V5"/><path d="M3 12A9 3 0 0 0 21 12"/>'],
-    ['open-api', 'API Aberta e Clientes', 'Chaves REST v1',
+    ['open-api', 'API Aberta e Clientes', 'api aberta clientes chaves rest desenvolvedor',
       '<path d="M2 18v3c0 .6.4 1 1 1h4v-3h3v-3h2l1.4-1.4a6.5 6.5 0 1 0-4-4Z"/><circle cx="16.5" cy="7.5" r=".5"/>'],
-    ['about', 'Instalar App e sobre', 'APK, iPhone, termos e versão',
-      '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>']
+    ['about', 'Instalar App e sobre', 'instalar app apk android iphone ios sobre termos versao atalhos teclado ajuda',
+      '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>'],
+    ['display', 'Exibição e acessibilidade', 'exibicao acessibilidade tema branco escuro fonte texto negrito transparencia compacto animacoes swipe',
+      '<circle cx="12" cy="12" r="10"/><path d="M12 18a6 6 0 0 0 0-12v12z"/>', 'last']
   ];
+  function fnSetNorm(t) {
+    return String(t || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
   function fnSettingsBackdrop() {
     var back = document.getElementById('fn-settings-backdrop');
     if (!back) {
@@ -7206,11 +7350,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
   }
   var fnSettingsReturnFocus = null;
-  function openSettingsModal() {
+  function openSettingsModal(restore) {
     if (document.getElementById('fn-settings-modal') ||
         document.querySelector('.fn-settings-sheet')) return;
     if (!/^#settings(\/|$)/.test(location.hash || ''))
       fnSettingsPrevHash = location.hash || '#home';
+    if (!restore) { fnSettingsListScroll = 0; fnSettingsQuery = ''; }
     fnSettingsBackdrop();
     var modal = document.createElement('div');
     modal.id = 'fn-settings-modal';
@@ -7218,29 +7363,66 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', 'Configurações');
+    var chev = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
     modal.innerHTML =
-      '<div class="fn-set-head"><button type="button" id="fn-set-back" ' +
-      'hidden aria-label="Voltar">‹</button>' +
-      '<strong id="fn-set-title">Configurações</strong>' +
+      '<div class="fn-set-head">' +
+      '<button type="button" id="fn-set-back" hidden aria-label="Voltar">' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
+      '<label class="fn-set-search">' +
+      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      'aria-hidden="true"><circle cx="11" cy="11" r="8"/>' +
+      '<path d="m21 21-4.3-4.3"/></svg>' +
+      '<input type="search" id="fn-set-search-input" ' +
+      'placeholder="Configurações de busca" autocomplete="off" ' +
+      'aria-label="Buscar nas configurações"></label>' +
+      '<strong id="fn-set-title" hidden>Personalizar</strong>' +
       '<button type="button" id="fn-settings-close" ' +
       'aria-label="Fechar configurações">' +
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
       'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
       '<path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
-      '<div class="fn-set-list">' + FN_SET_OPTIONS.map(function (o) {
-        return '<button type="button" class="fn-set-row" data-set-opt="' +
-          o[0] + '"><span class="fn-set-ico" aria-hidden="true">' +
-          '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
-          'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+      '<div class="fn-set-list" role="list">' +
+      FN_SET_OPTIONS.map(function (o) {
+        return (o[4] === 'last'
+          ? '<div class="fn-set-divider" aria-hidden="true"></div>' : '') +
+          '<button type="button" class="fn-set-row" role="listitem" ' +
+          'data-set-opt="' + o[0] + '" data-set-search="' +
+          fnSetNorm(o[1] + ' ' + o[2]) + '">' +
+          '<span class="fn-set-ico" aria-hidden="true">' +
+          '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
+          'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
           'stroke-linejoin="round">' + (o[3] || '') + '</svg></span>' +
-          '<span class="fn-set-row-body"><span>' + o[1] +
-          '</span><small>' + o[2] + '</small></span>' +
-          '<span class="fn-set-chev" aria-hidden="true">›</span></button>';
-      }).join('') + '</div>' +
+          '<span class="fn-set-row-label">' + o[1] + '</span>' +
+          (o[0] === 'account'
+            ? '<span class="fn-set-handle" id="fn-set-handle"></span>' : '') +
+          '<span class="fn-set-chev" aria-hidden="true">' + chev +
+          '</span></button>';
+      }).join('') +
+      '<div class="fn-set-empty" hidden>' +
+      '<strong>Nenhuma configuração encontrada</strong>' +
+      '<span>Tente outro termo ou limpe a busca.</span>' +
+      '<button type="button" id="fn-set-clear">Limpar busca</button></div>' +
+      '</div>' +
       '<div class="fn-set-panel" hidden></div>';
     fnSettingsReturnFocus = document.activeElement;
     document.body.appendChild(modal);
+    /* @ real na linha Conta (print): snapshot/estado na hora,
+       servidor confirma em seguida sem deslocar a linha. */
+    var handleEl = modal.querySelector('#fn-set-handle');
+    var snapUser = (sessionSnapshot() || {}).user || {};
+    var knownHandle = snapUser.username || myHandle() || '';
+    if (handleEl && knownHandle) handleEl.textContent = '@' + knownHandle;
+    me().then(function (u) {
+      if (handleEl && u && u.username)
+        handleEl.textContent = '@' + u.username;
+    }).catch(function () {});
     modal.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') { closeSettingsSheet(); return; }
       if (e.key !== 'Tab') return;
       var f = Array.prototype.slice.call(modal.querySelectorAll(
         'button:not([hidden]),a[href],input,textarea,select,[tabindex]'))
@@ -7253,30 +7435,71 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         e.preventDefault(); first.focus();
       }
     });
-    var firstRow = modal.querySelector('.fn-set-row');
-    if (firstRow) firstRow.focus({ preventScroll: true });
     var list = modal.querySelector('.fn-set-list');
     var panel = modal.querySelector('.fn-set-panel');
     var backBtn = modal.querySelector('#fn-set-back');
     var title = modal.querySelector('#fn-set-title');
+    var searchWrap = modal.querySelector('.fn-set-search');
+    var searchInput = modal.querySelector('#fn-set-search-input');
+    var empty = modal.querySelector('.fn-set-empty');
+    function applyFilter() {
+      var q = fnSetNorm(fnSettingsQuery).trim();
+      var terms = q ? q.split(/\s+/) : [];
+      var visible = 0;
+      list.querySelectorAll('.fn-set-row').forEach(function (row) {
+        var hay = row.dataset.setSearch || '';
+        var show = terms.every(function (t) { return hay.indexOf(t) >= 0; });
+        row.hidden = !show;
+        if (show) visible++;
+      });
+      var divider = list.querySelector('.fn-set-divider');
+      var lastRow = list.querySelector('[data-set-opt="display"]');
+      if (divider) divider.hidden = !q ? false :
+        !(lastRow && !lastRow.hidden && visible > 1);
+      empty.hidden = visible > 0;
+    }
+    searchInput.value = fnSettingsQuery || '';
+    applyFilter();
+    searchInput.addEventListener('input', function () {
+      fnSettingsQuery = searchInput.value;
+      applyFilter();
+      modal.scrollTop = 0;
+    });
+    modal.querySelector('#fn-set-clear')
+      .addEventListener('click', function () {
+        fnSettingsQuery = ''; searchInput.value = '';
+        applyFilter(); searchInput.focus();
+      });
     modal.querySelector('#fn-settings-close')
       .addEventListener('click', function () { closeSettingsSheet(); });
     backBtn.addEventListener('click', function () {
       panel.hidden = true; panel.innerHTML = ''; list.hidden = false;
-      backBtn.hidden = true; title.textContent = 'Configurações';
-      modal.scrollTop = 0;
+      backBtn.hidden = true; title.hidden = true;
+      searchWrap.hidden = false;
+      modal.scrollTop = fnSettingsListScroll || 0;
     });
+    if (restore && fnSettingsListScroll)
+      requestAnimationFrame(function () {
+        modal.scrollTop = fnSettingsListScroll;
+      });
     list.addEventListener('click', function (e) {
       var b = e.target.closest('[data-set-opt]'); if (!b) return;
       var id = b.dataset.setOpt;
+      fnSettingsListScroll = modal.scrollTop;
+      if (id === 'para-criadores') {
+        closeSettingsSheet('#para-criadores');
+        return;
+      }
       if (id === 'personalizar') {
         panel.innerHTML = ''; panel.appendChild(buildPersSection());
         panel.hidden = false; list.hidden = true; backBtn.hidden = false;
+        searchWrap.hidden = true; title.hidden = false;
         title.textContent = 'Personalizar'; modal.scrollTop = 0;
         return;
       }
       /* opcao profunda: conteudo real do bundle dentro da folha */
       fnSettingsDeep = true;
+      fnSettingsDeepOpened = false;
       var token = ++fnSettingsToken;
       fnSettingsBgClone();
       modal.remove();
@@ -7287,6 +7510,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         if (token !== fnSettingsToken) { clearInterval(timer); return; }
         tries++;
         if (!/^#settings(\/|$)/.test(location.hash || '')) {
+          /* Afiliados sai pra pagina propria: vira folha do modal */
+          fnSettingsDeepOpened = true;
           syncSettingsModal(); clearInterval(timer); return;
         }
         var root = document.querySelector(
@@ -7294,9 +7519,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         if (root) {
           syncSettingsModal();
           var inList = !!root.querySelector('.delta-set-search-wrap');
-          if (clicked && !inList) { clearInterval(timer); return; }
+          if (clicked && !inList) {
+            fnSettingsDeepOpened = true;
+            clearInterval(timer); return;
+          }
           if (clicked && root.querySelector(
               '[data-testid*="panel"], .delta-set-subpage')) {
+            fnSettingsDeepOpened = true;
             clearInterval(timer); return;
           }
           if (!clicked && inList) {
@@ -7304,12 +7533,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
               ? root.querySelector('.delta-set-profile-card')
               : root.querySelector('[data-settings-section="' + id + '"]');
             if (!row) {
-              var title = (FN_SET_OPTIONS.find(function (o) {
+              var optTitle = (FN_SET_OPTIONS.find(function (o) {
                 return o[0] === id; }) || [])[1];
               row = Array.prototype.slice.call(
                 root.querySelectorAll('.delta-set-row')).find(function (r) {
                   var t = r.querySelector('.delta-set-row-title');
-                  return t && t.textContent.trim() === title;
+                  return t && t.textContent.trim() === optTitle;
                 });
             }
             if (row) { clicked = true; row.click(); }
@@ -7319,6 +7548,34 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       }, 300);
     });
   }
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    if (document.querySelector('.fn-settings-sheet') &&
+        !document.getElementById('fn-settings-modal'))
+      closeSettingsSheet();
+  });
+  /* Afiliados e pagina propria: a seta dela ia pra home e fechava
+     as Configuracoes; voltar = lista do modal, mesma posicao. */
+  document.addEventListener('click', function (e) {
+    if (!fnSettingsDeep || fnSettingsClosing) return;
+    var page = e.target.closest &&
+      e.target.closest('.scorp-affiliates-page.fn-settings-sheet');
+    if (!page) return;
+    var btn = e.target.closest('button');
+    if (!btn || btn.id === 'fn-settings-close') return;
+    var head = page.querySelector('header') || page.firstElementChild;
+    if (!head || !head.contains(btn)) return;
+    e.preventDefault(); e.stopPropagation();
+    fnSettingsDeep = false; fnSettingsDeepOpened = false;
+    fnSettingsToken++;
+    page.classList.remove('fn-settings-sheet');
+    fnSettingsBgRemove();
+    try { history.replaceState(null, '',
+      location.pathname + location.search +
+      (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
+    catch (err) {}
+    setTimeout(function () { openSettingsModal(true); }, 30);
+  }, true);
   /* Tocar Configuracoes nao navega: abre o modal sobre a tela. */
   document.addEventListener('click', function (e) {
     if (!e.target.closest) return;
@@ -7408,6 +7665,23 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
       document.querySelector('.scorp-settings-page, [class*="settings-page"]');
     if (!root) return;
+    /* Voltar de uma opcao profunda cai na lista do bundle (outra
+       lista, outra busca): intercepta e reabre a lista do modal
+       do print, na mesma posicao/busca (dono 25/12 23:08). */
+    if (fnSettingsDeep && fnSettingsDeepOpened && !fnSettingsClosing &&
+        (location.hash || '') === '#settings' &&
+        root.querySelector('.delta-set-search-wrap')) {
+      fnSettingsDeep = false; fnSettingsDeepOpened = false;
+      fnSettingsToken++;
+      root.classList.remove('fn-settings-sheet');
+      fnSettingsBgRemove();
+      try { history.replaceState(null, '',
+        location.pathname + location.search +
+        (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
+      catch (e) {}
+      setTimeout(function () { openSettingsModal(true); }, 30);
+      return;
+    }
     root.classList.add('fn-settings-sheet');
     /* trocou de opcao: folha volta ao topo, sem residuo da
        pagina anterior (dono 24/12 19:23) */
@@ -7442,7 +7716,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
         'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
         'stroke-linejoin="round">' +
-        FN_SET_OPTIONS[1][3] + '</svg></span>' +
+        (FN_SET_OPTIONS.find(function (o) { return o[0] === 'personalizar'; }) || [])[3] + '</svg></span>' +
         '<span class="fn-pers-btn-body"><span>Personalizar</span>' +
         '<small>Cor de destaque, coração, texto e animações</small></span>';
       var panel = document.createElement('div');
@@ -7528,7 +7802,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps(); enhanceRooms();
       enhanceDmConvPrefs(); enhanceProfileRings();
-      enhanceQaFixes();
+      enhanceQaFixes(); enhanceRichText();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
       syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization(); syncSettingsModal(); hidePremiumZombie();
       document.body.classList.toggle('fn-gradient-blur-topbar',
@@ -7934,14 +8208,28 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return r && r.photoUrl ? API + r.photoUrl : '';
   }
   function roomSealHtml(r, size) {
-    /* Canal oficial Scorp: mesmo modelo de selo, so dourado.
-       Quem decide e o servidor (verified=gold); grupo nao ganha. */
-    if (!r || r.verified !== 'gold') return '';
+    /* Selo da sala vem do servidor: dourado = canal oficial Scorp,
+       azul = grupo/canal verificado (concessao manual, dono 23:25).
+       Ninguem se auto-verifica. */
+    if (!r || (r.verified !== 'gold' && r.verified !== 'blue')) return '';
     var px = size || 16;
-    return '<span class="fn-room-seal" title="Canal oficial da Scorp" ' +
-      'aria-label="Canal oficial da Scorp"><svg viewBox="0 0 22 22" ' +
-      'width="' + px + '" height="' + px + '" fill="#e2b719" ' +
-      'aria-hidden="true"><path d="' + VERIFIED_PATH + '"/></svg></span>';
+    var gold = r.verified === 'gold';
+    var label = gold ? 'Canal oficial da Scorp' : 'Grupo verificado';
+    return '<span class="fn-room-seal" title="' + label + '" ' +
+      'aria-label="' + label + '"><svg viewBox="0 0 22 22" ' +
+      'width="' + px + '" height="' + px + '" fill="' +
+      (gold ? '#e2b719' : '#1d9bf0') +
+      '" aria-hidden="true"><path d="' + VERIFIED_PATH + '"/></svg></span>';
+  }
+  function roomMyRole() {
+    var r = roomState && roomState.room;
+    if (!r) return '';
+    if (r.role) return r.role;
+    return String(r.ownerId) === String(roomMeId()) ? 'owner' : '';
+  }
+  function roomCanModerate() {
+    var role = roomMyRole();
+    return role === 'owner' || role === 'admin' || role === 'moderator';
   }
   function roomAvaInner(r) {
     var src = roomPhotoSrc(r);
@@ -8158,14 +8446,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       section = document.createElement('section');
       section.className = 'fn-rooms';
       section.setAttribute('aria-label', 'Grupos e canais');
+      /* Sem botoes no topo (dono 23:18): criar e no FAB. Sem salas
+         a secao some e nao ocupa a DM com barra vazia. */
       section.innerHTML =
         '<div class="fn-rooms-head"><span class="fn-rooms-title">' +
           'Grupos e canais</span></div>' +
-        '<div class="fn-rooms-create">' +
-          '<button type="button" data-fn-new-room="group">' +
-            ROOM_ICON.plus + 'Novo grupo</button>' +
-          '<button type="button" class="alt" data-fn-new-room="channel">' +
-            ROOM_ICON.plus + 'Novo canal</button></div>' +
         '<div class="fn-rooms-list" data-fn-rooms-list></div>';
       var scroll = pane.querySelector('.x-dm-list-scroll');
       if (scroll) pane.insertBefore(section, scroll);
@@ -8272,18 +8557,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var section = roomsSection();
     if (!section) return;
     var list = section.querySelector('[data-fn-rooms-list]');
-    var createRow = section.querySelector('.fn-rooms-create');
-    if (!roomLogged()) {
-      createRow.style.display = 'none';
-      list.innerHTML = '<p class="fn-rooms-note">Entre na sua conta para ' +
-        'criar grupos e canais e conversar com todo mundo por aqui.' +
-        '<br><button type="button" data-fn-rooms-login>Entrar</button></p>';
-      return;
-    }
-    createRow.style.display = '';
-    section.querySelectorAll('[data-fn-new-room]').forEach(function (b) {
-      b.disabled = roomsList.unavailable;
-    });
+    if (!roomLogged()) { section.style.display = 'none'; return; }
+    section.style.display = '';
     if (roomsList.unavailable) {
       list.innerHTML = '<p class="fn-rooms-note">Grupos e canais ainda ' +
         'não estão disponíveis neste servidor. Suas conversas seguem ' +
@@ -8297,11 +8572,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       return;
     }
     if (!roomsList.items.length) {
-      list.innerHTML = '<p class="fn-rooms-note">' +
-        (roomsList.query
-          ? 'Nenhum grupo ou canal público com esse nome.'
-          : 'Nenhum grupo ou canal ainda. Crie o primeiro ou busque ' +
-            'um público na pesquisa acima.') + '</p>';
+      if (roomsList.query) {
+        list.innerHTML = '<p class="fn-rooms-note">' +
+          'Nenhum grupo ou canal público com esse nome.</p>';
+      } else {
+        section.style.display = 'none';
+        list.innerHTML = '';
+      }
       return;
     }
     var prevScroll = list.scrollTop;
@@ -8456,18 +8733,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       encodeURIComponent(id);
   }
   function roomFromHash() {
-    var m = /^#dm-(grupo|canal)\/([^/]+)(\/detalhes)?$/
+    var m = /^#dm-(grupo|canal)\/([^/?]+)(\/detalhes)?(?:\?convite=([A-Za-z0-9]+))?$/
       .exec(location.hash || '');
     if (!m) return null;
     return { kind: m[1] === 'canal' ? 'channel' : 'group',
-      id: decodeURIComponent(m[2]), details: !!m[3] };
+      id: decodeURIComponent(m[2]), details: !!m[3],
+      invite: m[4] || '' };
   }
   function syncRoomRoute() {
     var target = roomFromHash();
     if (target) {
       if (!roomState || roomState.id !== target.id)
         openRoom(target.kind, target.id,
-          { fromApp: false, viaHash: true, details: target.details });
+          { fromApp: false, viaHash: true, details: target.details,
+            invite: target.invite });
       else if (target.details &&
           !document.querySelector('.fn-room-details'))
         openRoomDetails({ push: false });
@@ -8521,6 +8800,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       pollTimer: null, fromApp: !!opts.fromApp, openActionsFor: null,
       sending: false, viaHash: !!opts.viaHash, touched: false,
       replyTo: null,
+      invite: opts.invite || '',
       pendingDetails: !!opts.details,
       openedAt: Date.now() };
     if (opts.viaHash) {
@@ -8600,7 +8880,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var st = roomState;
     if (!st) return;
     try {
-      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id));
+      var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+        (st.invite ? '?invite=' + encodeURIComponent(st.invite) : ''));
       if (roomState !== st) return;
       st.room = d.room || d;
       st.kind = st.room.kind || st.kind;
@@ -8662,8 +8943,56 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       (isChannel ? ' assinantes' : ' membros') +
       (r.handle ? ' · @' + r.handle : '');
     applyRoomWall();
+    paintRoomPin();
     paintRoomMsgs(scrollBottom);
     paintRoomFooter();
+  }
+  function paintRoomPin() {
+    var st = roomState;
+    var page = document.querySelector('.fn-room-page');
+    if (!st || !page || !st.room) return;
+    var old = page.querySelector('[data-fn-room-pinbar]');
+    if (old) old.remove();
+    var pin = st.room.pinnedMessage;
+    if (!pin) return;
+    var bar = document.createElement('div');
+    bar.className = 'fn-room-pinbar';
+    bar.setAttribute('data-fn-room-pinbar', '');
+    bar.innerHTML =
+      '<button type="button" class="fn-room-pinbar-main" ' +
+        'data-fn-pin-goto="' + esc(pin.id) + '">' +
+        '<span class="fn-room-pinbar-label">Mensagem fixada</span>' +
+        '<span class="fn-room-pinbar-text">' +
+          esc((pin.authorName ? pin.authorName + ': ' : '') +
+            (pin.text || (pin.hasImage ? 'Imagem' : ''))) +
+        '</span></button>' +
+      (roomCanModerate()
+        ? '<button type="button" class="fn-room-icon-btn" ' +
+            'data-fn-pin-remove aria-label="Desafixar mensagem">' +
+            '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
+            'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
+            '<path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+        : '');
+    var head = page.querySelector('.fn-room-head');
+    head.parentNode.insertBefore(bar, head.nextSibling);
+  }
+  async function setRoomPin(messageId) {
+    var st = roomState;
+    if (!st) return;
+    try {
+      var d = messageId
+        ? await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+            '/pin', 'POST', { messageId: messageId })
+        : await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+            '/pin', 'DELETE');
+      if (roomState !== st) return;
+      if (d.room) st.room = d.room;
+      else if (st.room) st.room.pinnedMessage = d.pinnedMessage || null;
+      paintRoomPin();
+      toast(messageId ? 'Mensagem fixada' : 'Mensagem desafixada');
+    } catch (e) {
+      toast(String((e && e.message) || 'Não deu para fixar agora.'));
+    }
   }
   function paintRoomFooter() {
     var st = roomState;
@@ -8881,7 +9210,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var nearBottom = box.scrollHeight - box.scrollTop -
       box.clientHeight < 240;
     var prevTop = box.scrollTop, prevHeight = box.scrollHeight;
-    if (st.room && !st.room.joined) {
+    if (st.room && !st.room.joined && !st.room.preview) {
       box.innerHTML = '<div class="fn-room-empty"><strong>' +
         esc(st.room.name) + '</strong>' +
         esc(st.room.description ||
@@ -8934,7 +9263,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           return;
         }
         img.dataset.fnImgState = 'loading';
-        origFetch(API + url, { headers: authHeaders() })
+        origFetch(API + url + (roomState && roomState.invite
+          ? '?invite=' + encodeURIComponent(roomState.invite) : ''),
+          { headers: authHeaders() })
           .then(function (r) {
             if (!r.ok) throw new Error('img ' + r.status);
             return r.blob();
@@ -9320,7 +9651,24 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   function roomMemberHtml(m) {
     var role = m.role === 'owner' ? 'Dono'
-      : m.role === 'admin' ? 'Admin' : '';
+      : m.role === 'admin' ? 'Admin'
+      : m.role === 'moderator' ? 'Moderador' : '';
+    var myRole = roomMyRole();
+    var canManage = (myRole === 'owner' && m.role !== 'owner') ||
+      (myRole === 'admin' && m.role !== 'owner' && m.role !== 'admin');
+    var roleBtns = canManage
+      ? '<span class="fn-room-role-btns">' +
+        (m.role !== 'admin'
+          ? '<button type="button" data-det-role="admin" data-det-user="' +
+            esc(m.id) + '">Admin</button>' : '') +
+        (m.role !== 'moderator'
+          ? '<button type="button" data-det-role="moderator" ' +
+            'data-det-user="' + esc(m.id) + '">Moderador</button>' : '') +
+        (m.role && m.role !== 'member'
+          ? '<button type="button" data-det-role="member" ' +
+            'data-det-user="' + esc(m.id) + '">Remover cargo</button>' : '') +
+        '</span>'
+      : '';
     return '<div class="fn-room-member">' +
       '<span class="fn-room-member-ava" style="background:' +
         roomColor(m.id || m.handle) + '">' +
@@ -9336,8 +9684,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           ? '<span style="opacity:.65;font-size:13px">@' +
             esc(m.handle) + '</span>' : '') + '</span>' +
       (role
-        ? '<span style="opacity:.75;font-size:13px">' + role +
-          '</span>' : '') + '</div>';
+        ? '<span class="fn-room-role-badge">' + role + '</span>' : '') +
+      roleBtns + '</div>';
   }
   function openRoomDetails(opts) {
     opts = opts || {};
@@ -9369,6 +9717,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       var r = st.room;
       return r.role === 'owner' ||
         String(r.ownerId) === String(roomMeId());
+    }
+    function canEdit() {
+      return isOwner() || st.room.role === 'admin';
     }
     function render() {
       var r = st.room;
@@ -9421,14 +9772,37 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           '</div>' +
           '<h3>Como funciona</h3><p class="fn-room-rule">' +
             (isChannel
-              ? 'Num canal, só o dono e admins publicam. Assinantes ' +
-                'leem e reagem às mensagens.'
-              : 'Num grupo, todos os membros conversam. O dono pode ' +
-                'apagar mensagens e encerrar o grupo.') +
+              ? 'Num canal, só o dono e admins publicam; moderador ' +
+                'fixa e apaga mensagens. Assinantes leem e reagem.'
+              : 'Num grupo, todos os membros conversam. Admin edita ' +
+                'a sala, fixa e apaga mensagens; moderador fixa e ' +
+                'apaga mensagens.') +
             (r.visibility === 'private'
-              ? ' Este é privado: só membros veem as mensagens.'
-              : ' Este é público: qualquer pessoa pode entrar.') +
+              ? ' Este é privado: não aparece na pesquisa e só entra ' +
+                'quem tiver o link de convite do dono.'
+              : ' Este é público: aparece na pesquisa e qualquer ' +
+                'pessoa pode entrar.') +
           '</p>' +
+          (isOwner()
+            ? '<h3>Link de convite</h3>' +
+              '<p class="fn-room-rule">' +
+              (r.inviteCode
+                ? 'Quem tiver este link vê a prévia e pode entrar, ' +
+                  'mesmo se for privado. Trocar o link invalida o antigo.'
+                : 'Gere um link para convidar pessoas. Sem link, ' +
+                  'privado não aparece para ninguém.') + '</p>' +
+              '<div class="fn-room-details-actions">' +
+              (r.inviteCode
+                ? '<button type="button" data-det-invite-copy>' +
+                    'Copiar link de convite</button>' +
+                  '<button type="button" class="alt" data-det-invite-new>' +
+                    'Trocar link</button>' +
+                  '<button type="button" class="alt" data-det-invite-revoke>' +
+                    'Revogar</button>'
+                : '<button type="button" data-det-invite-new>' +
+                    'Gerar link de convite</button>') +
+              '</div>'
+            : '') +
           '<h3>Personalizar</h3>' +
           '<div class="fn-room-details-actions">' +
             '<button type="button" class="alt" data-det-wall>' +
@@ -9456,7 +9830,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
                       esc(owner.handle) + '</span>' : '') +
                 '</span></div>'
             : '') +
-          (isOwner()
+          (canEdit()
             ? '<h3>Editar</h3>' +
               roomPhotoPickerHtml('fn-det-photo', r) +
               '<div class="fn-room-field"><label for="fn-det-name">' +
@@ -9483,9 +9857,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
               '<p class="fn-room-form-err" data-det-err hidden></p>' +
               '<div class="fn-room-details-actions">' +
                 '<button type="button" data-det-save>Salvar</button>' +
-                '<button type="button" class="alt" data-det-delete>' +
-                  'Apagar ' + (isChannel ? 'canal' : 'grupo') +
-                '</button></div>'
+                (isOwner()
+                  ? '<button type="button" class="alt" data-det-delete>' +
+                      'Apagar ' + (isChannel ? 'canal' : 'grupo') +
+                    '</button>'
+                  : '') + '</div>'
             : '') +
           (r.joined
             ? '<h3>' + (isChannel ? 'Assinantes' : 'Membros') +
@@ -9568,7 +9944,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         join.disabled = true;
         try {
           await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
-            '/join', 'POST', {});
+            '/join', 'POST',
+            st.invite ? { invite: st.invite } : {});
           roomsList.loadedAt = 0;
           await fetchRoom(true);
           det.members = st.members.slice();
@@ -9594,6 +9971,67 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           toast(String((e && e.message) || 'Não deu para sair.'));
         }
       });
+      var inviteCopy = page.querySelector('[data-det-invite-copy]');
+      if (inviteCopy) inviteCopy.addEventListener('click', async function () {
+        var link = location.origin + location.pathname +
+          roomHash(r.kind, r.id) + '?convite=' + r.inviteCode;
+        try {
+          await navigator.clipboard.writeText(link);
+          toast('Link de convite copiado');
+        } catch (e) { toast(link); }
+      });
+      var inviteNew = page.querySelector('[data-det-invite-new]');
+      if (inviteNew) inviteNew.addEventListener('click', async function () {
+        inviteNew.disabled = true;
+        try {
+          var d = await roomApi('/api/rooms/' +
+            encodeURIComponent(st.id) + '/invite', 'POST', {});
+          if (d.room) st.room = d.room;
+          else if (d.inviteCode) st.room.inviteCode = d.inviteCode;
+          toast('Link de convite pronto');
+          render();
+        } catch (e) {
+          inviteNew.disabled = false;
+          toast(String((e && e.message) || 'Não deu para gerar o link.'));
+        }
+      });
+      var inviteRevoke = page.querySelector('[data-det-invite-revoke]');
+      if (inviteRevoke) inviteRevoke.addEventListener('click',
+        async function () {
+          inviteRevoke.disabled = true;
+          try {
+            var d = await roomApi('/api/rooms/' +
+              encodeURIComponent(st.id) + '/invite', 'DELETE');
+            if (d.room) st.room = d.room;
+            else st.room.inviteCode = null;
+            toast('Link revogado');
+            render();
+          } catch (e) {
+            inviteRevoke.disabled = false;
+            toast(String((e && e.message) || 'Não deu para revogar.'));
+          }
+        });
+      page.querySelectorAll('[data-det-role]').forEach(function (b) {
+        b.addEventListener('click', async function () {
+          b.disabled = true;
+          try {
+            await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
+              '/members/' + encodeURIComponent(b.dataset.detUser) +
+              '/role', 'PATCH', { role: b.dataset.detRole });
+            toast(b.dataset.detRole === 'member'
+              ? 'Cargo removido'
+              : 'Cargo atualizado: ' +
+                (b.dataset.detRole === 'admin' ? 'Admin' : 'Moderador'));
+            await fetchRoom(false);
+            det.members = st.members.slice();
+            det.offset = det.members.length;
+            render();
+          } catch (e) {
+            b.disabled = false;
+            toast(String((e && e.message) || 'Não deu para mudar o cargo.'));
+          }
+        });
+      });
       var wallBtn = page.querySelector('[data-det-wall]');
       if (wallBtn) wallBtn.addEventListener('click', function () {
         openRoomWallPicker();
@@ -9613,7 +10051,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       if (more) more.addEventListener('click', function () {
         loadMembers(false);
       });
-      if (!isOwner()) return;
+      if (!canEdit()) return;
       var errEl = page.querySelector('[data-det-err]');
       function showErr(e) {
         errEl.textContent = String((e && e.message) || 'Não deu agora.');
@@ -9656,8 +10094,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             showErr(e);
           }
         });
-      page.querySelector('[data-det-delete]')
-        .addEventListener('click', function () {
+      var detDelete = page.querySelector('[data-det-delete]');
+      if (detDelete) detDelete.addEventListener('click', function () {
           var isChannel = st.room.kind === 'channel';
           var confirm = openModal(
             isChannel ? 'Apagar canal?' : 'Apagar grupo?',
@@ -9785,6 +10223,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var st = roomState;
     if (!st) return;
     var t = e.target;
+    if (t.closest('[data-fn-pin-remove]')) { setRoomPin(null); return; }
+    var pinGoto = t.closest('[data-fn-pin-goto]');
+    if (pinGoto) {
+      var pinTarget = document.querySelector(
+        '[data-fn-msg="' + pinGoto.dataset.fnPinGoto + '"]');
+      if (pinTarget) {
+        pinTarget.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        pinTarget.classList.add('fn-room-flash');
+        setTimeout(function () {
+          pinTarget.classList.remove('fn-room-flash');
+        }, 1400);
+      } else roomErr('A mensagem fixada não está nesta parte da conversa.');
+      return;
+    }
     if (t.closest('[data-fn-room-back]')) { roomBack(); return; }
     if (t.closest('[data-fn-room-menu]')) { openRoomMenu(); return; }
     if (t.closest('[data-fn-room-info]')) { openRoomDetails({ push: true }); return; }
@@ -9797,7 +10249,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       join.disabled = true;
       join.textContent = 'Entrando…';
       roomApi('/api/rooms/' + encodeURIComponent(st.id) + '/join',
-        'POST', {}).then(function () {
+        'POST', st.invite ? { invite: st.invite } : {}).then(function () {
           roomsList.loadedAt = 0;
           fetchRoom(true);
         }).catch(function (err) {
@@ -10386,9 +10838,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     })[0];
     if (!msg || msg._temp) return;
     var mine = String(msg.authorId) === String(roomMeId());
-    var canDelete = mine || (st.room &&
-      (st.room.role === 'owner' ||
-       String(st.room.ownerId) === String(roomMeId())));
+    var canDelete = mine || roomCanModerate();
     var items = [];
     if (roomCanPost()) items.push({ icon: CTX_ICON.reply,
       label: 'Responder',
@@ -10408,6 +10858,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         st.openActionsFor = msg.id;
         paintRoomMsgs(false);
       } });
+    if (roomCanModerate()) {
+      var isPinned = st.room && st.room.pinnedMessage &&
+        String(st.room.pinnedMessage.id) === String(msg.id);
+      items.push({ icon: CTX_ICON.pin,
+        label: isPinned ? 'Desafixar mensagem' : 'Fixar mensagem',
+        fn: function () { setRoomPin(isPinned ? null : msg.id); } });
+    }
     if (msg.text) items.push({ icon: CTX_ICON.copy,
       label: 'Copiar texto',
       fn: function () { copyText(msg.text, 'Texto copiado.'); } });
@@ -10465,10 +10922,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       .forEach(function (a) {
         if (a.dataset.fnQaDownload) return;
         a.dataset.fnQaDownload = '1';
+        var isIosProfile = /mobileconfig/i.test(a.getAttribute('href') || '');
         a.removeAttribute('download');
         a.setAttribute('href', './downloads.html');
-        a.textContent =
-          'App nativo em preparação · instalar pela tela inicial';
+        a.textContent = isIosProfile
+          ? 'iPhone: app nativo em preparação · instalar pela tela inicial'
+          : 'Android: app nativo em preparação · instalar pela tela inicial';
       });
     /* Glifo quebrado (caixinha) vira icone de fechar de verdade */
     document.querySelectorAll('button, a, span').forEach(
@@ -10493,10 +10952,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           el.textContent = 'Tudo no ar';
       });
     var logged = !!token();
+    /* Instalar App: uma verdade so, sem promessa de APK/perfil */
+    document.querySelectorAll('p, span, div, li').forEach(function (el) {
+      if (el.children.length) return;
+      var tx = String(el.textContent || '');
+      if (/Instale diretamente no Android \(APK assinado\)/.test(tx))
+        el.textContent = 'O app nativo Android/iOS está em preparação. ' +
+          'Por enquanto, instale a Scorp pela tela inicial do aparelho.';
+    });
     if (!logged) {
       document.querySelectorAll('button, a').forEach(function (el) {
         var t = String(el.textContent || '').trim();
-        if (/^(Sair|Editar perfil)$/.test(t))
+        if (/^(Sair|Editar perfil|Postar)$/.test(t) ||
+            el.classList.contains('scorp-android-fab') ||
+            el.getAttribute('data-testid') === 'scorp-home-fab')
           el.style.display = 'none';
       });
       var h = (location.hash || '').replace(/^#\/?/, '');

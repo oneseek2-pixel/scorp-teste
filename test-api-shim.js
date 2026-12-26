@@ -235,6 +235,36 @@
              participante sumiu. */
           if (Array.isArray(root.conversations)) {
             var myId = root.currentUserId || st.currentUserId || '';
+            /* Solicitacao DM (dono 23:18): conversa vazia ou legada
+               com isRequest sem requestForUserId aparecia como
+               solicitacao para os DOIS lados. Regra: sem mensagem
+               nao e solicitacao; se os dois ja falaram, nao e mais;
+               sem destinatario gravado, solicitacao e de quem NAO
+               mandou a primeira mensagem. Quem enviou nunca ve a
+               propria conversa em Solicitacoes. */
+            root.conversations.forEach(function (c) {
+              if (!c || !c.isRequest) return;
+              var msgs = Array.isArray(c.messages) ? c.messages : [];
+              var senders = {};
+              msgs.forEach(function (m) {
+                var f = m && (m.senderId || m.authorId || m.userId);
+                if (f) senders[f] = 1;
+              });
+              var senderIds = Object.keys(senders);
+              if (!msgs.length || senderIds.length > 1) {
+                c.isRequest = false;
+                delete c.requestForUserId;
+                return;
+              }
+              if (!c.requestForUserId) {
+                var parts = c.participantIds || [];
+                var other = parts.filter(function (id) {
+                  return id && id !== senderIds[0];
+                })[0];
+                if (other) c.requestForUserId = other;
+                else { c.isRequest = false; }
+              }
+            });
             root.conversations.forEach(function (c) {
               if (!c) return;
               var parts = c.participantIds || [];

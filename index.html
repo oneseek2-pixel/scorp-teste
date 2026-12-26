@@ -42,9 +42,9 @@
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
-    <script src="./test-api-shim.js?v=20261225dm3" defer></script>
+    <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261225fundo2" defer></script>
+    <script src="./funcoes.js?v=20261225leva2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
@@ -3100,6 +3100,121 @@
     html[data-theme="light"] .fn-pers-opt{border:1px solid var(--fn-accent);
       color:var(--fn-accent)}
     .fn-pers-opt[aria-pressed="true"]{background:var(--fn-accent)!important;color:#fff!important}
+    /* Configuracoes igual print do dono 25/12 23:08: modal grande
+       flutuando com margem pequena, busca em pilula + X fora,
+       linhas altas limpas sem subtitulo, divisoria so no fim.
+       Escuro: cinza opaco do modal da IA. Branco: claro legivel. */
+    html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
+      left:12px!important;right:12px!important;top:14px!important;
+      bottom:14px!important;max-width:520px!important;
+      max-height:none!important;border-radius:28px!important;
+      padding:0 0 14px!important;overscroll-behavior:contain}
+    @media (min-width:768px){
+      html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
+        top:24px!important;bottom:24px!important}}
+    .fn-set-head{padding:16px 14px 10px 18px;gap:10px;
+      border-radius:28px 28px 0 0}
+    .fn-set-search{flex:1;display:flex;align-items:center;gap:10px;
+      min-width:0;height:48px;padding:0 16px;border-radius:999px;
+      background:#3a3e44;color:rgba(245,247,250,.62);cursor:text}
+    .fn-set-search[hidden]{display:none!important}
+    html:not(#_):not(#_) .fn-settings-sheet .fn-set-search input{
+      flex:1;min-width:0;background:transparent!important;border:none!important;
+      outline:none;color:#f5f7fa!important;font-size:16px;padding:0;
+      -webkit-appearance:none;appearance:none}
+    .fn-set-search input::placeholder{color:rgba(245,247,250,.55)}
+    .fn-set-search input::-webkit-search-cancel-button{display:none}
+    #fn-set-title{flex:1;font-size:19px;font-weight:700}
+    #fn-set-title[hidden]{display:none!important}
+    #fn-set-back{width:40px;height:40px;flex:0 0 40px;display:inline-flex;
+      align-items:center;justify-content:center;cursor:pointer;
+      margin-left:-8px}
+    #fn-set-back[hidden]{display:none!important}
+    #fn-settings-close{width:40px;height:40px;flex:0 0 40px}
+    .fn-set-list{padding:6px 10px 10px}
+    .fn-set-row{display:flex;align-items:center;gap:18px;width:100%;
+      min-height:64px;padding:10px 14px;font-size:17px;cursor:pointer;
+      text-align:left;border-radius:18px;color:inherit}
+    .fn-set-row[hidden]{display:none!important}
+    .fn-set-row:hover{background:rgba(255,255,255,.05)}
+    .fn-set-row:active{background:rgba(255,255,255,.08)}
+    .fn-set-ico{flex:0 0 26px;width:26px;height:26px;opacity:1}
+    .fn-set-row-label{flex:1;min-width:0;font-weight:500;
+      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .fn-set-handle{color:rgba(245,247,250,.55);font-size:16px;
+      white-space:nowrap}
+    .fn-set-chev{display:inline-flex;color:rgba(245,247,250,.45)}
+    .fn-set-divider{height:1px;margin:10px 14px;
+      background:rgba(255,255,255,.14)}
+    .fn-set-divider[hidden]{display:none!important}
+    .fn-set-empty{display:flex;flex-direction:column;align-items:center;
+      gap:8px;padding:44px 24px;text-align:center}
+    .fn-set-empty[hidden]{display:none!important}
+    .fn-set-empty strong{font-size:17px}
+    .fn-set-empty span{opacity:.65;font-size:14.5px}
+    #fn-set-clear{margin-top:8px;min-height:42px;padding:9px 20px;
+      border-radius:999px;background:#fff;color:#0f1419!important;
+      font-size:15px;font-weight:600;cursor:pointer}
+    .fn-set-panel{padding:6px 20px 14px}
+    /* opcao profunda dentro da folha grande: titulo e controles
+       no mesmo tamanho do print, nada espremido */
+    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header{
+      padding:16px 14px 10px 18px!important}
+    html:not(#_):not(#_) .fn-settings-sheet :is(h1,h2){font-size:19px!important}
+    html:not(#_):not(#_) .fn-settings-sheet button{font-size:15px}
+    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row{
+      min-height:56px!important;padding:10px 14px!important}
+    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-title{
+      font-size:16px!important}
+    html:not(#_):not(#_) .fn-settings-sheet .delta-set-subpage
+      :is(p,small,span){font-size:14px}
+    html:not(#_):not(#_) .fn-settings-sheet input,
+    html:not(#_):not(#_) .fn-settings-sheet select,
+    html:not(#_):not(#_) .fn-settings-sheet textarea{
+      min-height:48px;border-radius:14px!important;padding:10px 14px}
+    .fn-settings-sheet .fn-pers{margin:0;padding:0}
+    html:not(#_):not(#_) .fn-settings-sheet .fn-pers h3{font-size:16px}
+    html:not(#_):not(#_) .fn-settings-sheet .fn-pers p{font-size:14px}
+    /* Branco: equivalente claro do print, legivel */
+    html[data-theme="light"]:not(#_):not(#_):not(#_) .fn-settings-sheet{
+      background-color:#f4f5f7!important;color:#0f1419!important;
+      --text-primary:#0f1419;--text-secondary:rgba(15,20,25,.62);
+      --bg:#f4f5f7;--bg-hover:rgba(15,20,25,.05);
+      --border:rgba(15,20,25,.14);--border-subtle:rgba(15,20,25,.09);
+      --delta-surface:#fff;--delta-hairline:rgba(15,20,25,.12);
+      box-shadow:0 18px 50px rgba(15,20,25,.28)}
+    html[data-theme="light"] .fn-set-head{background:#f4f5f7}
+    html[data-theme="light"] .fn-set-search{background:#e6e8eb;
+      color:rgba(15,20,25,.55)}
+    html[data-theme="light"]:not(#_):not(#_)
+      .fn-settings-sheet .fn-set-search input{color:#0f1419!important}
+    html[data-theme="light"] .fn-set-search input::placeholder{
+      color:rgba(15,20,25,.5)}
+    html[data-theme="light"] .fn-set-row:hover{background:rgba(15,20,25,.04)}
+    html[data-theme="light"] .fn-set-row:active{background:rgba(15,20,25,.07)}
+    html[data-theme="light"] .fn-set-handle{color:rgba(15,20,25,.55)}
+    html[data-theme="light"] .fn-set-chev{color:rgba(15,20,25,.4)}
+    html[data-theme="light"] .fn-set-divider{background:rgba(15,20,25,.14)}
+    html[data-theme="light"] #fn-set-clear{background:#0f1419;
+      color:#fff!important}
+    html[data-theme="light"]:not(#_):not(#_):not(#_)
+      .fn-settings-sheet .delta-set-header{
+      background:#f4f5f7!important;background-color:#f4f5f7!important}
+    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet input,
+    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet select,
+    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet textarea{
+      background:#e9ebee!important;color:#0f1419!important}
+    html[data-theme="light"]:not(#_):not(#_)
+      .fn-settings-sheet input::placeholder{color:rgba(15,20,25,.5)}
+    html[data-theme="light"]:not(#_):not(#_)
+      .fn-settings-sheet .delta-btn-solid,
+    html[data-theme="light"]:not(#_):not(#_)
+      .fn-settings-sheet .x-btn-primary{
+      background:#0f1419!important;color:#fff!important}
+    html[data-theme="light"] .fn-settings-sheet .fn-pers-opt{
+      background:#fff;color:#0f1419}
+    html[data-theme="light"] .fn-sheet-x-float{color:#0f1419;
+      background:rgba(15,20,25,.08)!important}
     html.fn-reduce-motion *,html.fn-reduce-motion *::before,
     html.fn-reduce-motion *::after{animation-duration:.01ms!important;
       transition-duration:.01ms!important}
@@ -3313,6 +3428,106 @@
     .fn-visitor-gate-actions{display:flex;gap:8px;opacity:1!important;margin-top:6px}
     .fn-visitor-gate-actions button{flex:1;min-height:44px;border:0;border-radius:999px;background:#1d9bf0;color:#fff;font-weight:700;cursor:pointer}
     .fn-visitor-gate-actions button.alt{background:rgba(255,255,255,.12)}
+
+    /* ===== Leva 25/12 23:08-23:25 ===== */
+    /* Configuracoes: folha com variavel de fundo p/ cabecalhos */
+    .x-modal.fn-settings-sheet{--fn-set-bg:#24282d;background:var(--fn-set-bg)!important}
+    html[data-theme="light"] .x-modal.fn-settings-sheet{--fn-set-bg:#f4f5f7}
+    html:not(#_):not(#_) .fn-settings-sheet .x-header,
+    html:not(#_):not(#_) .fn-settings-sheet .x-header-bar,
+    html:not(#_):not(#_) .fn-settings-sheet .scorp-aff-header,
+    html:not(#_):not(#_) .fn-settings-sheet .delta-aff-header{
+      background:var(--fn-set-bg)!important;color:inherit!important;
+      border:0!important;box-shadow:none!important}
+    html:not(#_):not(#_) .fn-settings-sheet input[type="search"],
+    html:not(#_):not(#_) .fn-settings-sheet .x-search-input{
+      padding-left:42px!important}
+    html:not(#_):not(#_) .fn-settings-sheet .fn-set-search input{
+      padding-left:16px!important}
+    /* Visitante: gate cobre a area de conteudo, sem casca atras */
+    .fn-visitor-gate{bottom:calc(150px + env(safe-area-inset-bottom))}
+    /* Premium: carrossel com snap e respiro, card inteiro */
+    html:not(#_):not(#_) .fn-premium-page .scorp-prem-carousel{
+      scroll-snap-type:x mandatory;padding:0 20px 8px!important;
+      box-sizing:border-box}
+    html:not(#_):not(#_) .fn-premium-page .scorp-prem-plan-card{
+      scroll-snap-align:center;flex:0 0 min(84vw,340px)!important;
+      max-width:min(84vw,340px)!important}
+    /* FAB DM: modal nasce na direcao do botao */
+    .x-modal.fn-from-fab{animation:fnFromFab .28s cubic-bezier(.2,.9,.25,1.15)}
+    @keyframes fnFromFab{from{opacity:0;transform:scale(.25)}to{opacity:1;transform:scale(1)}}
+    .fn-dm-create-menu{display:flex;flex-direction:column;gap:4px;padding:4px 0 8px}
+    .fn-dm-create-menu button{display:flex;flex-direction:column;gap:2px;
+      text-align:left;background:transparent;border:0;color:inherit;
+      font-family:inherit;padding:14px 16px;border-radius:16px;cursor:pointer}
+    .fn-dm-create-menu button:active{background:rgba(127,127,127,.16)}
+    .fn-dm-create-menu strong{font-size:17px;font-weight:700}
+    .fn-dm-create-menu small{font-size:13.5px;opacity:.65}
+    /* Emotes animados + links azuis (dono 23:22) */
+    .fn-rich-link{color:#1d9bf0!important;text-decoration:none;
+      overflow-wrap:anywhere;word-break:break-word}
+    .fn-rich-link:hover{text-decoration:underline}
+    html:not(#_):not(#_) .fn-room-msg.mine a.fn-rich-link{color:#fff!important;text-decoration:underline}
+    html:not(#_):not(#_) .x-dm-bubble-row.mine a.fn-rich-link{color:#fff!important;text-decoration:underline}
+    .fn-emote{display:inline-block;will-change:transform}
+    .fn-emote-pulse{animation:fnEmPulse 1.1s ease-in-out infinite}
+    .fn-emote-sway{animation:fnEmSway 1.4s ease-in-out infinite;
+      transform-origin:50% 90%}
+    .fn-emote-bounce{animation:fnEmBounce .9s ease-in-out infinite}
+    .fn-emote-wiggle{animation:fnEmWiggle 1.2s ease-in-out infinite;
+      transform-origin:50% 85%}
+    .fn-emote-spin{animation:fnEmSpin 3.2s linear infinite}
+    .fn-emote-shake{animation:fnEmShake .7s ease-in-out infinite}
+    @keyframes fnEmPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.22)}}
+    @keyframes fnEmSway{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+    @keyframes fnEmBounce{0%,100%{transform:translateY(0)}40%{transform:translateY(-3px)}}
+    @keyframes fnEmWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg)}75%{transform:rotate(10deg)}}
+    @keyframes fnEmSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+    @keyframes fnEmShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-1.5px)}75%{transform:translateX(1.5px)}}
+    .fn-emote-only{font-size:34px!important;line-height:1.25}
+    @media (prefers-reduced-motion:reduce){
+      .fn-emote{animation:none!important}
+      .x-modal.fn-from-fab{animation:none}
+    }
+    /* Bolha propria azul (dono 23:25): DM e sala */
+    html:not(#_):not(#_) .x-dm-bubble-row.mine .x-dm-bubble{
+      background:#1d9bf0!important;color:#fff!important}
+    html:not(#_):not(#_) .fn-room-msg.mine .fn-room-bubble{
+      background:#1d9bf0;color:#fff}
+    .fn-room-msg.mine .fn-room-quote{background:rgba(255,255,255,.18);
+      border-left-color:rgba(255,255,255,.7)}
+    /* Imagem no chat: menor, so bordinha fininha, sem card grande */
+    .fn-room-imgwrap{max-width:min(220px,62vw);border-radius:12px;
+      background:transparent;border:1px solid rgba(127,127,127,.35);
+      padding:0;margin:2px 0 4px}
+    .fn-room-img{max-height:260px;object-fit:cover;border-radius:11px}
+    html:not(#_):not(#_) .x-dm-bubble img{
+      max-width:min(220px,62vw)!important;height:auto!important;
+      border-radius:12px!important;
+      border:1px solid rgba(127,127,127,.35)}
+    /* Barra de mensagem fixada */
+    .fn-room-pinbar{display:flex;align-items:stretch;gap:4px;
+      padding:6px 10px;background:rgba(127,127,127,.10);
+      border-bottom:1px solid rgba(127,127,127,.16);flex:0 0 auto}
+    .fn-room-pinbar-main{flex:1;min-width:0;display:flex;
+      flex-direction:column;align-items:flex-start;gap:1px;
+      background:transparent;border:0;color:inherit;font-family:inherit;
+      text-align:left;cursor:pointer;padding:2px 4px;
+      border-left:3px solid #1d9bf0}
+    .fn-room-pinbar-label{font-size:11.5px;font-weight:700;
+      color:#1d9bf0;text-transform:uppercase;letter-spacing:.04em}
+    .fn-room-pinbar-text{font-size:13.5px;white-space:nowrap;
+      overflow:hidden;text-overflow:ellipsis;max-width:100%}
+    /* Cargos na lista de membros */
+    .fn-room-role-badge{font-size:12px;font-weight:700;color:#1d9bf0;
+      background:rgba(29,155,240,.14);border-radius:999px;
+      padding:2px 8px;white-space:nowrap}
+    .fn-room-role-btns{display:inline-flex;gap:6px;flex-wrap:wrap;
+      margin-left:auto}
+    .fn-room-role-btns button{border:0;border-radius:999px;
+      background:rgba(127,127,127,.16);color:inherit;font-family:inherit;
+      font-size:12.5px;font-weight:600;padding:5px 10px;cursor:pointer}
+    .fn-room-role-btns button:disabled{opacity:.5}
 </style>
   </head>
   <body>
