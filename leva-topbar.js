@@ -50,7 +50,7 @@
     '.x-home-tabs-row .x-tab.active,.x-home-tabs-row .x-tab.lt-on' +
     '{opacity:1}' +
     '.x-home-tabs-row .x-tab .fn-feed-tab-icon{display:none!important}' +
-    '.lt-ink{position:absolute;bottom:0;height:5px;border-radius:99px;' +
+    '.lt-ink{position:absolute;bottom:1px;height:6px;border-radius:99px;' +
     'background:#1d9bf0;transition:left .28s cubic-bezier(.2,.8,.3,1),' +
     'width .28s cubic-bezier(.2,.8,.3,1);pointer-events:none}' +
     '.lt-more{flex:0 0 48px;display:flex;align-items:center;' +
@@ -97,8 +97,7 @@
     '.fn-monet-wallet strong{font-size:34px!important}' +
     '.fn-emp .fn-illus{display:none!important}' +
     /* ---- flash de pagina anterior ---- */
-    'main.x-main{transition:opacity .16s ease}' +
-    'html.lt-nav main.x-main{opacity:0}' +
+    'main.x-main{transition:none}' +
     /* ---- long-press sem zoom/moldura; 3 pontinhos = mensagem ---- */
     'article.x-post-card{transform:none!important}' +
     '.scorp-options-backdrop{background:rgba(0,0,0,.28)!important;' +
@@ -217,8 +216,8 @@
     var ink = row.querySelector('.lt-ink');
     var on = row.querySelector('.x-tab.lt-on, .x-tab.active');
     if (!ink || !on) return;
-    ink.style.left = on.offsetLeft + 10 + 'px';
-    ink.style.width = Math.max(28, on.offsetWidth - 20) + 'px';
+    ink.style.left = on.offsetLeft + 5 + 'px';
+    ink.style.width = Math.max(36, on.offsetWidth - 10) + 'px';
   }
   function openTabsModal() {
     closeLt();
@@ -282,7 +281,7 @@
       '<button type="button" class="lt-more" ' +
       'aria-label="Adicionar abas"><svg viewBox="0 0 24 24" ' +
       'fill="none" stroke="currentColor" stroke-width="2.4" ' +
-      'stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/>' +
+      'stroke-linecap="round"><path d="M12 5v14M5 12h14"/>' +
       '</svg></button><span class="lt-ink"></span>';
     row.querySelector('.lt-more').addEventListener('click',
       openTabsModal);
@@ -470,14 +469,17 @@
         return p.media && p.media[0] &&
           p.media[0].type === 'video';
       }) || adPosts[0];
-      var host = document.querySelector(
+      var cap = document.querySelector('.scorp-short-caption');
+      var host = cap || document.querySelector(
         '.scorp-shorts-overlay, .scorp-short-item, main');
       if (vidAd && host &&
-          !host.querySelector('.lt-ads-cta')) {
+          !document.querySelector('.lt-ads-cta')) {
         var bar = document.createElement('div');
-        bar.style.cssText = 'position:fixed;left:14px;right:14px;' +
-          'bottom:calc(84px + env(safe-area-inset-bottom));' +
-          'z-index:90';
+        bar.style.cssText = cap
+          ? 'margin-top:10px;max-width:calc(100vw - 96px)'
+          : 'position:fixed;left:14px;right:86px;' +
+            'bottom:calc(96px + env(safe-area-inset-bottom));' +
+            'z-index:90';
         bar.innerHTML = '<p style="margin:0 0 8px;font-size:14px">' +
           esc(vidAd.content) +
           '<span class="lt-ads-badge">Ads</span></p>' +
@@ -487,7 +489,7 @@
           function () {
             window.open(vidAd.ad.url, '_blank', 'noopener');
           });
-        document.body.appendChild(bar);
+        (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
         setTimeout(function () { bar.remove(); }, 30000);
       }
     }
@@ -701,12 +703,9 @@
   /* ================= 7. Flash de pagina anterior ============== */
   var navTimer = null;
   window.addEventListener('hashchange', function () {
-    document.documentElement.classList.add('lt-nav');
+    /* Sem fade: voltar/entrar nunca fica preto (dono 02:12) */
     clearTimeout(navTimer);
-    navTimer = setTimeout(function () {
-      document.documentElement.classList.remove('lt-nav');
-      sync();
-    }, 180);
+    navTimer = setTimeout(sync, 60);
   });
 
   /* ================= 8/9. 3 pontinhos e long-press ============ */
@@ -772,14 +771,17 @@
         return p.media && p.media[0] &&
           p.media[0].type === 'video';
       }) || adPosts[0];
-      var host = document.querySelector(
+      var cap = document.querySelector('.scorp-short-caption');
+      var host = cap || document.querySelector(
         '.scorp-shorts-overlay, .scorp-short-item, main');
       if (vidAd && host &&
-          !host.querySelector('.lt-ads-cta')) {
+          !document.querySelector('.lt-ads-cta')) {
         var bar = document.createElement('div');
-        bar.style.cssText = 'position:fixed;left:14px;right:14px;' +
-          'bottom:calc(84px + env(safe-area-inset-bottom));' +
-          'z-index:90';
+        bar.style.cssText = cap
+          ? 'margin-top:10px;max-width:calc(100vw - 96px)'
+          : 'position:fixed;left:14px;right:86px;' +
+            'bottom:calc(96px + env(safe-area-inset-bottom));' +
+            'z-index:90';
         bar.innerHTML = '<p style="margin:0 0 8px;font-size:14px">' +
           esc(vidAd.content) +
           '<span class="lt-ads-badge">Ads</span></p>' +
@@ -789,7 +791,7 @@
           function () {
             window.open(vidAd.ad.url, '_blank', 'noopener');
           });
-        document.body.appendChild(bar);
+        (cap ? cap.appendChild(bar) : document.body.appendChild(bar));
         setTimeout(function () { bar.remove(); }, 30000);
       }
     }
@@ -916,8 +918,36 @@
     });
   }
 
+
+  /* Curtos fullscreen: link na descricao vira Saiba mais unico
+     logo abaixo dela, sem pisar acoes (dono 02:16) */
+  function enhanceShortsLink() {
+    if (!/^#shorts|^#videos/.test(location.hash || '')) return;
+    document.querySelectorAll('.scorp-short-caption').forEach(
+      function (cap) {
+        if (cap.querySelector('.lt-ads-cta')) return;
+        var a = cap.querySelector('a[href^="http"]');
+        var url = a && a.href;
+        if (!url) {
+          var m = /https?:\/\/\S+/.exec(cap.textContent || '');
+          url = m && m[0];
+        }
+        if (!url) return;
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'lt-ads-cta';
+        b.textContent = 'Saiba mais';
+        b.style.cssText = 'display:block;margin-top:10px;' +
+          'max-width:calc(100vw - 96px)';
+        b.addEventListener('click', function (e) {
+          e.stopPropagation();
+          window.open(url, '_blank', 'noopener');
+        });
+        cap.appendChild(b);
+      });
+  }
   function sync() {
     buildTopbar(false);
+    enhanceShortsLink();
     paintStickers();
     enhanceEditProfile();
     enhancePremium();

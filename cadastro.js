@@ -67,6 +67,10 @@
     'font-size:14.5px!important;font-weight:700!important;white-space:nowrap!important;cursor:pointer!important}',
     '@media (max-width:520px){html:not(#_):not(#_) .scorp-guest-web-copy span{display:none!important}',
     'html:not(#_):not(#_) .scorp-guest-web-actions button{padding:0 13px!important}}',
+    /* QA 02:03: a regra acima (display:flex) vencia a do index.html e a
+       barra cobria o fim de Ajuda/Status. Pagina interna aberta = sem
+       barra de pre-visualizacao (mesma intencao do QA 17:38). */
+    'html:not(#_):not(#_) body:has(#scorp-funcoes-page) .scorp-guest-web-bar{display:none!important}',
 
     /* ---- cadastro: página própria, sem modal cinza ---- */
     '#scorp-cadastro{--cad-bg:#000;--cad-fg:#f5f7fa;--cad-muted:rgba(245,247,250,.66);',
@@ -671,14 +675,23 @@
     open(state.name || state.username ? state.step === 1 ? 2 : state.step : 2);
   }, true);
 
+  /* QA 02:03: boas-vindas so na home. Link direto p/ Ajuda/Status/etc.
+     (primeira visita) abre a pagina pedida, sem cobrir ate fechar no X. */
+  function welcomeRoute() {
+    var hash = location.hash || '';
+    return hash === '' || hash === '#' || hash === '#home';
+  }
   function boot() {
     injectCss(); /* barra de pré-visualização corrigida mesmo sem abrir */
     if (disabled() || loggedIn()) return;
     if (ssGet(PREVIEW_KEY) === '1') return;
-    var hash = location.hash || '';
-    if (hash === '#login' || hash.indexOf('#legal') === 0) return;
+    if (!welcomeRoute()) return;
     open(1);
   }
+  window.addEventListener('hashchange', function () {
+    if (!root || root.style.display === 'none') return;
+    if (state.step === 1 && !state.doc && !welcomeRoute()) preview();
+  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 

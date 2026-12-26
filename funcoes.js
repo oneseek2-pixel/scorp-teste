@@ -1937,11 +1937,30 @@
           wmoney(x.amountUsd) + '</strong></div>';
       }).join('');
       var canWithdraw = !!user && (monetHasPremium(user) || wbal > 0);
-      body = '<div class="fn-monet">' +
-        '<div class="fn-monet-wallet"><div><small>Saldo</small><strong>' +
-        wmoney(wbal) + '</strong></div></div>' +
-        '<small>Ambiente de teste: nenhum Pix real sai até backend ' +
-        'e conta de pagamento definitivos.</small>' +
+      var wCred = wd.ledger.reduce(function (a, x) {
+        return a + x.amountUsd; }, 0);
+      var wOut = wd.withdrawals.reduce(function (a, x) {
+        return a + x.amountUsd; }, 0);
+      body = '<div class="fn-monet fn-wallet-page">' +
+        '<div class="fn-monet-wallet"><div><small>Saldo disponível</small><strong>' +
+        wmoney(wbal) + '</strong>' +
+        '<span class="fn-wallet-sub">Ambiente de teste: nenhum Pix ' +
+        'real sai até backend e conta de pagamento definitivos.</span>' +
+        '</div></div>' +
+        '<div class="fn-wallet-stats">' +
+        '<div><small>Créditos aprovados</small><strong>' +
+        wmoney(wCred) + '</strong></div>' +
+        '<div><small>Saques pedidos</small><strong>' +
+        wmoney(wOut) + '</strong></div>' +
+        '<div><small>Posts pagos</small><strong>' +
+        wd.ledger.length + '</strong></div></div>' +
+        '<div class="fn-wallet-quick">' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#programa-criadores">Programa de Criadores</button>' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#analytics">Creator Studio</button>' +
+        '<button type="button" class="fn-monet-btn" ' +
+        'data-go="#premium">Premium</button></div>' +
         (canWithdraw ?
         '<h3 class="fn-h-ico">Sacar</h3>' +
         '<label class="fn-monet-field">Chave Pix' +
@@ -1963,16 +1982,9 @@
                 : '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Entrar</button>') +
           '</div></div>') +
         '<h3 class="fn-h-ico">Extratos</h3>' +
-        (extrato || '<p>Nenhum crédito ou saque ainda.</p>') +
-        '<h3 class="fn-h-ico">Informações</h3>' +
-        '<div class="fn-wallet-info">' +
-        '<button type="button" class="fn-monet-btn" ' +
-        'data-go="#programa-criadores">Programa de Criadores</button>' +
-        '<button type="button" class="fn-monet-btn" ' +
-        'data-go="#analytics">Creator Studio</button>' +
-        '<button type="button" class="fn-monet-btn" ' +
-        'data-go="#premium">Premium e código de acesso</button>' +
-        '</div></div>';
+        (extrato || '<p class="fn-wallet-empty">Nenhum crédito ou ' +
+          'saque ainda. Publicação aprovada credita aqui.</p>') +
+        '</div>';
     } else if (route === 'programa-criadores') {
       body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
         '<h2>Programa de Criadores da Scorp</h2>' +
@@ -8955,6 +8967,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       var pb = convPrefs('room:' + b.id).pinned ? 0 : 1;
       return pa - pb;
     });
+    var rsig = JSON.stringify(visibleRooms.map(function (r) {
+      return [r.id, r.name, r.memberCount,
+        r.lastMessage && r.lastMessage.at]; })) +
+      roomsList.showArchived;
+    if (list.dataset.fnSig === rsig && list.children.length) return;
+    list.dataset.fnSig = rsig;
     list.innerHTML = visibleRooms.map(roomRowHtml).join('') +
       (archivedRooms.length
         ? '<button type="button" class="fn-dm-archived-toggle" ' +
@@ -9362,6 +9380,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (!st || !page || !st.room) return;
     var r = st.room;
     var footer = page.querySelector('[data-fn-room-footer]');
+    /* Sem remontar composer igual (pisca/perde foco no poll) */
+    var fsig = JSON.stringify([roomLogged(), r.joined,
+      roomCanPost(), st.replyTo && st.replyTo.id]);
+    if (footer.dataset.fnSig === fsig && footer.children.length)
+      return;
+    footer.dataset.fnSig = fsig;
     var existingInput = footer.querySelector('.fn-room-input');
     var draft = existingInput ? existingInput.value : '';
     if (!roomLogged()) {
@@ -9572,6 +9596,22 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var page = document.querySelector('.fn-room-page');
     if (!st || !page) return;
     var box = page.querySelector('[data-fn-room-msgs]');
+    /* QA 02:12 mensagem piscando: poll de 4s remontava TODAS as
+       bolhas (innerHTML) mesmo sem mudanca. Assinatura igual =
+       nao repinta; bolha so muda quando a mensagem muda. */
+    var sig = JSON.stringify([st.room && st.room.joined,
+      st.room && st.room.preview, st.hasMore, st.loadingOlder,
+      st.openActionsFor, st.messages.map(function (m) {
+        return [m.id, m.text, m.imageUrl, m.stickerUrl, m.kind,
+          m._temp, normReactions(m).map(function (x) {
+            return x.emoji + x.count + (x.mine ? 1 : 0);
+          }).join(',')];
+      })]);
+    if (box.dataset.fnSig === sig && box.children.length) {
+      if (scrollBottom) box.scrollTop = box.scrollHeight;
+      return;
+    }
+    box.dataset.fnSig = sig;
     var nearBottom = box.scrollHeight - box.scrollTop -
       box.clientHeight < 240;
     var prevTop = box.scrollTop, prevHeight = box.scrollHeight;
