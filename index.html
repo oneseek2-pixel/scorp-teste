@@ -44,8 +44,8 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226batepapo1" defer></script>
-    <script src="./chat-anexos.js?v=20261226batepapo1" defer></script>
+    <script src="./funcoes.js?v=20261226batepapo2" defer></script>
+    <script src="./chat-anexos.js?v=20261226batepapo2" defer></script>
     <script src="./cadastro.js?v=20261226cad2" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -3922,6 +3922,12 @@
       html:not(#_):not(#_) .x-dm-input-bar .ca-dm-sticker{
         position:absolute;right:62px;bottom:7px;z-index:3}
       html:not(#_):not(#_) .x-dm-input-bar .ca-dm-send-clone{order:2}
+    }
+
+    @media (max-width:767px){
+      /* vazio unico igual print: sem o vazio do bundle junto */
+      .x-dm-list-pane.ca-has-empty .x-dm-list-scroll>*:not(.ca-dm-empty){
+        display:none!important}
     }
 </style>
   </head>

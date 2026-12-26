@@ -1861,6 +1861,8 @@
         scroll.appendChild(empty);
       }
     } else if (empty) empty.remove();
+    pane.classList.toggle('ca-has-empty',
+      !!pane.querySelector('.ca-dm-empty'));
     /* um so caminho p/ nova conversa: sem FAB duplicado na lista */
     var fab = document.querySelector('#fn-fab');
     var layout = document.querySelector('.x-dm-layout');
