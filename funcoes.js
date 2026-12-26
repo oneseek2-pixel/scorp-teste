@@ -1923,30 +1923,47 @@
         return a + x.amountUsd; }, 0)) * 100) / 100;
       var wmoney = function (v) {
         return 'R$ ' + (v * 5.40).toFixed(2).replace('.', ','); };
-      var extrato = wd.ledger.map(function (x) {
-        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+      var wrows = wd.ledger.map(function (x) {
+        return { at: x.at, html: '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
           esc(x.text || 'Publicação aprovada') + '</p><small>' +
           esc(new Date(x.at).toLocaleString('pt-BR')) +
-          ' · crédito aprovado</small></div><strong>+' +
-          wmoney(x.amountUsd) + '</strong></div>';
-      }).join('') + wd.withdrawals.map(function (x) {
-        return '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
+          ' · crédito aprovado</small></div><strong class="fn-wallet-plus">+' +
+          wmoney(x.amountUsd) + '</strong></div>' };
+      }).concat(wd.withdrawals.map(function (x) {
+        return { at: x.at, html: '<div class="fn-monet-row"><div class="fn-monet-row-main"><p>' +
           'Saque Pix ' + esc(x.pixMasked) + '</p><small>' +
           esc(new Date(x.at).toLocaleString('pt-BR')) + ' · ' +
           esc(x.status) + '</small></div><strong>-' +
-          wmoney(x.amountUsd) + '</strong></div>';
-      }).join('');
-      var canWithdraw = !!user && (monetHasPremium(user) || wbal > 0);
+          wmoney(x.amountUsd) + '</strong></div>' };
+      })).sort(function (a, b) { return new Date(b.at) - new Date(a.at); });
+      var extrato = wrows.map(function (r) { return r.html; }).join('');
       var wCred = wd.ledger.reduce(function (a, x) {
         return a + x.amountUsd; }, 0);
       var wOut = wd.withdrawals.reduce(function (a, x) {
         return a + x.amountUsd; }, 0);
+      var wPremium = !!user && monetHasPremium(user);
       body = '<div class="fn-monet fn-wallet-page">' +
         '<div class="fn-monet-wallet"><div><small>Saldo disponível</small><strong>' +
-        wmoney(wbal) + '</strong>' +
+        wmoney(Math.max(wbal, 0)) + '</strong>' +
         '<span class="fn-wallet-sub">Ambiente de teste: nenhum Pix ' +
-        'real sai até backend e conta de pagamento definitivos.</span>' +
-        '</div></div>' +
+        'real sai até backend e conta de pagamento definitivos. ' +
+        'Pedido fica solicitado/pendente.</span></div></div>' +
+        '<button type="button" class="fn-wallet-sacar fn-blue-btn" ' +
+        'id="fn-wallet-sacar-open" aria-expanded="false">Sacar</button>' +
+        '<div class="fn-wallet-withdraw-panel" id="fn-wallet-withdraw-panel" hidden>' +
+        '<h3 class="fn-h-ico">Saque via Pix</h3>' +
+        '<label class="fn-monet-field">Chave Pix' +
+        '<input id="fn-wallet-pix" type="text" autocomplete="off" ' +
+        'placeholder="E-mail, telefone, CPF ou chave aleatória"></label>' +
+        '<label class="fn-monet-field">Valor (R$)' +
+        '<input id="fn-wallet-amount" type="number" min="0.54" step="0.54" ' +
+        'value="' + (Math.max(wbal, 0) * 5.40).toFixed(2) + '"></label>' +
+        '<p class="fn-wallet-withdraw-hint">Saldo disponível: <strong>' +
+        wmoney(Math.max(wbal, 0)) + '</strong> · mínimo R$ 0,54 · ' +
+        'a chave aparece mascarada no extrato.</p>' +
+        '<button type="button" class="fn-monet-btn fn-monet-primary fn-blue-btn" ' +
+        'id="fn-wallet-withdraw">Confirmar saque</button>' +
+        '<p id="fn-wallet-note" role="status"></p></div>' +
         '<div class="fn-wallet-stats">' +
         '<div><small>Créditos aprovados</small><strong>' +
         wmoney(wCred) + '</strong></div>' +
@@ -1955,35 +1972,27 @@
         '<div><small>Posts pagos</small><strong>' +
         wd.ledger.length + '</strong></div></div>' +
         '<div class="fn-wallet-quick">' +
-        '<button type="button" class="fn-monet-btn" ' +
+        '<button type="button" class="fn-monet-btn fn-gray-btn" ' +
         'data-go="#programa-criadores">Programa de Criadores</button>' +
-        '<button type="button" class="fn-monet-btn" ' +
+        '<button type="button" class="fn-monet-btn fn-gray-btn" ' +
         'data-go="#analytics">Creator Studio</button>' +
-        '<button type="button" class="fn-monet-btn" ' +
+        '<button type="button" class="fn-monet-btn fn-gray-btn" ' +
         'data-go="#premium">Premium</button></div>' +
-        (canWithdraw ?
-        '<h3 class="fn-h-ico">Sacar</h3>' +
-        '<label class="fn-monet-field">Chave Pix' +
-        '<input id="fn-wallet-pix" type="text" autocomplete="off"></label>' +
-        '<label class="fn-monet-field">Valor (R$)' +
-        '<input id="fn-wallet-amount" type="number" min="0.54" step="0.54" ' +
-        'value="' + (wbal * 5.40).toFixed(2) + '"></label>' +
-        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
-        'id="fn-wallet-withdraw">Sacar</button>' +
-        '<p id="fn-wallet-note" role="status"></p>'
-        : '<div class="fn-emp-card"><h3>' +
+        (!wPremium ?
+        '<div class="fn-emp-card fn-wallet-premium"><h3>' +
           (user ? 'Monetização é só para Premium' : 'Entre para ver sua Carteira') +
           '</h3><p class="fn-emp-lead">' +
-          (user ? 'Ative o Premium para publicar, ser aprovado e sacar. Créditos já aprovados continuam no extrato.'
+          (user ? 'Ative o Premium para publicar, ser aprovado e ganhar. Saldo, saque e extratos continuam aqui.'
                 : 'Sua Carteira, saldo e extratos ficam na sua conta.') +
           '</p><div class="fn-news-ctas">' +
-          (user ? '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#premium">Ativar Premium</button>' +
-                  '<button type="button" class="fn-monet-btn" data-go="#para-criadores">Para criadores</button>'
-                : '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Entrar</button>') +
-          '</div></div>') +
+          (user ? '<button type="button" class="x-btn x-btn-md x-btn-primary fn-blue-btn" data-go="#premium">Ativar Premium</button>' +
+                  '<button type="button" class="fn-monet-btn fn-gray-btn" data-go="#para-criadores">Para criadores</button>'
+                : '<button type="button" class="x-btn x-btn-md x-btn-primary fn-blue-btn" data-go="#home">Entrar</button>') +
+          '</div></div>' : '') +
         '<h3 class="fn-h-ico">Extratos</h3>' +
         (extrato || '<p class="fn-wallet-empty">Nenhum crédito ou ' +
-          'saque ainda. Publicação aprovada credita aqui.</p>') +
+          'saque ainda. Publicação aprovada credita aqui, e todo ' +
+          'pedido de saque aparece nesta lista.</p>') +
         '</div>';
     } else if (route === 'programa-criadores') {
       body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
@@ -2344,13 +2353,27 @@
   function bindPageActions(route, user) {
     if (route === 'articles') bindWriteButtons(user);
     if (route === 'carteira') {
+      var wopen = document.getElementById('fn-wallet-sacar-open');
+      var wpanel = document.getElementById('fn-wallet-withdraw-panel');
+      if (wopen && wpanel) wopen.addEventListener('click', function () {
+        var abrir = wpanel.hidden;
+        wpanel.hidden = !abrir;
+        wopen.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+        wopen.textContent = abrir ? 'Fechar saque' : 'Sacar';
+        if (abrir) {
+          wpanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          var pixEl = document.getElementById('fn-wallet-pix');
+          if (pixEl && window.innerWidth > 767) pixEl.focus();
+        }
+      });
       var wbtn = document.getElementById('fn-wallet-withdraw');
       if (wbtn) wbtn.addEventListener('click', function () {
         var note = document.getElementById('fn-wallet-note');
         function wnote(m) { if (note) note.textContent = m; }
         if (!user) { wnote('Faça login para sacar.'); return; }
-        if (!monetHasPremium(user)) {
-          wnote('Monetização só para Premium. Ative no Creator Studio.');
+        if (!monetHasPremium(user) && monetBalance(monetLoad(user)) <= 0) {
+          wnote('Sem saldo e sem Premium: ative o Premium e ganhe ' +
+            'com publicações aprovadas para sacar.');
           return;
         }
         var pix = document.getElementById('fn-wallet-pix').value.trim();

@@ -44,12 +44,12 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226dono0305" defer></script>
-    <script src="./chat-anexos.js?v=20261226dono0305" defer></script>
-    <script src="./leva-topbar.js?v=20261226dono0305" defer></script>
+    <script src="./funcoes.js?v=20261226dono0307" defer></script>
+    <script src="./chat-anexos.js?v=20261226dono0307" defer></script>
+    <script src="./leva-topbar.js?v=20261226dono0307" defer></script>
     <script src="./cadastro.js?v=20261226cad3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
-    <script src="./layout-fixo.js?v=20261226dono0305" defer></script>
+    <script src="./layout-fixo.js?v=20261226dono0307" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -4223,6 +4223,35 @@
       width:100%!important;max-width:none!important;margin-left:0!important}
     html:not(#_):not(#_):not(#_):not(#_) .x-search-input-wrap.fn-search .x-search-input{
       flex:1 1 auto!important;min-width:0!important;width:auto!important}
+
+    /* Dono 03:07: Carteira completa, Sacar sempre visivel */
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-sacar{
+      display:block!important;width:100%!important;min-height:56px!important;
+      margin:14px 0 4px!important;border:none!important;border-radius:999px!important;
+      font-size:17px!important;font-weight:800!important;cursor:pointer!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-withdraw-panel{
+      background:rgba(127,127,127,.10)!important;border-radius:22px!important;
+      padding:6px 18px 18px!important;margin:12px 0 4px!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-withdraw-panel[hidden]{
+      display:none!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-page .fn-wallet-withdraw-panel h3{
+      margin:16px 0 4px!important}
+    .fn-wallet-withdraw-hint{font-size:13px;line-height:1.5;opacity:.7;margin:12px 0}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-page #fn-wallet-withdraw{
+      width:100%!important;min-height:52px!important;border:none!important;
+      border-radius:999px!important;font-size:16px!important;font-weight:800!important;
+      cursor:pointer!important}
+    #fn-wallet-note{font-size:14px;line-height:1.5;margin:12px 0 0;min-height:0}
+    #fn-wallet-note:not(:empty){background:rgba(29,155,240,.14);
+      border-radius:14px;padding:12px 14px}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-quick .fn-monet-btn{
+      min-height:56px!important;border:none!important;cursor:pointer!important;
+      display:flex!important;align-items:center!important;justify-content:center!important;
+      text-align:center!important}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-premium{margin-top:18px!important}
+    .fn-wallet-plus{color:#00ba7c}
+    html:not(#_):not(#_):not(#_):not(#_) .fn-wallet-page .fn-monet-row{
+      padding:14px 2px!important}
 </style>
   </head>
   <body>
