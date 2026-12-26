@@ -946,15 +946,10 @@
       });
       bar.insertBefore(clip, bar.firstChild);
     }
-    if (!bar.querySelector('.ca-dm-sticker')) {
-      var sticker = document.createElement('button');
-      sticker.type = 'button';
-      sticker.className = 'ca-sticker-btn ca-dm-sticker';
-      sticker.setAttribute('aria-label', 'Figurinhas');
-      sticker.innerHTML = ICON.sticker;
-      sticker.addEventListener('click', openStickers);
-      bar.appendChild(sticker);
-    }
+    /* figurinhazinha do canto fora (dono 13:08): figurinhas
+       ficam no menu do +; composer so + / campo / enviar-mic */
+    var cornerSticker = bar.querySelector('.ca-dm-sticker');
+    if (cornerSticker) cornerSticker.remove();
     var send = bar.querySelector('.ca-dm-send-clone');
     if (!send) {
       send = document.createElement('button');
@@ -1800,6 +1795,8 @@
         'Reunião</button>' +
       '<button type="button" data-ca-plus="gif">' +
         '<span class="ca-plus-gif">GIF</span>GIF</button>' +
+      '<button type="button" data-ca-plus="figurinhas">' +
+        ICON.sticker + 'Figurinhas</button>' +
       '<button type="button" data-ca-plus="carregar">' + ICON.upload +
         'Carregar</button>';
     m.style.left = Math.max(10, r.left) + 'px';
@@ -1815,6 +1812,7 @@
       closePlusMenu();
       if (act === 'carregar') openAttach('galeria');
       else if (act === 'gif') openGifs();
+      else if (act === 'figurinhas') openStickers();
       else if (act === 'reuniao') {
         /* Sem reuniao dentro da conversa ainda: abre o Space
            existente, sem fingir chamada na DM. */

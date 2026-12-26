@@ -92,6 +92,10 @@
     '.d31-edit.editing .d31-ex-ava{width:50px;height:50px;margin-top:-25px}' +
     '.d31-ex-name{font-size:20px;font-weight:800;margin-top:8px}' +
     '.d31-ex-handle{opacity:.6}.d31-ex-bio{margin-top:6px;line-height:1.45;white-space:pre-wrap}' +
+    '.d31-ex-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:10px;' +
+    'font-size:14px;opacity:.72;line-height:1.4}' +
+    '.d31-ex-meta:empty{display:none}' +
+    '.d31-ex-meta a{color:#1d9bf0;text-decoration:none;word-break:break-all}' +
     '.d31-cmds{flex:0 0 auto;max-height:34dvh;overflow-y:auto;scrollbar-width:none;' +
     'transition:opacity .3s,transform .45s cubic-bezier(.2,.8,.3,1)}' +
     '.d31-cmds::-webkit-scrollbar{display:none}' +
@@ -258,7 +262,8 @@
       '<img class="d31-ex-ava" alt="" title="Trocar foto">' +
       '<div class="d31-ex-name"></div>' +
       '<div class="d31-ex-handle"></div>' +
-      '<div class="d31-ex-bio"></div></div></div></div>' +
+      '<div class="d31-ex-bio"></div>' +
+      '<div class="d31-ex-meta"></div></div></div></div>' +
       '<div class="d31-cmds"></div>';
     header.after(wrap);
     /* formulario original some da vista (inputs ficam p/ salvar),
@@ -309,6 +314,35 @@
       wrap.querySelector('.d31-ex-bio').textContent =
         (bioF && bioF.input.value) || me.bio ||
         'Sua bio aparece aqui.';
+      /* localizacao/site/nascimento (e pronomes/categoria) tambem
+         no exemplo, ao vivo (dono 13:04) */
+      var locF = fieldBy(/Localiza/i);
+      var siteF = fieldBy(/^Site/i);
+      var birthF = fieldBy(/Nascimento|Data de nasc/i);
+      var pronF = fieldBy(/Pronome/i);
+      var catF = fieldBy(/Categoria/i);
+      var loc = (locF && locF.input.value) || me.location || '';
+      var site = (siteF && siteF.input.value) || me.website || me.site || '';
+      var birth = (birthF && birthF.input.value) || me.birthDate || '';
+      var pron = (pronF && pronF.input.value) || me.pronouns || '';
+      var cat = (catF && catF.input.value) || me.category || '';
+      var birthTxt = '';
+      if (birth) {
+        var bd = new Date(String(birth).slice(0, 10) + 'T12:00:00');
+        birthTxt = isNaN(bd) ? String(birth)
+          : 'Nasceu em ' + bd.toLocaleDateString('pt-BR',
+              { day: 'numeric', month: 'long', year: 'numeric' });
+      }
+      var meta = wrap.querySelector('.d31-ex-meta');
+      meta.innerHTML =
+        (loc ? '<span>📍 ' + esc(loc) + '</span>' : '') +
+        (site ? '<a href="' + esc(/^https?:\/\//i.test(site)
+          ? site : 'https://' + site) +
+          '" target="_blank" rel="noopener">🔗 ' +
+          esc(site.replace(/^https?:\/\//i, '')) + '</a>' : '') +
+        (birthTxt ? '<span>🎂 ' + esc(birthTxt) + '</span>' : '') +
+        (pron ? '<span>' + esc(pron) + '</span>' : '') +
+        (cat ? '<span>' + esc(cat) + '</span>' : '');
       cmds.querySelectorAll('.d31-cmd').forEach(function (c) {
         var f = fields[Number(c.dataset.idx)];
         if (f) c.querySelector('span').textContent =
@@ -355,7 +389,8 @@
       bar.innerHTML = '<label>' + esc(f.label) + '</label>' +
         (f.input.tagName === 'TEXTAREA'
           ? '<textarea rows="1"></textarea>'
-          : '<input type="text">') +
+          : '<input type="' +
+            (f.input.type === 'date' ? 'date' : 'text') + '">') +
         '<button type="button">Pronto</button>';
       var w = bar.querySelector('input, textarea');
       w.value = f.input.value || '';

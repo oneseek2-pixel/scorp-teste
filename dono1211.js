@@ -62,19 +62,31 @@
   }, true);
 
   /* --- swipe horizontal nao abre menu de contexto do post --- */
-  var sx = 0, sy = 0, swiped = false;
+  var sx = 0, sy = 0, swiped = false, swipeFromPost = false;
   document.addEventListener('touchstart', function (e) {
     var t = e.touches[0]; sx = t.clientX; sy = t.clientY; swiped = false;
+    /* so swipe que comeca num post/conversa fecha menu; toque nos
+       3 pontinhos da DM (botao) nunca mata o menu que vai abrir */
+    swipeFromPost = !!(e.target.closest &&
+      e.target.closest('article,.x-dm-conv-item,.fn-room-row') &&
+      !e.target.closest('button,a,[role="button"],.fn-ctx-backdrop'));
   }, { passive: true, capture: true });
   document.addEventListener('touchmove', function (e) {
+    if (!swipeFromPost) return;
     var t = e.touches[0];
     if (Math.abs(t.clientX - sx) > 28 && Math.abs(t.clientX - sx) > Math.abs(t.clientY - sy)) {
       swiped = true;
       qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
+      setTimeout(function () { swiped = false; }, 600);
     }
   }, { passive: true, capture: true });
+  document.addEventListener('touchend', function () {
+    swipeFromPost = false;
+    setTimeout(function () { swiped = false; }, 600);
+  }, { passive: true, capture: true });
   new MutationObserver(function () {
-    if (swiped) qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
+    if (swiped && swipeFromPost)
+      qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
   /* --- menu + da DM nao some sozinho --- */
@@ -229,11 +241,22 @@
     });
   }
 
-  /* --- visitante nao entra em perfil/config como @visitante --- */
+  /* --- visitante nao entra em perfil/carteira como @visitante.
+     Configuracoes NUNCA e expulsa daqui: o guardiao rodava a
+     cada 700ms e, sem token no aparelho, Conteudo e interesses
+     abria por instantes e fechava sozinha pra home (dono 13:01).
+     Sessao em snapshot tambem conta como logado. --- */
   function guardVisitor() {
     var logged = false;
-    try { logged = !!localStorage.getItem('scorp_auth_token_v1'); } catch (e) {}
-    if (!logged && /^#(profile|settings|carteira)/.test(location.hash)) {
+    try {
+      logged = !!localStorage.getItem('scorp_auth_token_v1');
+      if (!logged) {
+        var snap = JSON.parse(
+          localStorage.getItem('scorp_session_snapshot_v1') || 'null');
+        logged = !!(snap && (snap.user || snap.authToken));
+      }
+    } catch (e) {}
+    if (!logged && /^#(profile|carteira)/.test(location.hash)) {
       location.hash = '#home';
     }
   }
