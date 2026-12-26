@@ -19,8 +19,23 @@
   if (window.__SCORP_REDUZIR_USO__) return;
   window.__SCORP_REDUZIR_USO__ = true;
 
-  var MIN_POLL_MS = 8000;
+  /* Adaptativo (maratona 2026-12-25): DM aberta precisa de resposta
+     rápida; feed visível pode esperar um pouco mais; aba escondida
+     quase não precisa de rede. Conta do teto grátis (~100 mil
+     req/dia): visível 10s = máx. ~8,6 mil/dia por pessoa o dia todo;
+     escondida 60s = ~1,4 mil/dia; DM 3s só enquanto a conversa
+     está aberta na tela. */
+  var MIN_POLL_MS = 10000;
+  var MIN_POLL_DM_MS = 3000;
+  var MIN_POLL_HIDDEN_MS = 60000;
   var BACKOFF_STEPS_MS = [15000, 30000, 60000];
+
+  function minPollMs() {
+    if (document.hidden) return MIN_POLL_HIDDEN_MS;
+    var h = window.location.hash || '';
+    if (h.indexOf('#messages') === 0) return MIN_POLL_DM_MS;
+    return MIN_POLL_MS;
+  }
 
   var originalFetch = window.fetch.bind(window);
   var inflight = new Map(); // chave -> Promise<Response>
@@ -58,6 +73,12 @@
     return new Response(null, { status: 304, statusText: 'Not Modified' });
   }
 
+  /* Voltou para a aba: o próximo poll vai à rede na hora, sem
+     esperar o intervalo de aba escondida. */
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) lastNetworkPollAt = 0;
+  });
+
   window.fetch = function (input, init) {
     var url = typeof input === 'string' ? input : input && input.url;
     var method = (
@@ -71,7 +92,7 @@
     }
 
     var now = Date.now();
-    if (now < backoffUntil || now - lastNetworkPollAt < MIN_POLL_MS) {
+    if (now < backoffUntil || now - lastNetworkPollAt < minPollMs()) {
       return Promise.resolve(notModified());
     }
 
