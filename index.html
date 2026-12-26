@@ -4043,6 +4043,43 @@
       .ca-sticker-btn){position:relative!important;z-index:6!important}
     html:not(#_):not(#_) .x-dm-composer-wrap{
       position:relative!important;z-index:6!important}
+    /* Prints 02:25: quem seguir alinhado, fio limpo, emoji parado,
+       arco inteiro, acoes uniformes */
+    html:not(#_):not(#_) .lt-who-row{align-items:stretch!important}
+    html:not(#_):not(#_) .lt-who-card{display:flex!important;
+      flex-direction:column!important;align-items:center!important;
+      box-sizing:border-box!important}
+    html:not(#_):not(#_) .lt-who-card p{display:-webkit-box!important;
+      -webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;
+      min-height:54px!important;width:100%}
+    html:not(#_):not(#_) .lt-who-card button{margin-top:auto!important;
+      min-width:112px;min-height:42px}
+    html:not(#_):not(#_) .lt-who-card b{max-width:100%}
+    /* fio: sem divisoria pisando nome/avatar do comentario */
+    html:not(#_):not(#_):not(#_) article.x-post-card.has-child-connector{
+      border-bottom:none!important}
+    html:not(#_):not(#_):not(#_) .x-thread-line{
+      width:2px!important;background:rgba(127,127,127,.35)!important;
+      border-radius:2px!important;margin-top:4px!important;
+      margin-bottom:0!important}
+    /* emoji parado: sem pular */
+    html:not(#_):not(#_) .fn-emote{animation:none!important;
+      transform:none!important}
+    /* arco inteiro sem cortar */
+    html:not(#_):not(#_) article.x-post-card .x-post-avatar-btn,
+    html:not(#_):not(#_) .x-profile-avatar,
+    html:not(#_):not(#_) [class*="profile-avatar"]{
+      overflow:visible!important}
+    html:not(#_):not(#_) article.x-post-card .x-post-avatar-btn img{
+      box-sizing:border-box!important}
+    /* acoes: mesmo tamanho, espaco uniforme, salvar longe das views */
+    html:not(#_):not(#_):not(#_) .x-post-actions{
+      grid-template-columns:repeat(4,minmax(0,1fr)) 84px!important}
+    html:not(#_):not(#_):not(#_) .x-post-actions .x-action-icon svg{
+      width:21px!important;height:21px!important}
+    html:not(#_):not(#_):not(#_) .x-post-actions-right{
+      width:84px!important;min-width:84px!important;max-width:84px!important;
+      gap:8px!important;justify-content:flex-end!important}
 </style>
   </head>
   <body>
