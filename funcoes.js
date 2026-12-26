@@ -6259,6 +6259,26 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
      ate existir backend definitivo + conta de pagamento aprovada. */
   var MONET_RATE = 5.40; /* taxa FIXA de teste, declarada na tela */
   var MONET_MIN_WITHDRAW = 0.10;
+  /* Travas preparadas e DESLIGADAS (maratona 2026-12-25): teto de
+     publicacoes pagas/dia, minimo de seguidores e saque com codigo
+     gratis seguem SEM decisao do dono. null/0/true = comportamento
+     atual, nada muda para ninguem ate ele decidir. */
+  var MONET_RULES = {
+    dailyPaidCap: null,      /* proposta: 3 */
+    minFollowers: 0,         /* ideia do dono: 200 */
+    freeCodeCanWithdraw: true /* proposta: false */
+  };
+  function monetFollowers(user) {
+    if (!user) return 0;
+    return user.followersCount != null ? user.followersCount
+      : (user.followerIds || []).length;
+  }
+  function monetCanWithdraw(user, balance) {
+    if (!user) return false;
+    if (!MONET_RULES.freeCodeCanWithdraw &&
+        user.premiumSource === 'free-code') return false;
+    return monetHasPremium(user) || balance > 0;
+  }
   function monetKey(user) { return 'scorp_monet_v1_' + (user && user.id || 'anon'); }
   function monetLoad(user) {
     try {
@@ -6288,6 +6308,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   function monetCredit(user, d, post, reason, by) {
     if (d.ledger.some(function (x) { return x.postId === post.id; })) return false;
+    if (MONET_RULES.dailyPaidCap != null) {
+      var today = new Date().toISOString().slice(0, 10);
+      var paidToday = d.ledger.filter(function (x) {
+        return String(x.at || '').slice(0, 10) === today; }).length;
+      if (paidToday >= MONET_RULES.dailyPaidCap) return false;
+    }
     d.ledger.unshift({ id: uid('cred'), postId: post.id,
       text: String(post.content || '').slice(0, 80), amountUsd: 0.10,
       reason: reason, by: by, at: new Date().toISOString() });
@@ -6309,6 +6335,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         at: new Date().toISOString(), contested: false };
       monetSave(user, d); return d.reviews[post.id];
     }
+    if (MONET_RULES.minFollowers > 0 &&
+        monetFollowers(user) < MONET_RULES.minFollowers)
+      return block('Monetização a partir de ' + MONET_RULES.minFollowers +
+        ' seguidores. Você tem ' + monetFollowers(user) + '.');
     if (sentToday >= dailyLimit)
       return block('Limite anti-spam: ' + dailyLimit +
         ' publicações elegíveis por dia' +
@@ -6457,23 +6487,26 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         '<h3>Suas publicações</h3>' +
         (rows || '<p>Nenhuma publicação sua ainda. Publique conteúdo ' +
           'original e volte aqui para enviar para revisão.</p>') +
-        '<h3>Saque via Pix</h3>' +
-        '<p><small>Valor mínimo: ' + money(MONET_MIN_WITHDRAW) +
-        '. A chave aparece mascarada e o pedido fica pendente no ' +
-        'painel administrativo — nenhum Pix é enviado no teste.</small></p>' +
-        '<label class="fn-monet-field">Chave Pix' +
-        '<input id="fn-monet-pix" type="text" autocomplete="off" ' +
-        'placeholder="email, telefone, CPF ou chave aleatória"></label>' +
-        '<label class="fn-monet-field">Valor (US$)' +
-        '<input id="fn-monet-amount" type="number" min="0.10" step="0.10" ' +
-        'value="' + balance.toFixed(2) + '"></label>' +
-        '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
-        'id="fn-monet-withdraw"' + (hasPremium ? '' : ' disabled') + '>Solicitar saque Pix</button>' +
+        (monetCanWithdraw(user, balance)
+          ? '<h3>Saque via Pix</h3>' +
+            '<p><small>Valor mínimo: ' + money(MONET_MIN_WITHDRAW) +
+            '. A chave aparece mascarada e o pedido fica pendente no ' +
+            'painel administrativo — nenhum Pix é enviado no teste.</small></p>' +
+            '<label class="fn-monet-field">Chave Pix' +
+            '<input id="fn-monet-pix" type="text" autocomplete="off" ' +
+            'placeholder="email, telefone, CPF ou chave aleatória"></label>' +
+            '<label class="fn-monet-field">Valor (US$)' +
+            '<input id="fn-monet-amount" type="number" min="0.10" step="0.10" ' +
+            'value="' + balance.toFixed(2) + '"></label>' +
+            '<button type="button" class="fn-monet-btn fn-monet-primary" ' +
+            'id="fn-monet-withdraw">Solicitar saque Pix</button>'
+          : '<h3>Saque via Pix</h3><p><small>Saque libera com Premium ' +
+            'ativo e saldo aprovado. Sem Premium, nada é creditado.</small></p>') +
         '<h3>Histórico de pagamentos</h3>' +
         (history || '<p>Nenhum crédito ou saque ainda.</p>') +
-        '<h3>Painel administrativo</h3>' +
         (admin
-          ? '<p><small>Fila deste aparelho: ' + queue.length +
+          ? '<h3>Painel administrativo</h3>' +
+            '<p><small>Fila deste aparelho: ' + queue.length +
             ' em revisão/contestada · créditos: ' + d.ledger.length +
             ' · saques pendentes: ' + d.withdrawals.filter(function (x) {
               return x.status === 'solicitado/pendente'; }).length +
@@ -6489,8 +6522,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
                 '<button type="button" class="fn-monet-btn" data-monet-reject="' +
                 esc(k) + '">Rejeitar</button></div>';
             }).join('')
-          : '<p><small>Área restrita à conta oficial/admin. ' +
-            'Seus dados não são mostrados para outros usuários.</small></p>');
+          : '');
       /* Painel dentro da pagina de analytics, abaixo do conteudo
          (dono 01:41: estava dentro do cabecalho fixo, sobrepondo
          o card bloqueado e o texto). x-eco-page e o rolavel. */
