@@ -636,6 +636,8 @@
       '.fn-news-main h3{margin:0;font-size:16px;font-weight:400}' +
       '.fn-news-main p{margin:0 0 8px;opacity:.72;line-height:1.45;font-size:14.5px}' +
       '.fn-news-main .fn-monet-btn,.fn-news-ctas .fn-monet-btn{min-height:44px}' +
+      'html[data-theme="light"] .fn-monet-btn{border:none!important;box-shadow:none!important;background:rgba(127,127,127,.14);color:inherit}' +
+      'html[data-theme="light"] .fn-monet-primary{background:#1d9bf0!important;color:#fff!important}' +
       '.fn-news-ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}' +
       '.fn-news-ctas .x-btn{min-height:48px;padding:0 22px;border:none!important;box-shadow:none!important}' +
       '.fn-faq details{padding:16px 0;border-bottom:1px solid rgba(127,127,127,.18)}' +
@@ -1828,6 +1830,12 @@
         wallet: '<path d="M21 12V7H5a2 2 0 0 1 0-4h14v4"/><path d="M3 5v14a2 2 0 0 0 2 2h16v-5"/><path d="M18 12a2 2 0 0 0 0 4h4v-4Z"/>',
         bot: '<path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>' };
       var news = [
+        ['gear', '25 de dezembro de 2026', 'Maratona de Natal',
+         'Voltar do navegador, páginas novas, Ajuda, Status, Feed transparente, downloads e Premium validado no servidor. Menos requisição, mais resposta.',
+         '#feed-transparente', 'Feed transparente'],
+        ['wallet', '25 de dezembro de 2026', 'Para criadores',
+         'Página nova reunindo Premium, Carteira e Programa de Criadores, com exemplos de ganho e aviso honesto do teste.',
+         '#para-criadores', 'Para criadores'],
         ['cloud', '24 de dezembro de 2026', 'Casa nova',
          'A Scorp migrou para o Cloudflare: site e servidor no ar sem plano pago, contas novas aqui e produção antiga intacta.',
          '#about', 'Sobre a Scorp'],
