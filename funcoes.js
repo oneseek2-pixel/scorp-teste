@@ -2436,6 +2436,7 @@
 
   function currentRoute() {
     var h = (location.hash || '').replace(/^#\/?/, '').split('/')[0];
+    if (h === 'downloads') h = 'download';
     return ROUTES[h] ? h : null;
   }
   function onHash() {
@@ -5632,13 +5633,161 @@
     { id: 'verde', label: 'Verde', bubble: '#00ba7c', text: '#fff', sw: '#00ba7c' },
     { id: 'laranja', label: 'Laranja', bubble: '#ff7a00', text: '#fff', sw: '#ff7a00' } 
   ];
+  /* Fundo do chat (dono 25/12 22:36, print Telegram): rabiscos
+     de linha fina desenhados aqui (SVG proprio, sem asset de
+     terceiros), gradientes suaves e foto propria. Vale neste
+     aparelho, por conversa/sala; nada vai para o servidor. */
+  function wallDoodleCss(stroke) {
+    var d = '<svg xmlns="http://www.w3.org/2000/svg" width="260" ' +
+      'height="260" viewBox="0 0 260 260" fill="none" stroke="' +
+      stroke + '" stroke-width="1.6" stroke-linecap="round" ' +
+      'stroke-linejoin="round">' +
+      '<path d="M30 16l4.2 10.4L45 27.6l-8.2 7.2 2.4 10.8L30 39.8l-9.2 5.8 2.4-10.8L15 27.6l10.8-1.2Z"/>' +
+      '<path d="M96 46S80 36.6 80 25.4A8.6 8.6 0 0 1 96 19a8.6 8.6 0 0 1 16 6.4C112 36.6 96 46 96 46Z"/>' +
+      '<path d="M168 10 148 40h12l-6 20 22-32h-13Z"/>' +
+      '<path d="M234 18a19 19 0 1 0 12 28A21 21 0 0 1 234 18Z"/>' +
+      '<circle cx="44" cy="104" r="16"/><path d="M32 116 56 92"/>' +
+      '<circle cx="104" cy="114" r="6"/><circle cx="130" cy="110" r="6"/>' +
+      '<path d="M110 114V90l26-5v25"/>' +
+      '<path d="M188 76c10 9 13 24 6 37l-6 6-6-6c-7-13-4-28 6-37Z"/>' +
+      '<circle cx="188" cy="97" r="4.5"/>' +
+      '<path d="M182 112l-9 10M194 112l9 10"/>' +
+      '<path d="M222 124l-5-22 13 11 9-17 9 17 13-11-5 22Z"/>' +
+      '<circle cx="38" cy="182" r="16"/>' +
+      '<circle cx="32" cy="178" r="1.4" fill="' + stroke + '"/>' +
+      '<circle cx="44" cy="178" r="1.4" fill="' + stroke + '"/>' +
+      '<path d="M30 188a9 9 0 0 0 16 0"/>' +
+      '<circle cx="110" cy="184" r="13"/>' +
+      '<ellipse cx="110" cy="184" rx="25" ry="8" ' +
+      'transform="rotate(-18 110 184)"/>' +
+      '<path d="M164 168h38a8 8 0 0 1 8 8v16a8 8 0 0 1-8 8h-24l-12 10v-10h-2a8 8 0 0 1-8-8v-16a8 8 0 0 1 8-8Z"/>' +
+      '<circle cx="240" cy="176" r="5"/><circle cx="228" cy="186" r="5"/>' +
+      '<circle cx="252" cy="186" r="5"/><circle cx="234" cy="198" r="5"/>' +
+      '<circle cx="246" cy="198" r="5"/><path d="M240 204v14"/>' +
+      '<path d="M76 64v10M71 69h10M214 140v10M209 145h10' +
+      'M140 222v10M135 227h10M64 232v8M60 236h8"/>' +
+      '<circle cx="196" cy="56" r="2"/><circle cx="70" cy="140" r="2"/>' +
+      '<circle cx="24" cy="238" r="2"/><circle cx="238" cy="238" r="2"/>' +
+      '</svg>';
+    return 'url("data:image/svg+xml,' + encodeURIComponent(d) +
+      '") 0 0/260px 260px repeat';
+  }
   var DM_WALLS = [
-    { id: 'nenhum', label: 'Nenhum', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
+    { id: 'nenhum', label: 'Padrão', bg: 'transparent', sw: 'rgba(127,127,127,.18)' },
+    { id: 'doodles', label: 'Rabiscos', bg: wallDoodleCss('rgba(150,150,175,.34)'), sw: wallDoodleCss('rgba(190,190,215,.65)') + ', #101014' },
+    { id: 'doodles-roxo', label: 'Rabiscos roxos', bg: wallDoodleCss('rgba(140,110,255,.40)'), sw: wallDoodleCss('rgba(160,130,255,.8)') + ', #14101f' },
+    { id: 'doodles-azul', label: 'Rabiscos azuis', bg: wallDoodleCss('rgba(60,160,245,.38)'), sw: wallDoodleCss('rgba(90,180,255,.8)') + ', #0b141d' },
     { id: 'pontos', label: 'Pontos', bg: 'radial-gradient(rgba(127,127,127,.22) 1.2px, transparent 1.3px) 0 0/22px 22px', sw: 'radial-gradient(rgba(127,127,127,.5) 1.5px, transparent 1.6px) 0 0/12px 12px, rgba(127,127,127,.14)' },
+    { id: 'oceano', label: 'Oceano', bg: 'linear-gradient(180deg, rgba(14,165,164,.20), rgba(29,155,240,.10) 55%, transparent)', sw: 'linear-gradient(180deg,#0ea5a4,#1d9bf0)' },
+    { id: 'por-do-sol', label: 'Pôr do sol', bg: 'linear-gradient(180deg, rgba(255,122,0,.18), rgba(249,24,128,.12) 55%, transparent)', sw: 'linear-gradient(180deg,#ff7a00,#f91880)' },
     { id: 'roxo', label: 'Roxo suave', bg: 'linear-gradient(180deg, rgba(120,86,255,.16), transparent 55%)', sw: 'linear-gradient(180deg,#7856ff,#2a2d31)' },
     { id: 'azul', label: 'Azul suave', bg: 'linear-gradient(180deg, rgba(29,155,240,.16), transparent 55%)', sw: 'linear-gradient(180deg,#1d9bf0,#2a2d31)' },
-    { id: 'rosa', label: 'Rosa suave', bg: 'linear-gradient(180deg, rgba(249,24,128,.14), transparent 55%)', sw: 'linear-gradient(180deg,#f91880,#2a2d31)' }
+    { id: 'rosa', label: 'Rosa suave', bg: 'linear-gradient(180deg, rgba(249,24,128,.14), transparent 55%)', sw: 'linear-gradient(180deg,#f91880,#2a2d31)' },
+    { id: 'foto', label: 'Foto própria', bg: '', sw: 'linear-gradient(135deg,#7856ff,#1d9bf0 55%,#00ba7c)' }
   ];
+  function wallLabel(id) {
+    var w = DM_WALLS.filter(function (x) { return x.id === id; })[0];
+    return w ? w.label : 'Padrão';
+  }
+  function wallCss(id, photo) {
+    if (id === 'foto' && photo)
+      return 'linear-gradient(rgba(0,0,0,.28),rgba(0,0,0,.28)),' +
+        'url("' + photo + '") center/cover no-repeat';
+    var w = DM_WALLS.filter(function (x) { return x.id === id; })[0];
+    return w && w.id !== 'nenhum' && w.id !== 'foto' ? w.bg : '';
+  }
+  /* Foto de fundo: comprime no aparelho e guarda so aqui
+     (localStorage), sem subir para o servidor nem pesar polling. */
+  function pickWallPhoto(onDone, onError) {
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.hidden = true;
+    document.body.appendChild(input);
+    input.addEventListener('change', function () {
+      var file = input.files && input.files[0];
+      input.remove();
+      if (!file) return;
+      if (!/^image\//.test(file.type || '')) {
+        if (onError) onError(new Error('Isso não é uma imagem.'));
+        return;
+      }
+      if (file.size > 15 * 1024 * 1024) {
+        if (onError) onError(new Error('Foto muito grande (até 15 MB).'));
+        return;
+      }
+      var img = new Image();
+      img.onload = function () {
+        URL.revokeObjectURL(img.src);
+        var scale = Math.min(1, 1000 / Math.max(img.width, img.height));
+        function render(q) {
+          var c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width * scale));
+          c.height = Math.max(1, Math.round(img.height * scale));
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          return c.toDataURL('image/jpeg', q);
+        }
+        var data = render(0.72);
+        if (data.length > 360000) { scale *= 0.7; data = render(0.6); }
+        if (data.length > 520000) {
+          if (onError) onError(new Error(
+            'Foto pesada demais mesmo comprimida. Tente outra.'));
+          return;
+        }
+        onDone(data);
+      };
+      img.onerror = function () {
+        if (onError) onError(new Error('Não deu para ler essa foto.'));
+      };
+      img.src = URL.createObjectURL(file);
+    });
+    input.click();
+  }
+  /* Seletor de fundo compartilhado: DM 1-1, grupo e canal.
+     onPick(id, photoData) aplica na hora e persiste. */
+  function openWallPicker(current, photo, onPick) {
+    var m = openModal('Fundo da conversa',
+      '<p style="margin:0 0 6px;opacity:.75">Vale neste aparelho, ' +
+      'nesta conversa.</p>' +
+      '<div class="fn-dm-wall-row">' + DM_WALLS.map(function (w) {
+        var bg = w.id === 'foto' && photo
+          ? 'url("' + photo + '") center/cover no-repeat' : w.sw;
+        return '<button type="button" class="fn-dm-wall" data-wall="' +
+          w.id + '" aria-label="' + esc(w.label) + '" aria-pressed="' +
+          ((current || 'nenhum') === w.id) + '" style="background:' +
+          bg + '"><span class="fn-wall-label">' + esc(w.label) +
+          '</span></button>';
+      }).join('') + '</div>' +
+      '<p class="fn-room-form-err" data-wall-err hidden></p>');
+    var errEl = m.querySelector('[data-wall-err]');
+    function mark(id) {
+      m.querySelectorAll('[data-wall]').forEach(function (x) {
+        x.setAttribute('aria-pressed',
+          x.dataset.wall === id ? 'true' : 'false');
+      });
+    }
+    m.querySelectorAll('[data-wall]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var id = b.dataset.wall;
+        errEl.hidden = true;
+        if (id === 'foto' && !photo) {
+          pickWallPhoto(function (data) {
+            photo = data; mark(id); onPick(id, data);
+            if (typeof kbSync === 'function') kbSync(true);
+            closeModal();
+          }, function (e) {
+            errEl.textContent = String((e && e.message) || e);
+            errEl.hidden = false;
+          });
+          return;
+        }
+        mark(id);
+        onPick(id, photo);
+        closeModal();
+      });
+    });
+    return m;
+  }
   function dmPrefs(handle) {
     try {
       return JSON.parse(localStorage.getItem('fn_dm_prefs_' + handle) || '{}');
@@ -5671,7 +5820,7 @@
     if (!handle) return;
     var prefs = dmPrefs(handle);
     var theme = DM_THEMES.filter(function (t) { return t.id === prefs.theme; })[0];
-    var wall = DM_WALLS.filter(function (w) { return w.id === prefs.wall; })[0];
+    var wallBg = wallCss(prefs.wall, prefs.wallPhoto);
     if (theme && theme.bubble) {
       layout.style.setProperty('--fn-dm-bubble', theme.bubble);
       layout.style.setProperty('--fn-dm-bubble-text', theme.text);
@@ -5679,7 +5828,7 @@
       layout.style.removeProperty('--fn-dm-bubble');
       layout.style.removeProperty('--fn-dm-bubble-text');
     }
-    if (wall && wall.id !== 'nenhum') layout.style.setProperty('--fn-dm-wall', wall.bg);
+    if (wallBg) layout.style.setProperty('--fn-dm-wall', wallBg);
     else layout.style.removeProperty('--fn-dm-wall');
     /* Apelido no cabecalho (sem brigar com o React: so troca o
        texto quando ele volta ao nome original) */
@@ -5871,11 +6020,10 @@
             ((prefs.theme || 'padrao') === t.id) + '" style="background:' + t.sw + '"></button>';
         }).join('') + '</div>' +
         '<p style="margin:16px 0 6px;opacity:.75">Fundo da conversa</p>' +
-        '<div class="fn-dm-wall-row">' + DM_WALLS.map(function (w) {
-          return '<button type="button" class="fn-dm-wall" data-wall="' + w.id +
-            '" aria-label="' + esc(w.label) + '" aria-pressed="' +
-            ((prefs.wall || 'nenhum') === w.id) + '" style="background:' + w.sw + '"></button>';
-        }).join('') + '</div>');
+        '<button type="button" class="fn-dm-opt" data-wall-open>' +
+          DM_ICON.tema + '<span>Fundo</span>' +
+          '<span class="fn-dm-opt-val" data-wall-val>' +
+          esc(wallLabel(prefs.wall)) + '</span></button>');
       m.querySelectorAll('[data-theme]').forEach(function (b) {
         b.addEventListener('click', function () {
           prefs.theme = b.dataset.theme;
@@ -5885,15 +6033,17 @@
           });
         });
       });
-      m.querySelectorAll('[data-wall]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          prefs.wall = b.dataset.wall;
-          saveDmPrefs(handle, prefs); applyDmTheme();
-          m.querySelectorAll('[data-wall]').forEach(function (x) {
-            x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
-          });
+      m.querySelector('[data-wall-open]')
+        .addEventListener('click', function () {
+          openWallPicker(prefs.wall, prefs.wallPhoto,
+            function (id, photo) {
+              prefs.wall = id;
+              if (photo) prefs.wallPhoto = photo;
+              saveDmPrefs(handle, prefs); applyDmTheme();
+              var val = m.querySelector('[data-wall-val]');
+              if (val) val.textContent = wallLabel(id);
+            });
         });
-      });
     });
     page.querySelector('[data-dm-nick]').addEventListener('click', function () {
       var m = openModal('Apelido',
@@ -6728,6 +6878,152 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       el.setAttribute('aria-label',
         el.getAttribute('aria-label').replace(/Sc\u00f8rp/g, 'Scorp')); });
   }
+
+  /* Arco do perfil (dono 25/12 22:59): anel ao redor da foto,
+     so Premium, guardado na conta no servidor (outros veem).
+     Sem Premium ativo o arco nao aparece (fica guardado e volta
+     se renovar). Nao e o selo de verificacao. */
+  var FN_RINGS = [['none', 'Sem arco', 'transparent'],
+    ['blue', 'Azul', '#1d9bf0'], ['red', 'Vermelho', '#e0245e'],
+    ['purple', 'Roxo', '#7856ff'], ['orange', 'Laranja', '#ff7a00'],
+    ['green', 'Verde', '#00ba7c'], ['gold', 'Dourado', '#d4af37'],
+    ['gradient', 'Gradiente',
+      'conic-gradient(from 210deg,#1d9bf0,#7856ff,#e0245e,#ff7a00,#00ba7c,#1d9bf0)']];
+  function ringCss(ring) {
+    var found = FN_RINGS.filter(function (r) {
+      return r[0] === ring;
+    })[0];
+    return found ? found[2] : null;
+  }
+  function myRing() {
+    var u = meCache || (sessionSnapshot() || {}).user || {};
+    return u.profileRing || 'none';
+  }
+  function applyRingTo(el, ring) {
+    if (!el) return;
+    var css = ringCss(ring);
+    var sig = ring || 'none';
+    if (el.dataset.fnRing === sig) return;
+    el.dataset.fnRing = sig;
+    if (!css || ring === 'none') {
+      el.style.boxShadow = '';
+      el.style.background = '';
+      el.style.padding = '';
+      return;
+    }
+    el.style.borderRadius = '50%';
+    if (ring === 'gradient') {
+      el.style.background = css;
+      el.style.padding = '2.5px';
+      el.style.boxShadow = 'none';
+      el.style.boxSizing = 'border-box';
+    } else {
+      el.style.background = '';
+      el.style.padding = '';
+      el.style.boxShadow = '0 0 0 2.5px ' + css;
+    }
+  }
+  function ringsByHandle() {
+    var map = {};
+    try {
+      var st = JSON.parse(localStorage.getItem(
+        'x_complete_app_state_v1') || 'null');
+      ((st && st.users) || []).forEach(function (u) {
+        if (u && u.username && u.profileRing)
+          map[String(u.username).toLowerCase()] = u.profileRing;
+      });
+    } catch (e) {}
+    var meUser = meCache || (sessionSnapshot() || {}).user || {};
+    if (meUser.username && meUser.profileRing && serverPremium())
+      map[String(meUser.username).toLowerCase()] =
+        meUser.profileRing;
+    return map;
+  }
+  function enhanceProfileRings() {
+    var map = ringsByHandle();
+    if (!Object.keys(map).length) return;
+    function handleOf(root, sel) {
+      var el = root.querySelector(sel);
+      return el ? String(el.textContent || '').trim()
+        .replace(/^@/, '').toLowerCase() : '';
+    }
+    document.querySelectorAll('article.x-post-card').forEach(
+      function (card) {
+        var h = handleOf(card, '.x-post-handle');
+        if (!h || !map[h]) return;
+        var img = card.querySelector(
+          '.x-post-avatar-btn img, .x-post-avatar img');
+        applyRingTo(img, map[h]);
+      });
+    document.querySelectorAll('.x-user-row').forEach(
+      function (row) {
+        var h = handleOf(row, '.x-user-row-handle');
+        if (!h || !map[h]) return;
+        applyRingTo(row.querySelector('img'), map[h]);
+      });
+    document.querySelectorAll('.x-dm-conv-item').forEach(
+      function (item) {
+        var h = dmConvHandle(item).toLowerCase();
+        if (!h || !map[h]) return;
+        applyRingTo(item.querySelector('img'), map[h]);
+      });
+    document.querySelectorAll('.fn-room-msg-ava').forEach(
+      function (ava) {
+        var h = String(ava.dataset.fnAuthor || '').toLowerCase();
+        if (!h || !map[h]) return;
+        applyRingTo(ava, map[h]);
+      });
+    var pm = /^#profile\/([A-Za-z0-9_]+)/.exec(location.hash || '');
+    if (pm && map[pm[1].toLowerCase()]) {
+      document.querySelectorAll(
+        '.x-profile-avatar img, .scorp-profile-avatar img, ' +
+        '[class*="profile-avatar"] img').forEach(function (img) {
+          applyRingTo(img, map[pm[1].toLowerCase()]);
+        });
+    }
+  }
+  async function setMyRing(ring, sec) {
+    try {
+      var r = await origFetch(API + '/api/profile/ring', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ ring: ring }) });
+      var d = null;
+      try { d = await r.json(); } catch (e) {}
+      if (!r.ok) throw new Error((d && d.error) ||
+        'Não deu para salvar o arco agora.');
+      var u = meCache || (sessionSnapshot() || {}).user;
+      if (u) u.profileRing = d.profileRing;
+      try {
+        var snap = sessionSnapshot();
+        if (snap && snap.user) {
+          snap.user.profileRing = d.profileRing;
+          localStorage.setItem('scorp_session_snapshot_v1',
+            JSON.stringify(snap));
+        }
+        var st = JSON.parse(localStorage.getItem(
+          'x_complete_app_state_v1') || 'null');
+        if (st && Array.isArray(st.users) && u) {
+          st.users.forEach(function (x) {
+            if (String(x.id) === String(u.id) ||
+                x.username === u.username)
+              x.profileRing = d.profileRing;
+          });
+          localStorage.setItem('x_complete_app_state_v1',
+            JSON.stringify(st));
+        }
+      } catch (e) {}
+      toast(ring === 'none'
+        ? 'Arco removido.' : 'Arco do perfil atualizado.');
+      if (sec && sec.isConnected) {
+        var fresh = buildPersSection();
+        sec.replaceWith(fresh);
+      }
+      enhanceProfileRings();
+    } catch (e) {
+      toast(String((e && e.message) ||
+        'Não deu para salvar o arco agora.'));
+    }
+  }
   function buildPersSection() {
     var prem = serverPremium();
     var sec = document.createElement('div');
@@ -6750,6 +7046,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         : 'Só no Premium. Sem Premium, o coração fica no padrão.') + '</p>' +
       '<div class="fn-pers-row">' + swatches(FN_HEARTS, 'scorp_heart',
         fnPersGet('scorp_heart', '#f91880'), !prem) + '</div>' +
+      '<h3>Arco do perfil</h3><p>' + (prem
+        ? 'Anel ao redor da sua foto, visível para todo mundo. ' +
+          'Benefício Premium ativo.'
+        : 'Só no Premium: anel colorido ao redor da sua foto, ' +
+          'visível para todo mundo.') + '</p>' +
+      '<div class="fn-pers-row fn-ring-row">' +
+      '<span class="fn-ring-preview" data-fn-ring-preview></span>' +
+      FN_RINGS.map(function (r) {
+        return '<button type="button" class="fn-pers-swatch fn-ring-swatch" ' +
+          'data-fn-ring="' + r[0] + '" aria-label="Arco ' + r[1] +
+          '" title="' + r[1] + '" aria-pressed="' +
+          (myRing() === r[0]) + '"' + (prem ? '' : ' disabled') +
+          ' style="background:' + r[2] + '"></button>';
+      }).join('') + '</div>' +
       (prem ? '' : '<div class="fn-pers-row"><button type="button" ' +
         'class="fn-pers-opt" data-pers-premium="1">Ver Premium e código de acesso</button></div>') +
       '<h3>Tamanho do texto</h3><div class="fn-pers-row">' +
@@ -6761,9 +7071,21 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '<button type="button" class="fn-pers-opt" data-pers-key="scorp_reduce_motion" ' +
       'data-pers-val="' + (rm ? '0' : '1') + '" aria-pressed="' + rm + '">' +
       (rm ? 'Animações reduzidas: ligado' : 'Reduzir animações') + '</button></div>';
+    var preview = sec.querySelector('[data-fn-ring-preview]');
+    if (preview) {
+      var meUser = meCache || (sessionSnapshot() || {}).user || {};
+      preview.innerHTML = meUser.avatar
+        ? '<img src="' + esc(meUser.avatar) + '" alt="">'
+        : esc(roomInitials(meUser.name || 'Você'));
+      applyRingTo(preview, prem ? myRing() : 'none');
+    }
     sec.addEventListener('click', function(e){
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.persPremium) { closeSettingsSheet('#premium'); return; }
+      if (b.dataset.fnRing) {
+        if (!b.disabled) setMyRing(b.dataset.fnRing, sec);
+        return;
+      }
       if (b.disabled || !b.dataset.persKey) return;
       try { localStorage.setItem(b.dataset.persKey, b.dataset.persVal); } catch(_){}
       applyPersonalization();
@@ -7205,6 +7527,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       enhanceComposerVideoPreview(); enhanceOfficialProfiles();
       enhanceDmFluid(); enhanceFeedTabIcon(); enhanceShortHeart();
       enhanceDmDetails(); enhanceShareApps(); enhanceRooms();
+      enhanceDmConvPrefs(); enhanceProfileRings();
+      enhanceQaFixes();
       enhanceSearchMin(); enhanceCommentsFollow(); enhanceMonetization();
       syncIosSpinner(); relabelTheme(); guardMenuLeaks(); syncProfileBar(); syncUniverse(); injectPersonalization(); syncSettingsModal(); hidePremiumZombie();
       document.body.classList.toggle('fn-gradient-blur-topbar',
@@ -7544,6 +7868,63 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return ROOM_COLORS[h % ROOM_COLORS.length];
   }
+  /* Nome colorido na bolha (print Telegram): cada pessoa com
+     cor propria estavel, derivada do id/@, legivel nos temas. */
+  var AUTHOR_COLORS = ['#1d9bf0', '#a06bff', '#f91880', '#00a86b',
+    '#ff7a00', '#0ea5a4', '#e0245e', '#c9930a', '#5b8cff',
+    '#e5534b'];
+  function authorColor(key) {
+    var str = String(key || ''), h = 0;
+    for (var i = 0; i < str.length; i++)
+      h = (h * 31 + str.charCodeAt(i)) >>> 0;
+    return AUTHOR_COLORS[h % AUTHOR_COLORS.length];
+  }
+  function authorSealHtml(m, size) {
+    var kind = m && m.authorVerified;
+    if (kind !== 'gold' && kind !== 'blue') {
+      var h = String((m && m.authorHandle) || '').toLowerCase();
+      if (h === 'scorp' || h === 'oscix') kind = 'gold';
+      else return '';
+    }
+    var px = size || 15;
+    return '<span class="fn-room-seal" aria-label="Verificado">' +
+      '<svg viewBox="0 0 22 22" width="' + px + '" height="' + px +
+      '" fill="' + (kind === 'gold' ? '#e2b719' : '#1d9bf0') +
+      '" aria-hidden="true"><path d="' + VERIFIED_PATH +
+      '"/></svg></span>';
+  }
+  /* Fundo da sala: neste aparelho, por grupo/canal. */
+  function roomWallPrefs(id) {
+    try {
+      return JSON.parse(localStorage.getItem(
+        'fn_room_wall_' + id) || '{}');
+    } catch (e) { return {}; }
+  }
+  function applyRoomWall() {
+    var st = roomState;
+    var box = document.querySelector('[data-fn-room-msgs]');
+    if (!st || !box) return;
+    var prefs = roomWallPrefs(st.id);
+    var bg = wallCss(prefs.wall, prefs.wallPhoto);
+    box.style.background = bg || '';
+  }
+  function openRoomWallPicker() {
+    var st = roomState;
+    if (!st) return;
+    var prefs = roomWallPrefs(st.id);
+    openWallPicker(prefs.wall, prefs.wallPhoto, function (id, photo) {
+      prefs.wall = id;
+      if (photo) prefs.wallPhoto = photo;
+      try {
+        localStorage.setItem('fn_room_wall_' + st.id,
+          JSON.stringify(prefs));
+      } catch (e) {
+        toast('Sem espaço neste aparelho para guardar esse fundo.');
+        return;
+      }
+      applyRoomWall();
+    });
+  }
   function roomInitials(name) {
     var parts = String(name || '?').trim().split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
@@ -7864,7 +8245,28 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         '<span class="fn-room-sub">' + esc(sub) + '</span></span>' +
       '<span class="fn-room-side">' +
         (last && last.at ? esc(roomTime(last.at)) + '<br>' : '') +
-        esc(count) + '</span></button>';
+        esc(count) + roomRowFlags(r) + '</span></button>';
+  }
+  function roomRowFlags(r) {
+    var prefs = convPrefs('room:' + r.id);
+    var muted = false;
+    try {
+      muted = localStorage.getItem('fn_room_muted_' + r.id) === '1';
+    } catch (e) {}
+    var html = '';
+    if (prefs.pinned || muted || prefs.unread) {
+      html = '<span class="fn-conv-flags">' +
+        (prefs.pinned
+          ? '<span class="fn-conv-flag" title="Fixada">' +
+            CTX_ICON.pin + '</span>' : '') +
+        (muted
+          ? '<span class="fn-conv-flag" title="Silenciada">' +
+            CTX_ICON.bellOff + '</span>' : '') +
+        (prefs.unread
+          ? '<span class="fn-conv-dot" aria-label="Não lida"></span>'
+          : '') + '</span>';
+    }
+    return html;
   }
   function paintRooms() {
     var section = roomsSection();
@@ -7903,7 +8305,30 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       return;
     }
     var prevScroll = list.scrollTop;
-    list.innerHTML = roomsList.items.map(roomRowHtml).join('');
+    var archivedRooms = roomsList.items.filter(function (r) {
+      return convPrefs('room:' + r.id).archived;
+    });
+    var visibleRooms = roomsList.items.filter(function (r) {
+      return roomsList.showArchived ||
+        !convPrefs('room:' + r.id).archived;
+    }).slice().sort(function (a, b) {
+      var pa = convPrefs('room:' + a.id).pinned ? 0 : 1;
+      var pb = convPrefs('room:' + b.id).pinned ? 0 : 1;
+      return pa - pb;
+    });
+    list.innerHTML = visibleRooms.map(roomRowHtml).join('') +
+      (archivedRooms.length
+        ? '<button type="button" class="fn-dm-archived-toggle" ' +
+          'data-fn-rooms-archived>' +
+          (roomsList.showArchived
+            ? 'Esconder arquivadas' : 'Arquivadas') +
+          ' (' + archivedRooms.length + ')</button>'
+        : '');
+    var archBtn = list.querySelector('[data-fn-rooms-archived]');
+    if (archBtn) archBtn.addEventListener('click', function () {
+      roomsList.showArchived = !roomsList.showArchived;
+      paintRooms();
+    });
     list.scrollTop = prevScroll;
   }
   /* Busca da DM tambem acha grupos/canais publicos (mesmo campo,
@@ -8089,10 +8514,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (roomState && roomState.id === id &&
         document.querySelector('.fn-room-page')) return;
     closeRoom(true);
+    if (convPrefs('room:' + id).unread)
+      setConvPref('room:' + id, { unread: false });
     roomState = { id: id, kind: kind, room: opts.prefetched || null,
       members: [], messages: [], hasMore: false, loadingOlder: false,
       pollTimer: null, fromApp: !!opts.fromApp, openActionsFor: null,
       sending: false, viaHash: !!opts.viaHash, touched: false,
+      replyTo: null,
       pendingDetails: !!opts.details,
       openedAt: Date.now() };
     if (opts.viaHash) {
@@ -8233,6 +8661,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       roomFmtCount(r.memberCount) +
       (isChannel ? ' assinantes' : ' membros') +
       (r.handle ? ' · @' + r.handle : '');
+    applyRoomWall();
     paintRoomMsgs(scrollBottom);
     paintRoomFooter();
   }
@@ -8262,7 +8691,34 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         'Só administradores publicam neste canal</p>';
       return;
     }
-    footer.innerHTML = '<div class="fn-room-composer">' +
+    var replyBar = '';
+    if (st.replyTo) {
+      var rq = st.replyTo;
+      var rqColor = authorColor(rq.authorId || rq.authorHandle);
+      replyBar = '<div class="fn-room-replybar">' +
+        '<span class="fn-room-replybar-body" ' +
+        'style="border-left-color:' + rqColor + '">' +
+        '<span class="fn-room-quote-name" style="color:' + rqColor +
+        '">' + esc(rq.authorName || '') + '</span>' +
+        '<span class="fn-room-quote-text">' + esc(rq.text || '') +
+        '</span></span>' +
+        '<button type="button" class="fn-room-icon-btn" ' +
+        'data-fn-reply-cancel aria-label="Cancelar resposta">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" ' +
+        'stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/>' +
+        '</svg></button></div>';
+    }
+    footer.innerHTML = replyBar + '<div class="fn-room-composer">' +
+      '<button type="button" class="fn-room-img-btn" ' +
+        'data-fn-room-img aria-label="Enviar imagem">' +
+        '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+        'stroke-linejoin="round"><rect width="18" height="18" x="3" ' +
+        'y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-' +
+        '3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg></button>' +
+      '<input type="file" accept="image/*" data-fn-room-img-file ' +
+        'hidden aria-hidden="true" tabindex="-1">' +
       '<span class="fn-room-pill">' +
         '<textarea class="fn-room-input" rows="1" maxlength="4000" ' +
         'placeholder="Mensagem" aria-label="Mensagem"></textarea></span>' +
@@ -8284,19 +8740,103 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         e.preventDefault(); sendRoomMsg();
       }
     });
-    send.addEventListener('click', sendRoomMsg);
+    send.addEventListener('click', function () { sendRoomMsg(); });
+    var imgBtn = footer.querySelector('[data-fn-room-img]');
+    var imgFile = footer.querySelector('[data-fn-room-img-file]');
+    if (imgBtn && imgFile) {
+      imgBtn.addEventListener('click', function () { imgFile.click(); });
+      imgFile.addEventListener('change', function () {
+        var f = imgFile.files && imgFile.files[0];
+        imgFile.value = '';
+        if (f) openRoomImagePreview(f);
+      });
+    }
     syncSend();
   }
-  function roomMsgHtml(m) {
+  function roomMsgTime(m) {
+    var t = typeof m.at === 'number' ? m.at : Date.parse(m.at || '');
+    if (!t || isNaN(t)) return '';
+    var d = new Date(t);
+    return String(d.getHours()).padStart(2, '0') + ':' +
+      String(d.getMinutes()).padStart(2, '0');
+  }
+  /* Bolha estilo Telegram (print do dono): nome colorido no topo
+     da bolha, avatar pequeno embaixo ao lado, horario dentro da
+     bolha, citacao com barra na cor do autor citado. Mensagens
+     seguidas da mesma pessoa agrupam: sem repetir nome, avatar
+     so na ultima do grupo. */
+  function roomMsgHtml(m, prev, next) {
     var st = roomState;
     var mine = String(m.authorId) === String(roomMeId());
     var reactions = normReactions(m);
+    var t = typeof m.at === 'number' ? m.at : Date.parse(m.at || '');
+    function sameGroup(other) {
+      if (!other || String(other.authorId) !== String(m.authorId))
+        return false;
+      var ot = typeof other.at === 'number' ? other.at
+        : Date.parse(other.at || '');
+      return Math.abs(t - ot) < 5 * 60 * 1000;
+    }
+    var grouped = sameGroup(prev);
+    var lastOfGroup = !sameGroup(next);
+    var color = authorColor(m.authorId || m.authorHandle);
     var html = '<div class="fn-room-msg' + (mine ? ' mine' : '') +
-      '" data-fn-msg="' + esc(m.id) + '">';
-    if (!mine && m.authorName)
-      html += '<span class="fn-room-author">' + esc(m.authorName) + '</span>';
-    html += '<div class="fn-room-bubble" data-fn-bubble>' +
-      esc(m.text) + '</div>';
+      (grouped ? ' grouped' : '') + '" data-fn-msg="' + esc(m.id) + '">';
+    if (!mine) {
+      if (lastOfGroup) {
+        var ava = m.authorAvatar || '';
+        html += '<button type="button" class="fn-room-msg-ava" ' +
+          'data-fn-author="' + esc(m.authorHandle || '') + '" ' +
+          'aria-label="Ver perfil de ' + esc(m.authorName || '') +
+          '" style="background:' + color + '">' +
+          esc(roomInitials(m.authorName)) +
+          (ava && ava.indexOf('default_avatar') < 0
+            ? '<img loading="lazy" decoding="async" src="' +
+              esc(ava) + '" alt="" onerror="this.remove()">'
+            : '') + '</button>';
+      } else {
+        html += '<span class="fn-room-msg-ava-spacer"></span>';
+      }
+    }
+    html += '<div class="fn-room-msg-col">';
+    html += '<div class="fn-room-bubble" data-fn-bubble>';
+    if (!mine && !grouped && m.authorName)
+      html += '<button type="button" class="fn-room-author" ' +
+        'data-fn-author="' + esc(m.authorHandle || '') +
+        '" style="color:' + color + '"><span>' +
+        esc(m.authorName) + '</span>' + authorSealHtml(m) +
+        '</button>';
+    if (m.replyTo && m.replyTo.id) {
+      var q = m.replyTo;
+      var qColor = authorColor(q.authorId || q.authorHandle);
+      html += '<button type="button" class="fn-room-quote" ' +
+        'data-fn-quote="' + esc(q.id) + '" ' +
+        'style="border-left-color:' + qColor + '">' +
+        '<span class="fn-room-quote-name" style="color:' + qColor +
+        '">' + esc(q.authorName || '') + '</span>' +
+        (q.imageUrl
+          ? '<img class="fn-room-quote-thumb" data-fn-room-img-src="' +
+            esc(q.imageUrl) + '" alt="">'
+          : '') +
+        '<span class="fn-room-quote-text">' +
+        esc(q.text || (q.imageUrl ? 'Foto' : '')) + '</span></button>';
+    }
+    if (m.imageUrl) {
+      var ratio = (m.imageW && m.imageH)
+        ? ' style="aspect-ratio:' + m.imageW + '/' + m.imageH + '"'
+        : '';
+      html += '<button type="button" class="fn-room-imgwrap" ' +
+        'data-fn-img-open aria-label="Abrir imagem">' +
+        '<img class="fn-room-img" data-fn-room-img-src="' +
+        esc(m.imageUrl) + '"' + ratio + ' alt="Imagem enviada">' +
+        '</button>';
+    }
+    if (m.text)
+      html += '<span class="fn-room-text">' + esc(m.text) + '</span>';
+    html +=
+      '<span class="fn-room-time">' +
+      (m._temp ? 'Enviando…' : esc(roomMsgTime(m))) +
+      '</span></div>';
     if (reactions.length) {
       html += '<span class="fn-room-reactions">' + reactions.map(
         function (x) {
@@ -8311,6 +8851,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         (st.room.role === 'owner' ||
          String(st.room.ownerId) === String(roomMeId())));
       html += '<span class="fn-room-actions">' +
+        (roomCanPost()
+          ? '<button type="button" data-fn-msg-reply ' +
+            'aria-label="Responder">' +
+            '<svg width="19" height="19" viewBox="0 0 24 24" ' +
+            'fill="none" stroke="currentColor" stroke-width="2" ' +
+            'stroke-linecap="round" stroke-linejoin="round">' +
+            '<path d="M9 17l-5-5 5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/>' +
+            '</svg></button>'
+          : '') +
         ['❤️', '👍', '😂', '😮', '😢', '🙏'].map(function (emoji) {
           return '<button type="button" data-fn-react="' + emoji +
             '" aria-label="Reagir com ' + emoji + '">' + emoji +
@@ -8321,8 +8870,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             'aria-label="Apagar mensagem">' + ROOM_ICON.trash + '</button>'
           : '') + '</span>';
     }
-    html += '<span class="fn-room-meta">' +
-      (m._temp ? 'Enviando…' : esc(roomTime(m.at))) + '</span></div>';
+    html += '</div></div>';
     return html;
   }
   function paintRoomMsgs(scrollBottom) {
@@ -8363,9 +8911,181 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             ? 'Carregando…' : 'Carregar mensagens anteriores') +
           '</button>'
         : '') +
-      st.messages.map(roomMsgHtml).join('');
+      st.messages.map(function (m, i) {
+        return roomMsgHtml(m, st.messages[i - 1],
+          st.messages[i + 1]);
+      }).join('');
+    hydrateRoomImages(box);
     if (scrollBottom || nearBottom) box.scrollTop = box.scrollHeight;
     else if (prevHeight) box.scrollTop = prevTop;
+  }
+  /* Imagem de grupo/canal so membro le: busca com o token e
+     mostra via blob (cache por URL, fora do polling). */
+  var roomImgCache = {};
+  function hydrateRoomImages(root) {
+    if (!root) return;
+    root.querySelectorAll('img[data-fn-room-img-src]').forEach(
+      function (img) {
+        var url = img.dataset.fnRoomImgSrc;
+        if (!url || img.dataset.fnImgState) return;
+        if (roomImgCache[url]) {
+          img.src = roomImgCache[url];
+          img.dataset.fnImgState = 'ok';
+          return;
+        }
+        img.dataset.fnImgState = 'loading';
+        origFetch(API + url, { headers: authHeaders() })
+          .then(function (r) {
+            if (!r.ok) throw new Error('img ' + r.status);
+            return r.blob();
+          })
+          .then(function (blob) {
+            roomImgCache[url] = URL.createObjectURL(blob);
+            document.querySelectorAll(
+              'img[data-fn-room-img-src="' + url + '"]')
+              .forEach(function (i2) {
+                i2.src = roomImgCache[url];
+                i2.dataset.fnImgState = 'ok';
+              });
+          })
+          .catch(function () {
+            img.dataset.fnImgState = 'erro';
+            img.alt = 'Imagem indisponível';
+          });
+      });
+  }
+  function openRoomImageFull(src) {
+    var old = document.querySelector('.fn-img-full');
+    if (old) old.remove();
+    var el = document.createElement('div');
+    el.className = 'fn-img-full';
+    el.setAttribute('role', 'dialog');
+    el.setAttribute('aria-label', 'Imagem em tela cheia');
+    el.innerHTML = '<button type="button" class="fn-img-full-close" ' +
+      'aria-label="Fechar imagem"><svg width="24" height="24" ' +
+      'viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-width="2" stroke-linecap="round">' +
+      '<path d="M18 6 6 18M6 6l12 12"/></svg></button>' +
+      '<img src="' + esc(src) + '" alt="Imagem enviada">';
+    el.addEventListener('click', function () { el.remove(); });
+    document.body.appendChild(el);
+    var btn = el.querySelector('.fn-img-full-close');
+    if (btn) btn.focus();
+  }
+  /* Previa antes de enviar: comprime no aparelho (max 1600px,
+     JPEG ~900 KB; servidor aceita ate 1,5 MB), legenda opcional,
+     cancelar, erro honesto com tentar de novo. */
+  async function openRoomImagePreview(file) {
+    var st = roomState;
+    if (!st || !roomCanPost()) return;
+    if (!file.type || file.type.indexOf('image/') !== 0) {
+      roomErr('Isso não é uma imagem. Escolha uma foto.');
+      return;
+    }
+    var prepared;
+    try {
+      prepared = await compressImageFile(file, 1600, 0.82, 900000);
+    } catch (e) {
+      roomErr('Não deu para abrir essa imagem neste aparelho.');
+      return;
+    }
+    var draftEl = document.querySelector('.fn-room-input');
+    var body = '<div class="fn-img-preview">' +
+      '<img src="' + prepared.dataUrl + '" alt="Prévia da imagem">' +
+      '<input class="x-input" data-fn-img-caption type="text" ' +
+      'maxlength="2000" placeholder="Legenda (opcional)" ' +
+      'aria-label="Legenda da imagem" value="' +
+      esc(draftEl ? draftEl.value.trim() : '') + '">' +
+      '<p class="fn-room-rule">A imagem é comprimida neste ' +
+      'aparelho antes de enviar. Só membros desta conversa ' +
+      'conseguem abrir.</p>' +
+      '<p class="fn-room-form-err" data-fn-img-err hidden></p>' +
+      '<div class="fn-room-details-actions">' +
+      '<button type="button" class="alt" data-fn-img-cancel>' +
+      'Cancelar</button>' +
+      '<button type="button" data-fn-img-send>Enviar imagem' +
+      '</button></div></div>';
+    var modal = openModal('Enviar imagem', body);
+    var sendBtn = modal.querySelector('[data-fn-img-send]');
+    var errEl = modal.querySelector('[data-fn-img-err]');
+    modal.querySelector('[data-fn-img-cancel]')
+      .addEventListener('click', closeModal);
+    sendBtn.addEventListener('click', async function () {
+      if (sendBtn.disabled) return;
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'Enviando…';
+      errEl.hidden = true;
+      try {
+        var up = await origFetch(API + '/api/upload', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'image/jpeg' }),
+          body: prepared.blob });
+        var data = null;
+        try { data = await up.json(); } catch (e) {}
+        if (!up.ok || !data || !data.url)
+          throw new Error((data && data.error) ||
+            'Não deu para enviar a imagem agora.');
+        var caption = modal.querySelector('[data-fn-img-caption]')
+          .value.trim();
+        closeModal();
+        var inputNow = document.querySelector('.fn-room-input');
+        if (inputNow) {
+          inputNow.value = '';
+          inputNow.dispatchEvent(new Event('input'));
+        }
+        sendRoomMsg({ text: caption, imageUrl: data.url,
+          imageW: prepared.width, imageH: prepared.height });
+      } catch (e) {
+        sendBtn.disabled = false;
+        sendBtn.textContent = 'Tentar de novo';
+        errEl.textContent = String((e && e.message) ||
+          'Não deu para enviar a imagem agora.');
+        errEl.hidden = false;
+      }
+    });
+  }
+  function compressImageFile(file, maxDim, quality, maxBytes) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var scale = Math.min(1, maxDim /
+            Math.max(img.naturalWidth, img.naturalHeight));
+          var w = Math.max(1, Math.round(img.naturalWidth * scale));
+          var h = Math.max(1, Math.round(img.naturalHeight * scale));
+          var canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          var ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          URL.revokeObjectURL(url);
+          var q = quality;
+          var step = function () {
+            canvas.toBlob(function (blob) {
+              if (!blob) { reject(new Error('compress')); return; }
+              if (blob.size > maxBytes && q > 0.45) {
+                q -= 0.12; step(); return;
+              }
+              var reader = new FileReader();
+              reader.onload = function () {
+                resolve({ blob: blob, dataUrl: reader.result,
+                  width: w, height: h });
+              };
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            }, 'image/jpeg', q);
+          };
+          step();
+        } catch (e) { reject(e); }
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error('image load'));
+      };
+      img.src = url;
+    });
   }
   function roomErr(text) {
     var page = document.querySelector('.fn-room-page');
@@ -8377,25 +9097,52 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       if (el.textContent === text) { el.hidden = true; el.textContent = ''; }
     }, 5000);
   }
-  async function sendRoomMsg() {
+  async function sendRoomMsg(opts) {
     var st = roomState;
     var page = document.querySelector('.fn-room-page');
     if (!st || !page || st.sending) return;
     var input = page.querySelector('.fn-room-input');
-    var text = input ? input.value.trim() : '';
-    if (!text) return;
+    var text = opts && typeof opts.text === 'string'
+      ? opts.text.trim()
+      : (input ? input.value.trim() : '');
+    var imageUrl = opts && opts.imageUrl ? opts.imageUrl : null;
+    if (!text && !imageUrl) return;
     st.sending = true;
     var meUser = meCache || (sessionSnapshot() || {}).user || {};
+    var replyTo = st.replyTo || null;
     var temp = { id: uid('tmp'), roomId: st.id, authorId: roomMeId(),
-      authorName: meUser.name || '', text: text, at: Date.now(),
+      authorName: meUser.name || '',
+      authorHandle: meUser.username || meUser.handle || '',
+      authorAvatar: meUser.avatar || meUser.avatarUrl || '',
+      text: text, at: Date.now(),
+      imageUrl: imageUrl,
+      imageW: opts && opts.imageW ? opts.imageW : null,
+      imageH: opts && opts.imageH ? opts.imageH : null,
+      replyTo: replyTo
+        ? { id: replyTo.id, authorId: replyTo.authorId,
+            authorName: replyTo.authorName,
+            authorHandle: replyTo.authorHandle,
+            imageUrl: replyTo.imageUrl || null,
+            text: String(replyTo.text || '').slice(0, 200) }
+        : null,
       reactions: [], _temp: true };
+    st.replyTo = null;
     st.messages.push(temp);
-    input.value = '';
-    input.dispatchEvent(new Event('input'));
+    if (input) {
+      input.value = '';
+      input.dispatchEvent(new Event('input'));
+    }
     paintRoomMsgs(true);
     try {
+      var payload = { text: text };
+      if (replyTo) payload.replyToId = replyTo.id;
+      if (imageUrl) {
+        payload.imageUrl = imageUrl;
+        payload.imageW = opts.imageW || null;
+        payload.imageH = opts.imageH || null;
+      }
       var d = await roomApi('/api/rooms/' + encodeURIComponent(st.id) +
-        '/messages', 'POST', { text: text });
+        '/messages', 'POST', payload);
       if (roomState !== st) return;
       var msg = d.message || d;
       var idx = st.messages.indexOf(temp);
@@ -8405,6 +9152,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       } else if (idx >= 0) st.messages.splice(idx, 1);
       roomErr('');
       paintRoomMsgs(true);
+      paintRoomFooter();
     } catch (e) {
       if (roomState !== st) return;
       var i2 = st.messages.indexOf(temp);
@@ -8414,7 +9162,14 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         input2.value = text;
         input2.dispatchEvent(new Event('input'));
       }
+      st.replyTo = replyTo;
       paintRoomMsgs(true);
+      paintRoomFooter();
+      var input4 = page.querySelector('.fn-room-input');
+      if (input4 && !input4.value) {
+        input4.value = text;
+        input4.dispatchEvent(new Event('input'));
+      }
       roomErr(String((e && e.message) ||
         'Não deu para enviar agora.'));
     } finally {
@@ -8674,6 +9429,14 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
               ? ' Este é privado: só membros veem as mensagens.'
               : ' Este é público: qualquer pessoa pode entrar.') +
           '</p>' +
+          '<h3>Personalizar</h3>' +
+          '<div class="fn-room-details-actions">' +
+            '<button type="button" class="alt" data-det-wall>' +
+            'Fundo da conversa · ' +
+            esc(wallLabel(roomWallPrefs(r.id).wall)) +
+            '</button></div>' +
+          '<p class="fn-room-rule">O fundo vale neste aparelho, ' +
+          'nesta conversa.</p>' +
           (owner.name
             ? '<h3>Dono</h3><div class="fn-room-owner">' +
                 '<span class="fn-room-member-ava" style="background:' +
@@ -8831,6 +9594,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           toast(String((e && e.message) || 'Não deu para sair.'));
         }
       });
+      var wallBtn = page.querySelector('[data-det-wall]');
+      if (wallBtn) wallBtn.addEventListener('click', function () {
+        openRoomWallPicker();
+      });
       var search = page.querySelector('[data-det-search]');
       if (search) {
         var timer = null;
@@ -8943,6 +9710,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         '</span></button>';
     };
     var modal = openModal(r.name,
+      opt('fn-room-opt-wall', 'Personalizar fundo',
+        wallLabel(roomWallPrefs(r.id).wall) +
+        ' · neste aparelho') +
       opt('fn-room-opt-members',
         isChannel ? 'Assinantes' : 'Membros',
         roomFmtCount(r.memberCount) +
@@ -8956,6 +9726,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             isChannel ? 'Apagar canal' : 'Apagar grupo',
             'Apaga para todo mundo, sem volta')
         : ''));
+    modal.querySelector('#fn-room-opt-wall')
+      .addEventListener('click', function () {
+        closeModal();
+        setTimeout(openRoomWallPicker, 60);
+      });
     modal.querySelector('#fn-room-opt-members')
       .addEventListener('click', function () {
         closeModal(); setTimeout(function () { openRoomDetails({ push: true }); }, 60);
@@ -9035,6 +9810,50 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       return;
     }
     if (t.closest('[data-fn-room-older]')) { loadOlderRoom(); return; }
+    var authorBtn = t.closest('[data-fn-author]');
+    if (authorBtn) {
+      var handle = authorBtn.dataset.fnAuthor;
+      if (handle) { closeRoom(true); location.hash = '#profile/' + handle; }
+      return;
+    }
+    var quoteBtn = t.closest('[data-fn-quote]');
+    if (quoteBtn) {
+      var target = document.querySelector(
+        '[data-fn-msg="' + CSS.escape(quoteBtn.dataset.fnQuote) + '"]');
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        target.classList.add('fn-room-flash');
+        setTimeout(function () {
+          target.classList.remove('fn-room-flash');
+        }, 1400);
+      } else {
+        roomErr('A mensagem original não está nesta parte da conversa.');
+      }
+      return;
+    }
+    if (t.closest('[data-fn-reply-cancel]')) {
+      st.replyTo = null;
+      paintRoomFooter();
+      return;
+    }
+    if (t.closest('[data-fn-msg-reply]')) {
+      var rowReply = t.closest('[data-fn-msg]');
+      var orig = rowReply && st.messages.filter(function (m) {
+        return String(m.id) === rowReply.dataset.fnMsg;
+      })[0];
+      if (orig) {
+        st.replyTo = orig;
+        st.openActionsFor = null;
+        paintRoomMsgs(false);
+        paintRoomFooter();
+        var inputR = document.querySelector('.fn-room-input');
+        if (inputR) {
+          try { inputR.focus({ preventScroll: true }); }
+          catch (e) { inputR.focus(); }
+        }
+      }
+      return;
+    }
     var react = t.closest('[data-fn-react]');
     if (react) {
       var rowR = react.closest('[data-fn-msg]');
@@ -9046,6 +9865,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       if (rowD) deleteRoomMsg(rowD.dataset.fnMsg);
       return;
     }
+    var imgOpen = t.closest('[data-fn-img-open]');
+    if (imgOpen) {
+      var imgEl = imgOpen.querySelector('img');
+      if (imgEl && imgEl.src) openRoomImageFull(imgEl.src);
+      return;
+    }
     var bubble = t.closest('[data-fn-bubble]');
     if (bubble) {
       var row = bubble.closest('[data-fn-msg]');
@@ -9055,6 +9880,765 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       paintRoomMsgs(false);
     }
   }
+  /* ---------- Menu contextual: pressionar e segurar ----------
+     Pedido do dono 25/12 22:38 (print do X): segurar em card ou
+     item abre modal cinza arredondado expandindo, com icones
+     Lucide e destrutivo em vermelho apos divisoria. PC: botao
+     direito no item. Clique normal intacto: soltar nao clica,
+     rolar cancela, gesto de video nao e tocado. */
+  var CTX_ICON = {
+    mail: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>',
+    pin: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1z"/></svg>',
+    bellOff: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><path d="m2 2 20 20"/></svg>',
+    bell: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>',
+    archive: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3" rx="1"/><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"/><path d="M10 12h4"/></svg>',
+    trash: ROOM_ICON.trash,
+    reply: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 17l-5-5 5-5"/><path d="M4 12h9a7 7 0 0 1 7 7v1"/></svg>',
+    repeat: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/></svg>',
+    heart: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>',
+    bookmark: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>',
+    share: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>',
+    link: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg>',
+    user: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>',
+    message: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
+    copy: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>',
+    eye: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
+    more: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
+    userPlus: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M16 19h6"/><path d="M19 16v6"/></svg>',
+    userMinus: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 21a8 8 0 0 1 13.292-6"/><circle cx="10" cy="8" r="5"/><path d="M16 19h6"/></svg>',
+    smile: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/></svg>'
+  };
+  /* Preferencias de conversa neste aparelho (fixar/arquivar/
+     nao lida/excluir da lista): valem neste aparelho, declarado
+     nos textos. Silenciar usa as chaves que ja existiam. */
+  function convPrefsAll() {
+    try {
+      return JSON.parse(localStorage.getItem('fn_conv_prefs') || '{}');
+    } catch (e) { return {}; }
+  }
+  function convPrefs(key) { return convPrefsAll()[key] || {}; }
+  function setConvPref(key, patch) {
+    var all = convPrefsAll();
+    all[key] = Object.assign({}, all[key] || {}, patch);
+    try { localStorage.setItem('fn_conv_prefs', JSON.stringify(all)); }
+    catch (e) {}
+    return all[key];
+  }
+  var ctxState = null;
+  function closeCtxMenu(viaPop) {
+    var el = document.querySelector('.fn-ctx-backdrop');
+    if (!el) return;
+    var st = ctxState;
+    ctxState = null;
+    el.classList.add('fn-ctx-closing');
+    setTimeout(function () { el.remove(); }, 160);
+    if (st && st.returnFocus && st.returnFocus.focus) {
+      try { st.returnFocus.focus({ preventScroll: true }); }
+      catch (e) {}
+    }
+    if (st && st.pushed && !viaPop) {
+      st.suppressPop = true;
+      try { history.back(); } catch (e) {}
+    }
+  }
+  window.addEventListener('popstate', function () {
+    if (ctxState && ctxState.suppressPop) {
+      ctxState.suppressPop = false;
+      return;
+    }
+    if (document.querySelector('.fn-ctx-backdrop'))
+      closeCtxMenu(true);
+  });
+  function openCtxMenu(title, items) {
+    if (!items.length) return;
+    closeCtxMenu(true);
+    /* O bundle tambem abre a folha dele no long-press de post:
+       a nossa substitui, sem duas folhas empilhadas. */
+    document.querySelectorAll('.scorp-options-backdrop')
+      .forEach(function (el) { el.remove(); });
+    setTimeout(function () {
+      if (document.querySelector('.fn-ctx-backdrop'))
+        document.querySelectorAll('.scorp-options-backdrop')
+          .forEach(function (el) { el.remove(); });
+    }, 120);
+    var backdrop = document.createElement('div');
+    backdrop.className = 'fn-ctx-backdrop';
+    var pushed = false;
+    try {
+      history.pushState({ fnCtx: true }, '', location.href);
+      pushed = true;
+    } catch (e) {}
+    ctxState = { returnFocus: document.activeElement, pushed: pushed };
+    backdrop.innerHTML = '<div class="fn-ctx-menu" role="menu" ' +
+      'aria-label="' + esc(title) + '">' +
+      items.map(function (it, i) {
+        return (it.dividerBefore
+            ? '<span class="fn-ctx-divider"></span>' : '') +
+          '<button type="button" role="menuitem" ' +
+          'class="fn-ctx-item' + (it.danger ? ' danger' : '') +
+          '" data-fn-ctx="' + i + '">' +
+          '<span class="fn-ctx-ico">' + (it.icon || '') + '</span>' +
+          '<span>' + esc(it.label) + '</span></button>';
+      }).join('') + '</div>';
+    backdrop.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-fn-ctx]');
+      if (!btn) {
+        if (e.target === backdrop) closeCtxMenu(false);
+        return;
+      }
+      var it = items[Number(btn.dataset.fnCtx)];
+      closeCtxMenu(false);
+      if (it && it.fn) setTimeout(it.fn, 30);
+    });
+    backdrop.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeCtxMenu(false);
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      var btns = Array.prototype.slice.call(
+        backdrop.querySelectorAll('.fn-ctx-item'));
+      if (!btns.length) return;
+      var idx = btns.indexOf(document.activeElement);
+      e.preventDefault();
+      var next = e.shiftKey
+        ? (idx <= 0 ? btns.length - 1 : idx - 1)
+        : (idx === btns.length - 1 ? 0 : idx + 1);
+      btns[next].focus();
+    });
+    document.body.appendChild(backdrop);
+    var first = backdrop.querySelector('.fn-ctx-item');
+    if (first) setTimeout(function () { first.focus(); }, 40);
+  }
+  function ctxConfirm(title, text, confirmLabel, fn) {
+    var body = '<p style="margin:4px 0 14px;line-height:1.5">' +
+      esc(text) + '</p>' +
+      '<div class="fn-room-details-actions">' +
+      '<button type="button" class="alt" data-fn-ctx-cancel>' +
+      'Cancelar</button>' +
+      '<button type="button" data-fn-ctx-confirm ' +
+      'style="background:#e0245e;color:#fff">' +
+      esc(confirmLabel) + '</button></div>';
+    var modal = openModal(title, body);
+    modal.querySelector('[data-fn-ctx-cancel]')
+      .addEventListener('click', closeModal);
+    modal.querySelector('[data-fn-ctx-confirm]')
+      .addEventListener('click', function () {
+        closeModal();
+        fn();
+      });
+  }
+  function copyText(text, okMsg) {
+    function done() { toast(okMsg || 'Copiado.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done, function () {
+        toast('Não deu para copiar agora.');
+      });
+    } else {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); done(); }
+      catch (e) { toast('Não deu para copiar agora.'); }
+      ta.remove();
+    }
+  }
+  /* As 5 opcoes do print, conversa de grupo/canal. */
+  function roomConvMenu(row) {
+    var id = row.dataset.fnRoom;
+    var kind = row.dataset.fnRoomKind;
+    var room = roomsList.items.filter(function (r) {
+      return String(r.id) === String(id);
+    })[0] || { id: id, kind: kind, name: 'Conversa' };
+    var key = 'room:' + id;
+    var prefs = convPrefs(key);
+    var muted = false;
+    try {
+      muted = localStorage.getItem('fn_room_muted_' + id) === '1';
+    } catch (e) {}
+    var isOwner = room.role === 'owner' ||
+      String(room.ownerId || '') === String(roomMeId());
+    openCtxMenu(room.name, [
+      { icon: CTX_ICON.mail,
+        label: prefs.unread
+          ? 'Marcar como lida' : 'Marcar como não lida',
+        fn: function () {
+          setConvPref(key, { unread: !prefs.unread });
+          paintRooms();
+          toast(prefs.unread
+            ? 'Marcada como lida.' : 'Marcada como não lida.');
+        } },
+      { icon: CTX_ICON.pin,
+        label: prefs.pinned ? 'Desafixar conversa' : 'Fixar conversa',
+        fn: function () {
+          setConvPref(key, { pinned: !prefs.pinned });
+          paintRooms();
+          toast(prefs.pinned
+            ? 'Conversa desafixada.'
+            : 'Conversa fixada no topo.');
+        } },
+      { icon: muted ? CTX_ICON.bell : CTX_ICON.bellOff,
+        label: muted ? 'Ativar notificações' : 'Silenciar',
+        fn: function () {
+          try {
+            if (muted) localStorage.removeItem('fn_room_muted_' + id);
+            else localStorage.setItem('fn_room_muted_' + id, '1');
+          } catch (e) {}
+          paintRooms();
+          toast(muted
+            ? 'Notificações ativadas.' : 'Conversa silenciada.');
+        } },
+      { icon: CTX_ICON.archive,
+        label: prefs.archived ? 'Desarquivar' : 'Arquivar',
+        fn: function () {
+          setConvPref(key, { archived: !prefs.archived });
+          paintRooms();
+          toast(prefs.archived
+            ? 'Conversa desarquivada.'
+            : 'Arquivada. Fica em Arquivadas, no fim da lista.');
+        } },
+      { icon: CTX_ICON.trash, label: 'Excluir conversa',
+        danger: true, dividerBefore: true,
+        fn: function () {
+          ctxConfirm('Excluir conversa',
+            isOwner
+              ? 'Você é o dono: apagar encerra este ' +
+                (kind === 'channel' ? 'canal' : 'grupo') +
+                ' para todo mundo, com as mensagens. ' +
+                'Não tem volta.'
+              : 'Você sai deste ' +
+                (kind === 'channel' ? 'canal' : 'grupo') +
+                ' e ele some da sua lista. As mensagens ' +
+                'continuam lá para os outros.',
+            isOwner ? 'Apagar para todo mundo' : 'Sair e excluir',
+            function () {
+              var path = '/api/rooms/' + encodeURIComponent(id) +
+                (isOwner ? '' : '/leave');
+              roomApi(path, isOwner ? 'DELETE' : 'POST',
+                isOwner ? undefined : {})
+                .then(function () {
+                  setConvPref(key, { pinned: false,
+                    archived: false, unread: false });
+                  roomsList.loadedAt = 0;
+                  loadRooms(roomsList.query, true);
+                  toast('Conversa excluída.');
+                })
+                .catch(function (err) {
+                  toast(String((err && err.message) ||
+                    'Não deu para excluir agora.'));
+                });
+            });
+        } }
+    ]);
+  }
+  /* As 5 opcoes do print, conversa 1-1. Fixar/arquivar/nao lida/
+     excluir valem neste aparelho; silenciar usa a preferencia
+     que a DM ja tinha. */
+  function dmConvMenu(item) {
+    var handle = dmConvHandle(item);
+    if (!handle) return;
+    var key = 'dm:' + handle.toLowerCase();
+    var prefs = convPrefs(key);
+    var dp = dmPrefs(handle);
+    openCtxMenu('@' + handle, [
+      { icon: CTX_ICON.mail,
+        label: prefs.unread
+          ? 'Marcar como lida' : 'Marcar como não lida',
+        fn: function () {
+          setConvPref(key, { unread: !prefs.unread });
+          enhanceDmConvPrefs(true);
+          toast(prefs.unread
+            ? 'Marcada como lida.' : 'Marcada como não lida.');
+        } },
+      { icon: CTX_ICON.pin,
+        label: prefs.pinned ? 'Desafixar conversa' : 'Fixar conversa',
+        fn: function () {
+          setConvPref(key, { pinned: !prefs.pinned });
+          enhanceDmConvPrefs(true);
+          toast(prefs.pinned
+            ? 'Conversa desafixada.'
+            : 'Conversa fixada no topo.');
+        } },
+      { icon: dp.muted ? CTX_ICON.bell : CTX_ICON.bellOff,
+        label: dp.muted ? 'Ativar notificações' : 'Silenciar',
+        fn: function () {
+          dp.muted = !dp.muted;
+          saveDmPrefs(handle, dp);
+          enhanceDmConvPrefs(true);
+          toast(dp.muted
+            ? 'Conversa silenciada.'
+            : 'Notificações ativadas.');
+        } },
+      { icon: CTX_ICON.archive,
+        label: prefs.archived ? 'Desarquivar' : 'Arquivar',
+        fn: function () {
+          setConvPref(key, { archived: !prefs.archived });
+          enhanceDmConvPrefs(true);
+          toast(prefs.archived
+            ? 'Conversa desarquivada.'
+            : 'Arquivada. Fica em Arquivadas, no fim da lista.');
+        } },
+      { icon: CTX_ICON.trash, label: 'Excluir conversa',
+        danger: true, dividerBefore: true,
+        fn: function () {
+          ctxConfirm('Excluir conversa',
+            'A conversa some da sua lista neste aparelho. ' +
+            'A outra pessoa continua com a dela, e se ela ' +
+            'mandar mensagem nova, a conversa volta.',
+            'Excluir para mim',
+            function () {
+              setConvPref(key, { deleted: true, pinned: false,
+                archived: false, unread: false });
+              enhanceDmConvPrefs(true);
+              toast('Conversa excluída neste aparelho.');
+            });
+        } }
+    ]);
+  }
+  function dmConvHandle(item) {
+    var h = item.querySelector('.x-dm-conv-handle');
+    var t = h ? String(h.textContent || '').trim() : '';
+    if (!t) {
+      var m = /@([A-Za-z0-9_]{2,})/.exec(item.textContent || '');
+      t = m ? m[1] : '';
+    }
+    return t.replace(/^@/, '');
+  }
+  var dmShowArchived = false;
+  function enhanceDmConvPrefs(force) {
+    var items = document.querySelectorAll('.x-dm-conv-item');
+    if (!items.length) return;
+    var archivedCount = 0;
+    var pinned = [];
+    items.forEach(function (item) {
+      var handle = dmConvHandle(item);
+      if (!handle) return;
+      var prefs = convPrefs('dm:' + handle.toLowerCase());
+      var muted = !!dmPrefs(handle).muted;
+      if (prefs.archived) archivedCount++;
+      var sig = [prefs.pinned ? 1 : 0, prefs.archived ? 1 : 0,
+        prefs.unread ? 1 : 0, prefs.deleted ? 1 : 0,
+        muted ? 1 : 0, dmShowArchived ? 1 : 0].join('');
+      if (!force && item.dataset.fnConvSig === sig) {
+        if (prefs.pinned && !prefs.archived && !prefs.deleted)
+          pinned.push(item);
+        return;
+      }
+      item.dataset.fnConvSig = sig;
+      var hide = prefs.deleted ||
+        (prefs.archived && !dmShowArchived);
+      item.style.display = hide ? 'none' : '';
+      item.classList.toggle('fn-conv-unread', !!prefs.unread);
+      var flags = item.querySelector('.fn-conv-flags');
+      if (!flags) {
+        flags = document.createElement('span');
+        flags.className = 'fn-conv-flags';
+        var nameEl = item.querySelector('.x-dm-conv-name');
+        if (nameEl && nameEl.parentElement)
+          nameEl.parentElement.appendChild(flags);
+        else item.appendChild(flags);
+      }
+      flags.innerHTML =
+        (prefs.pinned
+          ? '<span class="fn-conv-flag" title="Fixada">' +
+            CTX_ICON.pin + '</span>' : '') +
+        (muted
+          ? '<span class="fn-conv-flag" title="Silenciada">' +
+            CTX_ICON.bellOff + '</span>' : '') +
+        (prefs.unread
+          ? '<span class="fn-conv-dot" aria-label="Não lida"></span>'
+          : '');
+      if (prefs.pinned && !hide) pinned.push(item);
+    });
+    /* Fixadas no topo da lista (sem mexer se ja estao). */
+    pinned.forEach(function (item) {
+      var parent = item.parentElement;
+      if (!parent) return;
+      var firstVisible = null;
+      for (var i = 0; i < parent.children.length; i++) {
+        var c = parent.children[i];
+        if (c.classList && c.classList.contains('x-dm-conv-item') &&
+            c.style.display !== 'none') { firstVisible = c; break; }
+      }
+      if (firstVisible && firstVisible !== item &&
+          pinned.indexOf(firstVisible) < 0)
+        parent.insertBefore(item, firstVisible);
+    });
+    /* Entrada Arquivadas no fim da lista 1-1. */
+    var listPane = document.querySelector('.x-dm-list-pane') ||
+      document.querySelector('.x-dm-layout');
+    if (listPane) {
+      var toggle = listPane.querySelector('.fn-dm-archived-toggle');
+      if (archivedCount > 0) {
+        if (!toggle) {
+          toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = 'fn-dm-archived-toggle';
+          toggle.addEventListener('click', function () {
+            dmShowArchived = !dmShowArchived;
+            enhanceDmConvPrefs(true);
+          });
+          var scroll = listPane.querySelector('.x-dm-list-scroll');
+          if (scroll) scroll.appendChild(toggle);
+          else listPane.appendChild(toggle);
+        }
+        var label = (dmShowArchived
+          ? 'Esconder arquivadas' : 'Arquivadas') +
+          ' (' + archivedCount + ')';
+        if (toggle.textContent !== label) toggle.textContent = label;
+      } else if (toggle) {
+        toggle.remove();
+        dmShowArchived = false;
+      }
+    }
+  }
+  function postCtxMenu(card) {
+    var items = [];
+    function btn(sel) { return card.querySelector(sel); }
+    var reply = btn('.x-action-btn.reply');
+    var repost = btn('.x-action-btn.repost');
+    var like = btn('.x-action-btn.like');
+    var bookmark = btn('.x-action-btn.bookmark');
+    var share = btn('.x-action-btn.share');
+    var more = btn('.x-post-more-btn');
+    var handleEl = card.querySelector('.x-post-handle');
+    var handle = handleEl
+      ? String(handleEl.textContent || '').trim().replace(/^@/, '')
+      : '';
+    var link = card.querySelector('a[href*="#post/"]');
+    var postId = card.dataset.postId || card.dataset.id ||
+      (link ? link.getAttribute('href').split('#post/')[1] : '');
+    if (!postId) {
+      /* id nao esta no DOM: acha no estado local pelo texto */
+      try {
+        var stLocal = JSON.parse(localStorage.getItem(
+          'x_complete_app_state_v1') || 'null');
+        var cardText = String(
+          (card.querySelector('.x-post-text') || {}).textContent ||
+          '').trim();
+        var found = ((stLocal && stLocal.posts) || []).filter(
+          function (x) {
+            return cardText && String(x.content || '').trim()
+              .indexOf(cardText.slice(0, 60)) === 0;
+          })[0];
+        if (found) postId = found.id;
+      } catch (e) {}
+    }
+    if (reply) items.push({ icon: CTX_ICON.reply,
+      label: 'Responder', fn: function () { reply.click(); } });
+    if (repost) items.push({ icon: CTX_ICON.repeat,
+      label: 'Repostar', fn: function () { repost.click(); } });
+    if (like) items.push({ icon: CTX_ICON.heart,
+      label: like.getAttribute('aria-pressed') === 'true'
+        ? 'Descurtir' : 'Curtir',
+      fn: function () { like.click(); } });
+    if (bookmark) items.push({ icon: CTX_ICON.bookmark,
+      label: 'Salvar', fn: function () { bookmark.click(); } });
+    if (share) items.push({ icon: CTX_ICON.share,
+      label: 'Compartilhar', fn: function () { share.click(); } });
+    if (postId) items.push({ icon: CTX_ICON.link,
+      label: 'Copiar link',
+      fn: function () {
+        copyText(location.origin + location.pathname +
+          '#post/' + postId, 'Link do post copiado.');
+      } });
+    if (handle) items.push({ icon: CTX_ICON.user,
+      label: 'Ver perfil de @' + handle,
+      fn: function () { location.hash = '#profile/' + handle; } });
+    if (more) items.push({ icon: CTX_ICON.more,
+      label: 'Mais opções', dividerBefore: items.length > 0,
+      fn: function () { more.click(); } });
+    openCtxMenu('Opções do post', items);
+  }
+  function userCtxMenu(row) {
+    var handleEl = row.querySelector('.x-user-row-handle');
+    var handle = handleEl
+      ? String(handleEl.textContent || '').trim().replace(/^@/, '')
+      : '';
+    if (!handle) return;
+    var items = [
+      { icon: CTX_ICON.user, label: 'Ver perfil',
+        fn: function () { location.hash = '#profile/' + handle; } },
+      { icon: CTX_ICON.message, label: 'Mensagem',
+        fn: function () { location.hash = '#profile/' + handle; } }
+    ];
+    var followBtn = null;
+    row.querySelectorAll('button').forEach(function (b) {
+      var t = String(b.textContent || '').trim();
+      if (/^(Seguir|Seguindo|Seguir de volta)$/.test(t)) followBtn = b;
+    });
+    if (followBtn) {
+      var following = /Seguindo/.test(followBtn.textContent);
+      items.push({ icon: following
+          ? CTX_ICON.userMinus : CTX_ICON.userPlus,
+        label: following ? 'Deixar de seguir' : 'Seguir',
+        fn: function () { followBtn.click(); } });
+    }
+    openCtxMenu('@' + handle, items);
+  }
+  function roomMsgCtxMenu(row) {
+    var st = roomState;
+    if (!st) return;
+    var msg = st.messages.filter(function (m) {
+      return String(m.id) === row.dataset.fnMsg;
+    })[0];
+    if (!msg || msg._temp) return;
+    var mine = String(msg.authorId) === String(roomMeId());
+    var canDelete = mine || (st.room &&
+      (st.room.role === 'owner' ||
+       String(st.room.ownerId) === String(roomMeId())));
+    var items = [];
+    if (roomCanPost()) items.push({ icon: CTX_ICON.reply,
+      label: 'Responder',
+      fn: function () {
+        st.replyTo = msg;
+        st.openActionsFor = null;
+        paintRoomMsgs(false);
+        paintRoomFooter();
+        var input = document.querySelector('.fn-room-input');
+        if (input) {
+          try { input.focus({ preventScroll: true }); }
+          catch (e) { input.focus(); }
+        }
+      } });
+    items.push({ icon: CTX_ICON.smile, label: 'Reagir',
+      fn: function () {
+        st.openActionsFor = msg.id;
+        paintRoomMsgs(false);
+      } });
+    if (msg.text) items.push({ icon: CTX_ICON.copy,
+      label: 'Copiar texto',
+      fn: function () { copyText(msg.text, 'Texto copiado.'); } });
+    if (msg.imageUrl) items.push({ icon: CTX_ICON.eye,
+      label: 'Abrir imagem',
+      fn: function () {
+        var img = row.querySelector('img[data-fn-room-img-src]');
+        if (img && img.src) openRoomImageFull(img.src);
+      } });
+    if (!mine && msg.authorHandle) items.push({
+      icon: CTX_ICON.user,
+      label: 'Ver perfil de @' + msg.authorHandle,
+      fn: function () {
+        closeRoom(true);
+        location.hash = '#profile/' + msg.authorHandle;
+      } });
+    if (canDelete) items.push({ icon: CTX_ICON.trash,
+      label: 'Apagar mensagem', danger: true,
+      dividerBefore: items.length > 0,
+      fn: function () { deleteRoomMsg(msg.id); } });
+    openCtxMenu('Mensagem', items);
+  }
+  function dmBubbleCtxMenu(bubble) {
+    var items = [];
+    var text = String(bubble.textContent || '').trim();
+    var wrap = bubble.closest('.x-dm-msg-cluster') ||
+      bubble.parentElement;
+    var actionBtn = wrap
+      ? wrap.querySelector('.x-dm-msg-action-btn') : null;
+    if (text) items.push({ icon: CTX_ICON.copy,
+      label: 'Copiar texto',
+      fn: function () { copyText(text, 'Texto copiado.'); } });
+    if (actionBtn) items.push({ icon: CTX_ICON.more,
+      label: 'Mais opções',
+      fn: function () { actionBtn.click(); } });
+    openCtxMenu('Mensagem', items);
+  }
+  function notifCtxMenu(item) {
+    var items = [
+      { icon: CTX_ICON.eye, label: 'Abrir',
+        fn: function () { item.click(); } }
+    ];
+    var m = /@([A-Za-z0-9_]{2,})/.exec(item.textContent || '');
+    if (m) items.push({ icon: CTX_ICON.user,
+      label: 'Ver perfil de @' + m[1],
+      fn: function () { location.hash = '#profile/' + m[1]; } });
+    openCtxMenu('Notificação', items);
+  }
+
+  /* QA 25/12 22:38: uma verdade so no download, visitante sem
+     casca de area logada, Status coerente, glifo quebrado fora. */
+  function enhanceQaFixes() {
+    document.querySelectorAll(
+      'a[href*="SCORP-Android.apk"], a[href*="mobileconfig"]')
+      .forEach(function (a) {
+        if (a.dataset.fnQaDownload) return;
+        a.dataset.fnQaDownload = '1';
+        a.removeAttribute('download');
+        a.setAttribute('href', './downloads.html');
+        a.textContent =
+          'App nativo em preparação · instalar pela tela inicial';
+      });
+    /* Glifo quebrado (caixinha) vira icone de fechar de verdade */
+    document.querySelectorAll('button, a, span').forEach(
+      function (el) {
+        if (el.children.length) return;
+        var t = String(el.textContent || '').trim();
+        if (t === '□' || t === '�') {
+          el.innerHTML = '<svg width="20" height="20" ' +
+            'viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+            'stroke-width="2" stroke-linecap="round">' +
+            '<path d="M18 6 6 18M6 6l12 12"/></svg>';
+          if (!el.getAttribute('aria-label'))
+            el.setAttribute('aria-label', 'Fechar');
+        }
+      });
+    /* Status: sem incidente nao e "em atencao" */
+    document.querySelectorAll('h1, h2, h3, strong').forEach(
+      function (el) {
+        if (/^Em atenção$/i.test(String(el.textContent || '').trim()) &&
+            /sem incidentes|não há incidentes|nenhum incidente/i
+              .test(document.body.textContent || ''))
+          el.textContent = 'Tudo no ar';
+      });
+    var logged = !!token();
+    if (!logged) {
+      document.querySelectorAll('button, a').forEach(function (el) {
+        var t = String(el.textContent || '').trim();
+        if (/^(Sair|Editar perfil)$/.test(t))
+          el.style.display = 'none';
+      });
+      var h = (location.hash || '').replace(/^#\/?/, '');
+      var gated = /^(notifications|messages|lists|bookmarks)/.test(h) ||
+        h === 'profile/visitante';
+      var existing = document.querySelector('.fn-visitor-gate');
+      if (gated && !existing) {
+        var gate = document.createElement('div');
+        gate.className = 'fn-visitor-gate';
+        gate.innerHTML = '<strong>Entre para continuar</strong>' +
+          '<span>Esta área é da sua conta. Visitando, você pode ' +
+          'ver o feed e os perfis públicos.</span>' +
+          '<span class="fn-visitor-gate-actions">' +
+          '<button type="button" data-fn-gate-login>Entrar</button>' +
+          '<button type="button" class="alt" ' +
+          'data-fn-gate-signup>Criar conta</button></span>';
+        gate.addEventListener('click', function (e) {
+          if (e.target.closest('[data-fn-gate-login]'))
+            location.hash = '#login';
+          if (e.target.closest('[data-fn-gate-signup]'))
+            location.hash = '#signup';
+        });
+        document.body.appendChild(gate);
+      } else if (!gated && existing) {
+        existing.remove();
+      }
+    } else {
+      var gate2 = document.querySelector('.fn-visitor-gate');
+      if (gate2) gate2.remove();
+    }
+  }
+  function ctxMatch(el) {
+    if (!el || !el.closest) return null;
+    if (el.closest('input, textarea, select, video, ' +
+        '[contenteditable="true"], .fn-ctx-backdrop, ' +
+        '#scorp-funcoes-modal, .fn-img-full')) return null;
+    var roomRow = el.closest('.fn-room-row');
+    if (roomRow) return { kind: 'room', el: roomRow };
+    var conv = el.closest('.x-dm-conv-item');
+    if (conv) return { kind: 'dm', el: conv };
+    var roomMsg = el.closest('.fn-room-msg');
+    if (roomMsg) {
+      if (el.closest('.fn-room-actions, .fn-room-reactions, ' +
+          '[data-fn-author], [data-fn-quote]')) return null;
+      return { kind: 'roomMsg', el: roomMsg };
+    }
+    var bubble = el.closest('.x-dm-bubble');
+    if (bubble) return { kind: 'dmBubble', el: bubble };
+    var post = el.closest('article.x-post-card');
+    if (post) {
+      if (el.closest('button, a')) return null;
+      return { kind: 'post', el: post };
+    }
+    var userRow = el.closest('.x-user-row');
+    if (userRow) {
+      if (el.closest('button, a')) return null;
+      return { kind: 'user', el: userRow };
+    }
+    var notif = el.closest('.x-notification-item');
+    if (notif) {
+      if (el.closest('button, a')) return null;
+      return { kind: 'notif', el: notif };
+    }
+    return null;
+  }
+  function openCtxFor(match) {
+    if (!match) return;
+    if (match.kind === 'room') roomConvMenu(match.el);
+    else if (match.kind === 'dm') dmConvMenu(match.el);
+    else if (match.kind === 'roomMsg') roomMsgCtxMenu(match.el);
+    else if (match.kind === 'dmBubble') dmBubbleCtxMenu(match.el);
+    else if (match.kind === 'post') postCtxMenu(match.el);
+    else if (match.kind === 'user') userCtxMenu(match.el);
+    else if (match.kind === 'notif') notifCtxMenu(match.el);
+  }
+  var ctxPress = null;
+  var ctxSuppressClickUntil = 0;
+  document.addEventListener('pointerdown', function (e) {
+    if (e.button !== undefined && e.button !== 0) return;
+    var match = ctxMatch(e.target);
+    if (!match) return;
+    ctxPress = { match: match, x: e.clientX, y: e.clientY,
+      timer: setTimeout(function () {
+        ctxPress = null;
+        ctxSuppressClickUntil = Date.now() + 800;
+        if (navigator.vibrate) {
+          try { navigator.vibrate(12); } catch (err) {}
+        }
+        openCtxFor(match);
+      }, 450) };
+  }, { passive: true });
+  function ctxCancelPress() {
+    if (ctxPress) {
+      clearTimeout(ctxPress.timer);
+      ctxPress = null;
+    }
+  }
+  document.addEventListener('pointermove', function (e) {
+    if (!ctxPress) return;
+    if (Math.abs(e.clientX - ctxPress.x) > 10 ||
+        Math.abs(e.clientY - ctxPress.y) > 10)
+      ctxCancelPress();
+  }, { passive: true });
+  document.addEventListener('pointerup', ctxCancelPress,
+    { passive: true });
+  document.addEventListener('pointercancel', ctxCancelPress,
+    { passive: true });
+  document.addEventListener('scroll', ctxCancelPress,
+    { passive: true, capture: true });
+  document.addEventListener('click', function (e) {
+    if (Date.now() < ctxSuppressClickUntil &&
+        !e.target.closest('.fn-ctx-backdrop')) {
+      e.preventDefault();
+      e.stopPropagation();
+      ctxSuppressClickUntil = 0;
+    }
+  }, true);
+  document.addEventListener('contextmenu', function (e) {
+    var match = ctxMatch(e.target);
+    if (!match) return;
+    e.preventDefault();
+    ctxCancelPress();
+    ctxSuppressClickUntil = Date.now() + 800;
+    openCtxFor(match);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' &&
+        document.querySelector('.fn-ctx-backdrop'))
+      closeCtxMenu(false);
+  });
+  document.addEventListener('click', function (e) {
+    var conv = e.target.closest && e.target.closest('.x-dm-conv-item');
+    if (!conv) return;
+    var handle = dmConvHandle(conv);
+    if (!handle) return;
+    var key = 'dm:' + handle.toLowerCase();
+    var prefs = convPrefs(key);
+    if (prefs.unread || prefs.deleted) {
+      setConvPref(key, { unread: false, deleted: false });
+      setTimeout(function () { enhanceDmConvPrefs(true); }, 60);
+    }
+  });
   /* Deep-link frio #dm-grupo/<id>: o bundle pode resetar o hash
      para #home ao subir; reafirma poucas vezes se ninguem tocou */
   if (!roomFromHash()) {
