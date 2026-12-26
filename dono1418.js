@@ -199,6 +199,11 @@
     if (Date.now() - homeSince < 6000) return;
     /* feed vazio de verdade (estado vazio/bem-vindo na tela) nao e
        travamento: sem skeleton e com conteudo, nao mostra retry */
+    if (document.querySelector('[data-testid="scorp-empty-feed"]')) {
+      var r3 = document.querySelector('.d1418-retry');
+      if (r3) r3.remove();
+      return;
+    }
     var loading = document.querySelector('.fn-skel,.scorp-skeleton-list');
     var hostText = panel ? (panel.innerText || '').trim() : '';
     if (!loading && hostText.length > 20) {

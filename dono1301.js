@@ -103,7 +103,7 @@
     'z-index:1500;width:38px;height:38px;border-radius:50%;' +
     'display:flex;align-items:center;justify-content:center;' +
     'background:#2b2b2e;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.45);' +
-    'transform:translate(-50%,-70px);opacity:0;pointer-events:none;' +
+    'transform:translate(-50%,-70px);opacity:0;visibility:hidden;pointer-events:none;' +
     'transition:transform .25s cubic-bezier(.2,.8,.3,1),opacity .2s}' +
     'html[data-theme="light"] #d1301-ptr{background:#fff;color:#0f1419;' +
     'box-shadow:0 8px 28px rgba(0,0,0,.22)}' +
@@ -113,7 +113,7 @@
   document.head.appendChild(ptrCss);
   var ptr = document.createElement('div');
   ptr.id = 'd1301-ptr';
-  ptr.setAttribute('aria-label', 'Atualizando feed');
+  ptr.setAttribute('aria-hidden', 'true');
   ptr.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
     'stroke-width="2.4" stroke-linecap="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/>' +
     '<path d="M21 3v6h-6"/></svg>';
@@ -121,6 +121,7 @@
   var ptrY = null, ptrX = null, ptrDy = 0, ptrBusy = false;
   function ptrShow(dy) {
     var p = Math.min(dy / 80, 1);
+    ptr.style.visibility = 'visible';
     ptr.style.opacity = String(p);
     ptr.style.transform = 'translate(-50%,' + (-70 + p * 78) + 'px)';
     ptr.querySelector('svg').style.transform =
@@ -129,6 +130,7 @@
   function ptrHide() {
     ptr.classList.remove('spin');
     ptr.style.opacity = '0';
+    ptr.style.visibility = 'hidden';
     ptr.style.transform = 'translate(-50%,-70px)';
     ptr.querySelector('svg').style.transform = '';
   }
