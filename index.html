@@ -44,9 +44,9 @@
     }catch(e){}</script>
     <script src="./test-api-shim.js?v=20261225leva2" defer></script>
     <script src="./reduzir-uso.js?v=20261225sse1" defer></script>
-    <script src="./funcoes.js?v=20261226dono0236" defer></script>
-    <script src="./chat-anexos.js?v=20261226dono0236" defer></script>
-    <script src="./leva-topbar.js?v=20261226dono0236" defer></script>
+    <script src="./funcoes.js?v=20261226dono0256" defer></script>
+    <script src="./chat-anexos.js?v=20261226dono0256" defer></script>
+    <script src="./leva-topbar.js?v=20261226dono0256" defer></script>
     <script src="./cadastro.js?v=20261226cad3" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
     <script src="./layout-fixo.js?v=20261224semroxo1" defer></script>
@@ -4116,6 +4116,53 @@
     @media (prefers-reduced-motion:reduce){
       html:not(#_):not(#_) .fn-ctx-menu.fn-ctx-anchored{
         animation:none!important}}
+
+    /* ===== Dono 02:56: modal embaixo sem fundo preto, abas do
+       perfil legiveis, camada fechando nao impede toque ===== */
+    html:not(#_):not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
+      top:auto!important;bottom:12px!important;left:12px!important;
+      right:12px!important;width:auto!important;max-width:520px!important;
+      max-height:min(76dvh,680px)!important;overflow-y:auto!important;
+      overflow-x:hidden!important;overscroll-behavior:contain!important}
+    html:not(#_):not(#_):not(#_):not(#_) :is(.x-modal-backdrop,
+      .scorp-sheet-backdrop,.scorp-options-backdrop,
+      .scorp-timelines-backdrop,.scorp-short-more-backdrop,
+      .sds-modal-backdrop,#fn-settings-backdrop){
+      background:rgba(0,0,0,.28)!important;
+      align-items:flex-end!important;justify-content:center!important}
+    #fn-settings-bg{display:none!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-modal-backdrop .x-modal{
+      margin-top:auto!important;margin-bottom:0!important;
+      max-height:min(86dvh,760px)!important;display:flex!important;
+      flex-direction:column!important;overflow:hidden!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-modal-backdrop .x-modal-body{
+      overflow-y:auto!important;overscroll-behavior:contain!important;
+      min-height:0!important}
+    html:not(#_):not(#_) :is(.fn-ctx-backdrop.fn-ctx-closing,
+      .x-modal-backdrop.fn-closing,.is-closing){
+      pointer-events:none!important}
+    /* abas do perfil: lado a lado rolaveis, texto inteiro */
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs{
+      display:flex!important;flex-wrap:nowrap!important;
+      overflow-x:auto!important;overflow-y:hidden!important;
+      scrollbar-width:none!important;gap:2px!important;
+      padding:0 8px!important;align-items:stretch!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs::-webkit-scrollbar{display:none!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab{
+      flex:0 0 auto!important;width:auto!important;min-width:0!important;
+      max-width:none!important;padding:14px 14px 12px!important;
+      white-space:nowrap!important;font-size:15.5px!important;
+      font-weight:650!important;opacity:.62!important;
+      background:none!important;border:none!important;
+      border-radius:0!important;position:relative!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab.active{
+      opacity:1!important;font-weight:800!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab.active::after{
+      content:""!important;position:absolute!important;left:10px!important;
+      right:10px!important;bottom:0!important;height:3.5px!important;
+      border-radius:99px!important;background:#1d9bf0!important}
+    html:not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .scorp-tab-glider{
+      display:none!important}
 </style>
   </head>
   <body>

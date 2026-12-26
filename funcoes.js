@@ -10771,7 +10771,25 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return all[key];
   }
   var ctxState = null;
-  function closeCtxMenu(viaPop) {
+  var fnHarvestBackdrop = null;
+  var fnHarvestChosen = false;
+  function cancelHarvest() {
+    var bd = fnHarvestBackdrop;
+    fnHarvestBackdrop = null;
+    if (!bd || !bd.isConnected || fnHarvestChosen) return;
+    bd.style.visibility = '';
+    bd.style.pointerEvents = '';
+    var cancel = Array.prototype.slice.call(
+      bd.querySelectorAll('.scorp-options-item, button')).find(
+      function (b) {
+        return /^Cancelar$/i.test(String(b.textContent || '').trim());
+      });
+    if (cancel) cancel.click();
+    else bd.click();
+    setTimeout(function () { if (bd.isConnected) bd.remove(); }, 350);
+  }
+  function closeCtxMenu(viaPop, keepHarvest) {
+    if (!keepHarvest) cancelHarvest();
     var el = document.querySelector('.fn-ctx-backdrop');
     if (!el) return;
     var st = ctxState;
@@ -10796,16 +10814,20 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       closeCtxMenu(true);
   });
   function openCtxMenu(title, items, anchor) {
-    if (!items.length) return;
-    closeCtxMenu(true);
+    if (!items.length) { cancelHarvest(); return; }
+    closeCtxMenu(true, true);
     /* O bundle tambem abre a folha dele no long-press de post:
        a nossa substitui, sem duas folhas empilhadas. */
     document.querySelectorAll('.scorp-options-backdrop')
-      .forEach(function (el) { el.remove(); });
+      .forEach(function (el) {
+        if (!el.dataset.fnHarvest) el.remove();
+      });
     setTimeout(function () {
       if (document.querySelector('.fn-ctx-backdrop'))
         document.querySelectorAll('.scorp-options-backdrop')
-          .forEach(function (el) { el.remove(); });
+          .forEach(function (el) {
+            if (!el.dataset.fnHarvest) el.remove();
+          });
     }, 120);
     var backdrop = document.createElement('div');
     backdrop.className = 'fn-ctx-backdrop';
@@ -10833,6 +10855,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         return;
       }
       var it = items[Number(btn.dataset.fnCtx)];
+      if (it && it.bundle) fnHarvestChosen = true;
       closeCtxMenu(false);
       if (it && it.fn) setTimeout(it.fn, 30);
     });
@@ -11167,6 +11190,62 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       }
     }
   }
+  /* 3 pontinhos completo num menu so (dono 02:56): colhe as
+     acoes reais da folha do bundle sem mostra-la (excluir/editar
+     do proprio post, silenciar/bloquear/denunciar) e junta no
+     nosso menu embaixo. Sem segundo modal "Mais opcoes". */
+  function harvestBundleOptions(more, cb) {
+    if (!more) { cb([]); return; }
+    fnHarvestChosen = false;
+    window.__fnMoreBypass = Date.now() + 900;
+    try { more.click(); } catch (e) { cb([]); return; }
+    var tries = 0;
+    var timer = setInterval(function () {
+      tries++;
+      var bd = document.querySelector('.scorp-options-backdrop');
+      if (!bd) {
+        if (tries > 16) { clearInterval(timer); cb([]); }
+        return;
+      }
+      clearInterval(timer);
+      bd.dataset.fnHarvest = '1';
+      bd.style.visibility = 'hidden';
+      bd.style.pointerEvents = 'none';
+      fnHarvestBackdrop = bd;
+      var items = [];
+      bd.querySelectorAll('.scorp-options-item').forEach(
+        function (b) {
+          var label = String(b.textContent || '')
+            .replace(/\s+/g, ' ').trim();
+          if (!label || /^Cancelar$/i.test(label)) return;
+          var svg = b.querySelector('svg');
+          items.push({
+            icon: svg ? svg.outerHTML : CTX_ICON.more,
+            label: label,
+            danger: /Excluir|Apagar|Bloquear|Denunciar/i.test(label),
+            bundle: true,
+            fn: function () {
+              fnHarvestChosen = true;
+              bd.style.visibility = '';
+              bd.style.pointerEvents = '';
+              b.click();
+            }
+          });
+        });
+      cb(items);
+    }, 50);
+  }
+  function dedupeCtxItems(items) {
+    var seen = {};
+    return items.filter(function (it) {
+      var k = it.label.toLowerCase()
+        .replace(/^(ver perfil|salvar|compartilhar|copiar link).*/,
+          '$1');
+      if (seen[k]) return false;
+      seen[k] = 1;
+      return true;
+    });
+  }
   function postCtxMenu(card, anchor) {
     var items = [];
     function btn(sel) { return card.querySelector(sel); }
@@ -11220,13 +11299,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (handle) items.push({ icon: CTX_ICON.user,
       label: 'Ver perfil de @' + handle,
       fn: function () { location.hash = '#profile/' + handle; } });
-    if (more) items.push({ icon: CTX_ICON.more,
-      label: 'Mais opções', dividerBefore: items.length > 0,
-      fn: function () {
-        window.__fnMoreBypass = Date.now() + 600;
-        more.click();
-      } });
-    openCtxMenu('Opções do post', items, anchor);
+    harvestBundleOptions(more, function (extra) {
+      var all = dedupeCtxItems(items.concat(extra.map(
+        function (it, i) {
+          if (i === 0) it.dividerBefore = items.length > 0;
+          return it;
+        })));
+      /* completo embaixo, igual folha de mensagem */
+      openCtxMenu('Opções do post', all);
+    });
   }
   function userCtxMenu(row, anchor) {
     var handleEl = row.querySelector('.x-user-row-handle');
@@ -11714,8 +11795,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var conv = more.closest('.x-dm-conv-item');
     var room = more.closest('.fn-room-row');
     var notif = more.closest('.x-notification-item');
-    if (!card && !row && !conv && !room && !notif &&
-        !/^#profile\//.test(location.hash || '')) return;
     e.preventDefault();
     e.stopPropagation();
     if (card) postCtxMenu(card, more);
@@ -11723,10 +11802,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     else if (conv) dmConvMenu(conv, false, more);
     else if (room) roomConvMenu(room, false, more);
     else if (notif) notifCtxMenu(notif);
-    else {
+    else if (/^#profile\//.test(location.hash || '')) {
       var handle = decodeURIComponent(
         (location.hash || '').replace('#profile/', ''));
-      openCtxMenu('@' + handle, [
+      var base = [
         { icon: CTX_ICON.message, label: 'Mensagem',
           fn: function () { location.hash = '#messages'; } },
         { icon: CTX_ICON.link, label: 'Copiar link do perfil',
@@ -11734,10 +11813,44 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             copyText(location.origin + location.pathname +
               '#profile/' + handle, 'Link do perfil copiado.');
           } }
-      ], more);
+      ];
+      harvestBundleOptions(more, function (extra) {
+        openCtxMenu('@' + handle,
+          dedupeCtxItems(base.concat(extra)));
+      });
+    } else {
+      /* Videos curtos e qualquer outro 3 pontinhos: mesmo menu
+         completo embaixo, acoes reais colhidas da folha antiga */
+      harvestBundleOptions(more, function (extra) {
+        if (extra.length) openCtxMenu('Opções', extra);
+        else {
+          window.__fnMoreBypass = Date.now() + 600;
+          more.click();
+        }
+      });
     }
   }, true);
 
+  /* Camada sobrando impede toque na DM (dono 02:56): navegar
+     fecha menu/folha/swipe; fechando nao intercepta toque. */
+  window.addEventListener('hashchange', function () {
+    if (document.querySelector('.fn-ctx-backdrop'))
+      closeCtxMenu(true);
+    document.querySelectorAll(
+      '.scorp-options-backdrop:not([data-fn-harvest]), .lt-back, ' +
+      '.fn-swipe-actions').forEach(function (el) { el.remove(); });
+    if (swipeState) closeSwipe(false);
+  });
+  setInterval(function () {
+    document.querySelectorAll(
+      '.fn-ctx-backdrop.fn-ctx-closing, ' +
+      '.x-modal-backdrop.fn-closing, .is-closing').forEach(
+      function (el) { el.style.pointerEvents = 'none'; });
+    document.querySelectorAll('.fn-swipe-actions').forEach(
+      function (el) {
+        if (!swipeState) el.remove();
+      });
+  }, 1500);
   document.addEventListener('contextmenu', function (e) {
     var match = ctxMatch(e.target);
     if (!match) return;

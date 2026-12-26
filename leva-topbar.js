@@ -149,6 +149,27 @@
     '.lt-ads-cta{display:block;width:100%;margin-top:10px;border:none;background:#1d9bf0;color:#fff;font:inherit;font-weight:700;padding:12px;border-radius:14px;cursor:pointer;text-align:center}' +
     '.lt-ad-form{display:flex;flex-direction:column;gap:10px;margin-top:14px}' +
     '.lt-ad-form input,.lt-ad-form textarea{border:none;background:rgba(127,127,127,.16);color:inherit;font:inherit;border-radius:14px;padding:13px}' +
+    /* editar perfil: exemplo no meio, comandos embaixo; tocar
+       num comando sobe o exemplo e barra de escrever embaixo */
+    '.lt-edit-preview{transition:margin .3s cubic-bezier(.2,.8,.3,1)}' +
+    '.lt-edit-focus .lt-edit-preview{position:sticky;top:0;z-index:5;' +
+    'margin:0 16px 10px!important;background:var(--bg,#000)}' +
+    '.lt-edit-focus .lt-edit-cover{height:44px}' +
+    '.lt-edit-focus .lt-edit-ava{width:48px;height:48px;margin-top:-24px}' +
+    '.lt-write-bar{position:fixed;left:12px;right:12px;z-index:1500;' +
+    'bottom:calc(12px + env(safe-area-inset-bottom));display:flex;' +
+    'gap:8px;align-items:center;background:#2b2b2e;color:#fff;' +
+    'border-radius:999px;padding:8px 8px 8px 18px;' +
+    'box-shadow:0 14px 44px rgba(0,0,0,.5);' +
+    'animation:lt-up .28s cubic-bezier(.2,.8,.3,1)}' +
+    '.lt-write-bar label{font-size:13px;opacity:.7;white-space:nowrap}' +
+    '.lt-write-bar input,.lt-write-bar textarea{flex:1;min-width:0;' +
+    'background:rgba(255,255,255,.1);border:none;color:#fff;font:inherit;' +
+    'border-radius:999px;padding:11px 14px;outline:none;resize:none}' +
+    '.lt-write-bar button{flex:0 0 auto;border:none;background:#1d9bf0;' +
+    'color:#fff;font:inherit;font-weight:700;border-radius:999px;' +
+    'padding:11px 18px;cursor:pointer}' +
+    '.lt-edit-hide{display:none!important}' +
     '@media (prefers-reduced-motion:reduce){.lt-sheet,.lt-ink' +
     '{animation:none;transition:none}}';
   document.head.appendChild(css);
@@ -652,6 +673,91 @@
           else ava.src = url;
         });
       });
+    /* sem duplicar capa/foto: some a capa gigante repetida, o
+       avatar quadrado cortado e os botoes Escolher soltos; tocar
+       na capa/foto do exemplo escolhe o arquivo */
+    modal.querySelectorAll('button').forEach(function (b) {
+      var t = String(b.textContent || '').trim();
+      if (/^(Remover capa|Escolher capa do aparelho|Escolher foto do aparelho)$/.test(t)) {
+        var host = b.closest('div');
+        (host && host !== modal ? host : b).classList.add('lt-edit-hide');
+        b.classList.add('lt-edit-hide');
+      }
+    });
+    modal.querySelectorAll('div, span, p').forEach(function (el) {
+      if (prev.contains(el)) return;
+      if (/^Sem imagem de capa$/.test(
+          String(el.textContent || '').trim())) {
+        var host = el.parentElement;
+        if (host && host !== modal &&
+            !host.querySelector('input, textarea'))
+          host.classList.add('lt-edit-hide');
+        el.classList.add('lt-edit-hide');
+      }
+    });
+    modal.querySelectorAll('img').forEach(function (img) {
+      if (prev.contains(img)) return;
+      var r = img.getBoundingClientRect();
+      if (r.width >= 40) {
+        var host = img.parentElement;
+        if (host && host !== modal &&
+            !host.querySelector('input, textarea'))
+          host.classList.add('lt-edit-hide');
+        img.classList.add('lt-edit-hide');
+      }
+    });
+    var fileInputs = modal.querySelectorAll('input[type="file"]');
+    cover.style.cursor = 'pointer';
+    cover.title = 'Trocar capa';
+    cover.addEventListener('click', function () {
+      if (fileInputs[0]) fileInputs[0].click();
+    });
+    ava.style.cursor = 'pointer';
+    ava.title = 'Trocar foto';
+    ava.addEventListener('click', function () {
+      var f = fileInputs[fileInputs.length - 1];
+      if (f) f.click();
+    });
+    /* barra de escrever embaixo ao tocar num comando */
+    function fieldLabel(i) {
+      var lab = i.closest('label') ||
+        (i.parentElement && i.parentElement.querySelector('label'));
+      var t = lab ? String(lab.textContent || '').trim() : '';
+      return (t || i.placeholder || 'Editar').replace(/\s*\*$/, '')
+        .slice(0, 24);
+    }
+    inputs.forEach(function (i) {
+      if (i.type === 'file' || i.type === 'hidden') return;
+      i.addEventListener('focus', function () {
+        modal.classList.add('lt-edit-focus');
+        document.querySelectorAll('.lt-write-bar')
+          .forEach(function (el) { el.remove(); });
+        var bar = document.createElement('div');
+        bar.className = 'lt-write-bar';
+        bar.innerHTML = '<label></label>' +
+          (i.tagName === 'TEXTAREA'
+            ? '<textarea rows="1"></textarea>'
+            : '<input type="text">') +
+          '<button type="button">Pronto</button>';
+        bar.querySelector('label').textContent = fieldLabel(i);
+        var w = bar.querySelector('input, textarea');
+        w.value = i.value || '';
+        w.addEventListener('input', function () {
+          i.value = w.value;
+          i.dispatchEvent(new Event('input', { bubbles: true }));
+          i.dispatchEvent(new Event('change', { bubbles: true }));
+          sync();
+        });
+        bar.querySelector('button').addEventListener('click',
+          function () {
+            bar.remove();
+            modal.classList.remove('lt-edit-focus');
+            if (document.activeElement) document.activeElement.blur();
+          });
+        document.body.appendChild(bar);
+        setTimeout(function () { w.focus(); }, 60);
+      });
+    });
     inputs.forEach(function (i) {
       i.addEventListener('input', sync);
     });
@@ -661,6 +767,8 @@
   /* ================= 7. Flash de pagina anterior ============== */
   var navTimer = null;
   window.addEventListener('hashchange', function () {
+    document.querySelectorAll('.lt-write-bar')
+      .forEach(function (el) { el.remove(); });
     /* Sem fade: voltar/entrar nunca fica preto (dono 02:12) */
     clearTimeout(navTimer);
     navTimer = setTimeout(sync, 60);
@@ -904,6 +1012,9 @@
       });
   }
   function sync() {
+    if (!document.querySelector('.lt-edit-preview'))
+      document.querySelectorAll('.lt-write-bar')
+        .forEach(function (el) { el.remove(); });
     buildTopbar(false);
     enhanceShortsLink();
     paintStickers();
