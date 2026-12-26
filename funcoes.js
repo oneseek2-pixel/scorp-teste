@@ -3223,7 +3223,7 @@
   /* ================= Oscix (Ø): chat, pesquisa, agentes, @oscix =================
      Honestidade: tudo sem chave. IA pública grátis (Pollinations/
      LLM7) quando responde; senão pesquisa real (Wikipedia +
-     DuckDuckGo, APIs públicas com CORS) citando a fonte. */
+     APIs públicas com CORS) citando a fonte. */
   if (!document.getElementById('fn-oscix-style')) {
     var oxStyle = document.createElement('style');
     oxStyle.id = 'fn-oscix-style';
@@ -3278,14 +3278,18 @@
   /* Icones reais de cada provedor (favicon oficial do dominio,
      marca de terceiro identificada pelo nome ao lado). Se nao
      carregar, cai para monograma limpo — nunca quadradinho. */
-  var PROVIDER_DOMAINS = { pesquisa: 'duckduckgo.com', pollinations: 'pollinations.ai',
+  var PROVIDER_DOMAINS = { pollinations: 'pollinations.ai',
     llm7: 'llm7.io', kilo: 'kilo.ai', ovh: 'ovhcloud.com',
-    gemini: 'gemini.google.com', chatgpt: 'openai.com', duck: 'duck.ai' };
+    gemini: 'gemini.google.com', chatgpt: 'openai.com' };
   var PROVIDER_LABELS = { oscix: 'Oscix', pesquisa: 'Pesquisa', kilo: 'Kilo',
     pollinations: 'Pollinations', llm7: 'LLM7', ovh: 'OVHcloud',
-    gemini: 'Gemini', chatgpt: 'ChatGPT', duck: 'Duck.ai' };
+    gemini: 'Gemini', chatgpt: 'ChatGPT' };
   function providerIcon(id, size) {
     var s = size || 20;
+    if (!PROVIDER_DOMAINS || !PROVIDER_ICONS)
+      return '<svg width="' + s + '" height="' + s +
+        '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+        'stroke-width="2"><circle cx="12" cy="12" r="9"/></svg>';
     if (PROVIDER_DOMAINS[id]) {
       var letter = id.charAt(0).toUpperCase();
       /* icone real servido do proprio site (antes vinha do Google a
@@ -3316,7 +3320,7 @@
     { id: 'pollinations', label: 'Pollinations', desc: 'IA pública grátis, sem chave', kind: 'pollinations' },
     { id: 'llm7', label: 'LLM7', desc: 'IA pública grátis, sem chave', kind: 'llm7' },
     { id: 'ovh', label: 'OVHcloud', desc: 'IA pública grátis, sem chave', kind: 'ovh' },
-    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia + DuckDuckGo, com fonte', kind: 'pesquisa' },
+    { id: 'pesquisa', label: 'Pesquisa', desc: 'Wikipedia, com fonte', kind: 'pesquisa' },
     { id: 'gemini', label: 'Gemini', desc: 'Google · sua chave do AI Studio', kind: 'gemini', optional: true },
     { id: 'chatgpt', label: 'ChatGPT', desc: 'OpenAI · sua chave', kind: 'chatgpt', optional: true }
   ];
@@ -3324,6 +3328,8 @@
     try { return localStorage.getItem('scorp_oscix_key_' + id) || ''; } catch (e) { return ''; }
   }
   function oscixProvider() {
+    if (!OSCIX_PROVIDERS)
+      return { id: 'oscix', label: 'Oscix', kind: 'auto' };
     var id = 'oscix';
     try { id = localStorage.getItem('scorp_oscix_provider') || 'oscix'; } catch (e) {}
     /* provedor desconhecido volta para o Oscix automático;
@@ -3369,19 +3375,6 @@
         }
       } catch (e) {}
     }
-    try {
-      var dd = await origFetch('https://api.duckduckgo.com/?format=json&no_html=1&skip_disambig=1&q=' +
-        encodeURIComponent(clean));
-      var dj = await dd.json();
-      if (dj && dj.AbstractText) {
-        var ddUrl = dj.AbstractURL || 'https://duckduckgo.com/?q=' + encodeURIComponent(clean);
-        return { text: dj.AbstractText.slice(0, 900),
-          source: 'DuckDuckGo' + (dj.AbstractSource ? ' · ' + dj.AbstractSource : ''),
-          url: ddUrl,
-          sources: [{ title: (dj.Heading || clean) + ' — ' + (dj.AbstractSource || 'DuckDuckGo'),
-            url: ddUrl, excerpt: dj.AbstractText.slice(0, 280) }] };
-      }
-    } catch (e) {}
     return null;
   }
 
@@ -4059,7 +4052,7 @@
         if (m.role !== 'me') {
           var pid = m.provider || (/Pollinations/.test(m.source || '') ? 'pollinations'
             : /LLM7/.test(m.source || '') ? 'llm7'
-            : /Wikipedia|DuckDuckGo/.test(m.source || '') ? 'pesquisa' : 'oscix');
+            : /Wikipedia/.test(m.source || '') ? 'pesquisa' : 'oscix');
           var when = m.at ? new Date(m.at).toLocaleTimeString('pt-BR',
             { hour: '2-digit', minute: '2-digit' }) : '';
           var shortModel = m.model
@@ -4207,15 +4200,8 @@
         opt('fn-ox-model', 'Escolher IA', 'Oscix, Kilo, Pollinations, LLM7, OVHcloud, Pesquisa — grátis, sem chave') +
         opt('fn-ox-skills', 'Minhas Skills', 'Habilidades de pesquisa reutilizáveis') +
         opt('fn-ox-connect', 'Conectar Gemini/ChatGPT (opcional)', 'Só se você tiver chave própria; sem isso o Oscix segue grátis') +
-        '<a href="https://duck.ai/" target="_blank" rel="noopener" ' +
-        'class="x-btn x-btn-md x-btn-outline" style="display:flex;width:100%;min-height:56px;' +
-        'align-items:center;gap:10px;justify-content:flex-start;text-align:left;' +
-        'white-space:normal;text-decoration:none;box-sizing:border-box;margin-bottom:8px">' +
-        providerIcon('duck', 24) +
-        '<span style="flex:1;min-width:0"><strong>Abrir Duck.ai ↗</strong><br>' +
-        '<small style="opacity:.7">Chat do DuckDuckGo, serviço externo, abre em outra aba</small></span></a>' +
         '<p style="opacity:.7;font-size:14px">Grátis e sem chave no padrão: IA pública e, ' +
-        'se ela cair, pesquisa na Wikipedia/DuckDuckGo com fonte. Marque @oscix num ' +
+        'se ela cair, pesquisa na Wikipedia com fonte. Marque @oscix num ' +
         'comentário que ele responde no fio.</p>');
       modal.querySelector('#fn-ox-new').onclick = function () {
         history = [];
@@ -4268,13 +4254,6 @@
             '<span aria-hidden="true">' + (oscixProvider().id === p.id ? '✓' : '') +
             '</span></button>';
         }).join('') +
-        '<a href="https://duck.ai/" target="_blank" rel="noopener" ' +
-        'class="x-btn x-btn-md x-btn-outline" style="display:flex;width:100%;min-height:56px;' +
-        'align-items:center;gap:10px;justify-content:flex-start;text-align:left;' +
-        'white-space:normal;text-decoration:none;box-sizing:border-box">' +
-        providerIcon('duck', 24) +
-        '<span style="flex:1;min-width:0"><strong>Duck.ai ↗</strong><br>' +
-        '<small style="opacity:.7">Chat do DuckDuckGo, serviço externo, abre em outra aba</small></span></a>' +
         '<p style="opacity:.7;font-size:14px">Tudo aqui é grátis e sem chave. ' +
         'Gemini/ChatGPT com chave própria ficam no menu ⋯, opcionais.</p>');
       modal.querySelectorAll('[data-provider]').forEach(function (b) {
@@ -4522,7 +4501,7 @@
       document.getElementById('scorp-funcoes-page');
     var auth = document.querySelector('.delta-auth-screen, .scorp-auth-wizard, .delta-auth-wizard');
     var dark = document.documentElement.getAttribute('data-theme') !== 'light';
-    var want = dark && !!oscix; /* Quiet Universe so na IA; login/cadastro fundo opaco (dono 24/12 tarde) */
+    var want = false; /* dono 03:28: fundo IA opaco, sem estrelas */ /* Quiet Universe so na IA; login/cadastro fundo opaco (dono 24/12 tarde) */
     if (!want) {
       if (fnUniverse) { fnUniverse.stop(); fnUniverse = null; }
       document.body.classList.remove('fn-universe-on');
