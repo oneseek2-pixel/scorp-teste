@@ -868,7 +868,7 @@
     var text = String(p.content || p.text || '').slice(0, 240);
     return '<button type="button" class="x-settings-row-btn" data-open-post="' + esc(p.id) + '" ' +
       'style="display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:none;color:inherit;padding:12px 0;cursor:pointer">' +
-      '<img src="' + esc(a.avatar) + '" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover">' +
+      '<img loading="lazy" decoding="async" src="' + esc(a.avatar) + '" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover">' +
       '<span><strong>' + esc(a.name) + '</strong> <span style="opacity:.65">' + esc(a.handle) + '</span><br>' +
       esc(text) + '</span></button>';
   }
@@ -1143,7 +1143,7 @@
           '<span class="fn-art-seal">' + SCORP_MARK + 'Artigo · ' + artMeta(p) + ' min de leitura</span>' +
           '<strong class="fn-article-title">' + esc(title) + '</strong>' +
           (excerpt ? '<span class="fn-article-excerpt">' + esc(excerpt) + '</span>' : '') +
-          '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="24" height="24" ' +
+          '<span class="fn-article-author"><img loading="lazy" decoding="async" src="' + esc(a.avatar) + '" alt="" width="24" height="24" ' +
           'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
           '<strong>' + esc(a.name) + '</strong> <span style="opacity:.75">' + esc(a.handle) + ' · ' +
           new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span></span>' +
@@ -1457,12 +1457,12 @@
           'data-emp-profile="' + esc(org.handle) + '"' +
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') + '>' +
           (org.banner
-            ? '<img class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
+            ? '<img loading="lazy" decoding="async" class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
               'onerror="this.outerHTML=\'<div class=fn-emp-org-banner></div>\'">'
             : '<div class="fn-emp-org-banner"></div>') +
           '<div class="fn-emp-org-body">' +
           (org.avatar
-            ? '<img class="fn-emp-org-avatar" src="' + esc(org.avatar) + '" alt="" ' +
+            ? '<img loading="lazy" decoding="async" class="fn-emp-org-avatar" src="' + esc(org.avatar) + '" alt="" ' +
               'onerror="this.outerHTML=\'<span class=fn-emp-org-avatar>' +
               esc(org.name.charAt(0)) + '</span>\'">'
             : '<span class="fn-emp-org-avatar">' + esc(org.name.charAt(0)) + '</span>') +
@@ -1999,7 +1999,7 @@
           (cover ? '<img class="fn-article-read-cover" src="' + esc(cover) + '" alt="" onerror="this.remove()">' : '') +
           '<span class="fn-art-seal" style="color:inherit">' + SCORP_MARK + 'Artigo · ' + mins + ' min de leitura</span>' +
           '<h1 class="fn-article-read-title">' + esc(title) + '</h1>' +
-          '<span class="fn-article-author"><img src="' + esc(a.avatar) + '" alt="" width="40" height="40" ' +
+          '<span class="fn-article-author"><img loading="lazy" decoding="async" src="' + esc(a.avatar) + '" alt="" width="40" height="40" ' +
           'style="border-radius:50%;object-fit:cover" onerror="this.src=\'./assets/default_avatar.svg\'">' +
           '<span><strong>' + esc(a.name) + '</strong><br><span style="opacity:.65">' + esc(a.handle) +
           ' · ' + new Date(p.createdAt || Date.now()).toLocaleDateString('pt-BR') + '</span></span></span>' +
@@ -5735,7 +5735,7 @@
         '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m6-7-7 7 7 7"/></svg></button>' +
         '<span style="font-size:17px">Detalhes</span></div>' +
       '<div class="fn-dm-details-hero">' +
-        '<img class="fn-dm-details-avatar" src="' + esc(avatar) + '" alt="">' +
+        '<img loading="lazy" decoding="async" class="fn-dm-details-avatar" width="96" height="96" src="' + esc(avatar) + '" alt="">' +
         '<span class="fn-dm-details-name">' + esc(name) + sealHtml + '</span>' +
         '<span class="fn-dm-details-handle">@' + esc(handle) + '</span>' +
         (user.bio ? '<span class="fn-dm-details-bio">' + esc(user.bio) + '</span>' : '') +
