@@ -147,6 +147,15 @@
     throw lastErr || new Error('Servidor de teste indisponível.');
   }
 
+  function jsonLike(res, obj) {
+    var headers = { 'Content-Type': 'application/json' };
+    ['x-state-updated-at', 'etag'].forEach(function (name) {
+      var v = res.headers.get(name);
+      if (v) headers[name] = v;
+    });
+    return new Response(JSON.stringify(obj),
+      { status: res.status, headers: headers });
+  }
   window.fetch = async function (input, init) {
     var urlStr = typeof input === 'string' ? input : (input && input.url) || '';
     var u;
@@ -221,8 +230,7 @@
               });
             return p;
           });
-          return new Response(JSON.stringify(st), { status: res.status,
-            headers: { 'Content-Type': 'application/json' } });
+          return jsonLike(res, st);
         }
       } catch (e) {}
     }
@@ -235,8 +243,7 @@
           var changed2 = markDeep(data2);
           if (data2.user || data2.users || data2.state) markOfficials(data2);
           if (changed2 || data2.user || data2.users || data2.state)
-            return new Response(JSON.stringify(data2), { status: res.status,
-              headers: { 'Content-Type': 'application/json' } });
+            return jsonLike(res, data2);
         }
       } catch (e) {}
     }
@@ -248,8 +255,7 @@
         var data = await res.clone().json();
         if (data && typeof data.url === 'string' && data.url.charAt(0) === '/') {
           data.url = API + data.url;
-          return new Response(JSON.stringify(data), { status: res.status,
-            headers: { 'Content-Type': 'application/json' } });
+          return jsonLike(res, data);
         }
       } catch (e) {}
     }

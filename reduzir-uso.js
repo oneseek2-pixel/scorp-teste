@@ -40,6 +40,7 @@
 
   var originalFetch = window.fetch.bind(window);
   var inflight = new Map(); // chave -> Promise<Response>
+  var directoryCache = new Map(); // auth -> {at, status, body}
   var lastNetworkPollAt = 0;
   var backoffUntil = 0;
   var backoffStep = 0;
@@ -94,6 +95,32 @@
       'GET'
     ).toUpperCase();
 
+    /* Directory repete a cada poll e o estado ja traz as contas:
+       replay da ultima resposta boa por 60s, por conta. */
+    if (url && method === 'GET') {
+      try {
+        var du = new URL(url, window.location.href);
+        if (du.origin === window.location.origin &&
+            du.pathname === '/api/users/directory') {
+          var dkey = authKey(init && init.headers);
+          var hit = directoryCache.get(dkey);
+          if (hit && Date.now() - hit.at < 60000) {
+            return Promise.resolve(new Response(hit.body, {
+              status: hit.status,
+              headers: { 'Content-Type': 'application/json' } }));
+          }
+          return originalFetch(input, init).then(function (res) {
+            if (res.ok) {
+              res.clone().text().then(function (body) {
+                directoryCache.set(dkey,
+                  { at: Date.now(), status: res.status, body: body });
+              }).catch(function () {});
+            }
+            return res;
+          });
+        }
+      } catch (e) {}
+    }
     if (!url || !isStatePoll(url, method)) {
       return originalFetch(input, init);
     }

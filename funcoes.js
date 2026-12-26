@@ -43,8 +43,10 @@
     if (token()) h.Authorization = 'Bearer ' + token();
     return Object.assign(h, extra || {});
   }
-  function jsonRes(status, obj) {
-    return new Response(JSON.stringify(obj), { status: status, headers: { 'Content-Type': 'application/json' } });
+  function jsonRes(status, obj, extraHeaders) {
+    return new Response(JSON.stringify(obj), { status: status,
+      headers: Object.assign({ 'Content-Type': 'application/json' },
+        extraHeaders || {}) });
   }
   function uid(prefix) { return prefix + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
   function esc(s) {
@@ -468,7 +470,12 @@
           if (data.user && data.user.id === user.id) data.user = patchPremiumUser(data.user);
           if (Array.isArray(data.users))
             data.users = data.users.map(function (x) { return x.id === user.id ? patchPremiumUser(x) : x; });
-          return jsonRes(res.status, data);
+          var keep = {};
+          ['x-state-updated-at', 'etag'].forEach(function (name) {
+            var v = res.headers.get(name);
+            if (v) keep[name] = v;
+          });
+          return jsonRes(res.status, data, keep);
         }
       } catch (e) {}
     }
