@@ -419,6 +419,30 @@
     }
     var own = String(myUsername() || '').toLowerCase() ===
       username.toLowerCase();
+    if (!fan && !paintFan.fetched) {
+      paintFan.fetched = username.toLowerCase();
+      var tok = '';
+      try { tok = localStorage.getItem('scorp_auth_token_v1') || ''; }
+      catch (e) {}
+      fetch('/api/state', { headers: tok
+        ? { Authorization: 'Bearer ' + tok } : {} })
+        .then(function (r) { return r.json(); })
+        .then(function (st) {
+          var u = (st.users || []).find(function (x) {
+            return String(x.username || '').toLowerCase() ===
+              username.toLowerCase();
+          });
+          if (u && u.fanTeam) {
+            try {
+              localStorage.setItem('d432_fan_' +
+                username.toLowerCase(), JSON.stringify(u.fanTeam));
+            } catch (e) {}
+            document.querySelectorAll('.d432-fan')
+              .forEach(function (el) { el.remove(); });
+            sync();
+          }
+        }).catch(function () {});
+    }
     if (!fan && !own) return;
     var anchor = document.querySelector(
       '.x-profile-bio, [class*="profile-bio"], .x-profile-handle, ' +
