@@ -12,5 +12,13 @@
   Cache-Control: no-cache
 /downloads.html
   Cache-Control: no-cache
-/*.js
+/funcoes.js
+  Cache-Control: public, max-age=604800, immutable
+/test-api-shim.js
+  Cache-Control: public, max-age=604800, immutable
+/reduzir-uso.js
+  Cache-Control: public, max-age=604800, immutable
+/layout-fixo.js
+  Cache-Control: public, max-age=604800, immutable
+/natal-trend.js
   Cache-Control: public, max-age=604800, immutable
