@@ -840,7 +840,7 @@
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
     'para-criadores': 'Para criadores', status: 'Status do servidor',
-    ajuda: 'Ajuda' }; /* #videos direto: só curtos, não cai na home */
+    ajuda: 'Ajuda', 'feed-transparente': 'Feed transparente' }; /* #videos direto: só curtos, não cai na home */
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -1314,7 +1314,28 @@
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#novidades">Novidades</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#para-criadores">Para criadores</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#status">Status do servidor</button>' +
-        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#ajuda">Ajuda</button>';
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#ajuda">Ajuda</button>' +
+        '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#feed-transparente">Feed transparente</button>';
+    } else if (route === 'feed-transparente') {
+      /* Feed transparente (maratona 2026-12-25): regra simples e
+         honesta, sem inventar algoritmo que nao existe. */
+      var feedItems = [
+        ['Seu feed', 'Posts reais de contas reais, com números reais. Sem bot fingindo ser gente para inflar curtida e seguidor.'],
+        ['Seguindo', 'Só quem você segue. Se quer ver uma pessoa sempre, siga ela e use esta aba.'],
+        ['Selo de humano real', 'Selo roxo simples para humano real confirmado. Azul é Premium/verificado; dourado é só @scorp, @oscix e empresa Premium.'],
+        ['Você no controle', 'Seguir, deixar de seguir, silenciar e bloquear mudam o que aparece para você. Configurações guarda tema, cor de destaque e acessibilidade.'],
+        ['Sem número inventado', 'Contas, posts e status vêm do servidor. Se algo está em teste, a tela diz que está em teste.']];
+      body = '<div class="fn-emp">' +
+        '<h2>Feed transparente<br><span class="fn-emp-dim">Post real, número real, sem truque</span></h2>' +
+        '<div class="fn-news-list">' + feedItems.map(function (it) {
+          return '<article class="fn-news-item"><div class="fn-news-main">' +
+            '<h3>' + it[0] + '</h3><p>' + it[1] + '</p></div></article>';
+        }).join('') + '</div>' +
+        '<div class="fn-news-ctas">' +
+        '<button type="button" class="x-btn x-btn-md x-btn-primary" data-go="#home">Ver o feed</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#para-criadores">Para criadores</button>' +
+        '<button type="button" class="fn-monet-btn" data-go="#ajuda">Ajuda</button>' +
+        '</div></div>';
     } else if (route === 'ajuda') {
       /* Ajuda (maratona 2026-12-25): respostas curtas e honestas */
       var faqs = [

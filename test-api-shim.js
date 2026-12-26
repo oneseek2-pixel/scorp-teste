@@ -230,6 +230,24 @@
               });
             return p;
           });
+          /* Badge DM fantasma: unreadCount gravado nao pode passar
+             das mensagens recebidas nem contar conversa cujo outro
+             participante sumiu. */
+          if (Array.isArray(root.conversations)) {
+            var myId = root.currentUserId || st.currentUserId || '';
+            root.conversations.forEach(function (c) {
+              if (!c) return;
+              var others = (c.participantIds || []).filter(function (id) {
+                return id && id !== myId && byId[id]; });
+              if (!others.length) { c.unreadCount = 0; return; }
+              var received = (c.messages || []).filter(function (m) {
+                var from = m && (m.senderId || m.authorId || m.userId);
+                return from && from !== myId;
+              }).length;
+              if (typeof c.unreadCount === 'number')
+                c.unreadCount = Math.max(0, Math.min(c.unreadCount, received));
+            });
+          }
           return jsonLike(res, st);
         }
       } catch (e) {}
