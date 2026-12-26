@@ -1825,16 +1825,6 @@
       body = '<div class="fn-emp fn-prem">' +
         '<h2>Seu perfil com selo azul<br>' +
         '<span class="fn-emp-dim">e monetização de criador</span></h2>' +
-        '<div class="fn-emp-carousel" aria-label="Benefícios do Premium">' +
-        premCards.map(function (c) {
-          return '<article class="fn-emp-org fn-prem-card">' +
-            '<div class="fn-emp-org-banner fn-prem-banner"></div>' +
-            '<div class="fn-emp-org-body">' +
-            '<span class="fn-emp-org-avatar fn-prem-avatar">' + blueSeal(26) + '</span>' +
-            '<span class="fn-emp-org-name">' + esc(c[0]) + blueSeal(16) + '</span>' +
-            '<span class="fn-emp-org-handle">' + esc(c[1]) + '</span>' +
-            '<span class="fn-emp-org-bio">' + esc(c[2]) + '</span>' +
-            '</div></article>'; }).join('') + '</div>' +
         '<p class="fn-emp-lead">O Premium da Scorp não se compra com dinheiro: ' +
         'você entra na fila de liberação gratuita ou ativa 1 mês na hora ' +
         'com um código de acesso de uso único.</p>' +
