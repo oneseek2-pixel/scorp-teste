@@ -500,6 +500,7 @@
     var me = meUser() || {};
     var users = stateUsers().filter(function (u) {
       return u && u.username && u.username !== me.username &&
+        /^u_[0-9a-f]{16}$/.test(u.id || '') &&
         !/prova_|auditoria|qa_|teste/i.test(u.username);
     }).slice(0, 8);
     if (!users.length) return;
