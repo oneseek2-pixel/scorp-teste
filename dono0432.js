@@ -11,6 +11,10 @@
   css.textContent =
     /* ===== 1. IA: so Pensando, sem topo/meta, texto novo ===== */
     '.fn-oscix-top{display:none!important}' +
+    '.d345-think{background-image:linear-gradient(100deg,#f5f7fa 35%,' +
+    'rgba(150,160,170,.45) 50%,#f5f7fa 65%)!important}' +
+    'html[data-theme="light"] .d345-think{background-image:' +
+    'linear-gradient(100deg,#0f1419 35%,rgba(90,100,110,.45) 50%,#0f1419 65%)!important}' +
     '.fn-oscix-msg .fn-oscix-meta{display:none!important}' +
     '.fn-oscix-msg.ox{animation:d432in .45s cubic-bezier(.2,.8,.3,1) both!important}' +
     '@keyframes d432in{from{opacity:0}to{opacity:1}}' +
@@ -206,6 +210,15 @@
         if (msg.querySelector('.fn-oscix-loading')) return;
         var text = msgText(msg);
         if (!text) return;
+        if (msg.dataset.d432Seen !== text) {
+          msg.dataset.d432Seen = text;
+          msg.dataset.d432SeenAt = String(Date.now());
+          var oldBar = msg.querySelector('.d432-actions');
+          if (oldBar) oldBar.remove();
+          return;
+        }
+        if (Date.now() - Number(msg.dataset.d432SeenAt || 0) < 900)
+          return;
         var bar = msg.querySelector('.d432-actions');
         if (bar && bar.dataset.text === text.slice(0, 80)) return;
         if (bar) bar.remove();
@@ -375,6 +388,18 @@
         var name = input.value.trim();
         if (name.length < 2) { input.focus(); return; }
         fanApi({ name: name, color: color }).then(function (d) {
+          if (!(d && d.fanTeam)) {
+            var err = modal.querySelector('.d432-fan-err');
+            if (!err) {
+              err = document.createElement('p');
+              err.className = 'd432-fan-err';
+              err.style.cssText = 'color:#f4212e;opacity:1';
+              modal.appendChild(err);
+            }
+            err.textContent = (d && d.error) ||
+              'Não deu para salvar agora. Tenta de novo.';
+            return;
+          }
           if (d && d.fanTeam) {
             try {
               localStorage.setItem('d432_fan_' +
