@@ -248,6 +248,23 @@
               }).length;
               if (typeof c.unreadCount === 'number')
                 c.unreadCount = Math.max(0, Math.min(c.unreadCount, received));
+              /* Preferencias locais da conversa valem de verdade:
+                 silenciar zera o badge; desaparecer esconde neste
+                 aparelho mensagens mais velhas que o prazo. */
+              try {
+                var other = byId[others[0]] || {};
+                var prefs = JSON.parse(localStorage.getItem(
+                  'fn_dm_prefs_' + (other.username || '')) || '{}');
+                if (prefs.muted) c.unreadCount = 0;
+                var span = { '24h': 864e5, '7d': 6048e5, '90d': 7776e6 }[prefs.disappear];
+                if (span && Array.isArray(c.messages)) {
+                  var cut = Date.now() - span;
+                  c.messages = c.messages.filter(function (m) {
+                    var ts = Date.parse((m && (m.createdAt || m.timestamp)) || '');
+                    return !ts || ts >= cut;
+                  });
+                }
+              } catch (e) {}
             });
           }
           if (Array.isArray(root.notifications)) {

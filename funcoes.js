@@ -1063,6 +1063,14 @@
     var seq = ++renderSeq;
     if (titleBeforePage === null) titleBeforePage = document.title;
     document.title = ROUTES[route] + ' · Scorp';
+    /* Bundle pode repor o titulo da home ao avancar/voltar:
+       reafirma o da pagina enquanto ela estiver aberta. */
+    [50, 150, 300, 900, 1800].forEach(function (ms) {
+      setTimeout(function () {
+        if (seq === renderSeq && (fnPendingRoute === route || fnPaintedRoute === route))
+          document.title = ROUTES[route] + ' · Scorp';
+      }, ms);
+    });
     paintPageShell(route, seq);
     /* Lag para aparecer (dono, 17:00): a pagina esperava o estado
        inteiro do servidor (1,8 MB, Render dormindo = segundos) antes
