@@ -1351,7 +1351,7 @@
           (clone ? ' aria-hidden="true" tabindex="-1"' : '') + '>' +
           (org.banner
             ? '<img class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
-              'onerror="this.remove()">'
+              'onerror="this.outerHTML=\'<div class=fn-emp-org-banner></div>\'">'
             : '<div class="fn-emp-org-banner"></div>') +
           '<div class="fn-emp-org-body">' +
           (org.avatar
@@ -1371,9 +1371,13 @@
         if (!u) return fallback;
         var count = u.followersCount != null ? u.followersCount
           : (u.followerIds || []).length;
+        var abs = function (url) {
+          return typeof url === 'string' && url.charAt(0) === '/'
+            ? API + url : url; };
         return { name: u.name || fallback.name, handle: u.username,
-          bio: u.bio || fallback.bio, avatar: u.avatar || fallback.avatar,
-          banner: u.banner || fallback.banner,
+          bio: u.bio || fallback.bio,
+          avatar: abs(u.avatar) || fallback.avatar,
+          banner: abs(u.banner) || fallback.banner,
           followers: count ? count + ' seguidores' : fallback.followers };
       };
       var orgs = [
@@ -4831,6 +4835,11 @@
        shimmer do CSS vale p/ ele tambem, nao duplicar */
     if (panel.querySelector('.scorp-skeleton-list')) { fnSkelDone = true; return; }
     if (!panel.children.length) return;
+    /* Feed do cache ja pintado nao vira skeleton (flash/CLS):
+       skeleton so antes da primeira pintura de posts. */
+    if (panel.querySelector('article, [data-post-id], .x-post, .x-tweet')) {
+      fnSkelDone = true; return;
+    }
     panel.insertAdjacentHTML('afterbegin', feedSkeletonHtml());
     panel.classList.add('fn-skel-on');
     fnSkelAt = Date.now();

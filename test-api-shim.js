@@ -204,7 +204,13 @@
             if (isDead(u.bannerUrl)) u.bannerUrl = '';
             if (isDead(u.coverUrl)) u.coverUrl = '';
           });
+          var seenPostIds = {};
           root.posts = root.posts.filter(function (p) {
+            if (!p || !p.id) return true;
+            if (seenPostIds[p.id]) return false;
+            seenPostIds[p.id] = 1;
+            return true;
+          }).filter(function (p) {
             var a = p && byId[p.authorId];
             return !!a && (a.name || '').trim() && (a.username || '').trim();
           }).map(function (p) {
@@ -272,9 +278,11 @@
     return !!src && src.indexOf('blob:') === 0 && !sessionBlobs[src];
   }
   function hideVideoBox(v) {
+    /* Caixa fica no lugar (zero deslocamento): so o video some. */
     var item = v.closest && v.closest('.x-media-item');
-    if (item) item.style.display = 'none';
-    else v.style.display = 'none';
+    if (item) item.style.background = 'rgba(127,127,127,.12)';
+    v.style.visibility = 'hidden';
+    v.setAttribute('aria-label', 'Vídeo indisponível');
   }
   function killDeadVideo(v) {
     var src = v.getAttribute('src') || '';
@@ -305,13 +313,22 @@
           (t.closest && t.closest('[class*="avatar" i]'));
         if (isAvatar) t.src = './assets/default_avatar.svg';
         else {
-          /* mídia quebrada (upload sumiu no reset): some com a caixa
-             vazia inteira, não só a imagem (bateria 2026-12-22) */
+          /* Midia quebrada: placeholder na mesma caixa, sem colapsar
+             nem deslocar o feed (maratona 2026-12-25). */
           var item = t.closest && t.closest('.x-media-item');
-          if (item) item.style.display = 'none';
-          else t.style.display = 'none';
+          if (item) item.style.background = 'rgba(127,127,127,.12)';
+          t.style.visibility = 'hidden';
         }
       }
+    }
+  }, true);
+  document.addEventListener('error', function (e) {
+    var t = e.target;
+    if (!t || (t.tagName !== 'VIDEO' && t.tagName !== 'SOURCE')) return;
+    var v = t.tagName === 'VIDEO' ? t : (t.closest && t.closest('video'));
+    if (v && !v.dataset.scorpVideoFallback) {
+      v.dataset.scorpVideoFallback = '1';
+      hideVideoBox(v);
     }
   }, true);
   new MutationObserver(function (muts) {
@@ -319,8 +336,15 @@
       var mut = muts[m];
       // src pode entrar DEPOIS da inserção (React): observar atributo.
       if (mut.type === 'attributes' && mut.target) {
-        if (mut.target.tagName === 'IMG') fixImg(mut.target);
-        else if (mut.target.tagName === 'VIDEO') killDeadVideo(mut.target);
+        if (mut.target.tagName === 'IMG') {
+          delete mut.target.dataset.scorpImgFallback;
+          mut.target.style.visibility = '';
+          fixImg(mut.target);
+        } else if (mut.target.tagName === 'VIDEO') {
+          delete mut.target.dataset.scorpVideoFallback;
+          mut.target.style.visibility = '';
+          killDeadVideo(mut.target);
+        }
         else if (mut.target.tagName === 'SOURCE' &&
                  isDeadBlob(mut.target.getAttribute('src') || '')) {
           mut.target.removeAttribute('src');
