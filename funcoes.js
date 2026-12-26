@@ -112,8 +112,25 @@
   }
 
   /* ---------- Premium local (resgate quando o servidor antigo recusa) ---------- */
-  var PREMIUM_CODES = ['SCORP-VIP-2026', 'SCORP-GOLD-91X', 'SCORP-ELITE-77K',
-    'SCORP-PRIME-42M', 'SCORP-STAR-88Z', 'SCORP-FOUNDER-01'];
+  /* Resgate de codigo: sempre no servidor (maratona 2026-12-25).
+     Nenhum codigo nem hash de codigo vive mais no cliente. */
+  async function redeemPremiumCode(code) {
+    var r = await origFetch(API + '/api/premium/redeem', {
+      method: 'POST', headers: authHeaders(),
+      body: JSON.stringify({ code: code }),
+    });
+    var data = await r.json().catch(function () { return null; });
+    if (!r.ok || !data || !data.ok)
+      throw new Error((data && data.error) ||
+        'Não foi possível resgatar agora. Tente de novo.');
+    try {
+      localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
+        activatedAt: new Date().toISOString(),
+        expiresAt: data.expiresAt, premiumDurationDays: 30 }));
+    } catch (e) {}
+    stateCache = null;
+    return data;
+  }
   function premiumRecord() {
     try {
       var r = JSON.parse(localStorage.getItem('scorp_premium_local_v1') || 'null');
@@ -360,22 +377,8 @@
     if (!user) return jsonRes(401, { error: 'Faça login.', codeStatus: 'invalid' });
     var st = await state(true);
 
-    if (seg === '/api/premium/redeem' && method === 'POST') {
-      var code = String((body || {}).code || '').trim().toUpperCase().replace(/\s+/g, '');
-      if (PREMIUM_CODES.indexOf(code) < 0)
-        return jsonRes(400, { error: 'Código inválido. Verifique e tente novamente.', codeStatus: 'invalid' });
-      var used = (st.userPreferences || {}).premiumUsedCodes || {};
-      if (used[code] && used[code] !== user.id)
-        return jsonRes(409, { error: 'Este código já foi utilizado e não está mais disponível.', codeStatus: 'already_used' });
-      var now = Date.now();
-      var record = { code: code, activatedAt: new Date(now).toISOString(),
-        expiresAt: new Date(now + 30 * 24 * 60 * 60 * 1000).toISOString() };
-      try { localStorage.setItem('scorp_premium_local_v1', JSON.stringify(record)); } catch (e) {}
-      used[code] = user.id;
-      await sync({ userPreferences: Object.assign({}, st.userPreferences || {}, { premiumUsedCodes: used }) });
-      return jsonRes(200, { ok: true, codeStatus: 'redeemed', durationDays: 30,
-        expiresAt: record.expiresAt, user: patchPremiumUser(user) });
-    }
+    if (seg === '/api/premium/redeem')
+      return res || jsonRes(502, { error: 'Servidor indisponível para resgatar o código.', codeStatus: 'invalid' });
 
     if (seg === '/api/tips' && method === 'POST') {
       var creator = (st.users || []).find(function (u) { return u.id === (body || {}).creatorId; });
@@ -2008,24 +2011,11 @@
       if (actBtn) actBtn.addEventListener('click', async function () {
         var code = document.getElementById('fn-prem-code').value.trim();
         if (!code) { premNote('Digite o código de acesso.'); return; }
-        var hash = await monetSha256(code);
-        var used = [];
-        try { used = JSON.parse(localStorage.getItem(
-          'scorp_access_used_v1') || '[]'); } catch (e) {}
-        if (MONET_CODE_HASHES.indexOf(hash) < 0) {
-          premNote('Código inválido.'); return; }
-        if (used.indexOf(hash) >= 0) {
-          premNote('Código já usado.'); return; }
-        used.push(hash);
-        var exp = new Date(Date.now() + 30 * 86400000);
-        try {
-          localStorage.setItem('scorp_access_used_v1', JSON.stringify(used));
-          localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
-            activatedAt: new Date().toISOString(),
-            expiresAt: exp.toISOString(), premiumDurationDays: 30 }));
-        } catch (e) {}
+        var data;
+        try { data = await redeemPremiumCode(code); }
+        catch (e) { premNote(e.message || 'Código inválido.'); return; }
         premNote('Premium ativo por 1 mês, até ' +
-          exp.toLocaleDateString('pt-BR') + '.');
+          new Date(data.expiresAt).toLocaleDateString('pt-BR') + '.');
         setTimeout(function () { renderPage('premium'); }, 900);
       });
       var queueBtn = document.getElementById('fn-prem-queue');
@@ -6244,12 +6234,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return monetLoad(user).reviews[post.id];
   }
 
-  var MONET_CODE_HASHES = [
-    '78b46c73ffd76143b90044e285b6e4d7ba3d6a40178823b7368c31b15172ed19',
-    '0ef07b8589a2353b84d493129368a10ccb99ad1ee37ef48bcd538e6cabb040dd',
-    '83ee812f363a2da5be75cbf7e49bdc5395b1e6bee8f751f9a8670af317578cd8',
-    'd4717d6867bf4054d82eee1295b1e303b8ffc9333548efa025d30d8c3e651959',
-    'ca1d71c8a9f1b2f37ceb9c6a9351956209ada04a168c7c00bca80c3fe9c910a5'];
   function monetHasPremium(user) {
     if (premiumRecord()) return true;
     if (!user) return false;
@@ -6443,24 +6427,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         } else if (e.target.id === 'fn-monet-activate') {
           var code = document.getElementById('fn-monet-code').value.trim();
           if (!code) { note('Digite o código de acesso.'); return; }
-          var hash = await monetSha256(code);
-          var used = [];
-          try { used = JSON.parse(localStorage.getItem(
-            'scorp_access_used_v1') || '[]'); } catch (e2) {}
-          if (MONET_CODE_HASHES.indexOf(hash) < 0) {
-            note('Código inválido.'); return; }
-          if (used.indexOf(hash) >= 0) {
-            note('Código já usado.'); return; }
-          used.push(hash);
           try {
-            localStorage.setItem('scorp_access_used_v1', JSON.stringify(used));
-            var exp = new Date(Date.now() + 30 * 86400000);
-            localStorage.setItem('scorp_premium_local_v1', JSON.stringify({
-              activatedAt: new Date().toISOString(),
-              expiresAt: exp.toISOString(), premiumDurationDays: 30 }));
+            var data2 = await redeemPremiumCode(code);
             note('Premium ativo por 1 mês, até ' +
-              exp.toLocaleDateString('pt-BR') + '.');
-          } catch (e3) {}
+              new Date(data2.expiresAt).toLocaleDateString('pt-BR') + '.');
+          } catch (e3) { note(e3.message || 'Código inválido.'); return; }
           rerender();
         } else if (e.target.id === 'fn-monet-withdraw') {
           if (!hasPremium) { note('Monetização só para Premium.'); return; }
