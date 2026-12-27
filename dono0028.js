@@ -489,3 +489,220 @@
  'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) :is(.fn-room-composer,.x-dm-composer-wrap){background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important}'+
  'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .fn-room-head-name{font-size:15px!important}';
  document.head.appendChild(s);})();
+
+/* ===== 01:32 time da plataforma dourado + folha do post que
+   desce + conversa sem faixa preta + perfil sem barra em cima
+   Ordem do Italo: perfis do time com verificado dourado e
+   etiqueta do time; modal do post rolavel com Excluir; nas
+   mensagens tirar barra preta e deixar desfoque; no perfil,
+   em cima nao tem barra. ===== */
+(function () {
+  'use strict';
+  if (window.__DONO0132__) return;
+  window.__DONO0132__ = true;
+  /* Lista UNICA do time da plataforma (manter aqui; o bundle tem
+     o mesmo conjunto p/ o selo dourado nativo). Usuario comum e
+     Premium nao entram: azul segue como estava. */
+  var TEAM = ['scorp', 'scorpe', 'scorpsteps', 'oscix', 'muforce',
+    'italo', 'italoo', 'italoyy'];
+  var TEAM_SET = {};
+  TEAM.forEach(function (h) { TEAM_SET[h] = 1; });
+  var GOLD = '<svg viewBox="0 0 24 24" width="18" height="18" ' +
+    'fill="#e3b341" aria-hidden="true"><path d="M12 1.7l2.5 2 3.1-.5 1.1 3 3 1.1-.5 3.1 2 2.5-2 2.5.5 3.1-3 1.1-1.1 3-3.1-.5-2.5 2-2.5-2-3.1.5-1.1-3-3-1.1.5-3.1-2-2.5 2-2.5-.5-3.1 3-1.1 1.1-3 3.1.5z"/>' +
+    '<path d="M10.6 15.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z" fill="#fff"/></svg>';
+  var H = 'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
+  var HL = 'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
+  var GLASS_D = 'background:rgba(28,30,33,.55)!important;backdrop-filter:blur(16px) saturate(1.5)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;color:#fff!important;border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 6px 24px rgba(0,0,0,.28)!important';
+  var GLASS_L = 'background:rgba(255,255,255,.66)!important;backdrop-filter:blur(16px) saturate(1.5)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;color:#0f1419!important;border:1px solid rgba(15,20,25,.08)!important;box-shadow:0 6px 24px rgba(15,20,25,.14)!important';
+  var css = document.createElement('style');
+  css.textContent =
+    /* --- etiqueta do time + selo dourado injetado --- */
+    H + '.d132-team-chip{display:inline-flex!important;align-items:center!important;gap:6px!important;' +
+    'margin-top:8px!important;padding:5px 12px 5px 8px!important;border-radius:999px!important;' +
+    'background:rgba(227,179,65,.16)!important;border:1px solid rgba(227,179,65,.55)!important;' +
+    'color:#e3b341!important;font-size:13.5px!important;font-weight:700!important;cursor:pointer!important;' +
+    'font-family:inherit!important}' +
+    HL + '.d132-team-chip{color:#8a6508!important;background:rgba(227,179,65,.20)!important}' +
+    H + '.d132-team-chip svg{width:15px!important;height:15px!important}' +
+    H + '.d132-gold{display:inline-flex!important;align-items:center!important;margin-left:5px!important;vertical-align:-3px!important}' +
+    /* --- folha de opcoes do post: desce ate o fim, com alca --- */
+    H + '.fn-ctx-menu{overflow-y:auto!important;overflow-x:hidden!important;' +
+    'overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;' +
+    'touch-action:pan-y!important;scrollbar-width:none!important}' +
+    H + '.fn-ctx-menu::-webkit-scrollbar{display:none!important}' +
+    H + '.fn-ctx-handle{display:flex!important;justify-content:center!important;' +
+    'padding:2px 0 8px!important;cursor:grab!important;touch-action:none!important}' +
+    H + '.fn-ctx-handle span{display:block!important;width:44px!important;height:5px!important;' +
+    'border-radius:99px!important;background:rgba(255,255,255,.35)!important}' +
+    HL + '.fn-ctx-handle span{background:rgba(15,20,25,.30)!important}' +
+    H + '.fn-ctx-menu.fn-ctx-anchored .fn-ctx-handle{display:none!important}' +
+    /* confirmacao do bundle visivel quando item e escolhido */
+    H + '.scorp-options-backdrop.fn-harvest-shown{visibility:visible!important;pointer-events:auto!important}' +
+    /* --- conversa: fundo continuo, sem faixa preta --- */
+    H + ':is(.x-dm-chat-pane,.fn-room-page,.fn-room-col){background-size:cover!important;background-position:center!important}' +
+    /* DM: o papel vive na variavel --fn-dm-wall do layout e so
+       pintava as mensagens; painel inteiro pinta, sem faixa */
+    H + '.x-dm-chat-pane{background:var(--fn-dm-wall,transparent)!important;background-size:cover!important;background-position:center!important}' +
+    H + ':is(.x-dm-messages,.fn-room-msgs).d132-wall-moved{background-image:none!important}' +
+    H + ':is(.x-dm-chat-header,.fn-room-head,.x-dm-composer-wrap,.fn-room-composer){background:transparent!important;' +
+    'backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border:none!important}' +
+    /* --- perfil: em cima nao tem barra, botoes flutuando --- */
+    H + '.x-m4a-profile-page .scorp-profile-sticky{background:transparent!important;' +
+    'backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:none!important;box-shadow:none!important}' +
+    H + '.x-m4a-profile-page .scorp-profile-sticky button{' + GLASS_D + ';border-radius:50%!important}' +
+    HL + '.x-m4a-profile-page .scorp-profile-sticky button{' + GLASS_L + '}' +
+    H + '.x-m4a-profile-page .scorp-profile-sticky :is(h1,h2,strong,span){text-shadow:0 1px 10px rgba(0,0,0,.55)!important}' +
+    HL + '.x-m4a-profile-page .scorp-profile-sticky :is(h1,h2,strong,span){text-shadow:0 1px 10px rgba(255,255,255,.65)!important}';
+  document.head.appendChild(css);
+
+  function handleOf(el) {
+    return String((el && el.textContent) || '').trim()
+      .replace(/^@/, '').toLowerCase();
+  }
+  function profileHandle() {
+    var m = /#(?:\/)?(?:profile|perfil)\/([^/?#]+)/.exec(location.hash || '');
+    if (m) return decodeURIComponent(m[1]).replace(/^@/, '').toLowerCase();
+    var h = document.querySelector('.x-m4a-profile-handle');
+    return h ? handleOf(h).split(/\s/)[0] : '';
+  }
+  function enhanceProfile() {
+    var page = document.querySelector('.x-m4a-profile-page');
+    if (!page) return;
+    var who = profileHandle();
+    var details = page.querySelector('.x-profile-details');
+    var chip = page.querySelector('.d132-team-chip');
+    if (!TEAM_SET[who]) { if (chip) chip.remove(); return; }
+    var nameRow = page.querySelector('.x-m4a-profile-name-row');
+    var blue = nameRow && nameRow.querySelector(
+      '[data-verified="blue"]');
+    if (blue) {
+      /* converte o selo existente: nada de azul + dourado juntos */
+      blue.setAttribute('data-verified', 'gold');
+      blue.title = 'Time da Scorp (Dourado)';
+      blue.querySelectorAll('svg,path').forEach(function (n) {
+        n.style.fill = '#e3b341';
+      });
+    } else if (nameRow && !nameRow.querySelector(
+        '[data-verified="gold"],.d132-gold')) {
+      var g = document.createElement('span');
+      g.className = 'd132-gold';
+      g.title = 'Time da Scorp (Dourado)';
+      g.innerHTML = GOLD;
+      nameRow.appendChild(g);
+    }
+    if (details && !chip) {
+      chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'd132-team-chip';
+      chip.innerHTML = GOLD + '<span>Time Scorp · @scorp</span>';
+      chip.setAttribute('aria-label', 'Time Scorp, ver perfil oficial @scorp');
+      chip.addEventListener('click', function () {
+        location.hash = '#profile/scorp';
+      });
+      var handle = details.querySelector('.x-m4a-profile-handle');
+      if (handle && handle.parentNode) {
+        handle.parentNode.insertBefore(chip, handle.nextSibling);
+      } else details.appendChild(chip);
+    }
+  }
+  function enhancePosts() {
+    document.querySelectorAll('article.x-post-card').forEach(function (card) {
+      var h = handleOf(card.querySelector('.x-post-handle'));
+      if (!TEAM_SET[h]) return;
+      var author = card.querySelector('.x-post-author-btn');
+      if (!author || author.parentNode.querySelector(
+          '[data-verified="gold"],[data-verified="blue"],.d132-gold'))
+        return;
+      var g = document.createElement('span');
+      g.className = 'd132-gold';
+      g.title = 'Time da Scorp (Dourado)';
+      g.innerHTML = GOLD;
+      author.parentNode.insertBefore(g, author.nextSibling);
+    });
+  }
+  /* Fundo da conversa continuo: o papel de parede vivia so na
+     area das mensagens e sobrava faixa preta atras das pilulas
+     de cima e do composer de baixo (print 01:30). Copia o fundo
+     pro painel inteiro; mensagens ficam transparentes e as
+     pilulas de vidro desfocam por cima. */
+  var lastWall = {};
+  function spreadWall() {
+    var pairs = [
+      ['.x-dm-chat-pane', '.x-dm-messages'],
+      ['.fn-room-col', '.fn-room-msgs'],
+      ['.fn-room-page', '.fn-room-msgs']
+    ];
+    pairs.forEach(function (pair) {
+      document.querySelectorAll(pair[0]).forEach(function (pane) {
+        var msgs = pane.querySelector(pair[1]);
+        if (!msgs) return;
+        var cs = getComputedStyle(msgs);
+        /* fundo personalizado mora no style inline da caixa;
+           le ele primeiro p/ acompanhar troca de papel */
+        var img = msgs.style.backgroundImage || cs.backgroundImage;
+        var col = msgs.style.backgroundColor || cs.backgroundColor;
+        if (img && img !== 'none') {
+          lastWall[pair[0]] = { img: img, col: col };
+        } else if (lastWall[pair[0]]) {
+          /* painel recriado pelo React perdeu a copia e a caixa
+             ja esta sem imagem: reaplica o ultimo fundo visto */
+          img = lastWall[pair[0]].img;
+          if (!col || col === 'rgba(0, 0, 0, 0)')
+            col = lastWall[pair[0]].col;
+        }
+        var sig = img + '|' + col;
+        if (pane.dataset.d132wall === sig) return;
+        if (img && img !== 'none') {
+          pane.style.backgroundImage = img;
+          pane.style.backgroundSize = 'cover';
+          pane.style.backgroundPosition = 'center';
+        }
+        if (col && col !== 'rgba(0, 0, 0, 0)' &&
+            col !== 'transparent') {
+          pane.style.backgroundColor = col;
+        }
+        pane.dataset.d132wall = sig;
+        msgs.classList.add('d132-wall-moved');
+      });
+    });
+  }
+  /* Selo azul de conta do time vira dourado onde o bundle nao
+     usa a lista (cabecalho da DM, topo do perfil). */
+  function goldifyBadges() {
+    document.querySelectorAll(
+      '.x-dm-chat-header,.x-dm-thread-intro,' +
+      '.scorp-profile-sticky,article.x-post-card'
+    ).forEach(function (root) {
+      var text = String(root.textContent || '');
+      /* texto cola no handle ("@italoyyCriptografada"): casa
+         direto com a lista do time, maior primeiro */
+      var m = /@(italoyy|italoo|scorpsteps|scorpe|scorp|oscix|muforce|italo)(?![a-z0-9_])/
+        .exec(text);
+      if (!m) return;
+      root.querySelectorAll('[data-verified="blue"]').forEach(
+        function (icon) {
+          icon.setAttribute('data-verified', 'gold');
+          icon.title = 'Time da Scorp (Dourado)';
+          icon.querySelectorAll('svg,path').forEach(function (n) {
+            n.style.fill = '#e3b341';
+          });
+        });
+    });
+  }
+  function tick() {
+    enhanceProfile(); enhancePosts(); spreadWall(); goldifyBadges();
+  }
+  var mo = new MutationObserver(tick);
+  function start() {
+    if (!document.body) return;
+    mo.observe(document.body, { childList: true, subtree: true });
+    tick();
+  }
+  if (document.body) start();
+  else document.addEventListener('DOMContentLoaded', start);
+  window.addEventListener('hashchange', function () {
+    setTimeout(tick, 80);
+  });
+  /* React troca selo/fundo sem mutacao de filhos as vezes */
+  setInterval(tick, 1200);
+})();

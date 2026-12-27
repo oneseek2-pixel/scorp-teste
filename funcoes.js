@@ -10423,6 +10423,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     ctxState = { returnFocus: document.activeElement, pushed: pushed };
     backdrop.innerHTML = '<div class="fn-ctx-menu" role="menu" ' +
       'aria-label="' + esc(title) + '">' +
+      '<div class="fn-ctx-handle" aria-hidden="true"><span></span></div>' +
       items.map(function (it, i) {
         return (it.dividerBefore
             ? '<span class="fn-ctx-divider"></span>' : '') +
@@ -10793,9 +10794,16 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   function harvestBundleOptions(more, cb) {
     if (!more) { cb([]); return; }
     fnHarvestChosen = false;
-    window.__fnMoreBypass = Date.now() + 900;
-    try { more.click(); } catch (e) { cb([]); return; }
-    var tries = 0;
+    window.__fnMoreBypass = Date.now() + 2500;
+    /* O clique aninhado dentro do handler de captura nao abre a
+       folha do bundle (React ignora): adia p/ depois do clique
+       atual e tenta de novo se a folha nao aparecer. Sem isso a
+       colheita voltava vazia e o Excluir do post proprio sumia
+       (print dono 01:27). */
+    setTimeout(function () {
+      try { more.click(); } catch (e) {}
+    }, 30);
+    var tries = 0, retried = false;
     var timer = setInterval(function () {
       tries++;
       var bd = document.querySelector('.scorp-options-backdrop');
@@ -10809,7 +10817,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           cb([]);
           return;
         }
-        if (tries > 16) { clearInterval(timer); cb([]); }
+        if (tries === 8 && !retried) {
+          retried = true;
+          window.__fnMoreBypass = Date.now() + 1500;
+          try { more.click(); } catch (e) {}
+        }
+        if (tries > 24) { clearInterval(timer); cb([]); }
         return;
       }
       clearInterval(timer);
@@ -10831,6 +10844,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             bundle: true,
             fn: function () {
               fnHarvestChosen = true;
+              /* A folha do bundle fica escondida por CSS
+                 (dono0345) p/ nao piscar na colheita; ao escolher
+                 um item ela precisa aparecer de verdade, senao o
+                 painel de confirmacao (excluir/bloquear) abre
+                 invisivel e ninguem confirma. */
+              bd.classList.add('fn-harvest-shown');
               bd.style.visibility = '';
               bd.style.pointerEvents = '';
               b.click();
@@ -10910,6 +10929,49 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           if (i === 0) it.dividerBefore = items.length > 0;
           return it;
         })));
+      /* Post proprio SEMPRE com Excluir visivel (dono 01:27),
+         mesmo se a colheita falhar: o item abre a folha real do
+         bundle e toca em Excluir post, que pede confirmacao
+         visivel antes de apagar de verdade. */
+      var meHandle = '';
+      try {
+        var snap = JSON.parse(localStorage.getItem(
+          'scorp_session_snapshot_v1') || 'null');
+        meHandle = String((snap && snap.user &&
+          snap.user.username) || '').toLowerCase();
+      } catch (e) {}
+      var isMine = !!handle && !!meHandle &&
+        handle.toLowerCase() === meHandle;
+      var hasDelete = all.some(function (it) {
+        return /^Excluir/i.test(it.label);
+      });
+      if (isMine && !hasDelete && more) {
+        all.push({ icon: CTX_ICON.trash, label: 'Excluir post',
+          danger: true, dividerBefore: true,
+          fn: function () {
+            window.__fnMoreBypass = Date.now() + 2500;
+            try { more.click(); } catch (e) {}
+            var tries = 0;
+            var t = setInterval(function () {
+              tries++;
+              var bd = document.querySelector(
+                '.scorp-options-backdrop');
+              var del = bd && Array.prototype.slice.call(
+                bd.querySelectorAll('.scorp-options-item')).find(
+                function (b) {
+                  return /^Excluir post/i.test(
+                    String(b.textContent || '').trim());
+                });
+              if (del) {
+                clearInterval(t);
+                fnHarvestChosen = true;
+                fnHarvestBackdrop = bd;
+                bd.classList.add('fn-harvest-shown');
+                del.click();
+              } else if (tries > 24) clearInterval(t);
+            }, 60);
+          } });
+      }
       /* completo embaixo, igual folha de mensagem */
       openCtxMenu('Opções do post', all, null, card);
     });

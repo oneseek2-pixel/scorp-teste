@@ -544,6 +544,10 @@
     var onControl = e.target.closest(
       'button, a, input, textarea, select, [role="button"]');
     var scrollable = sheet.scrollHeight > sheet.clientHeight + 8;
+    /* Folha de opcoes que rola (dono 01:27 "nao desce"): arrastar
+       so pela alca; o resto do topo rola os itens normalmente. */
+    if (scrollable && sheet.classList.contains('fn-ctx-menu') &&
+        !e.target.closest('.fn-ctx-handle')) return;
     if (!fromTop && (onControl || scrollable)) return;
     drag = { sheet: sheet, y0: e.clientY, dy: 0, t0: Date.now(),
       moved: false, id: e.pointerId };

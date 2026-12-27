@@ -220,7 +220,7 @@
     if (!modalOpen() && !document.getElementById('scorp-funcoes-page')) return;
     if (e.target.closest && e.target.closest(
         '#scorp-funcoes-page,#scorp-funcoes-modal,.scorp-options-panel,' +
-        '.scorp-options-sheet,.x-modal')) return;
+        '.scorp-options-sheet,.x-modal,.fn-ctx-menu,.fn-ctx-backdrop')) return;
     e.preventDefault();
   }
   document.addEventListener('wheel', guardScroll, { passive: false });
