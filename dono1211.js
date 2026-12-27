@@ -281,31 +281,10 @@
     }
   }, true);
 
-  /* --- carteira: saque sem saldo explica ---
-     Saldo lido so do elemento da Carteira ("Saldo disponivel"
-     em .fn-monet-wallet strong), nunca do body inteiro — um
-     "R$ 0,00" em extrato/post nao pode bloquear quem tem saldo.
-     Sem elemento legivel, nao intercepta. Rele no clique. */
-  function walletBalance() {
-    var el = q('.fn-wallet-page .fn-monet-wallet strong');
-    if (!el) return null;
-    var m = /R\$\s*([\d.]+,\d{2})/.exec(el.textContent || '');
-    if (!m) return null;
-    var val = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
-    return isNaN(val) ? null : val;
-  }
-  /* Interceptacao em capture no document, nao no botao: no
-     mesmo no, o handler original (registrado antes) rodava
-     primeiro e abria o saque mesmo com saldo zero. Em capture
-     no document o clique e barrado antes de descer ao botao,
-     so quando o saldo e exatamente 0; com saldo (ou sem saldo
-     legivel) o clique passa normal para o handler original. */
-  document.addEventListener('click', function (e) {
-    var b = e.target.closest && e.target.closest('#fn-wallet-sacar-open');
-    if (!b || walletBalance() !== 0) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    alert('Seu saldo está em R$ 0,00. Publique como Premium aprovado para acumular e sacar.');
-  }, true);
+  /* Onda 2a: intercepto do Sacar removido daqui (alert +
+     stopImmediatePropagation matava qualquer resposta no
+     clique). Quem responde e dono2a.js: painel + nota honesta
+     com saldo zero, sem Pix real no teste. */
 
   /* --- visitante nao entra em perfil/carteira como @visitante.
      Configuracoes NUNCA e expulsa daqui: o guardiao rodava a

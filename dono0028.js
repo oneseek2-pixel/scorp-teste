@@ -564,6 +564,27 @@
     var h = document.querySelector('.x-m4a-profile-handle');
     return h ? handleOf(h).split(/\s/)[0] : '';
   }
+  /* Conta que nao existe no servidor nao ganha chip/selo do
+     time (onda 2a: @italoo so existe no aparelho do dono).
+     Verdade = /api/state; cache de 60s, sem martelar. */
+  var serverUsers = null, serverUsersAt = 0, serverUsersBusy = false;
+  function refreshServerUsers() {
+    if (serverUsersBusy || Date.now() - serverUsersAt < 60000) return;
+    serverUsersBusy = true;
+    fetch('/api/state').then(function (r) { return r.json(); })
+      .then(function (st) {
+        serverUsers = {};
+        (st.users || []).forEach(function (u) {
+          serverUsers[String(u.username || '').toLowerCase()] = 1;
+        });
+        serverUsersAt = Date.now();
+        serverUsersBusy = false;
+        enhanceProfile();
+      }).catch(function () {
+        serverUsersBusy = false;
+        serverUsersAt = Date.now() - 45000;
+      });
+  }
   function enhanceProfile() {
     /* Selo: fonte unica em funcoes.js (time dourado, Premium azul,
        um por nome). Aqui so o chip "Time Scorp" — injetar/converter
@@ -574,6 +595,14 @@
     var details = page.querySelector('.x-profile-details');
     var chip = page.querySelector('.d132-team-chip');
     if (!TEAM_SET[who]) { if (chip) chip.remove(); return; }
+    refreshServerUsers();
+    var notFound = /esta conta não existe/i.test(
+      page.textContent || '');
+    if (notFound || (serverUsers && !serverUsers[who])) {
+      if (chip) chip.remove();
+      return;
+    }
+    if (!serverUsers) return; /* espera a verdade do servidor */
     if (details && !chip) {
       chip = document.createElement('button');
       chip.type = 'button';

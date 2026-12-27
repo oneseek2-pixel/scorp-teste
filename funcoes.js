@@ -7760,6 +7760,24 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var h = location.hash || '#home';
     if (!/^#settings(\/|$)/.test(h)) fnSettingsPrevHash = h;
   });
+  /* Onda 2a: com Personalizar aberto, a seta do topo volta p/
+     lista de Configuracoes (nao p/ home/perfil). */
+  document.addEventListener('click', function (e) {
+    if ((location.hash || '') !== '#settings') return;
+    var root = document.querySelector('.delta-settings-root');
+    if (!root || !root.classList.contains('fn-pers-open')) return;
+    var btn = e.target.closest && e.target.closest(
+      '.delta-set-header button, [data-testid="settings-root"] > header button');
+    if (!btn) return;
+    var label = (btn.getAttribute('aria-label') || '').toLowerCase();
+    var r = btn.getBoundingClientRect();
+    if (label.indexOf('voltar') < 0 && !(r.x < 90 && r.y < 110)) return;
+    e.preventDefault(); e.stopPropagation();
+    var panel = root.querySelector('#fn-pers-panel');
+    if (panel) panel.hidden = true;
+    root.classList.remove('fn-pers-open');
+    window.scrollTo(0, 0);
+  }, true);
   function syncSettingsModal() {
     /* Pagina de Configuracoes: nenhum resíduo de modal/folha
        sobre ela, nem lista antiga duplicada atras. */
@@ -7778,6 +7796,16 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var x = document.getElementById('fn-settings-close');
     if (x) x.remove();
     if (!/^#settings(\/|$)/.test(location.hash || '')) return;
+    /* Onda 2a: Personalizar mora so na lista de Configuracoes.
+       Em subpagina a linha/painel injetados somem (duplicavam no
+       topo de toda subpagina); voltam ao reentrar na lista. */
+    if ((location.hash || '') !== '#settings') {
+      document.querySelectorAll('#fn-pers-btn,#fn-pers-panel')
+        .forEach(function (el) { el.remove(); });
+      document.querySelectorAll('.fn-pers-open').forEach(
+        function (el) { el.classList.remove('fn-pers-open'); });
+      return;
+    }
     var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
       document.querySelector('.scorp-settings-page, [class*="settings-page"]');
     if (!root) return;
@@ -10630,7 +10658,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           'class="fn-ctx-item' + (it.danger ? ' danger' : '') +
           '" data-fn-ctx="' + i + '">' +
           '<span class="fn-ctx-ico">' + (it.icon || '') + '</span>' +
-          '<span>' + esc(it.label) + '</span></button>';
+          '<span>' + esc(it.label) + '</span>' +
+          (it.meta ? '<span class="scorp-options-item-meta">' +
+            esc(it.meta) + '</span>' : '') + '</button>';
       }).join('') + '</div>';
     backdrop.addEventListener('click', function (e) {
       var btn = e.target.closest('[data-fn-ctx]');
@@ -11032,13 +11062,21 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       var items = [];
       bd.querySelectorAll('.scorp-options-item').forEach(
         function (b) {
+          /* Onda 2a: rotulo e meta separados (antes colava:
+             "Copiar @usuario@x", "Editar post18 min restantes") */
+          var metaEl = b.querySelector('.scorp-options-item-meta');
+          var meta = metaEl ? String(metaEl.textContent || '')
+            .replace(/\s+/g, ' ').trim() : '';
           var label = String(b.textContent || '')
             .replace(/\s+/g, ' ').trim();
+          if (meta && label.slice(-meta.length) === meta)
+            label = label.slice(0, -meta.length).trim();
           if (!label || /^Cancelar$/i.test(label)) return;
           var svg = b.querySelector('svg');
           items.push({
             icon: svg ? svg.outerHTML : CTX_ICON.more,
             label: label,
+            meta: meta,
             danger: /Excluir|Apagar|Bloquear|Denunciar/i.test(label),
             bundle: true,
             fn: function () {

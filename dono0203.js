@@ -11,7 +11,7 @@
   var G = 'html[data-theme="dim"]' + N + ' ';
   var P = 'html[data-theme="lights-out"]' + N + ' ';
   var SURF = ':is(.x-main,.x-feed-column,.x-left-nav,.x-right-rail,' +
-    '.x-sticky-header,.x-mobile-bottom-nav,.delta-dock,' +
+    '.x-sticky-header:not(.scorp-profile-sticky),.x-mobile-bottom-nav,.delta-dock,' +
     '.scorp-mobile-dock-stack,.x-mobile-drawer,.scorp-subpage,' +
     '.scorp-subpage-body,.delta-settings-root,.sr-page,' +
     '.delta-set-header,.x-dm-layout,.x-dm-list-header,' +

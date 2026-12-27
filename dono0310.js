@@ -626,6 +626,12 @@
       'a.lt-ads-cta').forEach(function (b) {
         var r = b.getBoundingClientRect();
         if (r.width < 24 || r.height < 20) return;
+        /* chip de qualidade/velocidade do video tem cor propria
+           (onda 2a): pintar de cinza deixava texto branco no claro */
+        if (b.classList.contains('scorp-short-more-pill')) {
+          b.classList.remove('d31-gray', 'd31-blue');
+          return;
+        }
         if (b.classList.contains('d31-gray') ||
             b.classList.contains('d31-blue')) return;
         var cs = getComputedStyle(b);
@@ -634,7 +640,9 @@
         var text = String(b.textContent || '').trim();
         if (!text && b.querySelector('img')) return;
         var active = b.classList.contains('active') ||
+          b.classList.contains('is-active') ||
           b.getAttribute('aria-pressed') === 'true' ||
+          b.getAttribute('aria-checked') === 'true' ||
           b.getAttribute('aria-selected') === 'true' ||
           b.dataset.active === 'true';
         b.classList.add(active ? 'd31-blue' : 'd31-gray');

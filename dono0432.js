@@ -313,6 +313,9 @@
   function openFanPicker(current) {
     document.querySelectorAll('.d432-fan-back,.d432-fan-modal')
       .forEach(function (el) { el.remove(); });
+    /* um modal so (onda 2a) */
+    document.querySelectorAll('.fn-ctx-backdrop,.d28-tab-menu')
+      .forEach(function (el) { el.remove(); });
     var back = document.createElement('div');
     back.className = 'd432-fan-back';
     var modal = document.createElement('div');
@@ -320,7 +323,11 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-label', 'Meu time');
     var color = (current && current.color) || 'blue';
-    modal.innerHTML = '<h3>Meu time</h3>' +
+    modal.innerHTML = '<div class="d432-fan-handle" ' +
+      'aria-hidden="true"></div>' +
+      '<button type="button" class="d432-fan-x" data-fan="close" ' +
+      'aria-label="Fechar">\u2715</button>' +
+      '<h3>Meu time</h3>' +
       '<p>Aparece só no teu perfil, fora das publicações. ' +
       'Sem escudo oficial: só o nome que tu escrever e uma cor.</p>' +
       '<input maxlength="40" placeholder="Nome do time" ' +
@@ -332,6 +339,7 @@
           FAN_COLORS[c] + '"></button>';
       }).join('') + '</div>' +
       '<div class="d432-fan-row">' +
+      '<button type="button" data-fan="close">Cancelar</button>' +
       (current ? '<button type="button" data-fan="remove">Tirar</button>' : '') +
       '<button type="button" data-fan="save" class="primary">Salvar</button></div>';
     var input = modal.querySelector('input');
@@ -350,8 +358,19 @@
         color = b.dataset.fanColor;
         paintColors();
       });
-    function close() { back.remove(); modal.remove(); }
+    function close() {
+      back.remove(); modal.remove();
+      document.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('hashchange', close);
+    }
+    function onKey(e) {
+      if (e.key === 'Escape') { e.preventDefault(); close(); }
+    }
     back.addEventListener('click', close);
+    document.addEventListener('keydown', onKey, true);
+    window.addEventListener('hashchange', close);
+    modal.querySelectorAll('[data-fan="close"]').forEach(
+      function (b) { b.addEventListener('click', close); });
     /* erro visivel no modal (inclusive sem rede): modal fica
        aberto e nada e apagado/salvo pela metade */
     function fanError(msg) {

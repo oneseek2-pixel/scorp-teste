@@ -31,8 +31,10 @@
     /* 3) Folha de opcoes do video: texto/icone na cor do tema */
     H + '.scorp-short-more-sheet{background:#000!important;color:#fff!important}' +
     HL + '.scorp-short-more-sheet{background:#fff!important;color:#0f1419!important}' +
+    /* onda 2a: button/span fora daqui — color:inherit pintava o
+       chip selecionado de branco sobre fundo claro (ilegivel) */
     H + '.scorp-short-more-sheet :is(.scorp-short-more-row,.scorp-short-more-row-copy,' +
-    '.scorp-short-more-group-head,button,span,small,svg){color:inherit!important}' +
+    '.scorp-short-more-group-head,small){color:inherit!important}' +
     H + '.scorp-short-more-sheet small{opacity:.72!important}' +
     HL + '.scorp-short-more-sheet .scorp-short-more-pill{' +
     'background:#e7ecf0!important;color:#0f1419!important}' +
