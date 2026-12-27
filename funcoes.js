@@ -7588,19 +7588,51 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       var pp = root.querySelector('#fn-pers-panel');
       if (pp) pp.hidden = true;
     }
-    if (!root.querySelector('#fn-pers-btn') &&
+    var persBtn = root.querySelector('#fn-pers-btn');
+    if (persBtn) {
+      var qEl = root.querySelector('.delta-set-search-wrap input');
+      var q = fnSetNorm(qEl && qEl.value);
+      persBtn.style.display = (!q ||
+        'personalizar cor destaque coracao texto animacoes'
+          .indexOf(q) >= 0) ? '' : 'none';
+    }
+    if (!persBtn &&
         root.querySelector('.delta-set-search-wrap')) {
+      /* Botao Personalizar criado direito (dono 26/12 22:24):
+         linha da lista igual as outras (icone, titulo, subtitulo
+         e seta), dentro da secao EXPERIENCIA — nao solto no
+         topo, acima do cartao do perfil. */
       var btn = document.createElement('button');
       btn.type = 'button'; btn.id = 'fn-pers-btn';
-      btn.innerHTML = '<span class="fn-set-ico" aria-hidden="true">' +
+      btn.className = 'delta-set-row';
+      btn.innerHTML = '<span class="delta-set-row-icon" aria-hidden="true">' +
         '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
         'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
         'stroke-linejoin="round">' +
         (FN_SET_OPTIONS.find(function (o) { return o[0] === 'personalizar'; }) || [])[3] + '</svg></span>' +
-        '<span class="fn-pers-btn-body"><span>Personalizar</span>' +
-        '<small>Cor de destaque, coração, texto e animações</small></span>';
-      var panel = document.createElement('div');
+        '<span class="delta-set-row-body">' +
+        '<span class="delta-set-row-title">Personalizar</span>' +
+        '<span class="delta-set-row-sub">Cor de destaque, coração, ' +
+        'texto e animações</span></span>' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
+        'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+        'stroke-linejoin="round" aria-hidden="true" ' +
+        'style="flex:0 0 auto;opacity:.55"><path d="m9 18 6-6-6-6"/></svg>';
+      var panel = root.querySelector('#fn-pers-panel') ||
+        document.createElement('div');
       panel.id = 'fn-pers-panel'; panel.hidden = true;
+      if (panel.querySelector('#fn-pers-back')) {
+        btn.addEventListener('click', function () {
+          var old = panel.querySelector('#fn-pers');
+          if (old) old.remove();
+          panel.appendChild(buildPersSection());
+          panel.hidden = false; root.classList.add('fn-pers-open');
+          window.scrollTo(0, 0);
+        });
+        var anchor0 = root.children[1] || null;
+        root.insertBefore(btn, anchor0);
+        return;
+      }
       var backBtn = document.createElement('button');
       backBtn.type = 'button'; backBtn.id = 'fn-pers-back';
       backBtn.textContent = '‹ Personalizar';
@@ -7615,9 +7647,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         panel.hidden = false; root.classList.add('fn-pers-open');
         window.scrollTo(0, 0);
       });
+      /* Filho direto da raiz: dentro de secao do bundle o React
+         apaga a linha a cada render (provado: painel duplicando).
+         A ordem visual vem do flex em index.html: cabecalho,
+         cartao do perfil, Personalizar, secoes. */
+      var oldPanel = root.querySelector('#fn-pers-panel');
+      if (oldPanel) panel = oldPanel;
       var anchor = root.children[1] || null;
+      if (!oldPanel) root.insertBefore(panel, anchor);
       root.insertBefore(btn, anchor);
-      root.insertBefore(panel, anchor);
     }
   }
 
@@ -8649,14 +8687,31 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           !document.querySelector('.fn-room-details'))
         openRoomDetails({ push: false });
       else if (!target.details &&
-          document.querySelector('.fn-room-details'))
+          document.querySelector('.fn-room-details')) {
+        roomState.detailsReturnAt = Date.now();
         closeRoomDetails();
+      }
     } else if (roomState) {
       /* Bundle reseta hash que nao conhece para #home ao avancar
          ou no deep-link frio: se a sala acabou de abrir pelo hash
          e ninguem tocou nela, reafirma a URL em vez de fechar.
          Voltar de verdade cai em #messages e fecha normal. */
       var h = location.hash || '';
+      /* Voltar dos Detalhes: o bundle reseta o hash da sala (rota
+         que ele nao conhece) para #home no popstate. Isso e voltar
+         PARA A SALA, nao sair dela (dono 26/12 22:24). */
+      if ((h === '' || h === '#home') &&
+          (document.querySelector('.fn-room-details') ||
+           Date.now() - (roomState.detailsReturnAt || 0) < 2000)) {
+        roomState.detailsReturnAt = 0;
+        closeRoomDetails();
+        try {
+          history.replaceState({ fnRoom: roomState.id }, '',
+            location.pathname + location.search +
+            roomHash(roomState.kind, roomState.id));
+        } catch (e) {}
+        return;
+      }
       if ((h === '' || h === '#home') && roomState.viaHash &&
           !roomState.touched &&
           Date.now() - roomState.openedAt < 5000) {
@@ -9555,6 +9610,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   }
   function roomDetailsBack() {
     var st = roomState;
+    if (st) st.detailsReturnAt = Date.now();
     if (st && st.detailsPushed) { history.back(); return; }
     closeRoomDetails();
     if (st) {

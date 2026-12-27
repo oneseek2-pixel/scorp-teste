@@ -359,25 +359,6 @@
     if (dm) dm.classList.add('ca-wall-light');
   }
 
-  /* ---------- 2. personalizar la em cima ---------- */
-  function headerButton() {
-    var head = document.querySelector('.fn-room-head');
-    if (!head || head.querySelector('.ca-personalize')) return;
-    var dots = head.querySelector('[data-fn-room-menu]');
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'fn-room-icon-btn ca-personalize';
-    btn.setAttribute('aria-label', 'Personalizar grupo ou canal');
-    btn.title = 'Personalizar';
-    btn.innerHTML = ICON.pencil;
-    btn.addEventListener('click', function () {
-      var main = head.querySelector('[data-fn-room-info]');
-      if (main) main.click();
-    });
-    if (dots) head.insertBefore(btn, dots);
-    else head.appendChild(btn);
-  }
-
   /* ---------- apelidos + moderador personaliza (detalhes) ---------- */
   var detCache = { rid: null, at: 0, data: null };
   async function roomData(rid) {
@@ -2371,7 +2352,6 @@
     try {
       unifyList();
       lightenWall();
-      headerButton();
       enhanceDetails();
       enhanceRoomComposer();
       enhanceDmComposer();

@@ -9,16 +9,11 @@
 
   var css = document.createElement('style');
   css.textContent =
-    /* ===== 1. IA: so Pensando, sem topo/meta, texto novo =====
-       Topo escondido leva junto #fn-oscix-new (Novo chat) e os
-       tres pontinhos (cujo modal tambem tem Novo chat). Na caixa
-       (.fn-oscix-box-row) so ha + (criar agente, nao e Novo
-       chat), seletor de modelo e enviar: nenhum equivalente ja
-       existente. Sem reexibir o topo inteiro e sem inventar UI
-       nova, Novo chat fica sem acesso nesta camada; caminho
-       seguro exige decisao de design (ex.: reaproveitar o botao
-       existente na caixa) fora desta correcao minima. */
-    '.fn-oscix-top{display:none!important}' +
+    /* ===== 1. IA: so Pensando, sem meta, texto novo =====
+       Topo VISIVEL (dono 26/12 22:24: "pagina ia ta sem parte
+       de cima"): Novo chat, Privado e 3 pontinhos (agentes,
+       Skills, conectar chave) voltam; so a animacao Pensando
+       segue como unica animacao antes da resposta. */
     '.d345-think{background-image:linear-gradient(100deg,#f5f7fa 35%,' +
     'rgba(150,160,170,.45) 50%,#f5f7fa 65%)!important}' +
     'html[data-theme="light"] .d345-think{background-image:' +
