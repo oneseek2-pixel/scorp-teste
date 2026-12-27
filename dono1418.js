@@ -123,45 +123,12 @@
           b.getAttribute('aria-label') === 'Abrir página de Vídeos')
         b.remove();
     });
-    if (!/^#(explore|search)(\/|$)/.test(location.hash || '')) return;
-    var row = document.querySelector(
-      '[aria-label="Categorias do Explorar"],' +
-      '[aria-label="Resultados da busca"]');
-    var tabs;
-    if (row) {
-      tabs = [...row.querySelectorAll('button')].filter(function (b) {
-        return !b.hasAttribute('data-d1418-curtos');
-      });
-    } else {
-      tabs = [...document.querySelectorAll('button')].filter(function (b) {
-        return /^(Assuntos do momento|Notícias|Esportes|Entretenimento|Principais|Mais recentes|Pessoas|Mídia)$/
-          .test((b.textContent || '').trim());
-      });
-      if (!tabs.length) return;
-      row = tabs[0].parentElement;
-      tabs = tabs.filter(function (b) { return b.parentElement === row; });
-    }
-    if (!row || !tabs.length) return;
-    var curtos = row.querySelector('[data-d1418-curtos]');
-    if (!curtos) {
-      curtos = tabs[0].cloneNode(false);
-      curtos.removeAttribute('id');
-      curtos.setAttribute('data-d1418-curtos', '1');
-      curtos.textContent = 'Curtos';
-      curtos.setAttribute('aria-label', 'Abrir vídeos curtos');
-      curtos.addEventListener('click', function () {
-        location.hash = '#shorts';
-      });
-    }
-    /* clone nao herda estado da primeira aba */
-    curtos.classList.remove('active', 'is-active', 'selected');
-    curtos.removeAttribute('aria-current');
-    if (curtos.getAttribute('role') === 'tab')
-      curtos.setAttribute('aria-selected', 'false');
-    else curtos.removeAttribute('aria-selected');
-    /* posicao: segunda da fileira, visivel sem rolar */
-    if (curtos.previousElementSibling !== tabs[0])
-      row.insertBefore(curtos, tabs[0].nextSibling);
+    /* Aba Curtos REMOVIDA do Explorar (print do dono 23:13, riscada
+       de vermelho; substitui a regra anterior de Curtos visivel).
+       Curto continua acessivel pelo feed/perfil; nada inserido aqui. */
+    document.querySelectorAll('[data-d1418-curtos]').forEach(function (b) {
+      b.remove();
+    });
   }
 
   /* ===== Downloads: link visivel no rodape do menu ===== */
