@@ -291,14 +291,21 @@
   var GLASS_L = 'background:rgba(255,255,255,.95)!important;color:#0f1419!important;border:1px solid rgba(15,20,25,.14)!important';
   var css = document.createElement('style');
   css.textContent =
-    /* banner: faixa no topo, altura proporcional, sem cobrir a tela */
+    /* banner: faixa no topo com NEVOA desfocada embaixo (dono
+       01:18, referencia italfoss): a imagem dissolve em degrade
+       ate a cor do tema, sem corte seco na borda inferior.
+       Mascara apaga a foto aos poucos + veu na cor do tema. */
     H + '.x-m4a-profile-page{position:relative!important}' +
     H + '.x-m4a-profile-page .x-profile-banner{position:relative!important;' +
-    'height:168px!important;max-height:168px!important;margin-top:-44px!important;' +
-    'background-size:cover!important;background-position:center!important;overflow:hidden!important}' +
+    'height:196px!important;max-height:196px!important;margin-top:-44px!important;' +
+    'background-size:cover!important;background-position:center 32%!important;overflow:hidden!important;' +
+    '-webkit-mask-image:linear-gradient(180deg,#000 46%,rgba(0,0,0,.72) 68%,rgba(0,0,0,.34) 86%,transparent 99%)!important;' +
+    'mask-image:linear-gradient(180deg,#000 46%,rgba(0,0,0,.72) 68%,rgba(0,0,0,.34) 86%,transparent 99%)!important}' +
     H + '.x-m4a-profile-page .x-profile-banner::after{content:""!important;position:absolute!important;' +
-    'inset:0!important;background:linear-gradient(180deg,rgba(0,0,0,.22),transparent 40%,transparent 82%,rgba(0,0,0,.28))!important;pointer-events:none!important}' +
-    '@media (min-width:1025px){' + H + '.x-m4a-profile-page .x-profile-banner{height:210px!important;max-height:210px!important}}' +
+    'inset:0!important;background:linear-gradient(180deg,rgba(0,0,0,.20),transparent 34%,transparent 52%,rgba(0,0,0,.55) 82%,#000 100%)!important;pointer-events:none!important}' +
+    HL + '.x-m4a-profile-page .x-profile-banner::after{' +
+    'background:linear-gradient(180deg,rgba(0,0,0,.14),transparent 34%,transparent 52%,rgba(255,255,255,.55) 82%,#fff 100%)!important}' +
+    '@media (min-width:1025px){' + H + '.x-m4a-profile-page .x-profile-banner{height:240px!important;max-height:240px!important}}' +
     /* foto + acoes: uma fileira so, sem duplicar */
     H + '.x-profile-top-bar{display:flex!important;flex-direction:row!important;' +
     'justify-content:space-between!important;align-items:flex-end!important;' +
@@ -310,16 +317,24 @@
     'border:4px solid #000!important;object-fit:cover!important;box-sizing:border-box!important;display:block!important}' +
     HL + '.x-profile-avatar-lg{border-color:#fff!important}' +
     H + '.x-m4a-profile-actions{display:flex!important;gap:8px!important;align-items:center!important;padding-bottom:4px!important}' +
+    /* botoes do perfil com contraste de verdade (dono 01:18:
+       "botoes nao da pra ver nada" — escuros sobre escuro) */
     H + '.x-m4a-profile-actions .x-icon-btn{width:38px!important;height:38px!important;min-height:38px!important;' +
-    'border-radius:50%!important;background:transparent!important;' +
-    'border:1px solid rgba(127,127,127,.55)!important;display:inline-flex!important;' +
+    'border-radius:50%!important;background:rgba(255,255,255,.14)!important;color:#fff!important;' +
+    'border:1px solid rgba(255,255,255,.38)!important;display:inline-flex!important;' +
     'align-items:center!important;justify-content:center!important;padding:0!important}' +
-    HL + ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-actions .x-icon-btn{color:#0f1419!important}' +
+    HL + ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-actions .x-icon-btn{' +
+    'background:rgba(15,20,25,.07)!important;color:#0f1419!important;border-color:rgba(15,20,25,.28)!important}' +
     H + '.x-m4a-profile-actions .x-btn{min-height:38px!important;border-radius:999px!important;' +
-    'padding:0 16px!important;font-size:15px!important;font-weight:700!important;' +
-    'background:transparent!important;border:1px solid rgba(127,127,127,.55)!important}' +
-    HL + ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-actions .x-btn{color:#0f1419!important}' +
+    'padding:0 16px!important;font-size:15px!important;font-weight:700!important;color:#fff!important;' +
+    'background:rgba(255,255,255,.14)!important;border:1px solid rgba(255,255,255,.38)!important}' +
+    HL + ':not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-actions .x-btn{' +
+    'background:rgba(15,20,25,.07)!important;color:#0f1419!important;border-color:rgba(15,20,25,.28)!important}' +
     H + '.x-m4a-profile-actions .x-btn-primary{background:#1d9bf0!important;color:#fff!important;border-color:#1d9bf0!important}' +
+    H + '.fn-profile-cta .fn-cta-msg{background:rgba(255,255,255,.14)!important;color:#fff!important;' +
+    'border:1px solid rgba(255,255,255,.38)!important}' +
+    HL + '.fn-profile-cta .fn-cta-msg{background:rgba(15,20,25,.07)!important;color:#0f1419!important;' +
+    'border:1px solid rgba(15,20,25,.28)!important}' +
     /* detalhes fora da foto, legiveis nos dois temas */
     H + '.x-profile-details{padding:8px 16px 4px!important;box-sizing:border-box!important;color:#fff!important}' +
     HL + '.x-profile-details{color:#0f1419!important}' +
@@ -339,6 +354,10 @@
     H + '.d28-tab-menu{position:absolute!important;z-index:1300!important;' + GLASS_D +
     ';border-radius:16px!important;padding:6px!important;display:flex!important;flex-direction:column!important;min-width:180px!important}' +
     HL + '.d28-tab-menu{' + GLASS_L + '}' +
+    /* Branco: botoes do perfil claros com texto escuro (reforco
+       direto, sem depender da regra com descendente) */
+    'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-actions :is(.x-icon-btn,.x-btn):not(.x-btn-primary){' +
+    'background:rgba(15,20,25,.07)!important;color:#0f1419!important;border-color:rgba(15,20,25,.28)!important}' +
     H + '.d28-tab-menu button{background:transparent!important;border:none!important;color:inherit!important;' +
     'text-align:left!important;padding:11px 14px!important;font-size:15px!important;font-weight:600!important;' +
     'border-radius:11px!important;cursor:pointer!important}';
@@ -375,13 +394,46 @@
       });
     });
   }
-  /* setinha da grade: menu com categorias escondidas */
+  /* Um modal/folha por vez (dono 01:18): o bundle abre a folha
+     "Ordenar posts" em TODO toque na aba Posts. Toque vindo de
+     outra aba so troca pra Posts (folha fechada na hora); toque
+     ja em Posts abre SO o menu da grade, com ordenar dentro. */
+  var suppressFilterUntil = 0, pendingSort = '';
+  function watchSheets() {
+    var sheet = document.querySelector('.scorp-profile-filter-backdrop');
+    if (sheet && pendingSort) {
+      var opt = sheet.querySelector(
+        '[data-testid="scorp-filter-' + pendingSort + '"]');
+      if (opt) { pendingSort = ''; opt.click(); }
+    } else if (sheet && Date.now() < suppressFilterUntil) {
+      var close = sheet.querySelector('.scorp-profile-filter-close');
+      if (close) close.click();
+    }
+    /* exclusividade: folha de contexto ou filtro abertos fecham
+       menu da grade; menu do bundle aberto fecha menu da grade */
+    var menu = document.querySelector('.d28-tab-menu');
+    if (menu && (sheet || document.querySelector(
+        '.fn-ctx-backdrop,.x-popover,.scorp-options-backdrop'))) {
+      menu.remove();
+    }
+    /* folha de contexto nunca junto com popover do bundle */
+    if (document.querySelector('.fn-ctx-backdrop') &&
+        document.querySelector('.x-popover')) {
+      var trig = document.querySelector(
+        '.x-m4a-profile-actions [aria-expanded="true"]');
+      if (trig) trig.click();
+    }
+  }
   document.addEventListener('click', function (e) {
     var old = document.querySelector('.d28-tab-menu');
     if (old && !e.target.closest('.d28-tab-menu')) old.remove();
     var tab = e.target.closest && e.target.closest('.x-m4a-profile-tabs .x-tab');
     if (!tab || tabLabel(tab) !== 'Posts') return;
-    if (!tab.classList.contains('active')) return;
+    if (e.__d28sort) return; /* ordenar: bundle abre a folha */
+    if (!tab.classList.contains('active')) {
+      suppressFilterUntil = Date.now() + 1600;
+      return; /* bundle troca pra Posts; folha e fechada */
+    }
     e.preventDefault(); e.stopPropagation();
     var menu = document.createElement('div');
     menu.className = 'd28-tab-menu';
@@ -390,9 +442,30 @@
       b.type = 'button'; b.textContent = label;
       b.addEventListener('click', function () {
         menu.remove();
+        if (label === 'Posts') return; /* ja esta em Posts */
         document.querySelectorAll('.x-m4a-profile-tabs .x-tab').forEach(function (t) {
           if (tabLabel(t) === label) t.click();
         });
+      });
+      menu.appendChild(b);
+    });
+    [['recent','Ordenar: mais recentes'],['popular','Ordenar: populares']]
+    .forEach(function (pair) {
+      var b = document.createElement('button');
+      b.type = 'button'; b.textContent = pair[1];
+      b.addEventListener('click', function () {
+        menu.remove();
+        pendingSort = pair[0];
+        suppressFilterUntil = 0;
+        /* clique programatico na aba ativa abre a folha do
+           bundle; watchSheets escolhe a opcao e ela fecha */
+        var t = document.querySelector(
+          '.x-m4a-profile-tabs .x-tab[aria-label="Posts"]');
+        if (t) {
+          var ev = new MouseEvent('click', { bubbles: true, cancelable: true });
+          ev.__d28sort = true;
+          t.dispatchEvent(ev);
+        }
       });
       menu.appendChild(b);
     });
@@ -402,11 +475,11 @@
     document.body.appendChild(menu);
   }, true);
 
-  var mo = new MutationObserver(iconify);
+  var mo = new MutationObserver(function () { iconify(); watchSheets(); });
   function start() {
     if (!document.body) return;
     mo.observe(document.body, { childList: true, subtree: true });
-    iconify();
+    iconify(); watchSheets();
   }
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);

@@ -10800,6 +10800,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       tries++;
       var bd = document.querySelector('.scorp-options-backdrop');
       if (!bd) {
+        /* Se o bundle abriu um popover (nao a folha colhivel),
+           fecha ele e nao abre segundo modal por cima. */
+        if (document.querySelector('.x-popover')) {
+          clearInterval(timer);
+          window.__fnMoreBypass = Date.now() + 600;
+          try { more.click(); } catch (e) {}
+          cb([]);
+          return;
+        }
         if (tries > 16) { clearInterval(timer); cb([]); }
         return;
       }
@@ -11400,6 +11409,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var conv = more.closest('.x-dm-conv-item');
     var room = more.closest('.fn-room-row');
     var notif = more.closest('.x-notification-item');
+    /* Perfil (dono 01:18): o ... do perfil abre SO o menu do
+       bundle, que ja tem todas as acoes. Interceptar aqui abria
+       uma segunda folha (Mensagem/Copiar) junto com o menu —
+       dois modais ao mesmo tempo. Nao interceptar. */
+    if (more.closest('.x-m4a-profile-actions')) return;
     e.preventDefault();
     e.stopPropagation();
     if (card) postCtxMenu(card, more);
@@ -11407,23 +11421,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     else if (conv) dmConvMenu(conv, false, more);
     else if (room) roomConvMenu(room, false, more);
     else if (notif) notifCtxMenu(notif);
-    else if (/^#profile\//.test(location.hash || '')) {
-      var handle = decodeURIComponent(
-        (location.hash || '').replace('#profile/', ''));
-      var base = [
-        { icon: CTX_ICON.message, label: 'Mensagem',
-          fn: function () { location.hash = '#messages'; } },
-        { icon: CTX_ICON.link, label: 'Copiar link do perfil',
-          fn: function () {
-            copyText(location.origin + location.pathname +
-              '#profile/' + handle, 'Link do perfil copiado.');
-          } }
-      ];
-      harvestBundleOptions(more, function (extra) {
-        openCtxMenu('@' + handle,
-          dedupeCtxItems(base.concat(extra)));
-      });
-    } else {
+    else {
       /* Videos curtos e qualquer outro 3 pontinhos: mesmo menu
          completo embaixo, acoes reais colhidas da folha antiga */
       harvestBundleOptions(more, function (extra) {
