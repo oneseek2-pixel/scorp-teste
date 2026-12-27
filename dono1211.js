@@ -93,43 +93,10 @@
       qa('.fn-ctx-backdrop').forEach(function (el) { el.remove(); });
   }).observe(document.documentElement, { childList: true, subtree: true });
 
-  /* --- menu +/filtro da DM nao some sozinho, mas escolher um
-     item fecha de vez: toque num botao do menu (ou fechamento
-     marcado pelo chat-anexos) e intencional, nao ressuscita --- */
-  /* plusAllowClose vale so para o gesto que o ligou: reseta ao
-     abrir o menu (no adicionado) e expira em 2s. Sem isso, um
-     fechamento intencional antigo vazava para o menu reaberto e
-     a remocao espontanea seguinte nao ressuscitava mais. O
-     fechamento intencional de verdade continua marcado no no
-     (caClosedIntentional) e nunca ressuscita. */
-  var plusAllowClose = false, plusAllowCloseAt = 0;
-  document.addEventListener('pointerdown', function (e) {
-    var inMenu = e.target.closest && e.target.closest('.ca-plus-menu');
-    var onItem = e.target.closest && e.target.closest('.ca-plus-menu button');
-    plusAllowClose = !inMenu || !!onItem;
-    plusAllowCloseAt = Date.now();
-  }, true);
-  new MutationObserver(function (muts) {
-    muts.forEach(function (m) {
-      Array.prototype.forEach.call(m.addedNodes, function (n) {
-        if (n.nodeType === 1 && n.classList &&
-            n.classList.contains('ca-plus-menu'))
-          plusAllowClose = false; /* abriu (ou ressuscitou): zera */
-      });
-      Array.prototype.forEach.call(m.removedNodes, function (n) {
-        if (n.nodeType !== 1 || !n.classList ||
-            !n.classList.contains('ca-plus-menu')) return;
-        var allow = plusAllowClose &&
-          Date.now() - plusAllowCloseAt < 2000;
-        plusAllowClose = false; /* gesto consumido, nao vaza */
-        if (!(n.dataset && n.dataset.caClosedIntentional) &&
-            !allow && /messages|dm-/.test(location.hash) &&
-            !document.querySelector('.ca-plus-menu')) {
-          document.body.appendChild(n);
-        }
-      });
-    });
-  }).observe(document.body, { childList: true });
+  /* Onda 2b: observer que RESSUSCITAVA o menu + removido.
+     Ele brigava com o fechamento (menu criado e removido no
+     mesmo gesto, duplicado atras de folha voltando). Menu +
+     abre no 1o clique e fecha de vez; nada reanexa. */
 
   /* --- arrastar modal pra baixo fecha (Premium/Config) --- */
   var drag = null;

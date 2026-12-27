@@ -224,7 +224,7 @@
   var ICON_DOWN = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M19 12l-7 7-7-7"/></svg>';
 
   function openReuniaoViaPlus() {
-    var plus = document.querySelector('.fn-room-composer .ca-clip,.x-dm-composer-wrap [aria-label="Mais opções"]');
+    var plus = document.querySelector('.fn-room-composer .ca-clip,.x-dm-composer-wrap .ca-clip');
     if (!plus) return;
     plus.click();
     setTimeout(function () {

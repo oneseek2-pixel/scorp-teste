@@ -34,7 +34,7 @@
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) .ca-sheet{' +
     'border-radius:26px 26px 0 0!important}' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.lt-sheet,.fn-sheet,' +
-    '.scorp-options-sheet,.d31-msg-menu){border-radius:16px!important}' +
+    '.scorp-options-sheet){border-radius:16px!important}' +
 
     /* Premium/Configuracoes = pagina (26/12 22:02) */
     /* torcedor: mesmo modal, raio de antes */

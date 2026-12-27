@@ -126,32 +126,13 @@
     'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_) .lt-ads-cta{' +
     'background:#cfd6da!important;background-color:#cfd6da!important}' +
     '.lt-short-ads .lt-ads-cta{margin-top:0!important}' +
-    /* modal ao redor da mensagem */
-    '.d31-msg-back{position:fixed;inset:0;z-index:1700;background:rgba(0,0,0,.28);' +
-    'animation:d31fade .18s ease}' +
-    '@keyframes d31fade{from{opacity:0}to{opacity:1}}' +
-    '.d31-msg-reactions{position:fixed;z-index:1701;display:flex;gap:2px;' +
-    'background:#2b2b2e;border-radius:999px;padding:6px 8px;' +
-    'box-shadow:0 14px 44px rgba(0,0,0,.5);animation:d31pop .22s cubic-bezier(.2,.8,.3,1)}' +
-    '.d31-msg-reactions button{border:none;background:none;font-size:24px;' +
-    'padding:4px 6px;cursor:pointer;border-radius:50%}' +
-    '.d31-msg-reactions button:active{transform:scale(1.25)}' +
-    '.d31-msg-menu{position:fixed;z-index:1701;min-width:230px;background:#2b2b2e;' +
-    'color:#fff;border-radius:20px;padding:6px;box-shadow:0 14px 44px rgba(0,0,0,.5);' +
-    'animation:d31pop .22s cubic-bezier(.2,.8,.3,1)}' +
-    '@keyframes d31pop{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}' +
-    '.d31-msg-menu button{display:flex;align-items:center;gap:12px;width:100%;' +
-    'background:none;border:none;color:#fff;font:inherit;font-size:15px;' +
-    'padding:12px 14px;border-radius:14px;cursor:pointer;text-align:left}' +
-    '.d31-msg-menu button.danger{color:#f4212e}' +
-    '.d31-msg-highlight{outline:2px solid rgba(29,155,240,.65);outline-offset:2px}' +
     /* Motion Primitives (ibelick, MIT) adaptado em CSS leve:
        magnetic/press em botoes, animated-group nos cards,
        morphing-popover spring no modal. Sem lib, so
        transform/opacity, Doherty intacto. */
     'button{transition:transform .16s cubic-bezier(.2,.8,.3,1)}' +
     'button:active{transform:scale(.96)}' +
-    '.fn-ctx-menu,.d31-msg-menu,.d31-msg-reactions{' +
+    '.fn-ctx-menu{' +
     'animation:d31spring .34s cubic-bezier(.34,1.4,.4,1)}' +
     '@keyframes d31spring{from{opacity:0;transform:translateY(18px) scale(.97)}' +
     'to{opacity:1;transform:translateY(0) scale(1)}}' +
@@ -650,193 +631,9 @@
   }
 
 
-  /* ============ Modal ao redor da mensagem (03:14) ============ */
-  var msgPress = null;
-  function closeMsgAround() {
-    document.querySelectorAll(
-      '.d31-msg-back, .d31-msg-reactions, .d31-msg-menu')
-      .forEach(function (el) { el.remove(); });
-    document.querySelectorAll('.d31-msg-highlight')
-      .forEach(function (el) {
-        el.classList.remove('d31-msg-highlight');
-      });
-  }
-  function reactTo(row, emoji) {
-    /* grupo/canal: botao de reacao real da sala */
-    var btn = row.querySelector(
-      '[data-fn-react="' + emoji + '"]');
-    if (btn) { btn.click(); return; }
-    var roomId = (location.hash.match(
-      /^#dm-(?:grupo|canal)\/([^/?]+)/) || [])[1];
-    var msgId = row.dataset && row.dataset.fnMsg;
-    if (roomId && msgId) {
-      var tok = '';
-      try { tok = localStorage.getItem(
-        'scorp_auth_token_v1') || ''; } catch (e) {}
-      fetch('https://scorp-teste-api.oneseek2.workers.dev' +
-        '/api/rooms/' + encodeURIComponent(roomId) +
-        '/messages/' + encodeURIComponent(msgId) + '/react', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json',
-          Authorization: 'Bearer ' + tok },
-        body: JSON.stringify({ emoji: emoji })
-      }).catch(function () {});
-      return;
-    }
-    var bub = row.querySelector('[data-fn-bubble]');
-    if (bub) {
-      bub.click();
-      setTimeout(function () {
-        var b2 = row.querySelector(
-          '[data-fn-react="' + emoji + '"]');
-        if (b2) b2.click();
-      }, 250);
-      return;
-    }
-    /* DM 1-1: abre seletor do bundle e toca no emoji */
-    var cluster = row.closest('.x-dm-msg-cluster') || row;
-    var reactBtn = cluster.querySelector(
-      'button[aria-label="Reagir à mensagem"]');
-    if (reactBtn) {
-      reactBtn.click();
-      var tries = 0;
-      var t = setInterval(function () {
-        tries++;
-        var cand = [...document.querySelectorAll('button')]
-          .find(function (b) {
-            return b.textContent.trim() === emoji &&
-              !b.closest('.d31-msg-reactions');
-          });
-        if (cand) { clearInterval(t); cand.click(); }
-        else if (tries > 12) clearInterval(t);
-      }, 90);
-    }
-  }
-  function openMsgAround(bubble) {
-    closeMsgAround();
-    var row = bubble.closest('.fn-room-msg') ||
-      bubble.closest('.x-dm-msg-cluster') || bubble;
-    var r = bubble.getBoundingClientRect();
-    bubble.classList.add('d31-msg-highlight');
-    var back = document.createElement('div');
-    back.className = 'd31-msg-back';
-    back.addEventListener('click', closeMsgAround);
-    document.body.appendChild(back);
-    var mine = r.left + r.width / 2 > innerWidth / 2;
-    /* reacoes rapidas acima da bolha */
-    var reactions = document.createElement('div');
-    reactions.className = 'd31-msg-reactions';
-    reactions.innerHTML = ['❤️', '👍', '😂', '😮', '😢', '🙏']
-      .map(function (e) {
-        return '<button type="button" aria-label="Reagir com ' +
-          e + '">' + e + '</button>';
-      }).join('');
-    document.body.appendChild(reactions);
-    var rw = reactions.offsetWidth;
-    reactions.style.left = Math.max(8, Math.min(
-      innerWidth - rw - 8,
-      mine ? r.right - rw : r.left)) + 'px';
-    reactions.style.top = Math.max(8, r.top - 62) + 'px';
-    reactions.querySelectorAll('button').forEach(
-      function (b, i) {
-        b.addEventListener('click', function () {
-          var emoji = ['❤️', '👍', '😂', '😮', '😢', '🙏'][i];
-          closeMsgAround();
-          window.__d31MsgSuppress = 0;
-          reactTo(row, emoji);
-        });
-      });
-    /* acoes abaixo da bolha */
-    var text = String(bubble.innerText || '').trim();
-    var items = [];
-    var replyBtn = row.querySelector('[data-fn-msg-reply]');
-    items.push({ label: 'Responder', fn: function () {
-      if (replyBtn) replyBtn.click();
-      else {
-        var input = document.querySelector(
-          '.fn-room-input, .x-dm-composer input, ' +
-          '.x-dm-composer textarea, [class*="composer"] textarea');
-        if (input) input.focus();
-      }
-    } });
-    if (text) items.push({ label: 'Copiar texto', fn: function () {
-      if (navigator.clipboard)
-        navigator.clipboard.writeText(text).catch(function () {});
-    } });
-    var delBtn = row.querySelector('[data-fn-msg-delete]');
-    if (delBtn) items.push({ label: 'Apagar mensagem',
-      danger: true, fn: function () { delBtn.click(); } });
-    var menu = document.createElement('div');
-    menu.className = 'd31-msg-menu';
-    menu.innerHTML = items.map(function (it) {
-      return '<button type="button"' +
-        (it.danger ? ' class="danger"' : '') + '>' +
-        esc(it.label) + '</button>';
-    }).join('');
-    document.body.appendChild(menu);
-    var mw = menu.offsetWidth, mh = menu.offsetHeight;
-    menu.style.left = Math.max(8, Math.min(
-      innerWidth - mw - 8,
-      mine ? r.right - mw : r.left)) + 'px';
-    var top = r.bottom + 10;
-    if (top + mh > innerHeight - 12)
-      top = Math.max(70, r.top - mh - 70);
-    menu.style.top = top + 'px';
-    menu.querySelectorAll('button').forEach(function (b, i) {
-      b.addEventListener('click', function () {
-        closeMsgAround();
-        items[i].fn();
-      });
-    });
-    if (navigator.vibrate) {
-      try { navigator.vibrate(12); } catch (e) {}
-    }
-  }
-  document.addEventListener('pointerdown', function (e) {
-    if (e.button !== undefined && e.button !== 0) return;
-    var bubble = e.target.closest &&
-      e.target.closest('.x-dm-bubble, .fn-room-bubble, ' +
-        '.fn-room-msg .fn-room-text');
-    if (!bubble) {
-      var roomMsg = e.target.closest &&
-        e.target.closest('.fn-room-msg');
-      if (roomMsg && !e.target.closest(
-          'button, a, .fn-room-reactions, .fn-room-actions'))
-        bubble = roomMsg.querySelector(
-          '.fn-room-bubble, .fn-room-msg-col') || roomMsg;
-    }
-    if (!bubble || e.target.closest(
-        'button, a, input, textarea, .d31-msg-menu, ' +
-        '.d31-msg-reactions')) return;
-    /* dono 03:45: nao parar o toque (DM nao clicava nada) */
-    var x = e.clientX, y = e.clientY;
-    msgPress = { x: x, y: y, timer: setTimeout(function () {
-      msgPress = null;
-      window.__d31MsgSuppress = Date.now() + 800;
-      openMsgAround(bubble);
-    }, 380) };
-  }, true);
-  document.addEventListener('pointermove', function (e) {
-    if (msgPress && (Math.abs(e.clientX - msgPress.x) > 14 ||
-        Math.abs(e.clientY - msgPress.y) > 14)) {
-      clearTimeout(msgPress.timer); msgPress = null;
-    }
-  }, { capture: true, passive: true });
-  ['pointerup', 'pointercancel'].forEach(function (ev) {
-    document.addEventListener(ev, function () {
-      if (msgPress) {
-        clearTimeout(msgPress.timer); msgPress = null;
-      }
-    }, { capture: true, passive: true });
-  });
-  document.addEventListener('click', function (e) {
-    if (window.__d31MsgSuppress &&
-        Date.now() < window.__d31MsgSuppress &&
-        !e.target.closest('.d31-msg-menu, .d31-msg-reactions')) {
-      e.preventDefault(); e.stopPropagation();
-      window.__d31MsgSuppress = 0;
-    }
-  }, true);
+  /* Onda 2b: long-press duplicado removido daqui. Um menu so
+     (folha do funcoes.js com reacoes/responder/copiar/fixar/
+     apagar); este abria junto e ficava flutuando apos fechar. */
 
   var scheduled = false;
   function sync() {

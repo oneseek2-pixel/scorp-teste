@@ -96,7 +96,7 @@
     /* ===== Organizacao 03:51: UM modal, UM botao ===== */
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.x-modal,' +
     '.fn-ctx-menu,.ca-sheet,.lt-sheet,' +
-    '.scorp-options-sheet,.fn-sheet,.d31-msg-menu,[role="dialog"])' +
+    '.scorp-options-sheet,.fn-sheet,[role="dialog"])' +
     ':not(.d345-sheet){background:#2b2b2e!important;color:#f5f7fa!important;' +
     'border:none!important;border-radius:26px!important;' +
     'box-shadow:0 22px 60px rgba(0,0,0,.5)!important}' +
@@ -408,7 +408,7 @@
 
   /* ============ 8. DM: remover interceptador invisivel ============ */
   var DEAD_SEL = '.fn-ctx-backdrop, .scorp-options-backdrop, ' +
-    '.x-modal-backdrop, .lt-back, .ca-sheet-wrap, .d31-msg-back, ' +
+    '.x-modal-backdrop, .lt-back, .ca-sheet-wrap, ' +
     '#fn-settings-backdrop, #fn-settings-bg, .fn-visitor-gate, ' +
     '[class*="backdrop"], [class*="overlay"]';
   function clearDMBlockers() {

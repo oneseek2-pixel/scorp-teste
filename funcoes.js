@@ -956,6 +956,53 @@
       ROUTE_ALIASES[fnRouteHash.replace(/^#\/?/, '')] === route)
       ? fnRouteHash : '#' + route;
   }
+  /* Oscix aberto: bundle repinta o feed no main e marca Home
+     no dock (hash desconhecido p/ ele). Guardiao enquanto a
+     rota oscix estiver pintada: so a pagina + topbar no main,
+     nenhum item do dock ativo. */
+  var oscixGuardObs = null;
+  function oscixGuard() {
+    if (fnPaintedRoute !== 'oscix' && fnPendingRoute !== 'oscix') {
+      if (oscixGuardObs) { oscixGuardObs.disconnect(); oscixGuardObs = null; }
+      return;
+    }
+    var main = document.querySelector('main.x-main');
+    var page = document.getElementById('scorp-funcoes-page');
+    if (main && page && page.parentNode === main) {
+      Array.prototype.forEach.call(main.children, function (el) {
+        if (el !== page &&
+            !el.classList.contains('x-sticky-header') &&
+            el.style.display !== 'none') {
+          if (mainHidden.indexOf(el) < 0 &&
+              !mainHidden.some(function (x) { return x.el === el; }))
+            mainHidden.push({ el: el, display: el.style.display });
+          el.style.display = 'none';
+        }
+      });
+    }
+    document.querySelectorAll(
+      '.x-left-nav .x-nav-item.active, .delta-dock button.active, ' +
+      '.x-mobile-bottom-nav button.active, ' +
+      '.x-left-nav .x-nav-item.is-active, ' +
+      '.delta-dock button.is-active, ' +
+      '.x-mobile-bottom-nav button.is-active')
+      .forEach(function (b) {
+        b.classList.remove('active', 'is-active');
+        b.removeAttribute('aria-current');
+      });
+    if (!oscixGuardObs && document.body) {
+      oscixGuardObs = new MutationObserver(function () {
+        if (fnPaintedRoute === 'oscix' ||
+            fnPendingRoute === 'oscix') oscixGuard();
+        else if (oscixGuardObs) {
+          oscixGuardObs.disconnect(); oscixGuardObs = null;
+        }
+      });
+      oscixGuardObs.observe(document.body,
+        { childList: true, subtree: true,
+          attributes: true, attributeFilter: ['class'] });
+    }
+  }
   function syncNavActive(amigos) {
     document.querySelectorAll('[data-amigos-nav]').forEach(function (b) {
       b.classList.toggle('active', !!amigos);
@@ -4315,6 +4362,10 @@
       page.style.removeProperty('height');
     })();
     syncNavActive(false);
+    oscixGuard();
+    [120, 400, 900, 1800].forEach(function (ms) {
+      setTimeout(oscixGuard, ms);
+    });
     document.getElementById('fn-oscix-new').onclick = function () {
       if (oscixSending) return;
       history = [];
@@ -4514,7 +4565,26 @@
     var found = st && (st.users || []).find(function (u) { return u.username === 'oscix'; });
     if (found) { oscixUserCache = found; return found; }
     if (oscixSeedTried) return null;
+    /* @oscix reservado/existente fora da lista: register dava
+       409 a cada abertura. Tentativa marcada no aparelho; se a
+       conta aparecer no state, o found acima vence. */
+    try {
+      if (localStorage.getItem('scorp_oscix_seed_tried_v1'))
+        return null;
+    } catch (e) {}
     oscixSeedTried = true;
+    try {
+      /* Existe/reservado? Nao dispara register (409). */
+      var chk = await origFetch(API +
+        '/api/auth/username-available?u=oscix');
+      var chkD = await chk.json().catch(function () { return {}; });
+      if (chkD && chkD.available === false) {
+        try {
+          localStorage.setItem('scorp_oscix_seed_tried_v1', '1');
+        } catch (e) {}
+        return null;
+      }
+    } catch (e) {}
     try {
       var avatar = 'data:image/svg+xml;utf8,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
@@ -4530,6 +4600,9 @@
             'Me marque com @oscix num comentário. Bot assumido, sem fingir ser humano.',
           avatar: avatar, banner: './assets/oscix_banner.svg' }) });
       var d = await r.json().catch(function () { return {}; });
+      try {
+        localStorage.setItem('scorp_oscix_seed_tried_v1', '1');
+      } catch (e) {}
       if (d && d.user) { oscixUserCache = d.user; stateCache = null; return d.user; }
     } catch (e) {}
     return null;
@@ -6379,6 +6452,66 @@
     tema: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M12 21c4 0 9-2.5 9-6"/></svg>',
     apelido: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5Z"/></svg>'
   };
+  /* Denunciar/Bloquear acessiveis na DM (onda 2b): denuncia vai
+     p/ Central (trust/reports); bloquear usa o fluxo do bundle
+     (3 pontinhos -> Bloquear -> confirmacao em card). */
+  function dmReport(handle) {
+    var motivos = ['Spam', 'Assédio e perseguição',
+      'Discurso de ódio', 'Ameaças e intimidação',
+      'Fraudes e golpes', 'Outro'];
+    var m = openModal('Denunciar @' + handle,
+      '<p style="margin:0 0 10px;opacity:.75">Motivo da denúncia. ' +
+      'Passa por triagem e revisão — nada é derrubado ' +
+      'automaticamente.</p>' +
+      motivos.map(function (mot, i) {
+        return '<button type="button" class="fn-dm-opt" ' +
+          'data-dm-report="' + i + '"><span>' + esc(mot) +
+          '</span></button>';
+      }).join(''));
+    m.querySelectorAll('[data-dm-report]').forEach(function (b) {
+      b.addEventListener('click', async function () {
+        b.disabled = true;
+        try {
+          var r = await fetch(API + '/api/trust/reports', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json',
+              Authorization: 'Bearer ' + token() },
+            body: JSON.stringify({ targetType: 'user',
+              targetHandle: handle,
+              reason: motivos[Number(b.dataset.dmReport)],
+              source: 'dm-details' })
+          });
+          if (!r.ok) throw new Error('status ' + r.status);
+          closeModal();
+          toast('Denúncia enviada. Obrigado por avisar.');
+        } catch (e) {
+          b.disabled = false;
+          toast('Não deu para enviar a denúncia agora.');
+        }
+      });
+    });
+  }
+  window.__fnDmReport = dmReport;
+  function dmBlockFlow() {
+    document.querySelectorAll('.fn-dm-details').forEach(function (el) {
+      el.remove();
+    });
+    var dots = document.querySelector(
+      '.x-dm-chat-header button[aria-label="Opções da conversa"]');
+    if (!dots) { toast('Abra a conversa para bloquear.'); return; }
+    dots.click();
+    var tries = 0;
+    var t = setInterval(function () {
+      tries++;
+      var item = Array.prototype.find.call(
+        document.querySelectorAll('button'), function (x) {
+          return /^Bloquear\b/.test(String(x.textContent || '')
+            .trim()) && x.offsetParent !== null;
+        });
+      if (item) { clearInterval(t); item.click(); }
+      else if (tries > 16) clearInterval(t);
+    }, 100);
+  }
   function openDmDetails() {
     var handle = dmHandle();
     if (!handle) return;
@@ -6392,13 +6525,11 @@
       '.x-dm-thread-intro .x-avatar, .x-dm-chat-header .x-avatar');
     var avatar = user.avatar || user.avatarUrl ||
       (avatarImg && avatarImg.getAttribute('src')) || './assets/default_avatar.svg';
-    var seal = (handle === 'scorp' || handle === 'oscix') ? 'gold'
-      : (user.verified ? 'blue' : '');
-    var sealHtml = seal
-      ? '<svg width="20" height="20" viewBox="0 0 24 24" aria-label="Verificado">' +
-        '<path fill="' + (seal === 'gold' ? '#d4a017' : '#1d9bf0') + '" d="M12 1.7 14.5 4l3.3-.5 1 3.2 3 1.6-1.3 3.1 1.3 3.1-3 1.6-1 3.2-3.3-.5L12 21.3 9.5 19l-3.3.5-1-3.2-3-1.6L3.5 11.6 2.2 8.5l3-1.6 1-3.2 3.3.5Z"/>' +
-        '<path fill="#fff" d="m10.6 15.6-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4Z"/></svg>'
-      : '';
+    var sealKind = badgeKindFor(handle,
+      user.verified && user.verified !== 'none' ? user.verified : null);
+    var sealHtml = (sealKind === 'gold' || sealKind === 'blue' ||
+        sealKind === 'gray')
+      ? verifiedSvg(sealKind, 20) : '';
     var meta = [];
     if (user.joinedDate) meta.push('Participa desde ' + user.joinedDate);
     if (typeof user.followersCount === 'number')
@@ -6446,6 +6577,11 @@
         '<button type="button" class="fn-dm-opt" data-dm-nick>' + DM_ICON.apelido +
           '<span>Apelido</span>' +
           '<span class="fn-dm-opt-val">' + esc(prefs.nickname || 'Definir') + '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-report-row>' + DM_ICON.mais +
+          '<span>Denunciar @' + esc(handle) + '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-block-row ' +
+          'style="color:#f4212e">' + DM_ICON.mais +
+          '<span>Bloquear @' + esc(handle) + '</span></button>' +
       '</div>';
     document.body.appendChild(page);
     var close = function () { page.remove(); };
@@ -6455,10 +6591,24 @@
         close(); location.hash = '#profile/' + handle;
       });
     });
-    page.querySelector('[data-dm-more]').addEventListener('click', function () {
-      var opts = page.querySelector('#fn-dm-opts');
-      if (opts) opts.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
+    page.querySelector('[data-dm-more]').addEventListener('click',
+      function () {
+        openCtxMenu('@' + handle, [
+          { icon: CTX_ICON.eye, label: 'Ver perfil',
+            fn: function () {
+              close(); location.hash = '#profile/' + handle;
+            } },
+          { icon: CTX_ICON.more, label: 'Denunciar @' + handle,
+            fn: function () { dmReport(handle); } },
+          { icon: CTX_ICON.more, label: 'Bloquear @' + handle,
+            danger: true, dividerBefore: true,
+            fn: function () { dmBlockFlow(); } }
+        ]);
+      });
+    page.querySelector('[data-dm-report-row]')
+      .addEventListener('click', function () { dmReport(handle); });
+    page.querySelector('[data-dm-block-row]')
+      .addEventListener('click', function () { dmBlockFlow(); });
     page.querySelectorAll('[data-dm-media]').forEach(function (b) {
       b.addEventListener('click', function () {
         var media = [];
@@ -8813,7 +8963,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '<div class="fn-room-field"><label for="fn-room-handle">' +
         '@ do ' + (isChannel ? 'canal' : 'grupo') + ' (opcional)</label>' +
         '<input class="x-input" id="fn-room-handle" type="text" ' +
-        'maxlength="30" placeholder="@nomedogrupo" ' +
+        'maxlength="30" placeholder="@' +
+        (isChannel ? 'nomedocanal' : 'nomedogrupo') + '" ' +
         'autocapitalize="none" autocomplete="off"></div>' +
       '<p class="fn-room-form-err" data-fn-room-err hidden></p>',
       '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
@@ -10070,7 +10221,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
                   : '') + '</div>'
             : '') +
           (r.joined
-            ? '<h3>' + (isChannel ? 'Assinantes' : 'Membros') +
+            ? '<h3 data-det-members-title>' +
+                (isChannel ? 'Assinantes' : 'Membros') +
                 ' · ' + roomFmtCount(r.memberCount) + '</h3>' +
               '<input class="fn-room-search" data-det-search ' +
                 'type="search" placeholder="Buscar membro" ' +
@@ -10093,6 +10245,17 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
                 'Entre para ver quem participa e conversar.</p>') +
         '</div></div>';
       wire();
+      if (opts.section === 'members' && !det.scrolledToMembers) {
+        det.scrolledToMembers = true;
+        setTimeout(function () {
+          var title = page.querySelector('[data-det-members-title]');
+          var scroller = page.querySelector(
+            '.fn-room-details-scroll');
+          if (title && scroller)
+            scroller.scrollTop = Math.max(0,
+              title.offsetTop - scroller.offsetTop - 12);
+        }, 60);
+      }
     }
     async function loadMembers(reset) {
       if (det.loading) return;
@@ -10376,7 +10539,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       });
     modal.querySelector('#fn-room-opt-members')
       .addEventListener('click', function () {
-        closeModal(); setTimeout(function () { openRoomDetails({ push: true }); }, 60);
+        closeModal();
+        setTimeout(function () {
+          openRoomDetails({ push: true, section: 'members' });
+        }, 60);
       });
     var leave = modal.querySelector('#fn-room-opt-leave');
     if (leave) leave.addEventListener('click', async function () {
@@ -10624,7 +10790,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     if (document.querySelector('.fn-ctx-backdrop'))
       closeCtxMenu(true);
   });
-  function openCtxMenu(title, items, anchor, previewEl) {
+  function openCtxMenu(title, items, anchor, previewEl, opts) {
     if (!items.length) { cancelHarvest(); return; }
     closeCtxMenu(true, true);
     /* O bundle tambem abre a folha dele no long-press de post:
@@ -10648,9 +10814,18 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       pushed = true;
     } catch (e) {}
     ctxState = { returnFocus: document.activeElement, pushed: pushed };
+    var reactRow = (opts && opts.reactions && opts.reactions.length)
+      ? '<div class="fn-ctx-reactions" role="group" ' +
+        'aria-label="Reagir">' + opts.reactions.map(function (e) {
+          return '<button type="button" data-fn-ctx-react="' +
+            esc(e) + '" aria-label="Reagir com ' + esc(e) + '">' +
+            e + '</button>';
+        }).join('') + '</div>'
+      : '';
     backdrop.innerHTML = '<div class="fn-ctx-menu" role="menu" ' +
       'aria-label="' + esc(title) + '">' +
       '<div class="fn-ctx-handle" aria-hidden="true"><span></span></div>' +
+      reactRow +
       items.map(function (it, i) {
         return (it.dividerBefore
             ? '<span class="fn-ctx-divider"></span>' : '') +
@@ -10663,6 +10838,15 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             esc(it.meta) + '</span>' : '') + '</button>';
       }).join('') + '</div>';
     backdrop.addEventListener('click', function (e) {
+      var reactBtn = e.target.closest('[data-fn-ctx-react]');
+      if (reactBtn) {
+        closeCtxMenu(false);
+        if (opts && opts.onReact)
+          setTimeout(function () {
+            opts.onReact(reactBtn.dataset.fnCtxReact);
+          }, 30);
+        return;
+      }
       var btn = e.target.closest('[data-fn-ctx]');
       if (!btn) {
         if (e.target === backdrop) closeCtxMenu(false);
@@ -11262,11 +11446,6 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           catch (e) { input.focus(); }
         }
       } });
-    items.push({ icon: CTX_ICON.smile, label: 'Reagir',
-      fn: function () {
-        st.openActionsFor = msg.id;
-        paintRoomMsgs(false);
-      } });
     if (roomCanModerate()) {
       var isPinned = st.room && st.room.pinnedMessage &&
         String(st.room.pinnedMessage.id) === String(msg.id);
@@ -11294,22 +11473,51 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       label: 'Apagar mensagem', danger: true,
       dividerBefore: items.length > 0,
       fn: function () { deleteRoomMsg(msg.id); } });
-    openCtxMenu('Mensagem', items);
+    openCtxMenu('Mensagem', items, null, null, {
+      reactions: ['❤️', '👍', '😂', '😮', '😢', '🙏'],
+      onReact: function (emoji) { reactRoomMsg(msg.id, emoji); }
+    });
   }
   function dmBubbleCtxMenu(bubble) {
     var items = [];
     var text = String(bubble.textContent || '').trim();
     var wrap = bubble.closest('.x-dm-msg-cluster') ||
       bubble.parentElement;
-    var actionBtn = wrap
-      ? wrap.querySelector('.x-dm-msg-action-btn') : null;
+    var reactBtn = wrap ? wrap.querySelector(
+      'button[aria-label="Reagir à mensagem"]') : null;
+    var deleteBtn = wrap ? wrap.querySelector(
+      'button[aria-label="Excluir mensagem"]') : null;
+    items.push({ icon: CTX_ICON.reply, label: 'Responder',
+      fn: function () {
+        var input = document.querySelector(
+          '.x-dm-composer-wrap textarea, ' +
+          '.x-dm-composer-wrap input[type="text"]');
+        if (input) input.focus();
+      } });
     if (text) items.push({ icon: CTX_ICON.copy,
       label: 'Copiar texto',
       fn: function () { copyText(text, 'Texto copiado.'); } });
-    if (actionBtn) items.push({ icon: CTX_ICON.more,
-      label: 'Mais opções',
-      fn: function () { actionBtn.click(); } });
-    openCtxMenu('Mensagem', items);
+    if (deleteBtn) items.push({ icon: CTX_ICON.trash,
+      label: 'Apagar mensagem', danger: true,
+      dividerBefore: items.length > 0,
+      fn: function () { deleteBtn.click(); } });
+    openCtxMenu('Mensagem', items, null, null, reactBtn ? {
+      reactions: ['❤️', '😂', '🔥', '😮', '😢', '👏'],
+      onReact: function (emoji) {
+        reactBtn.click();
+        var tries = 0;
+        var t = setInterval(function () {
+          tries++;
+          var cand = Array.prototype.find.call(
+            document.querySelectorAll('button'), function (x) {
+              return x.textContent.trim() === emoji &&
+                !x.closest('.fn-ctx-backdrop');
+            });
+          if (cand) { clearInterval(t); cand.click(); }
+          else if (tries > 14) clearInterval(t);
+        }, 90);
+      }
+    } : null);
   }
   function notifCtxMenu(item) {
     var items = [
@@ -11713,6 +11921,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
        uma segunda folha (Mensagem/Copiar) junto com o menu —
        dois modais ao mesmo tempo. Nao interceptar. */
     if (more.closest('.x-m4a-profile-actions')) return;
+    /* O + da conversa (anexos/Reuniao) nao e 3 pontinhos: a
+       colheita aqui comia o 1o/2o clique (onda 2b). */
+    if (more.closest('.ca-clip, .ca-plus-menu')) return;
     e.preventDefault();
     e.stopPropagation();
     if (card) postCtxMenu(card, more);

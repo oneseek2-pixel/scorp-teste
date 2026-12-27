@@ -95,6 +95,13 @@
     /* filtro da lista: ocultamento proprio, compoe com o
        display das prefs (arquivada/excluida) sem desfaze-lo */
     '[data-ca-filter-hide="1"]{display:none!important}',
+    '.ca-dm-request-row{display:flex;align-items:center;gap:12px;width:100%;border:none!important;background:transparent;color:inherit;font-family:inherit;text-align:left;padding:12px 16px;cursor:pointer;box-sizing:border-box}',
+    '.ca-dm-request-row:active{background:rgba(127,127,127,.12)}',
+    '.ca-dm-request-ava{flex:0 0 48px;width:48px;height:48px;border-radius:50%;object-fit:cover;background:rgba(127,127,127,.25)}',
+    '.ca-dm-request-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}',
+    '.ca-dm-request-name{font-weight:700;font-size:15.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:5px}',
+    '.ca-dm-request-sub{font-size:14px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+    '.ca-dm-request-tag{flex:0 0 auto;font-size:12px;font-weight:700;color:#1d9bf0;border:1px solid rgba(29,155,240,.55);border-radius:999px;padding:3px 9px}',
     '.fn-rooms.ca-unified .fn-rooms-head{display:none!important}',
     /* fundo rabiscos mais claro/equilibrado (dono: escuro demais) */
     '.ca-wall-light{background-color:#101a24!important}',
@@ -118,9 +125,9 @@
     '.ca-gif-search{display:flex;align-items:center;gap:10px;background:rgba(127,127,127,.22);border-radius:999px;padding:0 18px;height:52px;margin-bottom:14px}',
     '.ca-gif-search svg{width:20px;height:20px;opacity:.65;flex:0 0 20px}',
     '.ca-gif-search input{flex:1;min-width:0;border:none!important;background:transparent!important;outline:none!important;color:inherit;font-family:inherit;font-size:16px}',
-    '.ca-gif-grid{columns:2;column-gap:8px}',
-    '.ca-gif-item{display:block;width:100%;border:none!important;background:rgba(127,127,127,.16);border-radius:14px;padding:0;margin:0 0 8px;cursor:pointer;overflow:hidden;break-inside:avoid}',
-    '.ca-gif-item img{width:100%;display:block;border-radius:14px}',
+    '.ca-gif-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}',
+    '.ca-gif-item{display:block;width:100%;aspect-ratio:4/3;border:none!important;background:rgba(127,127,127,.16);border-radius:14px;padding:0;margin:0;cursor:pointer;overflow:hidden}',
+    '.ca-gif-item img{width:100%;height:100%;object-fit:cover;display:block;border-radius:14px}',
     /* lista Bate-papo simples igual print (dono 26/12 01:09) */
     '.ca-dm-empty{display:flex;flex-direction:column;align-items:center;text-align:center;padding:110px 32px 40px;gap:10px}',
     '.ca-dm-empty svg{width:104px;height:104px;color:var(--text-primary,#fff);margin-bottom:22px}',
@@ -177,7 +184,7 @@
     '.ca-check-by{font-size:11.5px;opacity:.6;display:block}',
     /* sheet de anexos igual prints */
     '.ca-sheet-wrap{position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.28);backdrop-filter:blur(2px);display:flex;align-items:flex-end;justify-content:center}',
-    '.ca-sheet{width:min(560px,100%);max-height:92dvh;display:flex;flex-direction:column;background:#1c1c1e;color:#fff;border-radius:26px 26px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;animation:caUp .32s cubic-bezier(.32,.72,.24,1)}',
+    '.ca-sheet{width:min(560px,100%);max-height:92dvh;display:flex;flex-direction:column;background:var(--bg,#1c1c1e);color:var(--text-primary,#fff);border-radius:16px 16px 0 0;padding:8px 14px calc(12px + env(safe-area-inset-bottom));box-sizing:border-box;animation:caUp .32s cubic-bezier(.32,.72,.24,1)}',
     'html[data-theme="light"] .ca-sheet{background:#f4f4f6;color:#0f1419}',
     '@keyframes caUp{from{transform:translateY(46px);opacity:.4}to{transform:none;opacity:1}}',
     '.ca-sheet-grab{width:40px;height:5px;border-radius:99px;background:rgba(127,127,127,.55);margin:4px auto 8px}',
@@ -898,7 +905,7 @@
     comp.dataset.caDone = '1';
     imgBtn.className = 'ca-round ca-clip';
     imgBtn.innerHTML = ICON.plus;
-    imgBtn.setAttribute('aria-label', 'Mais opções');
+    imgBtn.setAttribute('aria-label', 'Anexos e reunião');
     imgBtn.addEventListener('click', function (e) {
       e.preventDefault(); e.stopImmediatePropagation();
       openPlusMenu(imgBtn);
@@ -993,7 +1000,7 @@
       var clip = document.createElement('button');
       clip.type = 'button';
       clip.className = 'ca-round ca-clip';
-      clip.setAttribute('aria-label', 'Mais opções');
+      clip.setAttribute('aria-label', 'Anexos e reunião');
       clip.innerHTML = ICON.plus;
       clip.addEventListener('click', function () {
         openPlusMenu(clip);
@@ -1782,13 +1789,12 @@
      Barra continua a mesma aprovada; so a abertura muda:
      Reuniao / Emoji / GIF / Carregar, subindo do botao. */
   function closePlusMenu() {
-    var m = document.querySelector('.ca-plus-menu');
-    if (m) {
-      /* fechamento intencional (item escolhido, clique fora,
-         toggle): o observer do dono1211 nao ressuscita este no */
+    /* Fecha de vez: remove TODOS os menus + do DOM (duplicado
+       atras de folha ressuscitava). Nenhum observer reanexa. */
+    document.querySelectorAll('.ca-plus-menu').forEach(function (m) {
       m.dataset.caClosedIntentional = '1';
       m.remove();
-    }
+    });
     document.removeEventListener('pointerdown', plusOutside, true);
   }
   function plusOutside(e) {
@@ -2137,7 +2143,7 @@
           items.map(function (it, i) {
             return '<button type="button" class="ca-gif-item" ' +
               'data-i="' + i + '" title="' + esc(it.name) + '">' +
-              '<img loading="lazy" src="' + esc(it.thumb || it.url) +
+              '<img loading="eager" decoding="async" src="' + esc(it.thumb || it.url) +
               '" alt="' + esc(it.name) +
               '" onerror="this.parentNode.remove()"></button>';
           }).join('') + '</div>';
@@ -2207,6 +2213,13 @@
       if (show) el.removeAttribute('data-ca-filter-hide');
       else el.setAttribute('data-ca-filter-hide', '1');
     });
+    pane.querySelectorAll('.ca-dm-request-row').forEach(function (el) {
+      var showReq = caDmFilter === 'tudo' ||
+        caDmFilter === 'conversas' ||
+        caDmFilter === 'solicitacoes';
+      if (showReq) el.removeAttribute('data-ca-filter-hide');
+      else el.setAttribute('data-ca-filter-hide', '1');
+    });
     pane.querySelectorAll('.fn-room-row').forEach(function (el) {
       var kind = el.dataset.fnRoomKind;
       var showRoom = caDmFilter === 'tudo' ||
@@ -2251,6 +2264,75 @@
       applyDmFilter(pane);
       enhanceDmListSimple();
     });
+  }
+  /* Solicitacao de DM (onda 2b): o bundle nao renderiza conversa
+     isRequest na lista de quem recebe — linha nossa, clique abre
+     a conversa (Aceitar/Recusar ja existem la dentro). */
+  var caReqAt = 0, caReqSig = '';
+  function loadDmRequests(pane) {
+    if (!token() || Date.now() - caReqAt < 8000) return;
+    caReqAt = Date.now();
+    api('/api/state').then(function (st) {
+      var meId = st.currentUserId || '';
+      var users = {};
+      (st.users || []).forEach(function (u) { users[u.id] = u; });
+      var reqs = (st.conversations || []).filter(function (c) {
+        return c && c.isRequest && c.requestForUserId === meId &&
+          (c.messages || []).length;
+      });
+      var sig = reqs.map(function (c) {
+        var last = c.messages[c.messages.length - 1] || {};
+        return c.id + ':' + (last.id || last.createdAt || '');
+      }).join('|');
+      var scroll = pane.querySelector('.x-dm-list-scroll');
+      if (!scroll) return;
+      var box = scroll.querySelector('.ca-dm-requests');
+      if (sig === caReqSig && box) { applyDmFilter(pane); return; }
+      caReqSig = sig;
+      if (!box) {
+        box = document.createElement('div');
+        box.className = 'ca-dm-requests';
+        scroll.insertBefore(box, scroll.firstChild);
+        box.addEventListener('click', function (e) {
+          var row = e.target.closest &&
+            e.target.closest('[data-ca-request]');
+          if (row) location.hash = '#messages/' +
+            encodeURIComponent(row.dataset.caRequest);
+        });
+      }
+      var GOLD = { scorp: 1, scorpe: 1, scorpsteps: 1, oscix: 1,
+        muforce: 1, italo: 1, italoo: 1, italoyy: 1 };
+      box.innerHTML = reqs.map(function (c) {
+        var otherId = (c.participantIds || []).filter(function (id) {
+          return id !== meId;
+        })[0];
+        var u = users[otherId] || {};
+        var last = c.messages[c.messages.length - 1] || {};
+        var seal = GOLD[String(u.username || '').toLowerCase()]
+          ? '#e2b719'
+          : (u.verified === 'blue' ? '#1d9bf0' : '');
+        var sealHtml = seal
+          ? '<svg width="16" height="16" viewBox="0 0 22 22" fill="' +
+            seal + '" aria-label="Verificado"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg>'
+          : '';
+        return '<button type="button" class="ca-dm-request-row" ' +
+          'data-ca-request="' + esc(c.id) + '">' +
+          '<img class="ca-dm-request-ava" alt="" src="' +
+            esc(u.avatar || './assets/default_avatar.svg') + '">' +
+          '<span class="ca-dm-request-main">' +
+            '<span class="ca-dm-request-name"><span>' +
+              esc(u.name || u.username || 'Pessoa') + '</span>' +
+              sealHtml + '</span>' +
+            '<span class="ca-dm-request-sub">@' +
+              esc(u.username || '') + ' · ' +
+              esc(String(last.text || 'Quer enviar uma mensagem')
+                .slice(0, 80)) + '</span></span>' +
+          '<span class="ca-dm-request-tag">Solicitação</span>' +
+          '</button>';
+      }).join('');
+      applyDmFilter(pane);
+      enhanceDmListSimple();
+    }).catch(function () {});
   }
   function enhanceDmListSimple() {
     var pane = document.querySelector('.x-dm-list-pane');
@@ -2306,10 +2388,11 @@
     if (host && !host.querySelector('input'))
       host.style.display = 'none';
     applyDmFilter(pane);
+    loadDmRequests(pane);
     /* vazio igual print: so sem conversa nenhuma na lista */
     var scroll = pane.querySelector('.x-dm-list-scroll');
     var visible = 0;
-    pane.querySelectorAll('.x-dm-conv-item, .fn-room-row')
+    pane.querySelectorAll('.x-dm-conv-item, .fn-room-row, .ca-dm-request-row')
       .forEach(function (el) {
         if (el.style.display !== 'none' &&
             !el.hasAttribute('data-ca-filter-hide')) visible++;
