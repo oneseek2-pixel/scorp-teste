@@ -132,6 +132,60 @@
       block.parentNode.insertBefore(item, block);
     });
   }
+  /* Aceitar/Recusar solicitacao persiste no servidor (onda 2c:
+     apos reload voltava Caixa vazia + Aceitar/Recusar). O bundle
+     so muda o estado local e o sync nao apagava o
+     requestForUserId antigo; recusar nem entrava no sync
+     (conversa some da lista local). Aqui o clique tambem grava
+     no servidor; o bundle segue cuidando da tela. */
+  function dmRequestConvId() {
+    var m = /^#messages\/([^/?#]+)/.exec(location.hash || '');
+    var seg = m ? decodeURIComponent(m[1]) : '';
+    try {
+      var st = JSON.parse(localStorage.getItem(
+        'x_complete_app_state_v1') || 'null');
+      var convs = (st && st.conversations) || [];
+      var byId = convs.filter(function (c) {
+        return c && String(c.id) === seg;
+      })[0];
+      if (byId) return byId.id;
+      var handle = seg.replace(/^@/, '').toLowerCase();
+      var user = ((st && st.users) || []).filter(function (u) {
+        return String(u.username || '').toLowerCase() === handle;
+      })[0];
+      if (user) {
+        var conv = convs.filter(function (c) {
+          return c && c.isRequest &&
+            (c.participantIds || []).indexOf(user.id) >= 0;
+        })[0];
+        if (conv) return conv.id;
+      }
+    } catch (e) {}
+    return seg && seg[0] !== '@' ? seg : '';
+  }
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest && e.target.closest(
+      '.x-dm-request-banner-actions button');
+    if (!btn) return;
+    var label = String(btn.textContent || '').trim();
+    var action = /^Aceitar$/i.test(label) ? 'accept'
+      : /^Recusar$/i.test(label) ? 'decline' : '';
+    if (!action) return;
+    var convId = dmRequestConvId();
+    if (!convId) return;
+    var tok = '';
+    try { tok = localStorage.getItem('scorp_auth_token_v1') || ''; }
+    catch (err) {}
+    fetch('https://scorp-teste-api.oneseek2.workers.dev' +
+      '/api/dm/request-action', {
+        method: 'POST', keepalive: true,
+        headers: { 'Content-Type': 'application/json',
+          Authorization: 'Bearer ' + tok },
+        body: JSON.stringify({ conversationId: convId,
+          action: action })
+      }).catch(function () {});
+  }, true);
+
   var obs = new MutationObserver(function () { injectReport(); });
   function start() {
     if (!document.body) return;

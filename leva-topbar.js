@@ -581,12 +581,9 @@
 
   /* ================= 8/9. 3 pontinhos e long-press ============ */
   function cleanOptions() {
-    document.querySelectorAll('.scorp-options-backdrop').forEach(
-      function (el) {
-        el.querySelectorAll(
-          '[class*="clone"], [class*="preview"], ' +
-          '[class*="peek"]').forEach(function (n) { n.remove(); });
-      });
+    /* Nao remover preview/clone de dentro da folha do bundle:
+       sao nos do React e a remocao da removeChild/tela em
+       branco ao fechar (onda 2c). */
     document.querySelectorAll('article.x-post-card').forEach(
       function (card) {
         if (card.style.transform) card.style.transform = '';

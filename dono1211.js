@@ -47,13 +47,27 @@
   function qa(s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); }
   function txt(el) { return (el && el.textContent || '').trim(); }
 
-  /* --- overlays nao sobrevivem a troca de rota; Escape fecha --- */
+  /* --- overlays nao sobrevivem a troca de rota; Escape fecha ---
+     Folha do bundle (.scorp-options-backdrop) e no do React:
+     remover da tela em branco com removeChild (onda 2c, Esc+
+     clique na folha do post). Fecha pelo caminho dele. */
+  function closeBundleSheet(e) {
+    var cancel = qa('.scorp-options-item, button', e).find(
+      function (b) { return /^Cancelar$/i.test(txt(b)); });
+    if (cancel) { cancel.click(); return; }
+    try {
+      e.dispatchEvent(new PointerEvent('pointerdown',
+        { bubbles: true }));
+    } catch (err) {}
+    e.click();
+  }
   function cleanOverlays() {
-    qa('.fn-ctx-backdrop,.ca-plus-menu,.scorp-options-backdrop').forEach(function (e) {
+    qa('.fn-ctx-backdrop,.ca-plus-menu').forEach(function (e) {
       /* fechamento intencional: observer do menu + nao ressuscita */
       if (e.classList.contains('ca-plus-menu')) e.dataset.caClosedIntentional = '1';
       e.remove();
     });
+    qa('.scorp-options-backdrop').forEach(closeBundleSheet);
   }
   window.addEventListener('hashchange', function () {
     cleanOverlays();

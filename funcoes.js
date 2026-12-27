@@ -5150,7 +5150,7 @@
     var title = kind === 'gold' ? 'Time da Scorp (Dourado)'
       : kind === 'gray' ? 'Conta oficial (Cinza)'
       : 'Conta verificada (Azul)';
-    return '<span class="x-verified-icon" title="' + title + '" data-verified="' +
+    return '<span class="x-verified-icon" data-fn-badge="1" title="' + title + '" data-verified="' +
       kind + '" style="display:inline-flex;flex:0 0 auto">' +
       '<svg viewBox="0 0 22 22" width="' + (size || 15) + '" height="' + (size || 15) +
       '" fill="' + color + '" aria-hidden="true"><path d="M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z"/></svg></span>';
@@ -5225,9 +5225,27 @@
      nome/@ aparece. Time dourado; Premium azul; empresa oficial
      mantem a cor do estado (dourado/cinza). */
   var verifiedMap = {}, verifiedMapAt = 0;
+  /* Contas que existem de verdade (onda 2c): @italoo esta na
+     lista do time mas nao existe no servidor — a pagina "Esta
+     conta nao existe" ganhava selo dourado solto. Selo/chip so
+     p/ conta existente; perfil aberto inexistente, nenhum. */
+  var knownHandles = {}, knownLoaded = false;
+  function noteKnownUsers(users) {
+    if (!Array.isArray(users) || !users.length) return false;
+    var changed = !knownLoaded;
+    users.forEach(function (u) {
+      if (u && u.username) {
+        var h = String(u.username).toLowerCase();
+        if (!knownHandles[h]) { knownHandles[h] = 1; changed = true; }
+      }
+    });
+    knownLoaded = true;
+    return changed;
+  }
   function refreshVerifiedMap() {
     try {
       var cached = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+      noteKnownUsers(cached && cached.users);
       (cached && cached.users || []).forEach(function (u) {
         if (u && u.username && u.verified && u.verified !== 'none')
           verifiedMap[String(u.username).toLowerCase()] = u.verified;
@@ -5236,7 +5254,7 @@
     if (Date.now() - verifiedMapAt < 30000) return;
     verifiedMapAt = Date.now();
     state(false).then(function (st) {
-      var changed = false;
+      var changed = noteKnownUsers(st.users);
       (st.users || []).forEach(function (u) {
         if (u && u.username && u.verified && u.verified !== 'none') {
           var h = String(u.username).toLowerCase();
@@ -5246,9 +5264,18 @@
       if (changed) fixVerifiedBadges();
     }).catch(function () {});
   }
+  function profileNotFoundPage() {
+    return document.querySelector(
+      'section[aria-label="Perfil não encontrado"]');
+  }
   function kindForHandle(h) {
     h = String(h || '').replace(/^@/, '').toLowerCase();
     if (!h) return '';
+    /* perfil aberto que nao existe: nenhum selo, de nenhuma cor */
+    var pm = /^#profile\/([\w.]+)/.exec(location.hash || '');
+    if (pm && pm[1].toLowerCase() === h &&
+        (profileNotFoundPage() ||
+         (knownLoaded && !knownHandles[h]))) return '';
     if (GOLD_HANDLES[h]) return 'gold';
     if (BLUE_HANDLES[h]) return 'blue';
     var v = verifiedMap[h];
@@ -5257,6 +5284,13 @@
   }
   function fixVerifiedBadges() {
     refreshVerifiedMap();
+    /* Conta inexistente: nenhum selo/chip solto na pagina (o
+       bundle nao pinta selo ali; o que houver foi injetado). */
+    var notFound = profileNotFoundPage();
+    if (notFound) notFound.querySelectorAll(
+      '.x-verified-icon[data-fn-badge], .d132-gold, ' +
+      '.d132-team-chip, .d432-fan')
+      .forEach(function (b) { b.remove(); });
     /* Demonstracao de selos (dono 00:14): na pagina Premium os
        modelos tem que mostrar cada cor — azul do assinante,
        dourado e cinza oficiais. A regra de conta (so @scorp/
@@ -5328,6 +5362,7 @@
       ', [class*="handle"], .fn-friend-who > span')
       .forEach(function (handleEl) {
         if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap, #scorp-funcoes-page .fn-emp')) return;
+        if (notFound && notFound.contains(handleEl)) return;
         var h = handleTextOf(handleEl).toLowerCase();
         var kind = kindForHandle(h);
         if (!kind) return;
@@ -5370,6 +5405,7 @@
     /* Superficies so com nome (DM, notificacoes, membros): link de
        perfil com nome visivel, sem @ e sem selo no bloco. */
     document.querySelectorAll('a[href*="#profile/"]').forEach(function (link) {
+      if (notFound && notFound.contains(link)) return;
       var m = String(link.getAttribute('href') || '').match(/#profile\/([\w.]+)/);
       if (!m) return;
       var kind = kindForHandle(m[1]);
@@ -5422,10 +5458,16 @@
       });
     badgeBoxes.forEach(function (icons) {
       if (icons.length < 2) return;
+      /* fica o selo do bundle (no do React); so removemos os
+         nossos injetados — remover no do React da removeChild */
       var keep = icons.filter(function (b) {
-        return b.classList.contains('x-verified-icon');
+        return !b.dataset.fnBadge &&
+          b.classList.contains('x-verified-icon');
       })[0] || icons[0];
-      icons.forEach(function (b) { if (b !== keep) b.remove(); });
+      icons.forEach(function (b) {
+        if (b !== keep && (b.dataset.fnBadge ||
+            b.classList.contains('d132-gold'))) b.remove();
+      });
     });
   }
   /* ---------- skeleton shimmer na abertura (dono 22:51) ----------
@@ -6450,7 +6492,8 @@
     relogio: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
     sino: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6 2 6H4s2-1 2-6"/><path d="M10 20a2 2 0 0 0 4 0"/></svg>',
     tema: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3" fill="currentColor"/><circle cx="12" cy="7.5" r="1.3" fill="currentColor"/><circle cx="15.5" cy="10" r="1.3" fill="currentColor"/><path d="M12 21c4 0 9-2.5 9-6"/></svg>',
-    apelido: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5Z"/></svg>'
+    apelido: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.8 2.8 0 1 1 4 4L8 20l-5 1 1-5Z"/></svg>',
+    oscix: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M6 18 18 6"/></svg>'
   };
   /* Denunciar/Bloquear acessiveis na DM (onda 2b): denuncia vai
      p/ Central (trust/reports); bloquear usa o fluxo do bundle
@@ -6577,6 +6620,8 @@
         '<button type="button" class="fn-dm-opt" data-dm-nick>' + DM_ICON.apelido +
           '<span>Apelido</span>' +
           '<span class="fn-dm-opt-val">' + esc(prefs.nickname || 'Definir') + '</span></button>' +
+        '<button type="button" class="fn-dm-opt" data-dm-oscix>' + DM_ICON.oscix +
+          '<span>Oscix<small>Abrir a IA da Scorp</small></span></button>' +
         '<button type="button" class="fn-dm-opt" data-dm-report-row>' + DM_ICON.mais +
           '<span>Denunciar @' + esc(handle) + '</span></button>' +
         '<button type="button" class="fn-dm-opt" data-dm-block-row ' +
@@ -6598,12 +6643,20 @@
             fn: function () {
               close(); location.hash = '#profile/' + handle;
             } },
+          { icon: CTX_ICON.more, label: 'Oscix',
+            fn: function () {
+              close(); location.hash = '#oscix';
+            } },
           { icon: CTX_ICON.more, label: 'Denunciar @' + handle,
             fn: function () { dmReport(handle); } },
           { icon: CTX_ICON.more, label: 'Bloquear @' + handle,
             danger: true, dividerBefore: true,
             fn: function () { dmBlockFlow(); } }
         ]);
+      });
+    page.querySelector('[data-dm-oscix]')
+      .addEventListener('click', function () {
+        close(); location.hash = '#oscix';
       });
     page.querySelector('[data-dm-report-row]')
       .addEventListener('click', function () { dmReport(handle); });
@@ -10748,62 +10801,88 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return all[key];
   }
   var ctxState = null;
+  var ctxSuppressPopUntil = 0;
   var fnHarvestBackdrop = null;
   var fnHarvestChosen = false;
+  /* Folha do bundle e no do React: NUNCA el.remove() nela (onda
+     2c: Esc+clique fechando a folha do post dava tela em branco
+     com removeChild — o React tentava remover o no ja removido
+     e a arvore caia). Fecha pelo caminho dele: Cancelar, ou
+     pointerdown+click no backdrop (click sozinho ele ignora). */
+  function closeBundleSheet(bd) {
+    if (!bd || !bd.isConnected) return;
+    var cancel = Array.prototype.slice.call(
+      bd.querySelectorAll('.scorp-options-item, button')).find(
+      function (b) {
+        return /^Cancelar$/i.test(String(b.textContent || '').trim());
+      });
+    if (cancel) { cancel.click(); return; }
+    try {
+      bd.dispatchEvent(new PointerEvent('pointerdown',
+        { bubbles: true }));
+    } catch (e) {}
+    bd.click();
+  }
   function cancelHarvest() {
     var bd = fnHarvestBackdrop;
     fnHarvestBackdrop = null;
     if (!bd || !bd.isConnected || fnHarvestChosen) return;
     bd.style.visibility = '';
     bd.style.pointerEvents = '';
-    var cancel = Array.prototype.slice.call(
-      bd.querySelectorAll('.scorp-options-item, button')).find(
-      function (b) {
-        return /^Cancelar$/i.test(String(b.textContent || '').trim());
-      });
-    if (cancel) cancel.click();
-    else bd.click();
-    setTimeout(function () { if (bd.isConnected) bd.remove(); }, 350);
+    closeBundleSheet(bd);
+    /* se a animacao de saida travar, pede de novo — sem remover */
+    setTimeout(function () {
+      if (bd.isConnected && !bd.classList.contains('is-closing'))
+        closeBundleSheet(bd);
+    }, 400);
   }
   function closeCtxMenu(viaPop, keepHarvest) {
     if (!keepHarvest) cancelHarvest();
-    var el = document.querySelector('.fn-ctx-backdrop');
+    var el = document.querySelector(
+      '.fn-ctx-backdrop:not(.fn-ctx-closing)');
     if (!el) return;
     var st = ctxState;
     ctxState = null;
     el.classList.add('fn-ctx-closing');
+    el.style.pointerEvents = 'none';
     setTimeout(function () { el.remove(); }, 160);
     if (st && st.returnFocus && st.returnFocus.focus) {
       try { st.returnFocus.focus({ preventScroll: true }); }
       catch (e) {}
     }
     if (st && st.pushed && !viaPop) {
-      st.suppressPop = true;
+      /* o popstate deste back nao pode fechar uma folha nova
+         aberta logo em seguida (Esc+clique rapido) */
+      ctxSuppressPopUntil = Date.now() + 600;
       try { history.back(); } catch (e) {}
     }
   }
   window.addEventListener('popstate', function () {
-    if (ctxState && ctxState.suppressPop) {
-      ctxState.suppressPop = false;
-      return;
-    }
-    if (document.querySelector('.fn-ctx-backdrop'))
+    if (Date.now() < ctxSuppressPopUntil) return;
+    if (document.querySelector(
+        '.fn-ctx-backdrop:not(.fn-ctx-closing)'))
       closeCtxMenu(true);
   });
   function openCtxMenu(title, items, anchor, previewEl, opts) {
     if (!items.length) { cancelHarvest(); return; }
     closeCtxMenu(true, true);
+    /* folha nossa ja fechando sai na hora (no nosso, seguro):
+       nunca duas folhas nem querySelector pegando a velha */
+    document.querySelectorAll('.fn-ctx-backdrop.fn-ctx-closing')
+      .forEach(function (el) { el.remove(); });
     /* O bundle tambem abre a folha dele no long-press de post:
-       a nossa substitui, sem duas folhas empilhadas. */
+       a nossa substitui, sem duas folhas empilhadas — fechando
+       pelo caminho do React, nunca removendo o no dele. */
     document.querySelectorAll('.scorp-options-backdrop')
       .forEach(function (el) {
-        if (!el.dataset.fnHarvest) el.remove();
+        if (!el.dataset.fnHarvest) closeBundleSheet(el);
       });
     setTimeout(function () {
-      if (document.querySelector('.fn-ctx-backdrop'))
+      if (document.querySelector(
+          '.fn-ctx-backdrop:not(.fn-ctx-closing)'))
         document.querySelectorAll('.scorp-options-backdrop')
           .forEach(function (el) {
-            if (!el.dataset.fnHarvest) el.remove();
+            if (!el.dataset.fnHarvest) closeBundleSheet(el);
           });
     }, 120);
     var backdrop = document.createElement('div');
@@ -11949,9 +12028,13 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   window.addEventListener('hashchange', function () {
     if (document.querySelector('.fn-ctx-backdrop'))
       closeCtxMenu(true);
+    /* folha do bundle fecha pelo React (removeChild se remover);
+       .lt-back/.fn-swipe-actions sao nossos, remocao segura */
     document.querySelectorAll(
-      '.scorp-options-backdrop:not([data-fn-harvest]), .lt-back, ' +
-      '.fn-swipe-actions').forEach(function (el) { el.remove(); });
+      '.scorp-options-backdrop:not([data-fn-harvest])')
+      .forEach(function (el) { closeBundleSheet(el); });
+    document.querySelectorAll('.lt-back, .fn-swipe-actions')
+      .forEach(function (el) { el.remove(); });
     if (swipeState) closeSwipe(false);
   });
   setInterval(function () {

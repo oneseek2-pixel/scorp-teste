@@ -361,12 +361,32 @@
     function close() {
       back.remove(); modal.remove();
       document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onOutside, true);
       window.removeEventListener('hashchange', close);
     }
     function onKey(e) {
       if (e.key === 'Escape') { e.preventDefault(); close(); }
     }
+    /* Tocar fora fecha (onda 2c: so o clique no backdrop nao
+       bastava — camada por cima comia o toque). Captura no
+       documento: fora do modal fecha, dentro nao mexe. O
+       pointerdown que abriu (chip) ja passou quando isto entra. */
+    function onOutside(e) {
+      if (modal.contains(e.target)) return;
+      e.stopPropagation();
+      /* o toque de fora so fecha: nao clica no que esta atras */
+      var swallow = function (ev) {
+        ev.stopPropagation(); ev.preventDefault();
+        document.removeEventListener('click', swallow, true);
+      };
+      document.addEventListener('click', swallow, true);
+      setTimeout(function () {
+        document.removeEventListener('click', swallow, true);
+      }, 400);
+      close();
+    }
     back.addEventListener('click', close);
+    document.addEventListener('pointerdown', onOutside, true);
     document.addEventListener('keydown', onKey, true);
     window.addEventListener('hashchange', close);
     modal.querySelectorAll('[data-fan="close"]').forEach(

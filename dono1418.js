@@ -121,7 +121,8 @@
       var t = (b.textContent || '').trim();
       if (t === 'Vídeos' ||
           b.getAttribute('aria-label') === 'Abrir página de Vídeos')
-        b.remove();
+        /* no do React: esconde, nao remove (removeChild) */
+        b.style.display = 'none';
     });
     /* Aba Curtos REMOVIDA do Explorar (print do dono 23:13, riscada
        de vermelho; substitui a regra anterior de Curtos visivel).

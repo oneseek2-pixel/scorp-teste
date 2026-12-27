@@ -41,6 +41,26 @@
     H + '.scorp-short-more-pill.is-active{background:#1d9bf0!important;' +
     'background-color:#1d9bf0!important;color:#fff!important}' +
     H + '.scorp-short-more-pill.is-active :is(span,svg){color:#fff!important}' +
+    /* onda 2c: o CSS inline pinta botao/span da folha de branco
+       (#f5f7fa) — no Branco Baixar/Avancar/Qualidade/Velocidade/
+       chips nao selecionados/Mais opcoes ficavam brancos no
+       branco. Texto/icone internos explicitos por tema. */
+    L + '.scorp-short-more-sheet :is(.scorp-short-more-row,' +
+    '.scorp-short-more-row-copy,.scorp-short-more-group-head,' +
+    '.scorp-short-more-pill:not(.is-active)){color:#0f1419!important;' +
+    '-webkit-text-fill-color:#0f1419!important}' +
+    L + '.scorp-short-more-sheet :is(.scorp-short-more-row,' +
+    '.scorp-short-more-group-head,.scorp-short-more-pill:not(.is-active)) ' +
+    ':is(span,strong,small,svg){color:#0f1419!important;' +
+    '-webkit-text-fill-color:#0f1419!important}' +
+    D + '.scorp-short-more-sheet :is(.scorp-short-more-row,' +
+    '.scorp-short-more-group-head,.scorp-short-more-pill:not(.is-active)) ' +
+    ':is(span,strong,small,svg){color:#fff!important}' +
+    P + '.scorp-short-more-sheet :is(.scorp-short-more-row,' +
+    '.scorp-short-more-group-head,.scorp-short-more-pill:not(.is-active)) ' +
+    ':is(span,strong,small,svg){color:#fff!important}' +
+    H + '.scorp-short-more-pill.is-active :is(span,svg){color:#fff!important;' +
+    '-webkit-text-fill-color:#fff!important}' +
     H + '.scorp-short-more-row{min-height:56px!important;align-items:center!important}' +
     D + '.scorp-mini-switch{background:rgba(255,255,255,.38)!important}' +
     P + '.scorp-mini-switch{background:rgba(255,255,255,.38)!important}' +
@@ -252,7 +272,25 @@
     H + '.fn-monet-btn{background:#d7dbdc!important;background-color:#d7dbdc!important;' +
     'color:#0f1419!important;font-weight:700!important}' +
     H + '.fn-monet-btn.fn-blue-btn,.fn-monet-btn.fn-monet-primary{' +
-    'background:#1d9bf0!important;background-color:#1d9bf0!important;color:#fff!important}';
+    'background:#1d9bf0!important;background-color:#1d9bf0!important;color:#fff!important}' +
+    /* ===== onda 2c: cinza claro nunca com texto branco =====
+       "Ver Premium e codigo de acesso" (Personalizar) e Cancelar
+       do Meu time: fundo #d7dbdc com texto escuro, nos 3 temas
+       (regra botao cinza leve). Selecionado segue azul/branco. */
+    H + '.fn-pers .fn-pers-opt:not([aria-pressed="true"]){' +
+    'background:#d7dbdc!important;background-color:#d7dbdc!important;' +
+    'color:#0f1419!important;-webkit-text-fill-color:#0f1419!important}' +
+    H + '.fn-pers .fn-pers-opt:not([aria-pressed="true"]) :is(span,svg){' +
+    'color:#0f1419!important;-webkit-text-fill-color:#0f1419!important}' +
+    H + '.fn-pers .fn-pers-opt[aria-pressed="true"]{' +
+    'background:#1d9bf0!important;background-color:#1d9bf0!important;' +
+    'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
+    H + '.d432-fan-row button:not(.primary){background:#d7dbdc!important;' +
+    'background-color:#d7dbdc!important;color:#0f1419!important;' +
+    '-webkit-text-fill-color:#0f1419!important}' +
+    H + '.d432-fan-row button.primary{background:#1d9bf0!important;' +
+    'background-color:#1d9bf0!important;color:#fff!important;' +
+    '-webkit-text-fill-color:#fff!important}';
   document.head.appendChild(css);
 
   /* ===== JS ===== */
