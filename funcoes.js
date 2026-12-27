@@ -5208,6 +5208,11 @@
     if (panel.querySelector('article, [data-post-id], .x-post, .x-tweet')) {
       fnSkelDone = true; return;
     }
+    /* Estado vazio ja pintado (cache/reload) nao vira skeleton:
+       .fn-skel-on esconderia o bem-vindo e o feed pareceria travado */
+    if (panel.querySelector('[data-testid="scorp-empty-feed"]')) {
+      fnSkelDone = true; return;
+    }
     panel.insertAdjacentHTML('afterbegin', feedSkeletonHtml());
     panel.classList.add('fn-skel-on');
     fnSkelAt = Date.now();

@@ -180,48 +180,110 @@
     });
   }
 
-  /* ===== home presa em Atualizando: teto + tentar de novo ===== */
+  /* ===== home: feed vazio fecha limpo; retry so sem state =====
+     Causa raiz (QA ao vivo 21:38): o teto antigo de 6s disparava
+     "Feed demorando" sem saber se /api/state tinha chegado; com
+     state lento ou bundle preso no skeleton de um feed legitimamente
+     vazio (0 posts exibiveis), o retry ficava na tela. Agora o
+     watchdog sabe se o state chegou: chegou e nao ha post nem
+     estado vazio => fecha limpo com o bem-vindo; retry so quando
+     o state nao chegou (rede/servidor), depois de 12s. */
   var homeSince = Date.now();
+  var stateOkAt = 0, stateFailAt = 0;
+  var prevFetch = window.fetch;
+  if (prevFetch && !window.__D1418_FETCH__) {
+    window.__D1418_FETCH__ = true;
+    window.fetch = function (input, init) {
+      var url = typeof input === 'string' ? input
+        : (input && input.url) || '';
+      var isState = /\/api\/state(\?|$)/.test(url);
+      var p = prevFetch.apply(this, arguments);
+      if (isState && p && p.then) {
+        p.then(function (res) {
+          if (res && res.ok) stateOkAt = Date.now();
+          else stateFailAt = Date.now();
+        }, function () { stateFailAt = Date.now(); });
+      }
+      return p;
+    };
+  }
   window.addEventListener('hashchange', function () {
     homeSince = Date.now();
     var r = document.querySelector('.d1418-retry');
     if (r) r.remove();
   });
+  function clearSkeletons() {
+    document.querySelectorAll('.fn-skel,.scorp-skeleton-list')
+      .forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.fn-skel-on').forEach(function (el) {
+      el.classList.remove('fn-skel-on');
+    });
+  }
+  function showCleanEmpty(panel) {
+    if (!panel || panel.querySelector('[data-d1418-empty]')) return;
+    var box = document.createElement('div');
+    box.className = 'x-home-empty';
+    box.setAttribute('data-testid', 'scorp-empty-feed');
+    box.setAttribute('data-d1418-empty', '1');
+    box.innerHTML = logged()
+      ? '<h2 class="x-home-empty-title">' +
+        'Seu feed está pronto para posts reais</h2>' +
+        '<p class="x-home-empty-desc">Ainda não há publicações ' +
+        'para mostrar aqui.</p>'
+      : '<h2 class="x-home-empty-title">Bem-vindo ao Scorp</h2>' +
+        '<p class="x-home-empty-desc">Crie sua conta com @ ' +
+        'exclusivo ou faça login para publicar e interagir.</p>' +
+        '<div class="x-home-empty-actions">' +
+        '<button type="button" class="x-btn x-btn-primary" ' +
+        'data-d1418-signup2>Criar conta</button>' +
+        '<button type="button" class="x-btn x-btn-outline" ' +
+        'data-d1418-login2>Entrar</button></div>';
+    box.addEventListener('click', function (e) {
+      if (e.target.closest('[data-d1418-signup2]'))
+        location.hash = '#signup';
+      else if (e.target.closest('[data-d1418-login2]'))
+        location.hash = '#login';
+    });
+    panel.appendChild(box);
+  }
   function homeWatchdog() {
     if (!/^#(home)?$/.test(location.hash || '#home')) return;
     var panel = document.getElementById('home-feed-panel');
-    var arts = document.querySelectorAll('article').length;
-    if (arts > 0) {
+    if (!panel) return;
+    var arts = panel.querySelectorAll('article.x-post-card').length;
+    var empty = panel.querySelector('[data-testid="scorp-empty-feed"]');
+    if (arts > 0 || empty) {
       var r = document.querySelector('.d1418-retry');
       if (r) r.remove();
+      if (arts > 0) {
+        var mine = panel.querySelector('[data-d1418-empty]');
+        if (mine) mine.remove();
+      }
+      /* estado vazio nao fica escondido atras de skeleton */
+      if (empty && document.querySelector('.fn-skel-on')) clearSkeletons();
       return;
     }
-    if (Date.now() - homeSince < 6000) return;
-    /* feed vazio de verdade (estado vazio/bem-vindo na tela) nao e
-       travamento: sem skeleton e com conteudo, nao mostra retry */
-    if (document.querySelector('[data-testid="scorp-empty-feed"]')) {
-      var r3 = document.querySelector('.d1418-retry');
-      if (r3) r3.remove();
-      return;
-    }
-    var loading = document.querySelector('.fn-skel,.scorp-skeleton-list');
-    var hostText = panel ? (panel.innerText || '').trim() : '';
-    if (!loading && hostText.length > 20) {
+    var elapsed = Date.now() - homeSince;
+    /* state chegou e o bundle segue no skeleton: feed vazio de
+       verdade, fecha limpo rapido sem "Feed demorando" */
+    if (stateOkAt && elapsed > 2500) {
+      clearSkeletons();
       var r2 = document.querySelector('.d1418-retry');
       if (r2) r2.remove();
+      showCleanEmpty(panel);
       return;
     }
-    /* skeleton nao fica alem do teto */
-    document.querySelectorAll('.fn-skel')
-      .forEach(function (el) { el.remove(); });
-    var host = panel || document.querySelector('main') || document.body;
-    if (host && !document.querySelector('.d1418-retry')) {
-      var b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'd1418-retry';
-      b.textContent = 'Feed demorando — tentar de novo';
-      b.addEventListener('click', function () { location.reload(); });
-      host.appendChild(b);
+    /* retry so quando o state nao chegou: rede/servidor fora */
+    if (!stateOkAt && elapsed > 12000) {
+      clearSkeletons();
+      if (!document.querySelector('.d1418-retry')) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'd1418-retry';
+        b.textContent = 'Feed demorando — tentar de novo';
+        b.addEventListener('click', function () { location.reload(); });
+        panel.appendChild(b);
+      }
     }
   }
 
