@@ -123,6 +123,72 @@
     '.fn-friend-act[data-friend-act="repost"].is-on{color:#00ba7c}' +
     '@media (max-width:480px){.fn-friend-text,.fn-friend-media{margin-left:0}' +
     '.fn-friend-actions{margin-left:-8px}}';
+
+  /* ===== Superficies consistentes + Configuracoes alinhada
+     (dono 27/12 13:23: cores desencontradas no Cinza escuro,
+     menu num tom e fundo em outro, Configuracoes cortada) =====
+     Escala unica por tema: fundo -> elevado (menu, cartoes,
+     secoes) -> modal. Menu lateral elevado, scrim leve (o fundo
+     atras nao vira outro tema). */
+  var L = 'html[data-theme="light"]' + N + ' ';
+  css.textContent +=
+    'html[data-theme="dim"]' + N + N + ' .x-mobile-drawer{background-color:#2f333a!important}' +
+    'html[data-theme="lights-out"]' + N + N + ' .x-mobile-drawer{background-color:#0d0e10!important}' +
+    'html[data-theme="light"]' + N + N + ' .x-mobile-drawer{background-color:#fff!important}' +
+    'html' + N + ' .x-mobile-drawer-scrim{' +
+    'background:rgba(0,0,0,.18)!important}' +
+    L + '.x-mobile-drawer-scrim{background:rgba(15,20,25,.25)!important}' +
+    /* Branco: mesma escala (fundo branco, elevado cinza leve) */
+    L + 'body,' + L + '#root{background-color:#fff!important;color:#0f1419!important}' +
+    L + SURF + '{background-color:#fff!important}' +
+    L + ELEV + '{background-color:#f7f9fa!important}' +
+    L + MODAL + '{background-color:#fff!important;color:#0f1419!important}' +
+    /* secao de Configuracoes: cartao arredondado, grupo sem
+       segundo fundo por cima do cartao */
+    'html' + N + ' .sr-set-section{border-radius:16px!important;' +
+    'overflow:hidden!important;margin:14px 0!important}' +
+    'html' + N + ' .sr-set-section .delta-set-group{' +
+    'background:transparent!important}' +
+    'html' + N + ' .delta-set-section-label{padding:14px 16px 4px!important;' +
+    'margin:0!important}' +
+    /* linhas: icone alinhado ao titulo, titulo/subtitulo inteiros,
+       valor e seta no lugar, nada cortado nem sobreposto */
+    'html' + N + ' .delta-set-row{display:flex!important;' +
+    'align-items:flex-start!important;gap:14px!important;' +
+    'width:100%!important;min-height:64px!important;' +
+    'padding:12px 16px!important;text-align:left!important;' +
+    'box-sizing:border-box!important}' +
+    'html' + N + ' .delta-set-row-icon{flex:0 0 32px!important;' +
+    'width:32px!important;height:32px!important;margin-top:1px!important;' +
+    'display:flex!important;align-items:center!important;' +
+    'justify-content:center!important}' +
+    'html' + N + ' .delta-set-row-body{flex:1 1 auto!important;' +
+    'min-width:0!important;display:flex!important;' +
+    'flex-direction:column!important;gap:2px!important}' +
+    'html' + N + ' .delta-set-row-title{display:block!important;' +
+    'line-height:1.3!important;white-space:normal!important;' +
+    'overflow:visible!important}' +
+    'html' + N + ' .delta-set-row-sub{display:block!important;' +
+    'line-height:1.35!important;white-space:normal!important;' +
+    'overflow:visible!important}' +
+    'html' + N + ' .delta-set-row-pill{flex:0 0 auto!important;' +
+    'align-self:center!important;white-space:nowrap!important;' +
+    'margin-left:auto!important}' +
+    'html' + N + ' .delta-set-row>svg{flex:0 0 auto!important;' +
+    'align-self:center!important}' +
+    /* cartao do perfil em Configuracoes: nome inteiro, sem corte */
+    'html' + N + ' .delta-set-profile-card{display:flex!important;' +
+    'align-items:center!important;gap:12px!important;width:100%!important;' +
+    'padding:12px 16px!important;box-sizing:border-box!important}' +
+    'html' + N + ' .delta-set-profile-info{flex:1 1 auto!important;' +
+    'min-width:0!important;display:flex!important;' +
+    'flex-direction:column!important;gap:2px!important}' +
+    'html' + N + ' .delta-set-profile-info strong{display:flex!important;' +
+    'align-items:center!important;gap:5px!important;line-height:1.3!important;' +
+    'white-space:normal!important;overflow:visible!important}' +
+    'html' + N + ' .delta-set-header-text{background:transparent!important}' +
+    'html' + N + ' .delta-set-profile-info span{line-height:1.35!important;' +
+    'white-space:normal!important;overflow:visible!important}';
   document.head.appendChild(css);
   /* Troca imediata dos tres temas: clique aplica na hora (o bundle
      as vezes so aplicava no reload). */

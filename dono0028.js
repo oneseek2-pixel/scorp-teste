@@ -524,7 +524,6 @@
     'font-family:inherit!important}' +
     HL + '.d132-team-chip{color:#8a6508!important;background:rgba(227,179,65,.20)!important}' +
     H + '.d132-team-chip svg{width:15px!important;height:15px!important}' +
-    H + '.d132-gold{display:inline-flex!important;align-items:center!important;margin-left:5px!important;vertical-align:-3px!important}' +
     /* --- folha de opcoes do post: desce ate o fim, com alca --- */
     H + '.fn-ctx-menu{overflow-y:auto!important;overflow-x:hidden!important;' +
     'overscroll-behavior:contain!important;-webkit-overflow-scrolling:touch!important;' +
@@ -566,30 +565,15 @@
     return h ? handleOf(h).split(/\s/)[0] : '';
   }
   function enhanceProfile() {
+    /* Selo: fonte unica em funcoes.js (time dourado, Premium azul,
+       um por nome). Aqui so o chip "Time Scorp" — injetar/converter
+       selo nesta camada duplicava o dourado (prints 27/12 13:23). */
     var page = document.querySelector('.x-m4a-profile-page');
     if (!page) return;
     var who = profileHandle();
     var details = page.querySelector('.x-profile-details');
     var chip = page.querySelector('.d132-team-chip');
     if (!TEAM_SET[who]) { if (chip) chip.remove(); return; }
-    var nameRow = page.querySelector('.x-m4a-profile-name-row');
-    var blue = nameRow && nameRow.querySelector(
-      '[data-verified="blue"]');
-    if (blue) {
-      /* converte o selo existente: nada de azul + dourado juntos */
-      blue.setAttribute('data-verified', 'gold');
-      blue.title = 'Time da Scorp (Dourado)';
-      blue.querySelectorAll('svg,path').forEach(function (n) {
-        n.style.fill = '#e3b341';
-      });
-    } else if (nameRow && !nameRow.querySelector(
-        '[data-verified="gold"],.d132-gold')) {
-      var g = document.createElement('span');
-      g.className = 'd132-gold';
-      g.title = 'Time da Scorp (Dourado)';
-      g.innerHTML = GOLD;
-      nameRow.appendChild(g);
-    }
     if (details && !chip) {
       chip = document.createElement('button');
       chip.type = 'button';
@@ -604,21 +588,6 @@
         handle.parentNode.insertBefore(chip, handle.nextSibling);
       } else details.appendChild(chip);
     }
-  }
-  function enhancePosts() {
-    document.querySelectorAll('article.x-post-card').forEach(function (card) {
-      var h = handleOf(card.querySelector('.x-post-handle'));
-      if (!TEAM_SET[h]) return;
-      var author = card.querySelector('.x-post-author-btn');
-      if (!author || author.parentNode.querySelector(
-          '[data-verified="gold"],[data-verified="blue"],.d132-gold'))
-        return;
-      var g = document.createElement('span');
-      g.className = 'd132-gold';
-      g.title = 'Time da Scorp (Dourado)';
-      g.innerHTML = GOLD;
-      author.parentNode.insertBefore(g, author.nextSibling);
-    });
   }
   /* Fundo da conversa continuo: o papel de parede vivia so na
      area das mensagens e sobrava faixa preta atras das pilulas
@@ -666,31 +635,8 @@
       });
     });
   }
-  /* Selo azul de conta do time vira dourado onde o bundle nao
-     usa a lista (cabecalho da DM, topo do perfil). */
-  function goldifyBadges() {
-    document.querySelectorAll(
-      '.x-dm-chat-header,.x-dm-thread-intro,' +
-      '.scorp-profile-sticky,article.x-post-card'
-    ).forEach(function (root) {
-      var text = String(root.textContent || '');
-      /* texto cola no handle ("@italoyyCriptografada"): casa
-         direto com a lista do time, maior primeiro */
-      var m = /@(italoyy|italoo|scorpsteps|scorpe|scorp|oscix|muforce|italo)(?![a-z0-9_])/
-        .exec(text);
-      if (!m) return;
-      root.querySelectorAll('[data-verified="blue"]').forEach(
-        function (icon) {
-          icon.setAttribute('data-verified', 'gold');
-          icon.title = 'Time da Scorp (Dourado)';
-          icon.querySelectorAll('svg,path').forEach(function (n) {
-            n.style.fill = '#e3b341';
-          });
-        });
-    });
-  }
   function tick() {
-    enhanceProfile(); enhancePosts(); spreadWall(); goldifyBadges();
+    enhanceProfile(); spreadWall();
   }
   var mo = new MutationObserver(tick);
   function start() {

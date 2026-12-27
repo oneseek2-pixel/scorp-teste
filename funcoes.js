@@ -1557,7 +1557,7 @@
       var feedItems = [
         ['Seu feed', 'Posts reais de contas reais, com números reais. Sem bot fingindo ser gente para inflar curtida e seguidor.'],
         ['Seguindo', 'Só quem você segue. Se quer ver uma pessoa sempre, siga ela e use esta aba.'],
-        ['Selo de humano real', 'Selo roxo simples para humano real confirmado. Azul é Premium/verificado; dourado é só @scorp, @oscix e empresa Premium.'],
+        ['Selo de humano real', 'Selo roxo simples para humano real confirmado. Azul é Premium/verificado; dourado é o time da Scorp e empresa Premium.'],
         ['Você no controle', 'Seguir, deixar de seguir, silenciar e bloquear mudam o que aparece para você. Configurações guarda tema, cor de destaque e acessibilidade.'],
         ['Sem número inventado', 'Contas, posts e status vêm do servidor. Se algo está em teste, a tela diz que está em teste.']];
       body = '<div class="fn-emp">' +
@@ -1577,7 +1577,7 @@
         ['Como entro na Scorp?',
          'Toque em Entrar ou Criar conta na página inicial. Contas antigas da produção pausada não existem neste ambiente: crie uma conta nova aqui.'],
         ['O que é o selo azul e o dourado?',
-         'Azul é Premium e contas verificadas. Dourado é só @scorp, @oscix e empresa com Empresarial Premium.'],
+         'Azul é Premium e contas verificadas. Dourado é o time da plataforma Scorp e empresa com Empresarial Premium.'],
         ['Como ganho dinheiro como criador?',
          'Com Premium ativo, publique conteúdo original e envie para revisão no Creator Studio. Publicação aprovada credita R$ 0,54 na Carteira. No teste, nenhum Pix real sai ainda.'],
         ['Como ativo o Premium?',
@@ -2357,7 +2357,9 @@
       esc(a.handle.replace(/^@/, '')) + '" aria-label="Ver perfil de ' +
       esc(a.handle) + '"><img src="' + esc(a.avatar) + '" alt="" width="40" ' +
       'height="40" onerror="this.src=\'./assets/default_avatar.svg\'"></button>' +
-      '<div class="fn-friend-who"><strong>' + esc(a.name) + '</strong>' +
+      '<div class="fn-friend-who"><strong>' + esc(a.name) +
+      (kindForHandle(a.handle) ? ' ' + verifiedSvg(kindForHandle(a.handle), 16) : '') +
+      '</strong>' +
       '<span>' + esc(a.handle) + ' · ' + esc(fnRelTime(p.createdAt)) + '</span></div></div>' +
       (p.content ? '<p class="x-post-text fn-friend-text">' +
         esc(p.content) + '</p>' : '') + mediaHtml +
@@ -3538,8 +3540,8 @@
     'comunidades, listas, mensagens diretas, notificações, busca e Assuntos',
     'do momento. Premium é por código de uso único (30 dias, selo azul), não é',
     'assinatura comprada. S9 é a área de gorjetas para criadores. Perfis',
-    'só @scorp e @oscix têm selo dourado, @italo e demais verificados têm',
-    'selo azul, e os oficiais são afiliados entre si; @scorp é a conta da',
+    'o time da plataforma (@scorp, @oscix, @muforce e o dono) tem selo',
+    'dourado, Premium tem selo azul; @scorp é a conta da',
     'plataforma, @muforce é o bot oficial de notícias/memes e @oscix é você.',
     'Agentes e Skills de pesquisa são criados pelo usuário na sua página.',
     'Responda em português brasileiro, tom direto, humano e minimalista:',
@@ -3851,7 +3853,7 @@
       return 'A Scorp é a rede social do Italo: feed "Seu feed" e "Seguindo", ' +
         'posts, vídeos curtos, artigos, Spaces, comunidades e mensagens. ' +
         'Premium é por código de uso único, S9 é gorjeta para criadores e ' +
-        'só @scorp e eu temos selo dourado e o @italo tem selo azul. Eu sou o Oscix.';
+        'o time da Scorp tem selo dourado e Premium tem selo azul. Eu sou o Oscix.';
     return null;
   }
   function oscixLooksFactual(q) {
@@ -5058,18 +5060,22 @@
     setTimeout(function () { clearInterval(watch); }, 120000);
   }, true);
 
-  /* ---------- video citado + link de video + selos (dono, 19:06/19:09) ----------
-     Correcao de funcao na camada, sem redesenhar: reusa x-quote-card /
-     scorp-link-card do bundle. Selo (dono 22:50): SO @scorp e @oscix
-     DOURADO; @italo/@italoe/@muforce e demais verificados AZUL; nunca
-     os dois; nada de selo de empresa em conta comum. Afiliacao entre
-     oficiais continua (shim), so a cor muda. */
-  var GOLD_HANDLES = { scorp: 1, oscix: 1 };
-  var BLUE_HANDLES = { italoe: 1, italo: 1, muforce: 1 };
+  /* ---------- video citado + link de video + selos ----------
+     FONTE UNICA da verdade do selo (dono 27/12 13:23, prints:
+     dois dourados no feed/perfil e azul no menu/fullscreen/
+     Configuracoes). Time da plataforma = DOURADO unico em toda
+     tela (mesmo conjunto do bundle); Premium comum = AZUL unico;
+     conta comum = nenhum. Nenhuma outra camada injeta/converte
+     selo: dono0028 so poe o chip "Time Scorp". Um selo por nome. */
+  var GOLD_HANDLES = { scorp: 1, scorpe: 1, scorpsteps: 1, oscix: 1,
+    muforce: 1, italo: 1, italoo: 1, italoyy: 1 };
+  var BLUE_HANDLES = {};
   var VERIFIED_PATH = 'M20.396 11c-.018-.646-.215-1.275-.57-1.816-.354-.54-.852-.972-1.438-1.246.223-.607.27-1.264.14-1.897-.131-.634-.437-1.218-.882-1.687-.47-.445-1.053-.75-1.687-.882-.633-.13-1.29-.083-1.897.14-.273-.587-.704-1.086-1.245-1.44S11.647 1.62 11 1.604c-.646.017-1.273.213-1.813.568s-.969.854-1.24 1.44c-.608-.223-1.267-.272-1.902-.14-.635.13-1.22.436-1.69.882-.445.47-.749 1.055-.878 1.688-.13.633-.08 1.29.144 1.896-.587.274-1.087.705-1.443 1.245-.356.54-.555 1.17-.574 1.817.02.647.218 1.276.574 1.817.356.54.856.972 1.443 1.245-.224.606-.274 1.263-.144 1.896.13.634.433 1.218.877 1.688.47.443 1.054.747 1.687.878.633.132 1.29.084 1.897-.136.274.586.705 1.084 1.246 1.439.54.354 1.17.551 1.816.569.647-.016 1.276-.213 1.817-.567s.972-.854 1.245-1.44c.604.239 1.266.296 1.903.164.636-.132 1.22-.447 1.68-.907.46-.46.776-1.044.908-1.681s.075-1.299-.165-1.903c.586-.274 1.084-.705 1.439-1.246.354-.54.551-1.17.569-1.816zM9.662 14.85l-3.429-3.428 1.293-1.302 2.072 2.072 4.4-4.794 1.347 1.246z';
   function verifiedSvg(kind, size) {
-    var color = kind === 'gold' ? '#e2b719' : '#1d9bf0';
-    var title = kind === 'gold' ? 'Perfil oficial da Scorp (Dourado)'
+    var color = kind === 'gold' ? '#e2b719'
+      : kind === 'gray' ? '#829aab' : '#1d9bf0';
+    var title = kind === 'gold' ? 'Time da Scorp (Dourado)'
+      : kind === 'gray' ? 'Conta oficial (Cinza)'
       : 'Conta verificada (Azul)';
     return '<span class="x-verified-icon" title="' + title + '" data-verified="' +
       kind + '" style="display:inline-flex;flex:0 0 auto">' +
@@ -5080,12 +5086,12 @@
     var h = String(handle || '').replace(/^@/, '').toLowerCase();
     if (GOLD_HANDLES[h]) return 'gold';
     if (BLUE_HANDLES[h]) return 'blue';
-    /* Dourado SO com @scorp/@oscix confirmado (dono 22:57: mesma
-       conta azul numa parte e dourada em outra). Selo dourado/cinza
-       sem @ dourado confirmado e azul — a deteccao do @ do autor
-       (handleNearBadge) cobre cabecalho/perfil/link, nunca mencao. */
-    if (current === 'gold' || current === 'gray' || current === 'blue')
-      return 'blue';
+    /* Sem @ detectado (fullscreen, menu, Configuracoes): a cor que
+       o bundle pintou manda — nunca rebaixar dourado p/ azul, era
+       isso que deixava a mesma conta azul numa tela e dourada
+       em outra (prints 13:22/13:23). */
+    if (current === 'gold' || current === 'gray' ||
+        current === 'blue' || current === 'purple') return current;
     return current;
   }
   var HANDLE_SEL = '.x-post-handle, .scorp-detail-author-handle, ' +
@@ -5120,6 +5126,17 @@
         if (lm) return lm[1];
       }
     }
+    /* Superficies de cabecalho sem elemento de handle exato
+       (menu lateral, Configuracoes, DM, fullscreen): o @ no texto
+       do bloco e o dono da tela, nunca mencao de post. */
+    node = el;
+    for (depth = 0; node && depth < 7; depth++, node = node.parentElement) {
+      if (!node.className || typeof node.className !== 'string') continue;
+      if (/drawer|set-profile|settings|dm-chat-header|dm-thread|short|fullscreen|lightbox|profile-name|friend-head/.test(node.className)) {
+        var tm = String(node.textContent || '').match(/@([A-Za-z0-9_.]+)/);
+        if (tm) return tm[1];
+      }
+    }
     /* Cabecalho do perfil aberto: hash manda, mas nunca dentro de
        post/comentario (autor ali e outra pessoa). */
     if (el.closest && !el.closest('article') &&
@@ -5132,8 +5149,8 @@
     return '';
   }
   /* Mapa de verificados do estado: selo em TODA superficie onde
-     nome/@ aparece, nao so nas contas garantidas. Dourado so
-     @scorp/@oscix; qualquer outro verificado vira azul. */
+     nome/@ aparece. Time dourado; Premium azul; empresa oficial
+     mantem a cor do estado (dourado/cinza). */
   var verifiedMap = {}, verifiedMapAt = 0;
   function refreshVerifiedMap() {
     try {
@@ -5162,7 +5179,7 @@
     if (GOLD_HANDLES[h]) return 'gold';
     if (BLUE_HANDLES[h]) return 'blue';
     var v = verifiedMap[h];
-    if (v === 'gold' || v === 'gray' || v === 'blue') return 'blue';
+    if (v === 'gold' || v === 'gray' || v === 'blue') return v;
     return '';
   }
   function fixVerifiedBadges() {
@@ -5212,7 +5229,8 @@
         if (hk) kind = hk; else return;
       }
       b.dataset.verified = kind;
-      b.title = kind === 'gold' ? 'Perfil oficial da Scorp (Dourado)'
+      b.title = kind === 'gold' ? 'Time da Scorp (Dourado)'
+        : kind === 'gray' ? 'Conta oficial (Cinza)'
         : 'Conta verificada (Azul)';
       var svg = b.querySelector('svg');
       if (svg) {
@@ -5223,13 +5241,18 @@
           svg.innerHTML = '<path d="' + VERIFIED_PATH + '"/>';
         }
         svg.setAttribute('width', '16'); svg.setAttribute('height', '16');
-        svg.setAttribute('fill', kind === 'gold' ? '#e2b719' : '#1d9bf0');
+        svg.setAttribute('fill', kind === 'gold' ? '#e2b719'
+          : kind === 'gray' ? '#829aab' : '#1d9bf0');
+        svg.querySelectorAll('path').forEach(function (p) {
+          p.style.fill = '';
+        });
       }
     });
     /* Injecao onde o bundle nao mostra (busca/DM/menu/notificacoes/
        comentarios/comunidades/listas/citados/afiliados): elemento de
        handle de verdade (texto exato @conta, nao mencao em texto). */
-    document.querySelectorAll(HANDLE_SEL + ', [class*="handle"]')
+    document.querySelectorAll(HANDLE_SEL +
+      ', [class*="handle"], .fn-friend-who > span')
       .forEach(function (handleEl) {
         if (handleEl.closest('#scorp-funcoes-page .fn-oscix-wrap, #scorp-funcoes-page .fn-emp')) return;
         var h = handleTextOf(handleEl).toLowerCase();
@@ -5241,7 +5264,7 @@
         if (handleEl.tagName === 'BUTTON' || handleEl.tagName === 'A') {
           var author = handleEl.closest('.x-post-author, .x-post-header') ||
             handleEl.parentElement;
-          if (!author || author.querySelector('.x-verified-icon')) return;
+          if (!author || author.querySelector('.x-verified-icon, .d132-gold')) return;
           var nameSpan = author.querySelector('.x-post-name');
           if (nameSpan) {
             var anchor = nameSpan.closest('button') || nameSpan;
@@ -5253,10 +5276,10 @@
         }
         var row = handleEl.parentElement;
         if (!row) return;
-        if (row.querySelector('.x-verified-icon')) return;
+        if (row.querySelector('.x-verified-icon, .d132-gold')) return;
         var grand = row.parentElement;
         if (grand && grand.querySelectorAll(HANDLE_SEL).length === 1 &&
-            grand.querySelector('.x-verified-icon')) return;
+            grand.querySelector('.x-verified-icon, .d132-gold')) return;
         var nameEl = handleEl.previousElementSibling;
         if (!nameEl || !String(nameEl.textContent || '').trim() ||
             nameEl.querySelector('.x-verified-icon') || handleTextOf(nameEl)) {
@@ -5282,14 +5305,14 @@
       if (!text || /^@/.test(text) || text.length > 60) return;
       if (link.querySelector('.x-verified-icon, img')) return;
       var block = link.parentElement;
-      if (block && block.querySelector('.x-verified-icon')) return;
+      if (block && block.querySelector('.x-verified-icon, .d132-gold')) return;
       link.insertAdjacentHTML('beforeend', ' ' + verifiedSvg(kind, 16));
     });
     /* Perfil (dono 23:25): selo ao lado do nome sempre que a conta
        e verificada, tenha Premium ou nao; a chamada de Premium
        nao ocupa esse lugar (escondida no CSS). */
     document.querySelectorAll('.x-m4a-profile-name-row').forEach(function (row) {
-      if (row.querySelector('.x-verified-icon')) return;
+      if (row.querySelector('.x-verified-icon, .d132-gold')) return;
       var details = row.closest('.x-profile-details') || row.parentElement;
       var handleEl = details && details.querySelector('.x-m4a-profile-handle');
       var hm = handleEl && String(handleEl.innerText || handleEl.textContent || '')
@@ -5303,10 +5326,33 @@
       if (trigger) trigger.insertAdjacentHTML('afterend', verifiedSvg(kind, 16));
       else row.insertAdjacentHTML('beforeend', verifiedSvg(kind, 16));
     });
-    /* nunca dois selos lado a lado no mesmo nome */
-    document.querySelectorAll('.scorp-account-badges').forEach(function (box) {
-      var icons = box.querySelectorAll('.x-verified-icon');
-      for (var i = 1; i < icons.length; i++) icons[i].remove();
+    /* Um selo so por nome, em todo lugar (prints 13:23: dois
+       dourados no feed/perfil). Agrupa por bloco do nome e remove
+       os extras do DOM — nada escondido. O .x-verified-icon (fonte
+       unica) vence o .d132-gold legado de camada antiga. */
+    var badgeBoxes = new Map();
+    document.querySelectorAll('.x-verified-icon, .d132-gold')
+      .forEach(function (b) {
+        if (b.dataset.fnDemo === '1') return;
+        if (b.closest('.d132-team-chip, .scorp-prem-official-badges,' +
+            ' .fn-emp, .scorp-prem-bento-ico')) return;
+        var box = b.closest('article.x-post-card .x-post-author,' +
+          '.x-m4a-profile-name-row, .x-drawer-user-btn,' +
+          '.x-dm-chat-header, .x-dm-thread-intro,' +
+          '.delta-set-profile-info, .scorp-account-badges,' +
+          '.fn-friend-head, .scorp-search-item,' +
+          '[class*="notification"], [class*="short-author"],' +
+          '[class*="fullscreen"]') || b.parentElement;
+        if (!box) return;
+        if (!badgeBoxes.has(box)) badgeBoxes.set(box, []);
+        badgeBoxes.get(box).push(b);
+      });
+    badgeBoxes.forEach(function (icons) {
+      if (icons.length < 2) return;
+      var keep = icons.filter(function (b) {
+        return b.classList.contains('x-verified-icon');
+      })[0] || icons[0];
+      icons.forEach(function (b) { if (b !== keep) b.remove(); });
     });
   }
   /* ---------- skeleton shimmer na abertura (dono 22:51) ----------
