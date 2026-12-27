@@ -877,8 +877,7 @@
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (document.getElementById('scorp-funcoes-modal')) closeModal();
-    else if (document.getElementById('fn-settings-modal') ||
-             document.querySelector('.fn-settings-sheet')) closeSettingsSheet();
+    else if (document.getElementById('fn-settings-modal')) closeSettingsSheet();
     else {
       var page = document.getElementById('scorp-funcoes-page');
       if (page) closePageToHome();
@@ -1127,17 +1126,18 @@
     if (route === 'oscix') return '';
     return '<header class="scorp-subpage-header x-sticky-header"><div class="x-header-bar">' +
       (route === 'empresas' || route === 'premium'
-        ? '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
-          (route === 'premium' ? 'Scorp Premium' : 'Empresarial Premium') +
-          verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
-            .replace('x-verified-icon', 'fn-emp-seal-icon') +
-          '</span>' +
-          '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Fechar" ' +
+        ? '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar" ' +
           'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
           'align-items:center;justify-content:center">' +
           '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
-          'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-          '<path d="M18 6 6 18M6 6l12 12"/></svg></button>'
+          'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+          'stroke-linejoin="round"><path d="m12 19-7-7 7-7"/>' +
+          '<path d="M19 12H5"/></svg></button>' +
+          '<span class="x-header-title" style="flex:1;display:inline-flex;align-items:center;gap:6px">' +
+          (route === 'premium' ? 'Scorp Premium' : 'Empresarial Premium') +
+          verifiedSvg(route === 'premium' ? 'blue' : 'gold', 16)
+            .replace('x-verified-icon', 'fn-emp-seal-icon') +
+          '</span>'
         : '<button type="button" class="x-icon-btn" id="fn-back" aria-label="Voltar" ' +
           'style="width:44px;height:44px;flex:0 0 44px;display:inline-flex;' +
           'align-items:center;justify-content:center">' +
@@ -7524,439 +7524,72 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     return String(t || '').toLowerCase()
       .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   }
-  function fnSettingsBackdrop() {
-    var back = document.getElementById('fn-settings-backdrop');
-    if (!back) {
-      back = document.createElement('div');
-      back.id = 'fn-settings-backdrop';
-      back.addEventListener('click', function () { closeSettingsSheet(); });
-    }
-    /* dentro do shell (z=2): no body o backdrop cobre a folha;
-       no main nao cobre o dock (dono 24/12 19:23) */
-    var host = document.querySelector('.x-shell') || document.body;
-    if (host.classList) host.classList.add('fn-settings-open');
-    if (back.parentElement !== host) host.appendChild(back);
-    return back;
-  }
-  /* Opcao profunda navega pra rota do bundle e a home some de
-     tras: clona a tela atual como fundo escurecido/borrado. */
-  function fnSettingsBgClone() {
-    fnSettingsBgRemove();
-    var bg = document.createElement('div');
-    bg.id = 'fn-settings-bg';
-    bg.setAttribute('aria-hidden', 'true');
-    Array.prototype.slice.call(document.body.children).forEach(function (el) {
-      if (el.id === 'fn-settings-modal' || el.id === 'fn-settings-backdrop' ||
-          el.tagName === 'SCRIPT' || el.tagName === 'STYLE') return;
-      var c = el.cloneNode(true);
-      c.removeAttribute('id');
-      c.querySelectorAll('[id]').forEach(function (n) {
-        n.removeAttribute('id'); });
-      c.querySelectorAll('a,button,input,textarea,select,[tabindex]')
-        .forEach(function (n) { n.setAttribute('tabindex', '-1'); });
-      c.querySelectorAll('video,iframe').forEach(function (n) { n.remove(); });
-      try { c.inert = true; } catch (e) {}
-      bg.appendChild(c);
-    });
-    (document.querySelector('.x-shell') || document.body).appendChild(bg);
-  }
-  function fnSettingsBgRemove() {
-    var bg = document.getElementById('fn-settings-bg');
-    if (bg) bg.remove();
-    var sh = document.querySelector('.x-shell');
-    if (sh) sh.classList.remove('fn-settings-open');
-  }
+  /* Configuracoes = PAGINA (ordem do dono 26/12 22:02): sem
+     modal, sem folha, sem backdrop, sem clone de fundo. A lista
+     e as opcoes sao as da pagina do bundle (#settings); aqui so
+     limpa resíduo de modal antigo e injeta Personalizar. */
   function closeSettingsSheet(dest) {
-    var own = document.getElementById('fn-settings-modal');
-    var root = document.querySelector('.fn-settings-sheet');
-    var back = document.getElementById('fn-settings-backdrop');
-    if (fnSettingsClosing) return;
-    fnSettingsClosing = true;
-    if (own) own.classList.add('fn-closing');
-    if (root) root.classList.add('fn-closing');
-    if (back) back.classList.add('fn-closing');
-    var wasDeep = fnSettingsDeep;
-    fnSettingsDeep = false; fnSettingsToken++;
-    setTimeout(function () {
-      fnSettingsClosing = false;
-      if (own) own.remove();
-      if (root && root.parentElement === document.body) root.remove();
-      document.querySelectorAll('.fn-settings-sheet')
-        .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
-      if (back) back.remove();
-      fnSettingsBgRemove();
-      if (fnSettingsReturnFocus && fnSettingsReturnFocus.focus &&
-          document.contains(fnSettingsReturnFocus))
-        fnSettingsReturnFocus.focus({ preventScroll: true });
-      fnSettingsReturnFocus = null;
-      if (dest) location.hash = dest;
-      else if (wasDeep || /^#settings(\/|$)/.test(location.hash || ''))
-        location.hash = fnSettingsPrevHash === '#settings'
-          ? '#home' : fnSettingsPrevHash;
-    }, window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 240);
-  }
-  var fnSettingsReturnFocus = null;
-  function openSettingsModal(restore) {
-    if (document.getElementById('fn-settings-modal') ||
-        document.querySelector('.fn-settings-sheet')) return;
-    if (!/^#settings(\/|$)/.test(location.hash || ''))
-      fnSettingsPrevHash = location.hash || '#home';
-    if (!restore) { fnSettingsListScroll = 0; fnSettingsQuery = ''; }
-    fnSettingsBackdrop();
-    var modal = document.createElement('div');
-    modal.id = 'fn-settings-modal';
-    modal.className = 'fn-settings-sheet fn-settings-own';
-    modal.setAttribute('role', 'dialog');
-    modal.setAttribute('aria-modal', 'true');
-    modal.setAttribute('aria-label', 'Configurações');
-    var chev = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
-      'stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>';
-    modal.innerHTML =
-      '<div class="fn-set-head">' +
-      '<button type="button" id="fn-set-back" hidden aria-label="Voltar">' +
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
-      'stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg></button>' +
-      '<label class="fn-set-search">' +
-      '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
-      'aria-hidden="true"><circle cx="11" cy="11" r="8"/>' +
-      '<path d="m21 21-4.3-4.3"/></svg>' +
-      '<input type="search" id="fn-set-search-input" ' +
-      'placeholder="Configurações de busca" autocomplete="off" ' +
-      'aria-label="Buscar nas configurações"></label>' +
-      '<strong id="fn-set-title" hidden>Personalizar</strong>' +
-      '<button type="button" id="fn-settings-close" ' +
-      'aria-label="Fechar configurações">' +
-      '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-      '<path d="M18 6 6 18M6 6l12 12"/></svg></button></div>' +
-      '<div class="fn-set-list" role="list">' +
-      FN_SET_OPTIONS.map(function (o) {
-        return (o[4] === 'last'
-          ? '<div class="fn-set-divider" aria-hidden="true"></div>' : '') +
-          '<button type="button" class="fn-set-row" role="listitem" ' +
-          'data-set-opt="' + o[0] + '" data-set-search="' +
-          fnSetNorm(o[1] + ' ' + o[2]) + '">' +
-          '<span class="fn-set-ico" aria-hidden="true">' +
-          '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" ' +
-          'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" ' +
-          'stroke-linejoin="round">' + (o[3] || '') + '</svg></span>' +
-          '<span class="fn-set-row-label">' + o[1] + '</span>' +
-          (o[0] === 'account'
-            ? '<span class="fn-set-handle" id="fn-set-handle"></span>' : '') +
-          '<span class="fn-set-chev" aria-hidden="true">' + chev +
-          '</span></button>';
-      }).join('') +
-      '<div class="fn-set-empty" hidden>' +
-      '<strong>Nenhuma configuração encontrada</strong>' +
-      '<span>Tente outro termo ou limpe a busca.</span>' +
-      '<button type="button" id="fn-set-clear">Limpar busca</button></div>' +
-      '</div>' +
-      '<div class="fn-set-panel" hidden></div>';
-    fnSettingsReturnFocus = document.activeElement;
-    document.body.appendChild(modal);
-    /* @ real na linha Conta (print): snapshot/estado na hora,
-       servidor confirma em seguida sem deslocar a linha. */
-    var handleEl = modal.querySelector('#fn-set-handle');
-    var snapUser = (sessionSnapshot() || {}).user || {};
-    var knownHandle = snapUser.username || myHandle() || '';
-    if (handleEl && knownHandle) handleEl.textContent = '@' + knownHandle;
-    me().then(function (u) {
-      if (handleEl && u && u.username)
-        handleEl.textContent = '@' + u.username;
-    }).catch(function () {});
-    modal.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeSettingsSheet(); return; }
-      if (e.key !== 'Tab') return;
-      var f = Array.prototype.slice.call(modal.querySelectorAll(
-        'button:not([hidden]),a[href],input,textarea,select,[tabindex]'))
-        .filter(function (n) { return !n.hidden && n.offsetParent !== null; });
-      if (!f.length) return;
-      var first = f[0], last = f[f.length - 1];
-      if (e.shiftKey && document.activeElement === first) {
-        e.preventDefault(); last.focus();
-      } else if (!e.shiftKey && document.activeElement === last) {
-        e.preventDefault(); first.focus();
-      }
-    });
-    var list = modal.querySelector('.fn-set-list');
-    var panel = modal.querySelector('.fn-set-panel');
-    var backBtn = modal.querySelector('#fn-set-back');
-    var title = modal.querySelector('#fn-set-title');
-    var searchWrap = modal.querySelector('.fn-set-search');
-    var searchInput = modal.querySelector('#fn-set-search-input');
-    var empty = modal.querySelector('.fn-set-empty');
-    function applyFilter() {
-      var q = fnSetNorm(fnSettingsQuery).trim();
-      var terms = q ? q.split(/\s+/) : [];
-      var visible = 0;
-      list.querySelectorAll('.fn-set-row').forEach(function (row) {
-        var hay = row.dataset.setSearch || '';
-        var show = terms.every(function (t) { return hay.indexOf(t) >= 0; });
-        row.hidden = !show;
-        if (show) visible++;
-      });
-      var divider = list.querySelector('.fn-set-divider');
-      var lastRow = list.querySelector('[data-set-opt="display"]');
-      if (divider) divider.hidden = !q ? false :
-        !(lastRow && !lastRow.hidden && visible > 1);
-      empty.hidden = visible > 0;
-    }
-    searchInput.value = fnSettingsQuery || '';
-    applyFilter();
-    searchInput.addEventListener('input', function () {
-      fnSettingsQuery = searchInput.value;
-      applyFilter();
-      modal.scrollTop = 0;
-    });
-    modal.querySelector('#fn-set-clear')
-      .addEventListener('click', function () {
-        fnSettingsQuery = ''; searchInput.value = '';
-        applyFilter(); searchInput.focus();
-      });
-    modal.querySelector('#fn-settings-close')
-      .addEventListener('click', function () { closeSettingsSheet(); });
-    backBtn.addEventListener('click', function () {
-      panel.hidden = true; panel.innerHTML = ''; list.hidden = false;
-      backBtn.hidden = true; title.hidden = true;
-      searchWrap.hidden = false;
-      modal.scrollTop = fnSettingsListScroll || 0;
-    });
-    if (restore && fnSettingsListScroll)
-      requestAnimationFrame(function () {
-        modal.scrollTop = fnSettingsListScroll;
-      });
-    list.addEventListener('click', function (e) {
-      var b = e.target.closest('[data-set-opt]'); if (!b) return;
-      var id = b.dataset.setOpt;
-      fnSettingsListScroll = modal.scrollTop;
-      if (id === 'para-criadores') {
-        closeSettingsSheet('#para-criadores');
-        return;
-      }
-      if (id === 'personalizar') {
-        panel.innerHTML = ''; panel.appendChild(buildPersSection());
-        panel.hidden = false; list.hidden = true; backBtn.hidden = false;
-        searchWrap.hidden = true; title.hidden = false;
-        title.textContent = 'Personalizar'; modal.scrollTop = 0;
-        return;
-      }
-      /* opcao profunda: conteudo real do bundle dentro da folha */
-      fnSettingsDeep = true;
-      fnSettingsDeepOpened = false;
-      var token = ++fnSettingsToken;
-      fnSettingsBgClone();
-      modal.remove();
-      fnSettingsBackdrop();
-      location.hash = '#settings';
-      var tries = 0, clicked = false;
-      var timer = setInterval(function () {
-        if (token !== fnSettingsToken) { clearInterval(timer); return; }
-        tries++;
-        if (!/^#settings(\/|$)/.test(location.hash || '')) {
-          /* Afiliados sai pra pagina propria: vira folha do modal */
-          fnSettingsDeepOpened = true;
-          syncSettingsModal(); clearInterval(timer); return;
-        }
-        var root = document.querySelector(
-          '[data-testid="settings-root"], .delta-settings-root');
-        if (root) {
-          syncSettingsModal();
-          var inList = !!root.querySelector('.delta-set-search-wrap');
-          if (clicked && !inList) {
-            fnSettingsDeepOpened = true;
-            clearInterval(timer); return;
-          }
-          if (clicked && root.querySelector(
-              '[data-testid*="panel"], .delta-set-subpage')) {
-            fnSettingsDeepOpened = true;
-            clearInterval(timer); return;
-          }
-          if (!clicked && inList) {
-            var row = id === 'account'
-              ? root.querySelector('.delta-set-profile-card')
-              : root.querySelector('[data-settings-section="' + id + '"]');
-            if (!row) {
-              var optTitle = (FN_SET_OPTIONS.find(function (o) {
-                return o[0] === id; }) || [])[1];
-              row = Array.prototype.slice.call(
-                root.querySelectorAll('.delta-set-row')).find(function (r) {
-                  var t = r.querySelector('.delta-set-row-title');
-                  return t && t.textContent.trim() === optTitle;
-                });
-            }
-            if (row) { clicked = true; row.click(); }
-          }
-        }
-        if (tries > 40) clearInterval(timer);
-      }, 300);
-    });
-  }
-  document.addEventListener('keydown', function (e) {
-    if (e.key !== 'Escape') return;
-    if (document.querySelector('.fn-settings-sheet') &&
-        !document.getElementById('fn-settings-modal'))
-      closeSettingsSheet();
-  });
-  /* Afiliados e pagina propria: a seta dela ia pra home e fechava
-     as Configuracoes; voltar = lista do modal, mesma posicao. */
-  document.addEventListener('click', function (e) {
-    if (!fnSettingsDeep || fnSettingsClosing) return;
-    var page = e.target.closest &&
-      e.target.closest('.scorp-affiliates-page.fn-settings-sheet');
-    if (!page) return;
-    var btn = e.target.closest('button');
-    if (!btn || btn.id === 'fn-settings-close') return;
-    var head = page.querySelector('header') || page.firstElementChild;
-    if (!head || !head.contains(btn)) return;
-    e.preventDefault(); e.stopPropagation();
     fnSettingsDeep = false; fnSettingsDeepOpened = false;
     fnSettingsToken++;
-    page.classList.remove('fn-settings-sheet');
-    fnSettingsBgRemove();
-    try { history.replaceState(null, '',
-      location.pathname + location.search +
-      (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
-    catch (err) {}
-    setTimeout(function () { openSettingsModal(true); }, 30);
-  }, true);
-  /* Tocar Configuracoes nao navega: abre o modal sobre a tela. */
-  document.addEventListener('click', function (e) {
-    if (!e.target.closest) return;
-    if (e.target.closest('#fn-settings-modal, .fn-settings-sheet')) return;
-    var el = e.target.closest(
-      '[data-go="#settings"], a[href="#settings"], .x-drawer-item, ' +
-      '.x-popover-item, .x-left-nav button, .x-left-nav a');
-    if (!el) return;
-    var label = (el.dataset && el.dataset.fnLabel) ||
-      String(el.getAttribute('aria-label') || el.textContent || '')
-        .trim().replace(/\s+/g, ' ');
-    var isSettings = el.getAttribute('data-go') === '#settings' ||
-      el.getAttribute('href') === '#settings' ||
-      label === 'Configurações e privacidade' || label === 'Configurações';
-    if (!isSettings) return;
-    e.preventDefault(); e.stopPropagation();
-    closeDrawer();
-    setTimeout(openSettingsModal, 60);
-  }, true);
+    var own = document.getElementById('fn-settings-modal');
+    if (own) own.remove();
+    ['fn-settings-backdrop', 'fn-settings-bg'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    document.querySelectorAll('.fn-settings-sheet').forEach(function (el) {
+      el.classList.remove('fn-settings-sheet', 'fn-closing');
+      el.removeAttribute('role'); el.removeAttribute('aria-modal');
+    });
+    document.querySelectorAll('.x-shell.fn-settings-open').forEach(
+      function (el) { el.classList.remove('fn-settings-open'); });
+    if (dest) location.hash = dest;
+    else if (/^#settings(\/|$)/.test(location.hash || ''))
+      location.hash = fnSettingsPrevHash === '#settings'
+        ? '#home' : fnSettingsPrevHash;
+  }
+  function openSettingsModal() {
+    /* nome antigo mantido p/ chamadores: agora navega pra pagina */
+    if (!/^#settings(\/|$)/.test(location.hash || ''))
+      fnSettingsPrevHash = location.hash || '#home';
+    location.hash = '#settings';
+  }
+  /* Tocar Configuracoes NAVEGA pra pagina #settings (menu, nav
+     PC e popover ja apontam pra la; nenhum intercepto). So
+     registra a tela de origem p/ o voltar. */
   window.addEventListener('hashchange', function () {
     var h = location.hash || '#home';
-    if (!/^#settings(\/|$)/.test(h)) { fnSettingsPrevHash = h; return; }
-    if (fnSettingsDeep || fnSettingsAllowPage) {
-      fnSettingsAllowPage = false; return;
-    }
-    /* link direto #settings: volta pra tela anterior e abre modal */
-    try { history.replaceState(null, '',
-      location.pathname + location.search +
-      (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
-    catch (e) {}
-    setTimeout(openSettingsModal, 60);
+    if (!/^#settings(\/|$)/.test(h)) fnSettingsPrevHash = h;
   });
   function syncSettingsModal() {
-    if (!/^#settings(\/|$)/.test(location.hash || '')) {
-      if (fnSettingsDeep && !fnSettingsClosing &&
-          (location.hash || '#home') === fnSettingsPrevHash) {
-        /* voltou pra tela de origem (ex.: seta da lista): fecha
-           limpo, sem folha vazando pra home */
-        fnSettingsDeep = false; fnSettingsToken++;
-        document.querySelectorAll('.fn-settings-sheet')
-          .forEach(function (el) { el.classList.remove('fn-settings-sheet'); });
-        var bk0 = document.getElementById('fn-settings-backdrop');
-        if (bk0) bk0.remove();
-        fnSettingsBgRemove();
-        return;
-      }
-      if (fnSettingsDeep && !fnSettingsClosing) {
-        /* opcao que sai pra pagina propria (Afiliados): a pagina
-           vira a folha do modal, com backdrop e X, sem vazar */
-        var page = document.querySelector(
-          '[data-testid="scorp-affiliates-page"], ' +
-          'main section[class*="-page"], main > section') ||
-          Array.prototype.slice.call(
-            document.querySelectorAll('main > div'))
-            .sort(function (a, b) {
-              return b.getBoundingClientRect().height -
-                a.getBoundingClientRect().height;
-            })[0];
-        document.querySelectorAll('.fn-settings-sheet')
-          .forEach(function (el) {
-            if (el !== page) el.classList.remove('fn-settings-sheet');
-          });
-        if (page) {
-          page.classList.add('fn-settings-sheet');
-          page.setAttribute('role', 'dialog');
-          page.setAttribute('aria-modal', 'true');
-          fnSettingsBackdrop();
-          if (!page.querySelector('#fn-settings-close')) {
-            var x2 = document.createElement('button');
-            x2.type = 'button'; x2.id = 'fn-settings-close';
-            x2.className = 'fn-sheet-x-float';
-            x2.setAttribute('aria-label', 'Fechar configurações');
-            x2.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" ' +
-              'fill="none" stroke="currentColor" stroke-width="2" ' +
-              'stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-            x2.addEventListener('click', function () { closeSettingsSheet(); });
-            page.insertBefore(x2, page.firstChild);
-          }
-        }
-        return;
-      }
-      var b0 = document.getElementById('fn-settings-backdrop');
-      if (b0 && !fnSettingsClosing &&
-          !document.getElementById('fn-settings-modal')) b0.remove();
-      return;
-    }
+    /* Pagina de Configuracoes: nenhum resíduo de modal/folha
+       sobre ela, nem lista antiga duplicada atras. */
+    var own = document.getElementById('fn-settings-modal');
+    if (own) own.remove();
+    ['fn-settings-backdrop', 'fn-settings-bg'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.remove();
+    });
+    document.querySelectorAll('.fn-settings-sheet').forEach(function (el) {
+      el.classList.remove('fn-settings-sheet', 'd345-sheet',
+        'd345-settings', 'fn-closing');
+      el.removeAttribute('role'); el.removeAttribute('aria-modal');
+      el.style.removeProperty('transform');
+    });
+    var x = document.getElementById('fn-settings-close');
+    if (x) x.remove();
+    if (!/^#settings(\/|$)/.test(location.hash || '')) return;
     var root = document.querySelector('[data-testid="settings-root"], .delta-settings-root') ||
       document.querySelector('.scorp-settings-page, [class*="settings-page"]');
     if (!root) return;
-    /* Voltar de uma opcao profunda cai na lista do bundle (outra
-       lista, outra busca): intercepta e reabre a lista do modal
-       do print, na mesma posicao/busca (dono 25/12 23:08). */
-    if (fnSettingsDeep && fnSettingsDeepOpened && !fnSettingsClosing &&
-        (location.hash || '') === '#settings' &&
-        root.querySelector('.delta-set-search-wrap')) {
-      fnSettingsDeep = false; fnSettingsDeepOpened = false;
-      fnSettingsToken++;
-      root.classList.remove('fn-settings-sheet');
-      fnSettingsBgRemove();
-      try { history.replaceState(null, '',
-        location.pathname + location.search +
-        (fnSettingsPrevHash === '#settings' ? '#home' : fnSettingsPrevHash)); }
-      catch (e) {}
-      setTimeout(function () { openSettingsModal(true); }, 30);
-      return;
-    }
-    root.classList.add('fn-settings-sheet');
-    /* trocou de opcao: folha volta ao topo, sem residuo da
-       pagina anterior (dono 24/12 19:23) */
     if (root.dataset.fnHash !== location.hash) {
       root.dataset.fnHash = location.hash;
-      root.scrollTop = 0;
       root.classList.remove('fn-pers-open');
       var pp = root.querySelector('#fn-pers-panel');
       if (pp) pp.hidden = true;
     }
-    /* NAO mover o root pro body: fora do container do React os
-       cliques das opcoes morrem. Backdrop fica no body. */
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
-    fnSettingsBackdrop();
-    var headerRow = root.querySelector('.delta-set-header-row') ||
-      root.querySelector('header');
-    if (headerRow && !headerRow.querySelector('#fn-settings-close')) {
-      var x = document.createElement('button');
-      x.type = 'button'; x.id = 'fn-settings-close';
-      x.setAttribute('aria-label', 'Fechar configurações');
-      x.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-        'stroke="currentColor" stroke-width="2" stroke-linecap="round">' +
-        '<path d="M18 6 6 18M6 6l12 12"/></svg>';
-      x.addEventListener('click', function () { closeSettingsSheet(); });
-      headerRow.appendChild(x);
-    }
-    if (!root.querySelector('#fn-pers-btn')) {
+    if (!root.querySelector('#fn-pers-btn') &&
+        root.querySelector('.delta-set-search-wrap')) {
       var btn = document.createElement('button');
       btn.type = 'button'; btn.id = 'fn-pers-btn';
       btn.innerHTML = '<span class="fn-set-ico" aria-hidden="true">' +
@@ -7980,7 +7613,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         if (old) old.remove();
         panel.appendChild(buildPersSection());
         panel.hidden = false; root.classList.add('fn-pers-open');
-        root.scrollTop = 0;
+        window.scrollTo(0, 0);
       });
       var anchor = root.children[1] || null;
       root.insertBefore(btn, anchor);

@@ -36,31 +36,7 @@
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.lt-sheet,.fn-sheet,' +
     '.scorp-options-sheet,.d31-msg-menu){border-radius:16px!important}' +
 
-    /* Premium/Configuracoes: folha colada embaixo, cor do tema */
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .d345-sheet{' +
-    'left:0!important;right:0!important;bottom:0!important;' +
-    'border-radius:26px 26px 0 0!important;' +
-    'box-shadow:0 -12px 44px rgba(0,0,0,.4)!important}' +
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    '#scorp-funcoes-page.d345-sheet{background:#232528!important;color:#f5f7fa!important}' +
-    'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    '#scorp-funcoes-page.d345-sheet{background:#f4f5f6!important;color:#0f1419!important}' +
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    ':is([data-testid="settings-root"],.delta-settings-root){' +
-    'left:0!important;right:0!important;bottom:0!important;' +
-    'border-radius:26px 26px 0 0!important}' +
-    'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    ':is([data-testid="settings-root"],.delta-settings-root){' +
-    'background:#f4f5f6!important;color:#0f1419!important}' +
-    '.d432-prem-head{background:inherit!important}' +
-    'html[data-theme="light"] .d432-prem-head button{' +
-    'background:rgba(0,0,0,.08)!important;color:#0f1419!important}' +
-    '#scorp-funcoes-page.d345-sheet .fn-prem-card,' +
-    '#scorp-funcoes-page.d345-sheet [class*="plan-card"]{border-radius:16px!important}' +
-    'html[data-theme="light"] #scorp-funcoes-page.d345-sheet .fn-prem-card,' +
-    'html[data-theme="light"] #scorp-funcoes-page.d345-sheet [class*="plan-card"]{' +
-    'background:#fff!important;color:#0f1419!important}' +
-
+    /* Premium/Configuracoes = pagina (26/12 22:02) */
     /* torcedor: mesmo modal, raio de antes */
     '.d432-fan-modal{left:0;right:0;bottom:0;border-radius:26px 26px 0 0!important}';
   document.head.appendChild(css);

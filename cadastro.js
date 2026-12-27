@@ -71,6 +71,10 @@
        barra cobria o fim de Ajuda/Status. Pagina interna aberta = sem
        barra de pre-visualizacao (mesma intencao do QA 17:38). */
     'html:not(#_):not(#_) body:has(#scorp-funcoes-page) .scorp-guest-web-bar{display:none!important}',
+    /* QA 22:03: banner de previa nao cobre modal Escolher feed
+       nem o pe da pagina de Configuracoes */
+    'html:not(#_):not(#_) body:has(.d1837-back) .scorp-guest-web-bar{display:none!important}',
+    'html:not(#_):not(#_) body:has(.delta-settings-root) .scorp-guest-web-bar{display:none!important}',
 
     /* ---- cadastro: página própria, sem modal cinza ---- */
     '#scorp-cadastro{--cad-bg:#000;--cad-fg:#f5f7fa;--cad-muted:rgba(245,247,250,.66);',

@@ -40,7 +40,7 @@
     /* drawer rodape nao corta / sem 17 itens */
     '.x-mobile-drawer [class*="drawer-footer"] a:nth-child(n+3){display:none!important}' +
     /* sheet arrastar: alca sem rolagem do navegador */
-    '.d345-sheet,.x-modal,[data-testid="settings-root"]{overscroll-behavior:contain!important}';
+    '.x-modal{overscroll-behavior:contain!important}';
   document.head.appendChild(css);
 
   function q(s, r) { return (r || document).querySelector(s); }
@@ -134,7 +134,7 @@
   /* --- arrastar modal pra baixo fecha (Premium/Config) --- */
   var drag = null;
   document.addEventListener('pointerdown', function (e) {
-    var sheet = e.target.closest && e.target.closest('.d345-sheet,[data-testid="settings-root"],.delta-settings-root');
+    var sheet = null; /* Premium/Configuracoes pagina: sem arrastar folha */
     if (!sheet) return;
     var r = sheet.getBoundingClientRect();
     if (e.clientY - r.top > 72) return; /* so alca/topo */

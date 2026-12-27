@@ -56,26 +56,7 @@
     '.x-main,.x-dm-layout,.fn-rooms{touch-action:pan-y}' +
 
     /* ===== 3. Menu/Premium: modal proprio cinza escuro ===== */
-    'html:not(#_):not(#_):not(#_):not(#_) .x-mobile-drawer{' +
-    'background:#2b2b2e!important;color:#f5f7fa!important;' +
-    'border:none!important;border-radius:0 26px 26px 0!important;' +
-    'box-shadow:22px 0 60px rgba(0,0,0,.5)!important}' +
-    '.x-mobile-drawer :is(.x-drawer-item,.x-drawer-user-btn){color:#f5f7fa!important}' +
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_) #scorp-funcoes-page.d345-sheet{background:#2b2b2e!important;' +
-    'color:#f5f7fa!important;border:none!important}' +
-    'html[data-theme="light"] #scorp-funcoes-page.d345-sheet{' +
-    'background:#2b2b2e!important;color:#f5f7fa!important}' +
-    '#scorp-funcoes-page.d345-sheet .x-sticky-header{display:none!important}' +
-    '.d432-prem-head{display:flex;align-items:center;gap:10px;' +
-    'padding:2px 18px 10px;position:sticky;top:0;background:#2b2b2e;z-index:9}' +
-    '.d432-prem-head b{font-size:19px;flex:1}' +
-    '.d432-prem-head button{width:36px;height:36px;border:none;border-radius:50%;' +
-    'background:rgba(255,255,255,.12);color:#fff;cursor:pointer;font-size:16px}' +
-    '#scorp-funcoes-page.d345-sheet .fn-prem-card,' +
-    '#scorp-funcoes-page.d345-sheet [class*="plan-card"]{' +
-    'background:#3a3a3e!important;border:none!important;border-radius:20px!important;' +
-    'color:#f5f7fa!important}' +
-
+    /* Premium = pagina (26/12 22:02): sem folha/cabecalho modal */
     /* ===== 4. Botoes DM menores ===== */
     'html:not(#_):not(#_):not(#_) .ca-round{flex:0 0 40px!important;' +
     'width:40px!important;height:40px!important}' +
@@ -282,27 +263,8 @@
       });
   }
 
-  /* ===== 3. Premium: cabecalho proprio do modal ===== */
-  function premiumHead() {
-    var page = document.getElementById('scorp-funcoes-page');
-    if (!page || !page.classList.contains('d345-sheet')) return;
-    if (!page.querySelector('.fn-prem')) return;
-    if (page.querySelector('.d432-prem-head')) return;
-    var head = document.createElement('div');
-    head.className = 'd432-prem-head';
-    head.innerHTML = '<b>Scorp Premium</b>' +
-      '<button type="button" aria-label="Fechar Premium">' +
-      '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" ' +
-      'stroke="currentColor" stroke-width="2.4" stroke-linecap="round">' +
-      '<path d="M18 6 6 18M6 6l12 12"/></svg></button>';
-    head.querySelector('button').addEventListener('click',
-      function () {
-        var back = document.getElementById('d345-premium-back');
-        if (back) back.click();
-        else location.hash = '#home';
-      });
-    page.prepend(head);
-  }
+  /* Premium e pagina: cabecalho e o da pagina (funcoes) */
+  function premiumHead() {}
 
   /* ===== 5. Card de anuncio sem linha ao redor ===== */
   function adCards() {

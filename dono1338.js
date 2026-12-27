@@ -36,12 +36,11 @@
 
     /* ===== folha (Configuracoes/Premium/modal): alta, colada
        embaixo, uma cor so (tema), cabecalho igual ao corpo ===== */
-    H + ':is(#fn-settings-modal,[data-testid="settings-root"],.delta-settings-root){' +
-    'height:min(92dvh,100%)!important;max-height:92dvh!important}' +
-    D + ':is(#fn-settings-modal,[data-testid="settings-root"],.delta-settings-root,' +
-    '.delta-set-header,.fn-set-head){background:#000!important;color:#fff!important}' +
-    L + ':is(#fn-settings-modal,[data-testid="settings-root"],.delta-settings-root,' +
-    '.delta-set-header,.fn-set-head){background:#fff!important;color:#0f1419!important}' +
+    /* Configuracoes = pagina: fundo na cor do tema, sem folha */
+    D + ':is([data-testid="settings-root"],.delta-settings-root,' +
+    '.delta-set-header){background:#000!important;color:#fff!important}' +
+    L + ':is([data-testid="settings-root"],.delta-settings-root,' +
+    '.delta-set-header){background:#fff!important;color:#0f1419!important}' +
     H + ':is(.x-modal,.fn-modal){max-height:92dvh!important}' +
     D + ':is(.x-modal,.fn-modal){background:#000!important;color:#fff!important}' +
     L + ':is(.x-modal,.fn-modal){background:#fff!important;color:#0f1419!important}' +
@@ -78,143 +77,7 @@
        e a rota sendo corrigida sob o modal legitimo, o modal
        adota o hash novo como casa; navegacao de verdade vem
        por hashchange e continua limpando orfao. */
-  var SETTINGS_GRACE_MS = 1500;
-  function normHash(h) {
-    return !h || h === '#' ? '#home' : h;
-  }
-  var settingsEl = null;      /* identidade do modal atual */
-  var settingsBorn = 0;       /* nascimento (re)carimbado */
-  var settingsHome = '';      /* hash-casa do modal */
-  var settingsDetached = false; /* saiu do DOM: voltar = novo */
-  var lastHash = location.hash || '';
-  var lastSeenHash = normHash(lastHash);
-  var hashNavSeq = 0;         /* hashchanges vistos */
-  var seenNavSeq = 0;         /* hashchanges ja lidos no purge */
-  var navTargetHash = lastSeenHash; /* destino do ultimo hashchange */
-  function stampSettingsModal(el) {
-    settingsEl = el;
-    settingsBorn = Date.now();
-    settingsHome = normHash(location.hash || '');
-    settingsDetached = false;
-    el.dataset.d1338Born = String(settingsBorn);
-    el.dataset.d1338Hash = settingsHome;
-  }
-  function settingsModalIn(node) {
-    if (!node || node.nodeType !== 1) return null;
-    if (node.id === 'fn-settings-modal') return node;
-    return node.querySelector
-      ? node.querySelector('#fn-settings-modal') : null;
-  }
-  new MutationObserver(function (muts) {
-    muts.forEach(function (m) {
-      /* removido (inclusive dentro de wrapper): se o mesmo
-         elemento voltar, e reabertura, nao o modal velho */
-      m.removedNodes.forEach(function (node) {
-        var gone = settingsModalIn(node);
-        if (gone && gone === settingsEl) settingsDetached = true;
-      });
-      m.addedNodes.forEach(function (node) {
-        var el = settingsModalIn(node);
-        if (!el) return;
-        /* identidade nova (recriado/clone) ou reutilizado apos
-           sair: carimbo novo sempre, por cima do dataset velho.
-           Mesmo elemento so movido dentro do DOM tambem passa
-           por remove+add e ganha graca nova: e reinsercao. */
-        if (el !== settingsEl || settingsDetached)
-          stampSettingsModal(el);
-      });
-    });
-  }).observe(document.documentElement,
-    { childList: true, subtree: true });
   function purge() {
-    /* trocou de pagina: modal de Configuracoes nao fica por cima
-       (so quando a rota anterior era Configuracoes: sem corrida
-       com a abertura) */
-    var curHash = location.hash || '';
-    var curNorm = normHash(curHash);
-    var sm = document.getElementById('fn-settings-modal');
-    /* rede de seguranca: modal que o observer nao viu nascer
-       (ja estava no DOM, insercao fora do alcance) nunca e
-       fechado na primeira vez que aparece: adota e carimba.
-       Orfao so e limpo numa troca de pagina DEPOIS disso. */
-    if (sm && (sm !== settingsEl || settingsDetached))
-      stampSettingsModal(sm);
-    /* hash mudou sem hashchange = replaceState/pushState
-       corrigindo a rota sob o modal (voltar da opcao profunda
-       faz isso): adota o hash novo e consome a transicao.
-       Idem se houve hashchange mas o hash final nao e o destino
-       dele (replaceState logo depois, antes do purge ler):
-       o passo final foi silencioso. Navegacao que pousa no
-       destino do hashchange nao adota: orfao continua limpo. */
-    if (curNorm !== lastSeenHash) {
-      var silentStep = hashNavSeq === seenNavSeq ||
-        curNorm !== navTargetHash;
-      if (sm && silentStep) {
-        settingsHome = curNorm;
-        sm.dataset.d1338Hash = curNorm;
-        lastHash = curHash;
-      }
-      lastSeenHash = curNorm;
-    }
-    seenNavSeq = hashNavSeq;
-    var born = sm ? settingsBorn : 0;
-    var fresh = born && Date.now() - born < SETTINGS_GRACE_MS;
-    /* assinatura do voltar profundo: modal nasceu sob rota
-       #settings e, ainda na graca, a rota assentou fora dela
-       (replaceState p/ origem): a casa e a origem, nao fecha */
-    if (sm && fresh &&
-        /^#settings(\/|$)/.test(settingsHome) &&
-        !/^#settings(\/|$)/.test(curNorm)) {
-      settingsHome = curNorm;
-      sm.dataset.d1338Hash = curNorm;
-      lastHash = curHash;
-    }
-    var settingsExit = /^#settings(\/|$)/.test(lastHash) &&
-      !/^#settings(\/|$)/.test(curHash);
-    /* trocou de pagina depois que o modal nasceu: passado a
-       graca, modal fora do hash-casa e orfao. Hash de
-       Configuracoes nao conta: opcao profunda remove a lista
-       pelo bloco abaixo e voltar recria outra. */
-    var movedAfterOpen = !!(sm && born && !fresh &&
-      settingsHome !== curNorm &&
-      !/^#settings(\/|$)/.test(curHash));
-    if (settingsExit || movedAfterOpen) {
-      if (sm && fresh) {
-        /* recem-reaberto sobre a tela de origem: nao fecha;
-           espera a graca p/ decidir pelo hash (abaixo) */
-      } else if (sm && born && settingsHome === curNorm) {
-        /* casa e o hash atual: e a lista legitima reaberta apos
-           o replaceState; consome a transicao p/ nao fechar
-           depois que a graca passar */
-        lastHash = curHash;
-      } else if (sm) {
-        /* orfao de verdade: nasceu/adotado num hash e a pagina
-           trocou (hashchange) depois da graca */
-        var closeBtn = sm.querySelector(
-          '[aria-label="Fechar"],[data-close],.fn-set-close');
-        if (closeBtn) closeBtn.click(); else sm.remove();
-      }
-      var sb = document.getElementById('fn-settings-bg');
-      if (sb && !document.getElementById('fn-settings-modal')) sb.remove();
-    }
-    var deep = document.querySelector(
-      '[data-testid="settings-root"], .delta-settings-root');
-    var modal = document.getElementById('fn-settings-modal');
-    if (deep && modal && /^#settings\//.test(location.hash || '')) {
-      /* opcao profunda aberta: lista do modal atras e o que
-         aparecia cortado no topo do print. Remove de vez;
-         voltar recria pelo hash #settings. */
-      modal.remove();
-      var bg = document.getElementById('fn-settings-bg');
-      if (bg) bg.remove();
-    }
-    /* lista antiga do bundle (com busca) nunca coexiste */
-    document.querySelectorAll(
-      '[data-testid="settings-root"], .delta-settings-root')
-      .forEach(function (r) {
-        if (r.querySelector('.delta-set-search-wrap') &&
-            document.getElementById('fn-settings-modal')) r.remove();
-      });
     /* Premium: exemplos/carrossel do topo fora (regra do dono) */
     document.querySelectorAll('.fn-prem *').forEach(function (el) {
       if (el.children.length === 0 &&
@@ -244,11 +107,6 @@
         el.remove();
       });
   }
-  window.addEventListener('hashchange', function () {
-    hashNavSeq++;
-    navTargetHash = normHash(location.hash || '');
-    setTimeout(function () { lastHash = location.hash || ''; }, 400);
-  });
   var t = null;
   function schedule() {
     clearTimeout(t);

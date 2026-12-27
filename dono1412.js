@@ -11,8 +11,6 @@
   var css = document.createElement('style');
   css.textContent =
     /* ===== Premium compacto: modal menor, fonte normal ===== */
-    H + '.d345-sheet:has(.fn-prem){height:auto!important;' +
-    'max-height:76dvh!important}' +
     H + '.fn-prem{padding:16px!important}' +
     H + '.fn-prem h2{font-size:20px!important;line-height:1.25!important;' +
     'margin:14px 0 8px!important}' +

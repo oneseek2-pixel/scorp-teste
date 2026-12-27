@@ -95,34 +95,19 @@
 
     /* ===== Organizacao 03:51: UM modal, UM botao ===== */
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.x-modal,' +
-    '.fn-ctx-menu,.ca-sheet,.lt-sheet,.fn-settings-sheet,' +
+    '.fn-ctx-menu,.ca-sheet,.lt-sheet,' +
     '.scorp-options-sheet,.fn-sheet,.d31-msg-menu,[role="dialog"])' +
     ':not(.d345-sheet){background:#2b2b2e!important;color:#f5f7fa!important;' +
     'border:none!important;border-radius:26px!important;' +
     'box-shadow:0 22px 60px rgba(0,0,0,.5)!important}' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.x-modal,' +
-    '.fn-ctx-menu,.ca-sheet,.lt-sheet,.fn-settings-sheet) ' +
+    '.fn-ctx-menu,.ca-sheet,.lt-sheet) ' +
     ':is(h1,h2,h3,p,span,small,label,div,button){color:inherit}' +
     /* modal antigo do bundle nao pisca: colheita le escondido */
     '.scorp-options-backdrop{visibility:hidden!important;' +
     'pointer-events:none!important}' +
-    /* Configuracoes/Premium nunca pagina, nem no primeiro frame */
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    ':is([data-testid="settings-root"],.delta-settings-root){' +
-    'position:fixed!important;left:10px!important;right:10px!important;' +
-    'bottom:calc(10px + env(safe-area-inset-bottom))!important;' +
-    'top:auto!important;max-width:560px!important;margin:0 auto!important;' +
-    'max-height:84dvh!important;overflow-y:auto!important;' +
-    'background:#2b2b2e!important;color:#f5f7fa!important;' +
-    'border-radius:28px!important;z-index:1205!important}' +
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_) ' +
-    '#scorp-funcoes-page:has(.fn-prem){position:fixed!important;' +
-    'left:10px!important;right:10px!important;' +
-    'bottom:calc(10px + env(safe-area-inset-bottom))!important;' +
-    'top:auto!important;max-width:560px!important;margin:0 auto!important;' +
-    'max-height:84dvh!important;overflow-y:auto!important;' +
-    'background:#232528!important;color:#f5f7fa!important;' +
-    'border-radius:28px!important;z-index:1205!important}' +
+    /* Premium/Configuracoes = PAGINA (ordem 26/12 22:02):
+       nenhuma folha fixa sobre a tela. */
     /* botoes: secundario cinza leve, primario/ativo azul */
     'html:not(#_):not(#_):not(#_):not(#_) :is(.x-btn-secondary,' +
     '.x-btn-outline,.delta-btn-outline){background:#d7dbdc!important;' +
@@ -171,62 +156,33 @@
     if (back) back.remove();
   }
   function closePremium() {
-    var page = document.getElementById('scorp-funcoes-page');
     removeBackdrop('d345-premium-back');
-    if (page) {
-      page.style.transition = 'transform .24s cubic-bezier(.2,.8,.3,1)';
-      page.style.setProperty('transform', 'translateY(110%)', 'important');
-    }
-    setTimeout(function () {
-      var x = document.getElementById('fn-back');
-      if (x) x.click();
-      else if (location.hash === '#premium') location.hash = '#home';
-    }, 400);
+    var x = document.getElementById('fn-back');
+    if (x) x.click();
+    else if (location.hash === '#premium') location.hash = '#home';
   }
+  /* Premium/Configuracoes sao paginas: limpa qualquer resíduo
+     de folha/backdrop de versao antiga em cache. */
   function premiumModal() {
+    removeBackdrop('d345-premium-back');
     var page = document.getElementById('scorp-funcoes-page');
-    var onPremium = location.hash === '#premium' ||
-      (page && page.querySelector('.fn-prem'));
-    if (!page || !onPremium) {
-      removeBackdrop('d345-premium-back');
-      return;
+    if (page && page.querySelector('.fn-prem')) {
+      page.classList.remove('d345-sheet');
+      page.removeAttribute('role'); page.removeAttribute('aria-modal');
+      page.style.removeProperty('transform');
     }
-    page.style.removeProperty('transform');
-    page.style.removeProperty('transition');
-    if (!page.classList.contains('d345-sheet')) {
-      page.classList.add('d345-sheet');
-      page.setAttribute('role', 'dialog');
-      page.setAttribute('aria-modal', 'true');
-      page.setAttribute('aria-label', 'Scorp Premium');
-      page.scrollTop = 0;
-    }
-    ensureBackdrop('d345-premium-back', closePremium);
-  }
-  function settingsRoot() {
-    return document.querySelector(
-      '[data-testid="settings-root"], .delta-settings-root, ' +
-      '.scorp-settings-page, [class*="settings-page"]');
   }
   function settingsModal() {
-    var root = settingsRoot();
-    var onSettings = /^#settings(\/|$)/.test(location.hash || '');
-    if (!root || !onSettings) {
-      if (!onSettings) removeBackdrop('d345-settings-back');
-      return;
+    removeBackdrop('d345-settings-back');
+    var root = document.querySelector(
+      '[data-testid="settings-root"], .delta-settings-root, ' +
+      '.scorp-settings-page, [class*="settings-page"]');
+    if (root) {
+      root.classList.remove('fn-settings-sheet', 'd345-sheet',
+        'd345-settings');
+      root.removeAttribute('role'); root.removeAttribute('aria-modal');
+      root.style.removeProperty('transform');
     }
-    /* pagina apagada: o conteudo real vive so na folha do modal */
-    root.style.removeProperty('transform');
-    root.style.removeProperty('transition');
-    root.classList.add('fn-settings-sheet', 'd345-sheet', 'd345-settings');
-    root.setAttribute('role', 'dialog');
-    root.setAttribute('aria-modal', 'true');
-    root.setAttribute('aria-label', 'Configurações');
-    if (!document.getElementById('fn-settings-backdrop'))
-      ensureBackdrop('d345-settings-back', function () {
-        var x = document.getElementById('fn-settings-close');
-        if (x) x.click();
-        else location.hash = '#home';
-      });
   }
 
   /* arrastar folha pra baixo: Premium/Configuracoes/modal.
@@ -235,8 +191,8 @@
   var drag = null;
   document.addEventListener('pointerdown', function (e) {
     var sheet = e.target.closest &&
-      e.target.closest('.d345-sheet, .x-modal, .fn-ctx-menu, ' +
-        '.ca-sheet, .lt-sheet, .fn-settings-sheet');
+      e.target.closest('.x-modal, .fn-ctx-menu, ' +
+        '.ca-sheet, .lt-sheet');
     if (!sheet) return;
     if (e.target.closest('input, textarea, select, a')) return;
     var r = sheet.getBoundingClientRect();
@@ -279,16 +235,12 @@
         setTimeout(function () {
           removeBackdrop('d345-settings-back');
           var back = d.sheet.closest('.x-modal-backdrop, ' +
-            '.fn-ctx-backdrop, .ca-sheet-wrap, .lt-back, ' +
-            '#fn-settings-backdrop');
+            '.fn-ctx-backdrop, .ca-sheet-wrap, .lt-back');
           var x = d.sheet.querySelector(
             '[data-close], button[aria-label*="Fechar" i]') ||
             document.getElementById('fn-settings-close');
           if (x) x.click();
           else if (back) back.click();
-          else if (d.sheet.classList.contains('d345-settings') ||
-              d.sheet.classList.contains('fn-settings-sheet'))
-            location.hash = '#home';
           else if (back) back.remove();
         }, 400);
       }

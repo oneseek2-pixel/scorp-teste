@@ -82,36 +82,15 @@
     L + '#scorp-cadastro .cad-btn{color:#fff!important;background:#0f1419!important}' +
     H + '#scorp-cadastro .cad-btn2{color:var(--cad-fg)!important;background:transparent!important}' +
 
-    /* ===== Configuracoes: UM modal. Lista e opcao profunda com a
-       MESMA folha colada embaixo; pagina antiga do bundle nunca
-       aparece (lista antiga fica fora da tela e e desmontada ao
-       voltar pro modal; so o conteudo da opcao entra na folha) ===== */
-    H + ':is(#fn-settings-modal,[data-testid="settings-root"],.delta-settings-root){' +
-    'position:fixed!important;left:0!important;right:0!important;bottom:0!important;top:auto!important;' +
-    'width:100%!important;max-width:560px!important;margin:0 auto!important;' +
-    'max-height:88dvh!important;overflow-y:auto!important;overflow-x:hidden!important;' +
-    'border-radius:26px 26px 0 0!important;z-index:1205!important;' +
-    'padding-bottom:env(safe-area-inset-bottom,0px)!important}' +
-    L + ':is(#fn-settings-modal,[data-testid="settings-root"],.delta-settings-root,' +
-    '.d345-settings){background:#f4f5f6!important;color:#0f1419!important}' +
-    /* cabecalho da opcao profunda: sem moldura preta no Branco */
-    L + ':is(.delta-set-header,.delta-set-header-row){background:#f4f5f6!important;color:#0f1419!important}' +
+    /* ===== Configuracoes = PAGINA (26/12 22:02): lista e
+       opcoes do bundle na pagina, busca legivel nos 2 temas ===== */
+    L + ':is(.delta-set-header,.delta-set-header-row){background:#fff!important;color:#0f1419!important}' +
     H + '.delta-set-header{max-width:100%!important;margin:0!important}' +
     H + '.delta-set-header-row{display:flex!important;align-items:center!important;gap:8px!important;' +
     'width:100%!important;max-width:100%!important}' +
-    /* busca do modal: uma pilula so, sem fundo duplo deslocado */
-    H + '.fn-set-search{display:flex!important;align-items:center!important;gap:8px!important;' +
-    'min-width:0!important;flex:1 1 auto!important}' +
-    H + '.fn-set-search input{background:transparent!important;border:none!important;' +
-    'outline:none!important;box-shadow:none!important;flex:1 1 auto!important;min-width:0!important}' +
-    L + '.fn-set-search{background:#e6e8eb!important;color:#0f1419!important}' +
-    L + '.fn-set-head{background:#f4f5f6!important;color:#0f1419!important}' +
     /* tema Branco/Escuro: opcao ativa legivel (era preto no preto) */
     H + '.scorp-theme-seg-btn.active{color:#fff!important}' +
-    H + '.scorp-theme-seg-btn.active *{color:#fff!important}' +
-    /* lista antiga do bundle: nunca visivel, nem no flash da volta */
-    H + ':is([data-testid="settings-root"],.delta-settings-root):has(.delta-set-search-wrap){' +
-    'visibility:hidden!important;pointer-events:none!important}';
+    H + '.scorp-theme-seg-btn.active *{color:#fff!important}';
   document.head.appendChild(css);
 
   /* ===== QA: titulo da aba certo apos curtos/qualquer rota ===== */
@@ -178,18 +157,8 @@
     (back || dlg).remove();
   }, true);
 
-  /* Pagina antiga de Configuracoes: ao voltar pro modal ela sai
-     do DOM de vez (rota em cache do bundle a mantinha atras). */
-  function purgeOldSettingsPage() {
-    if (/^#settings(\/|$)/.test(location.hash || '')) return;
-    if (!document.getElementById('fn-settings-modal')) return;
-    document.querySelectorAll(
-      '[data-testid="settings-root"], .delta-settings-root')
-      .forEach(function (r) { r.remove(); });
-  }
   function tick() {
     fixTitle(); killExploreVideos(); fixWhoAvatars();
-    purgeOldSettingsPage();
   }
   window.addEventListener('hashchange', function () {
     setTimeout(tick, 80); setTimeout(tick, 600);
