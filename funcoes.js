@@ -885,8 +885,8 @@
   });
   document.addEventListener('click', function (e) {
     var nav = e.target.closest && e.target.closest(
-      '.delta-dock button:not([data-oscix-nav]), .x-mobile-bottom-nav button:not([data-oscix-nav]), ' +
-      '.x-left-nav button:not([data-oscix-nav]):not([data-fn-menu]), ' +
+      '.delta-dock button:not([data-amigos-nav]), .x-mobile-bottom-nav button:not([data-amigos-nav]), ' +
+      '.x-left-nav button:not([data-amigos-nav]):not([data-fn-menu]), ' +
       '.x-drawer-item:not([data-fn-menu]), .x-popover-item:not([data-fn-menu])');
     if (!nav) return;
     closePage();
@@ -899,14 +899,14 @@
     videos: 'Vídeos curtos', carteira: 'Carteira', premium: 'Premium',
     'programa-criadores': 'Programa de Criadores', novidades: 'Novidades',
     'para-criadores': 'Para criadores', status: 'Status do servidor',
-    ajuda: 'Ajuda', 'feed-transparente': 'Feed transparente' }; /* #videos direto: só curtos, não cai na home */
+    ajuda: 'Ajuda', amigos: 'Amigos', 'feed-transparente': 'Feed transparente' }; /* #videos direto: só curtos, não cai na home */
   /* QA 23:38: apelidos de deep-link abrem a pagina certa direto */
   var ROUTE_ALIASES = { downloads: 'download', download: 'download',
     creators: 'para-criadores', criadores: 'para-criadores',
     'para-criadores': 'para-criadores', videos: 'shorts',
     shorts: 'shorts', premium: 'premium', novidades: 'novidades',
     'feed-transparente': 'feed-transparente', status: 'status',
-    ajuda: 'ajuda' };
+    ajuda: 'ajuda', amigos: 'amigos' };
 
 
   /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
@@ -956,20 +956,22 @@
       ROUTE_ALIASES[fnRouteHash.replace(/^#\/?/, '')] === route)
       ? fnRouteHash : '#' + route;
   }
-  function syncNavActive(oscix) {
-    document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
-      b.classList.toggle('active', !!oscix);
-      b.classList.toggle('is-active', !!oscix);
-      if (oscix) b.setAttribute('aria-current', 'page');
+  function syncNavActive(amigos) {
+    document.querySelectorAll('[data-amigos-nav]').forEach(function (b) {
+      b.classList.toggle('active', !!amigos);
+      b.classList.toggle('is-active', !!amigos);
+      if (amigos) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
-    if (oscix) {
-      document.querySelectorAll('.x-left-nav .x-nav-item:not([data-oscix-nav]), ' +
-        '.delta-dock button:not([data-oscix-nav])').forEach(function (b) {
+    if (amigos) {
+      document.querySelectorAll('.x-left-nav .x-nav-item:not([data-amigos-nav]), ' +
+        '.delta-dock button:not([data-amigos-nav]), ' +
+        '.x-mobile-bottom-nav button:not([data-amigos-nav])').forEach(function (b) {
         b.classList.remove('active', 'is-active');
       });
     } else if (!location.hash || location.hash === '#home') {
-      document.querySelectorAll('.x-left-nav .x-nav-item, .delta-dock button')
+      document.querySelectorAll('.x-left-nav .x-nav-item, .delta-dock button, ' +
+        '.x-mobile-bottom-nav button')
         .forEach(function (b) {
           var home = (b.getAttribute('aria-label') || '').trim() === 'Página Inicial';
           b.classList.toggle('active', home);
@@ -1381,6 +1383,36 @@
         });
         bindArticleRows(st, user);
       }, 0);
+    } else if (route === 'amigos') {
+      /* Amigos (dono 27/12 02:05): posts de quem o usuario segue /
+         amigos proximos (relacao real do estado), recentes primeiro.
+         Sem post de amigo: estado vazio limpo "Sem posts". */
+      var friendIds = {};
+      ((st.followingIds || []).concat(st.closeFriendIds || [])
+        .concat((user && st.followEdges && st.followEdges[user.id]) || [])
+        .concat((user && st.closeFriendEdges &&
+          st.closeFriendEdges[user.id]) || []))
+        .forEach(function (id) { friendIds[id] = 1; });
+      (st.blockedUserIds || []).concat(st.mutedUserIds || [])
+        .forEach(function (id) { delete friendIds[id]; });
+      if (user) delete friendIds[user.id];
+      var deletedIds = {};
+      (st.deletedPostIds || []).concat(st.hiddenPostIds || [])
+        .forEach(function (id) { deletedIds[id] = 1; });
+      var friendPosts = posts.filter(function (p) {
+        return friendIds[p.authorId] && !p.replyToId && !p.parentId &&
+          !deletedIds[p.id] && !p.deleted;
+      }).sort(function (x, y) {
+        return Date.parse(y.createdAt || 0) - Date.parse(x.createdAt || 0);
+      });
+      body = '<div class="fn-amigos-list">' +
+        (friendPosts.length
+          ? friendPosts.map(function (p) {
+              return friendPostCard(st, p, user); }).join('')
+          : '<div class="fn-amigos-empty"><strong>Sem posts</strong>' +
+            '<span>Quando seus amigos postarem, aparece aqui.</span></div>') +
+        '</div>';
+      setTimeout(function () { bindFriendPosts(st, user); }, 0);
     } else if (route === 'history') {
       var saved = posts.filter(function (p) { return user && (p.bookmarkedByUserIds || []).indexOf(user.id) >= 0; });
       var liked = posts.filter(function (p) { return user && (p.likedByUserIds || []).indexOf(user.id) >= 0; });
@@ -2277,6 +2309,124 @@
           toast(ok ? 'Artigo publicado.' : 'Não foi possível publicar.');
           if (ok) renderPage('articles');
         });
+      };
+    });
+  }
+  function fnRelTime(iso) {
+    var t = Date.parse(iso || '');
+    if (!t) return '';
+    var d = Math.max(0, Date.now() - t), m = Math.floor(d / 60000);
+    if (m < 1) return 'agora';
+    if (m < 60) return m + ' min';
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + ' h';
+    var dd = Math.floor(h / 24);
+    if (dd < 7) return dd + ' d';
+    return new Date(t).toLocaleDateString('pt-BR');
+  }
+  function fnMediaUrl(u) {
+    if (!u || u.indexOf('blob:') === 0) return '';
+    return u.charAt(0) === '/' ? API + u : u;
+  }
+  function friendPostCard(st, p, user) {
+    var a = userName(st, p.authorId);
+    var liked = !!(user && (p.likedByUserIds || []).indexOf(user.id) >= 0);
+    var reposted = !!(user && (p.repostedByUserIds || []).indexOf(user.id) >= 0);
+    var media = (Array.isArray(p.media) ? p.media : []).filter(function (m) {
+      return m && fnMediaUrl(m.url); });
+    var mediaHtml = media.length
+      ? '<div class="fn-friend-media">' + media.map(function (m) {
+          return m.type === 'video'
+            ? '<video src="' + esc(fnMediaUrl(m.url)) + '" controls playsinline preload="metadata"></video>'
+            : '<img src="' + esc(fnMediaUrl(m.url)) + '" alt="" loading="lazy">';
+        }).join('') + '</div>' : '';
+    var act = function (kind, label, count, on, path) {
+      return '<button type="button" class="fn-friend-act' + (on ? ' is-on' : '') +
+        '" data-friend-act="' + kind + '" data-post-id="' + esc(p.id) +
+        '" aria-label="' + label + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="' +
+        (on && kind === 'like' ? 'currentColor' : 'none') +
+        '" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
+        'stroke-linejoin="round" aria-hidden="true">' + path + '</svg>' +
+        (count ? '<span>' + count + '</span>' : '') + '</button>';
+    };
+    return '<article class="x-post-card fn-friend-post" data-friend-post="' +
+      esc(p.id) + '">' +
+      '<div class="fn-friend-head">' +
+      '<button type="button" class="fn-friend-avatar" data-friend-profile="' +
+      esc(a.handle.replace(/^@/, '')) + '" aria-label="Ver perfil de ' +
+      esc(a.handle) + '"><img src="' + esc(a.avatar) + '" alt="" width="40" ' +
+      'height="40" onerror="this.src=\'./assets/default_avatar.svg\'"></button>' +
+      '<div class="fn-friend-who"><strong>' + esc(a.name) + '</strong>' +
+      '<span>' + esc(a.handle) + ' · ' + esc(fnRelTime(p.createdAt)) + '</span></div></div>' +
+      (p.content ? '<p class="x-post-text fn-friend-text">' +
+        esc(p.content) + '</p>' : '') + mediaHtml +
+      '<div class="fn-friend-actions">' +
+      act('comment', 'Comentar', p.repliesCount || 0, false,
+        '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>') +
+      act('repost', 'Repostar', p.repostsCount || 0, reposted,
+        '<path d="m17 2 4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/>' +
+        '<path d="m7 22-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/>') +
+      act('like', 'Curtir', p.likesCount || 0, liked,
+        '<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/>') +
+      act('share', 'Compartilhar', 0, false,
+        '<path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/>' +
+        '<path d="m16 6-4-4-4 4"/><path d="M12 2v13"/>') +
+      '</div></article>';
+  }
+  function bindFriendPosts(st, user) {
+    syncNavActive(true);
+    document.querySelectorAll('[data-friend-profile]').forEach(function (b) {
+      b.onclick = function (e) {
+        e.stopPropagation();
+        closePage(true);
+        location.hash = '#profile/' + b.dataset.friendProfile;
+      };
+    });
+    document.querySelectorAll('[data-friend-post]').forEach(function (card) {
+      card.onclick = function (e) {
+        if (e.target.closest('button, a, video')) return;
+        location.hash = '#post/' + card.dataset.friendPost;
+      };
+    });
+    document.querySelectorAll('[data-friend-act]').forEach(function (b) {
+      b.onclick = async function (e) {
+        e.stopPropagation();
+        var id = b.dataset.postId, kind = b.dataset.friendAct;
+        if (kind === 'comment') { location.hash = '#post/' + id; return; }
+        if (kind === 'share') {
+          var url = location.origin + location.pathname + '#post/' + id;
+          try { await navigator.clipboard.writeText(url); toast('Link copiado.'); }
+          catch (err) { toast(url); }
+          return;
+        }
+        if (!user) { toast('Faça login para interagir.'); return; }
+        var p = (st.posts || []).find(function (x) { return x.id === id; });
+        if (!p || b.disabled) return;
+        b.disabled = true;
+        var field = kind === 'like' ? 'likedByUserIds' : 'repostedByUserIds';
+        var countField = kind === 'like' ? 'likesCount' : 'repostsCount';
+        var ids = (p[field] || []).slice();
+        var on = ids.indexOf(user.id) >= 0;
+        if (on) ids = ids.filter(function (x) { return x !== user.id; });
+        else ids.push(user.id);
+        var updated = Object.assign({}, p);
+        updated[field] = ids;
+        updated[countField] = Math.max(0, (p[countField] || 0) + (on ? -1 : 1));
+        var ok = await sync({ posts: [updated] }).catch(function () { return false; });
+        b.disabled = false;
+        if (!ok) { toast('Não foi possível agora. Tente de novo.'); return; }
+        p[field] = ids; p[countField] = updated[countField];
+        b.classList.toggle('is-on', !on);
+        b.setAttribute('aria-pressed', !on ? 'true' : 'false');
+        var span = b.querySelector('span');
+        if (updated[countField]) {
+          if (!span) { span = document.createElement('span'); b.appendChild(span); }
+          span.textContent = updated[countField];
+        } else if (span) span.remove();
+        var svg = b.querySelector('svg');
+        if (svg && kind === 'like')
+          svg.setAttribute('fill', !on ? 'currentColor' : 'none');
       };
     });
   }
@@ -4162,7 +4312,7 @@
       }
       page.style.removeProperty('height');
     })();
-    syncNavActive(true);
+    syncNavActive(false);
     document.getElementById('fn-oscix-new').onclick = function () {
       if (oscixSending) return;
       history = [];
@@ -4516,54 +4666,63 @@
     document.body.classList.toggle('fn-profile-scrolled', y > 60);
   }
   window.addEventListener('scroll', syncProfileBar, { passive: true, capture: true });
+  var FRIENDS_ICON = '<svg width="26" height="26" viewBox="0 0 24 24" ' +
+    'fill="none" stroke="currentColor" stroke-width="2" ' +
+    'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+    '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>' +
+    '<circle cx="9" cy="7" r="4"/>' +
+    '<path d="M22 21v-2a4 4 0 0 0-3-3.87"/>' +
+    '<path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>';
   function injectOscixNav() {
-    /* dock mobile: 5º botão, mesmo tamanho dos outros */
+    /* Sem botao da IA na barra (dono 27/12 02:03): no lugar entra
+       Amigos (02:05), no meio do dock e no menu/PC. Pagina Oscix
+       continua acessivel por menu/@oscix. */
+    document.querySelectorAll('[data-oscix-nav]').forEach(function (b) {
+      b.remove();
+    });
     document.querySelectorAll('.delta-dock, .x-mobile-bottom-nav').forEach(function (dock) {
-      if (dock.querySelector('[data-oscix-nav]')) return;
+      if (dock.querySelector('[data-amigos-nav]')) return;
       var btns = dock.querySelectorAll('button');
       if (!btns.length) return;
       var clone = btns[btns.length - 1].cloneNode(true);
-      clone.dataset.oscixNav = '1';
-      clone.setAttribute('aria-label', 'Oscix');
+      clone.dataset.amigosNav = '1';
+      clone.setAttribute('aria-label', 'Amigos');
       clone.removeAttribute('aria-current');
       clone.classList.remove('is-active', 'active');
-      clone.innerHTML = '<span class="fn-oscix-nav-mark">' + OSCIX_SYMBOL + '</span>';
-      clone.addEventListener('click', openOscix);
-      /* Ø no meio da barra (pedido do dono) */
+      clone.innerHTML = FRIENDS_ICON;
+      clone.addEventListener('click', function () { openRoute('amigos', 'push'); });
       var mid = btns[Math.floor(btns.length / 2)];
       if (mid) dock.insertBefore(clone, mid); else dock.appendChild(clone);
     });
-    /* menu lateral + nav do PC */
     document.querySelectorAll('.x-left-nav').forEach(function (nav) {
-      if (nav.querySelector('[data-oscix-nav]')) return;
+      if (nav.querySelector('[data-amigos-nav]')) return;
       var items = nav.querySelectorAll('.x-drawer-item, .x-nav-item');
       if (!items.length) return;
       var template = items[0];
       var clone = template.cloneNode(true);
-      clone.dataset.oscixNav = '1';
+      clone.dataset.amigosNav = '1';
       clone.dataset.fnMenu = '1';
       clone.removeAttribute('aria-current');
       clone.classList.remove('is-active', 'active', 'is-current');
       var svg = clone.querySelector('svg');
       if (svg) {
         var mark = document.createElement('span');
-        mark.className = 'fn-oscix-nav-mark';
-        mark.innerHTML = OSCIX_SYMBOL;
-        svg.replaceWith(mark);
+        mark.innerHTML = FRIENDS_ICON;
+        svg.replaceWith(mark.firstChild);
       }
-      var label = clone.querySelector('.x-nav-label') ||
-        Array.prototype.find.call(clone.querySelectorAll('span'), function (sp) {
-          return !sp.classList.contains('fn-oscix-nav-mark') &&
-            !sp.querySelector('.fn-oscix-nav-mark') && sp.textContent.trim(); });
-      if (label) label.textContent = 'Oscix';
-      else clone.appendChild(document.createTextNode('Oscix'));
-      clone.setAttribute('aria-label', 'Oscix');
+      var label = Array.prototype.find.call(clone.querySelectorAll('span'),
+        function (sp) { return sp.textContent.trim(); });
+      if (label) label.textContent = 'Amigos';
+      else clone.appendChild(document.createTextNode('Amigos'));
+      clone.setAttribute('aria-label', 'Amigos');
       clone.addEventListener('click', function () {
         closeDrawer();
-        setTimeout(openOscix, 120);
+        setTimeout(function () { openRoute('amigos', 'push'); }, 120);
       });
       template.parentNode.insertBefore(clone, template.nextSibling);
     });
+    if (fnPaintedRoute === 'amigos' || fnPendingRoute === 'amigos')
+      syncNavActive(true);
   }
 
   function fixBadgeFallbacks() {
@@ -7201,37 +7360,31 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   function syncIosSpinner() { /* spinner iPhone removido (dono 03:59); skeleton continua */
     var el = document.getElementById('fn-ios-spinner'); if (el) el.remove();
   }
-  /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
-     como tema separado/padrao. Escuro=dim, Branco=light. Esconde a
-     opcao lights-out e troca rotulos visiveis, sem tocar Selo Cinza. */
+  /* Tres temas (dono 27/12 02:03): Cinza escuro (dim), Preto
+     (lights-out) e Branco (light). So ajusta rotulos visiveis,
+     sem tocar Selo Cinza. */
   function relabelTheme() {
     document.querySelectorAll(
-      '[data-theme-choice="lights-out"], [data-theme-option="lights-out"]')
-      .forEach(function (b) { b.style.display = 'none'; });
-    document.querySelectorAll(
+      '[data-theme-choice="lights-out"], [data-theme-option="lights-out"], ' +
       '[data-theme-choice="dim"], [data-theme-option="dim"]')
-      .forEach(function (b) {
-        b.querySelectorAll('*').forEach(function (el) {
-          el.childNodes.forEach(function (n) {
-            if (n.nodeType === 3 && /Cinza|Azul|Preto/.test(n.textContent))
-              n.textContent = n.textContent.replace(/Cinza|Azul|Preto/g, 'Escuro');
-          });
-        });
-      });
+      .forEach(function (b) { b.style.display = ''; });
     document.querySelectorAll(
       '.delta-set-row, .x-settings-row-btn, .delta-settings-root *, ' +
-      '.scorp-settings-page *, .scorp-wizard-theme-card')
+      '.scorp-settings-page *, .scorp-wizard-theme-card, ' +
+      '.scorp-theme-seg-btn, .scorp-theme-copy *')
       .forEach(function (b) {
         if (/Selo Cinza/.test(b.textContent || '')) return;
         b.childNodes.forEach(function (n) {
           if (n.nodeType !== 3) return;
-          if (/Preto \(padrão\), Cinza ou Branco|Azul \(padrão\), Preto ou Branco/.test(n.textContent))
+          if (/Preto \(padrão\), Cinza ou Branco|Azul \(padrão\), Preto ou Branco|Branco ou Escuro/.test(n.textContent))
             n.textContent = n.textContent
-              .replace('Preto (padrão), Cinza ou Branco', 'Branco ou Escuro')
-              .replace('Azul (padrão), Preto ou Branco', 'Branco ou Escuro');
-          else if (n.textContent.trim() === 'Cinza' || n.textContent.trim() === 'Preto' ||
-                   n.textContent.trim() === 'Azul')
-            n.textContent = n.textContent.replace(/Cinza|Preto|Azul/, 'Escuro');
+              .replace('Preto (padrão), Cinza ou Branco', 'Cinza escuro, Preto ou Branco')
+              .replace('Azul (padrão), Preto ou Branco', 'Cinza escuro, Preto ou Branco')
+              .replace('Branco ou Escuro', 'Cinza escuro, Preto ou Branco');
+          else if (n.textContent.trim() === 'Cinza')
+            n.textContent = n.textContent.replace('Cinza', 'Cinza escuro');
+          else if (n.textContent.trim() === 'Escuro')
+            n.textContent = n.textContent.replace('Escuro', 'Cinza escuro');
         });
       });
   }

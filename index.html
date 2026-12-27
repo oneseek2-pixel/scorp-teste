@@ -22,24 +22,26 @@
     var __th=localStorage.getItem('scorp_theme_boot');
     document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-theme-option],[data-theme-choice]');
     if(b){var v=b.getAttribute('data-theme-option')||b.getAttribute('data-theme-choice');
-    v=(v==='light')?'light':'dim';
+    if(v!=='light'&&v!=='dim'&&v!=='lights-out')v='dim';
     try{localStorage.setItem('scorp_theme_boot',v);localStorage.setItem('scorp_theme_choice','1')}catch(_){}}},true);
-    /* Temas so Branco e Escuro (dono 03:34): sem cinza, sem preto
-       como tema separado/padrao. Escuro=dim (preto #000000), Branco=light.
-       Quem estava em cinza/preto/Azul migra p/ Escuro; escolha entre
-       os dois e respeitada. Bundle sobrescrevia p/ lights-out. */
-    if(__th!=='light'&&__th!=='dim')__th='dim';
+    /* Tres temas (dono 27/12 02:03): Cinza escuro=dim (fundo cinza
+       escuro), Preto=lights-out (preto de verdade), Branco=light.
+       Substitui Branco/Escuro. Quem estava no Escuro antigo (dim)
+       cai no Cinza escuro e pode trocar p/ Preto em Configuracoes. */
+    if(__th!=='light'&&__th!=='dim'&&__th!=='lights-out')__th='dim';
     try{localStorage.setItem('scorp_theme_boot',__th);
     if(__st&&__st.settings&&__st.settings.theme!==__th){__st.settings.theme=__th;
       localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}
     document.documentElement.setAttribute('data-theme',__th);
     var __tc=document.querySelector('meta[name="theme-color"]');
-    if(__tc)__tc.setAttribute('content',__th==='light'?'#ffffff':'#000000');
+    if(__tc)__tc.setAttribute('content',__th==='light'?'#ffffff':__th==='lights-out'?'#000000':'#26292f');
     new MutationObserver(function(){
       var cur=document.documentElement.getAttribute('data-theme');
       var saved=null;try{saved=localStorage.getItem('scorp_theme_boot')}catch(_){}
-      var want=(saved==='light')?'light':'dim';
+      var want=(saved==='light'||saved==='lights-out')?saved:'dim';
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
+      var tc=document.querySelector('meta[name="theme-color"]');
+      if(tc)tc.setAttribute('content',want==='light'?'#ffffff':want==='lights-out'?'#000000':'#26292f');
     }).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
     }catch(e){}</script>
     <style id="d1837-early">/* Dono 18:37: abas fora da topbar, logo maior, sem flash */
@@ -48,7 +50,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-mob
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{width:31px!important;height:40px!important}</style>
     <script src="./test-api-shim.js?v=20261226epoch" defer></script>
     <script src="./reduzir-uso.js?v=20261226equipe40" defer></script>
-    <script src="./funcoes.js?v=20261227time132" defer></script>
+    <script src="./funcoes.js?v=20261227amigos2" defer></script>
     <script src="./chat-anexos.js?v=20261226detalhes" defer></script>
     <script src="./leva-topbar.js?v=20261226faxina" defer></script>
     <script src="./cadastro.js?v=20261226paginas" defer></script>
@@ -67,6 +69,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     <script src="./dono1837.js?v=20261226equipe40" defer></script>
     <script src="./dono2315.js?v=20261226prints2315b" defer></script>
     <script src="./dono0028.js?v=20261227time132" defer></script>
+    <script src="./dono0203.js?v=20261227amigos2" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -2176,10 +2179,42 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     html:not(#_):not(#_) .x-mobile-avatar-trigger img,
     html:not(#_):not(#_) .x-mobile-avatar-trigger .x-avatar{
       width:30px!important;height:30px!important}
-    /* Tema Escuro preto de verdade (dono 03:43): #000000 fundo, #1D9BF0
+    /* Tema Cinza escuro (dono 27/12 02:03): fundo cinza escuro,
+       superficies um tom acima, texto branco legivel. */
+    html[data-theme="dim"]{
+      --bg:#26292f!important;--bg-elevated:#2f333a!important;
+      --bg-hover:rgba(255,255,255,.05)!important;
+      --bg-hover-strong:rgba(255,255,255,.10)!important;
+      --bg-glass:rgba(38,41,47,.72)!important;--bg-input:#33373f!important;
+      --bg-modal:#2f333a!important;--bg-backdrop:rgba(0,0,0,.38)!important;
+      --border:rgba(255,255,255,.13)!important;--border-subtle:rgba(255,255,255,.07)!important;
+      --border-strong:rgba(255,255,255,.20)!important;
+      --delta-hairline:rgba(255,255,255,.13)!important;
+      --text-primary:#ffffff!important;--text-secondary:#a7adb8!important;
+      --text-inverse:#26292f!important;
+      --btn-primary-bg:#1d9bf0!important;--btn-primary-text:#ffffff!important;
+      --btn-primary-hover:#1a8cd8!important;
+      --btn-inverse-bg:#eff3f4!important;--btn-inverse-hover:#d7dbdc!important;
+      --accent:#1d9bf0!important;--accent-hover:#1a8cd8!important;
+      --accent-soft:rgba(29,155,240,.14)!important;
+      --accent-ring:rgba(29,155,240,.35)!important;
+      --accent-on-solid:#ffffff!important;--tab-indicator:#1da1f2!important;
+      --scorp-blue:#1d9bf0!important;--scorp-logo-cut:#26292f!important;
+      --sds-bg-canvas:#26292f!important;--sds-bg-surface:#2f333a!important;
+      --sds-bg-panel:#2f333a!important;--sds-bg-elevated:#363b44!important;
+      --sds-bg-input:#33373f!important;--sds-text-primary:#ffffff!important;
+      --sds-text-secondary:#a7adb8!important;--sds-cta-bg:#1d9bf0!important;
+      --sds-cta-bg-hover:#1a8cd8!important;--sds-cta-text:#ffffff!important;
+      --sds-blue:#1d9bf0!important;
+      --delta-surface:#2f333a!important;--delta-surface-2:#363b44!important;
+      --delta-glass-dock:rgba(38,41,47,.72)!important;
+      --scorp-modal-bg:#2f333a!important;--scorp-modal-text:#f5f7fa!important;
+      --scorp-modal-field:rgba(255,255,255,.08)!important;
+      --scorp-thread-line:rgba(255,255,255,.14)!important}
+    /* Tema Preto (dono 27/12 02:03): preto de verdade: #000000 fundo, #1D9BF0
        identidade, #1DA1F2 classico nos links/ativo. Modal segue
        cinza opaco #2a2d31 (regra do dono), legivel sobre o preto. */
-    html[data-theme="dim"]{
+    html[data-theme="lights-out"]{
       --bg:#000000!important;--bg-elevated:#000000!important;
       --bg-hover:rgba(255,255,255,.04)!important;
       --bg-hover-strong:rgba(255,255,255,.09)!important;
@@ -2209,10 +2244,12 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
       --scorp-modal-bg:#2a2d31!important;--scorp-modal-text:#f5f7fa!important;
       --scorp-modal-field:rgba(255,255,255,.08)!important;
       --scorp-thread-line:rgba(255,255,255,.14)!important}
-    html[data-theme="dim"] a{color:#1da1f2}
-    html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider{
+    html[data-theme="dim"] a,html[data-theme="lights-out"] a{color:#1da1f2}
+    html[data-theme="dim"] .x-home-tabs-row .scorp-tab-glider,
+    html[data-theme="lights-out"] .x-home-tabs-row .scorp-tab-glider{
       background:#1d9bf0!important}
-    html[data-theme="dim"] .x-tab.active:after{background:#1d9bf0!important}
+    html[data-theme="dim"] .x-tab.active:after,
+    html[data-theme="lights-out"] .x-tab.active:after{background:#1d9bf0!important}
 
     /* Linha das abas mais fina e mais larga (dono 01:38), todas
        as abas com indicador; cor segue o tema (azul no Escuro). */
