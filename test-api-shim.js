@@ -5,6 +5,20 @@
 // religar. Contas antigas de produção NÃO existem aqui.
 (function () {
   var API = 'https://scorp-teste-api.oneseek2.workers.dev';
+  /* ZERO total de 2026-12-26 22:25 (ordem do dono, API v29 users1
+     posts0): aparelho que ja tinha aberto a Scorp continuava vendo
+     post/contas apagados do cache local apos reload (QA 22:43).
+     Purga unica do estado/sessao antigos antes do bundle pintar;
+     preferencias, tema e chaves do aparelho ficam. Conta antiga
+     nao existe mais no servidor, entao o token velho so atrapalha. */
+  try {
+    if (localStorage.getItem('scorp_zero_epoch') !== '20261226zero') {
+      localStorage.removeItem('x_complete_app_state_v1');
+      localStorage.removeItem('scorp_session_snapshot_v1');
+      localStorage.removeItem('scorp_auth_token_v1');
+      localStorage.setItem('scorp_zero_epoch', '20261226zero');
+    }
+  } catch (e) {}
   // Sem __SCORP_API_BASE_URL__: o bundle chamaria o servidor com
   // credentials:include e o CORS '*' recusaria. Encaminhando daqui com
   // credentials:'omit' + Bearer, funciona em qualquer origem.
