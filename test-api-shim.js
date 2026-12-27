@@ -5,18 +5,74 @@
 // religar. Contas antigas de produção NÃO existem aqui.
 (function () {
   var API = 'https://scorp-teste-api.oneseek2.workers.dev';
-  /* ZERO total de 2026-12-26 22:25 (ordem do dono, API v29 users1
-     posts0): aparelho que ja tinha aberto a Scorp continuava vendo
-     post/contas apagados do cache local apos reload (QA 22:43).
-     Purga unica do estado/sessao antigos antes do bundle pintar;
-     preferencias, tema e chaves do aparelho ficam. Conta antiga
-     nao existe mais no servidor, entao o token velho so atrapalha. */
+  /* ZERO total de 2026-12-26 22:25 (ordem do dono): a purga v209
+     apagava so estado/snapshot/token e NAO pegou no aparelho dele
+     (prints 22:55/22:58: post "Oii" @italoo, post @scorp 24/dez,
+     Quem seguir fantasma, badge DM). Causa provada: o bundle
+     restaura o estado CRIPTOGRAFADO local (scorp_state_enc_v1)
+     quando ele tem mais posts que o atual e re-grava o fantasma;
+     contas do aparelho/credenciais offline tambem restauravam a
+     sessao antiga. Correcao por EPOCA do banco: servidor manda
+     epoch (health + header X-DB-Epoch); cliente de epoca anterior
+     descarta TODO o estado local de dados antes do bundle pintar.
+     Ficam: tema/preferencias, chaves do aparelho (Oscix/GIPHY/
+     Flye), rascunhos e o token atual — se for da conta nova pos-
+     zero a sessao sobrevive; se for velho, o servidor recusa e
+     cai limpo em Entrar/Criar conta, sem fantasma. */
+  var DB_EPOCH = '20261226zero';
+  function purgeGhostState() {
+    /* Tema/preferencias moram dentro do estado: guarda SO settings
+       (sem sessoes) e devolve num estado minimo limpo, sem dados. */
+    var savedSettings = null;
+    try {
+      var old = JSON.parse(localStorage.getItem('x_complete_app_state_v1') || 'null');
+      if (old && old.settings && typeof old.settings === 'object') {
+        savedSettings = Object.assign({}, old.settings);
+        delete savedSettings.activeSessions;
+      }
+    } catch (e) {}
+    var keys = ['x_complete_app_state_v1', 'scorp_state_enc_v1',
+      'scorp_session_snapshot_v1', 'scorp_device_accounts_v1',
+      'scorp_offline_creds_v1', 'delta_auth_done_v3',
+      'scorp_profile_notif_v1', 'scorp_premium_local_v1',
+      'fn_conv_prefs'];
+    keys.forEach(function (k) {
+      try { localStorage.removeItem(k); } catch (e) {}
+    });
+    try { sessionStorage.removeItem('scorp_session_snapshot_v1'); } catch (e) {}
+    try {
+      var drop = [];
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (/^fn_(dm_prefs|room_muted|room_wall)_/.test(k)) drop.push(k);
+      }
+      drop.forEach(function (k) { localStorage.removeItem(k); });
+    } catch (e) {}
+    if (savedSettings) {
+      try {
+        localStorage.setItem('x_complete_app_state_v1', JSON.stringify({
+          currentUserId: '', users: [], posts: [], conversations: [],
+          notifications: [], settings: savedSettings }));
+      } catch (e) {}
+    }
+  }
+  function applyEpoch(epoch) {
+    try {
+      if (!epoch || localStorage.getItem('scorp_db_epoch') === epoch) return;
+      purgeGhostState();
+      localStorage.setItem('scorp_db_epoch', epoch);
+      localStorage.setItem('scorp_zero_epoch', epoch + '2');
+      if (!sessionStorage.getItem('scorp_epoch_reload')) {
+        sessionStorage.setItem('scorp_epoch_reload', epoch);
+        location.reload();
+      }
+    } catch (e) {}
+  }
   try {
-    if (localStorage.getItem('scorp_zero_epoch') !== '20261226zero') {
-      localStorage.removeItem('x_complete_app_state_v1');
-      localStorage.removeItem('scorp_session_snapshot_v1');
-      localStorage.removeItem('scorp_auth_token_v1');
-      localStorage.setItem('scorp_zero_epoch', '20261226zero');
+    if (localStorage.getItem('scorp_zero_epoch') !== DB_EPOCH + '2') {
+      purgeGhostState();
+      localStorage.setItem('scorp_zero_epoch', DB_EPOCH + '2');
+      localStorage.setItem('scorp_db_epoch', DB_EPOCH);
     }
   } catch (e) {}
   // Sem __SCORP_API_BASE_URL__: o bundle chamaria o servidor com
@@ -124,7 +180,12 @@
   // lê a tela e preenche login/cadastro, o cold start (~50s) já passou.
   // Sem isso, o primeiro clique em Entrar/Criar conta caía no servidor
   // dormindo e o bundle desistia (conta local / "conta não encontrada").
-  try { origFetch(API + '/api/health', { cache: 'no-store' }).catch(function () {}); } catch (e) {}
+  try {
+    origFetch(API + '/api/health', { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (h) { if (h && h.epoch) applyEpoch(h.epoch); })
+      .catch(function () {});
+  } catch (e) {}
 
   async function forward(path, init) {
     var lastErr = null;
@@ -163,7 +224,7 @@
 
   function jsonLike(res, obj) {
     var headers = { 'Content-Type': 'application/json' };
-    ['x-state-updated-at', 'etag'].forEach(function (name) {
+    ['x-state-updated-at', 'etag', 'x-db-epoch'].forEach(function (name) {
       var v = res.headers.get(name);
       if (v) headers[name] = v;
     });
@@ -194,6 +255,9 @@
       try { opts.body = await input.clone().arrayBuffer(); } catch (e) {}
     }
     var res = await forward(path, opts);
+    /* Epoca do banco mudou (zero novo): descarta fantasma e recarrega
+       uma vez, antes de qualquer sync reenviar dado apagado. */
+    try { applyEpoch(res.headers.get('x-db-epoch')); } catch (e) {}
     // Estado: post de autor fantasma (registro parcial pós-reset, sem
     // nome/@) virava card sem autor no feed; mídia blob: de outra
     // sessão nunca carrega e virava caixa preta. Limpa só a leitura —
@@ -202,6 +266,20 @@
       try {
         var st = await res.clone().json();
         var root = st && st.state ? st.state : st;
+        /* Tema do aparelho sobrevive ao zero: settings do servidor
+           vem vazio p/ visitante e apagava o tema local no sync. */
+        try {
+          if (root && (!root.settings || !root.settings.theme)) {
+            var localState = JSON.parse(
+              localStorage.getItem('x_complete_app_state_v1') || 'null');
+            var localTheme = localState && localState.settings &&
+              localState.settings.theme;
+            if (localTheme) {
+              root.settings = Object.assign({}, root.settings,
+                { theme: localTheme });
+            }
+          }
+        } catch (e) {}
         if (root && Array.isArray(root.users) && Array.isArray(root.posts)) {
           markOfficials(root);
           var byId = {};
