@@ -7,6 +7,7 @@
   if (window.__DONO2315__) return;
   window.__DONO2315__ = true;
   var H = 'html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
+  var HL = 'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) ';
   var css = document.createElement('style');
   css.textContent =
     /* 1) Trava de rolagem SEM deslocar: reserva da scrollbar sempre
@@ -16,11 +17,12 @@
     'padding-right:var(--scorp-sbw,0px)!important}' +
     /* 2) Folha de comentarios do curto: cor do tema, composer legivel */
     H + '.scorp-short-comments-sheet{background:#000!important;color:#fff!important}' +
-    'html[data-theme="light"] ' + H + '.scorp-short-comments-sheet{background:#fff!important;color:#0f1419!important}' +
+    HL + '.scorp-short-comments-sheet{background:#fff!important;color:#0f1419!important}' +
     H + '.scorp-short-comments-sheet :is(input,textarea,[contenteditable]){' +
-    'color:inherit!important;background:transparent!important}' +
+    'color:#fff!important;background:transparent!important}' +
+    HL + '.scorp-short-comments-sheet :is(input,textarea,[contenteditable]){color:#0f1419!important}' +
     H + '.scorp-short-comments-sheet :is(input,textarea)::placeholder{color:#8b98a5!important;opacity:1!important}' +
-    'html[data-theme="light"] ' + H + '.scorp-short-comments-sheet :is(input,textarea)::placeholder{color:#536471!important}' +
+    HL + '.scorp-short-comments-sheet :is(input,textarea)::placeholder{color:#536471!important}' +
     H + '.scorp-short-comments-sheet .scorp-pub-right-footer{background:inherit!important;' +
     'padding-bottom:calc(12px + env(safe-area-inset-bottom,0px))!important}' +
     /* controles do video nunca sobre a folha */
@@ -28,13 +30,13 @@
     H + ':is(.scorp-short-mini-controls,.scorp-short-controls-modal,.scorp-short-center-indicator){z-index:60!important}' +
     /* 3) Folha de opcoes do video: texto/icone na cor do tema */
     H + '.scorp-short-more-sheet{background:#000!important;color:#fff!important}' +
-    'html[data-theme="light"] ' + H + '.scorp-short-more-sheet{background:#fff!important;color:#0f1419!important}' +
+    HL + '.scorp-short-more-sheet{background:#fff!important;color:#0f1419!important}' +
     H + '.scorp-short-more-sheet :is(.scorp-short-more-row,.scorp-short-more-row-copy,' +
     '.scorp-short-more-group-head,button,span,small,svg){color:inherit!important}' +
     H + '.scorp-short-more-sheet small{opacity:.72!important}' +
-    'html[data-theme="light"] ' + H + '.scorp-short-more-sheet .scorp-short-more-pill{' +
+    HL + '.scorp-short-more-sheet .scorp-short-more-pill{' +
     'background:#e7ecf0!important;color:#0f1419!important}' +
-    'html[data-theme="light"] ' + H + '.scorp-short-more-sheet .scorp-short-more-pill[aria-pressed="true"]{' +
+    HL + '.scorp-short-more-sheet .scorp-short-more-pill[aria-pressed="true"]{' +
     'background:#0f1419!important;color:#fff!important}' +
     /* 5) Carteira: grade sem corte, botoes padrao, respiro inferior */
     H + '.fn-wallet-page{box-sizing:border-box!important;max-width:100%!important;' +
