@@ -32,74 +32,67 @@
     H + '.fp-mini img{width:15px!important;height:15px!important;' +
     'border-radius:50%!important;object-fit:cover!important}' +
     H + '.fp-mini svg{width:14px!important;height:14px!important}' +
-    /* dono 28/12 04:29 (print @italoo): TODOS os perfis com
-       avatar no meio; acoes EMBAIXO centradas, sem sobrepor a
-       foto; Editar perfil/Adicionar afiliados = design Seguir */
-    H + '.fp-center-profile .x-profile-top-bar{' +
-    'flex-direction:column!important;align-items:center!important;' +
-    'justify-content:flex-start!important;gap:12px!important}' +
-    H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
-    'position:static!important;transform:none!important;' +
-    'margin:0 auto!important}' +
-    /* dono 04:34: botoes mais embaixo, abaixo de nome/@/bio/tag.
-       Pagina vira coluna flex e o top-bar some como caixa
-       (display:contents) p/ avatar/detalhes/acoes reordenarem */
-    H + '.fp-center-profile{display:flex!important;' +
-    'flex-direction:column!important}' +
-    H + '.fp-center-profile .x-profile-top-bar{' +
-    'display:contents!important}' +
-    H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
-    'order:1!important}' +
-    H + '.fp-center-profile .x-profile-details{order:2!important;' +
-    'width:100%!important;box-sizing:border-box!important}' +
-    /* fechamento 28/12 B: Editar+Afiliados UMA fileira lado a
-       lado abaixo nome/@/bio/tag, estrela Amigos proximos na
-       mesma fileira sem quebrar (390px: nowrap + encolhe
-       padding/fonte, texto inteiro sem truncar) */
-    H + '.fp-center-profile .x-m4a-profile-actions{order:3!important;' +
+    /* REVERTIDO dono 28/12 14:12 + confirmacao 17:21:
+       bolota de volta a ESQUERDA e botoes como antes
+       (acoes na fileira do avatar, a direita; visitante
+       Mensagem/Seguir embaixo). Identidade/contadores a
+       esquerda, respiro confortavel, sem texto miudo. */
+    H + '.fp-left-profile .x-profile-top-bar{' +
+    'display:flex!important;flex-direction:row!important;' +
+    'align-items:flex-end!important;' +
+    'justify-content:space-between!important;gap:12px!important;' +
+    'padding:0 16px!important;margin-top:-44px!important;' +
+    'box-sizing:border-box!important;position:relative!important;' +
+    'z-index:2!important}' +
+    H + '.fp-left-profile .x-m4a-profile-avatar-btn{' +
+    'position:relative!important;transform:none!important;' +
+    'margin:0!important;flex:0 0 88px!important}' +
+    H + '.fp-left-profile .x-m4a-profile-avatar-empty{' +
+    'align-self:flex-start!important;margin:-46px 0 0 16px!important;' +
+    'position:relative!important;z-index:2!important;' +
+    'display:flex!important;align-items:center!important;' +
+    'justify-content:center!important}' +
+    H + '.fp-left-profile .x-m4a-profile-actions{' +
     'display:flex!important;gap:8px!important;' +
-    'justify-content:center!important;width:100%!important;' +
-    'box-sizing:border-box!important;' +
-    'padding:14px 16px 4px!important;' +
-    'flex-wrap:nowrap!important}' +
-    H + '.fp-center-profile .x-m4a-profile-actions > *{' +
+    'justify-content:flex-end!important;align-items:center!important;' +
+    'padding-bottom:4px!important;flex:0 1 auto!important;' +
+    'min-width:0!important;flex-wrap:nowrap!important}' +
+    H + '.fp-left-profile .x-m4a-profile-actions > *{' +
     'flex:0 1 auto!important;min-width:0!important}' +
-    H + '.fp-center-profile .x-m4a-profile-actions' +
+    H + '.fp-left-profile .x-m4a-profile-actions' +
     ' .x-m4a-profile-circle-btn{flex:0 0 40px!important;' +
     'width:40px!important;height:40px!important}' +
-    '@media (max-width:767px){' +
-    H + '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
-    H + '.fp-aff-btn{padding:0 14px!important;' +
-    'font-size:14.5px!important}}' +
-    /* fechamento 28/12 C: placeholder conta inexistente no
-       meio (era bolota vazia a esquerda) */
-    H + '.fp-center-profile .x-m4a-profile-avatar-empty{' +
-    'order:1!important;align-self:center!important;' +
-    'margin:-46px auto 0!important;position:relative!important;' +
-    'z-index:2!important;display:flex!important;' +
-    'align-items:center!important;justify-content:center!important}' +
-    H + '.fp-center-profile .x-m4a-profile-tabs{order:4!important}' +
-    H + '.fp-center-profile .scorp-swipe-panel{order:5!important}' +
-    H + '.fp-center-profile .x-profile-details{' +
-    'align-items:center!important;text-align:center!important}' +
-    H + '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
-    H + '.fp-aff-btn{min-height:44px!important;height:44px!important;' +
-    'padding:0 20px!important;border-radius:999px!important;' +
+    H + '.fp-left-profile .x-profile-details{' +
+    'align-items:flex-start!important;text-align:left!important;' +
+    'padding:12px 16px 0!important;gap:2px!important;' +
+    'width:100%!important;box-sizing:border-box!important}' +
+    H + '.fp-left-profile .x-m4a-profile-actions .x-btn{' +
+    'min-height:42px!important;height:42px!important;' +
+    'padding:0 18px!important;border-radius:999px!important;' +
     'font-size:15px!important;font-weight:800!important;' +
-    'background:var(--ou-secondary,#d7dbdc)!important;' +
-    'color:var(--ou-secondary-text,#0f1419)!important;' +
     'border:none!important;cursor:pointer!important;' +
     'font-family:inherit!important;display:inline-flex!important;' +
     'align-items:center!important;justify-content:center!important;' +
     'white-space:nowrap!important}' +
+    /* Adicionar afiliados: secundario discreto sob os
+       contadores (nao aperta a fileira do avatar) */
+    H + '.fp-aff-btn{order:8!important;align-self:flex-start!important;' +
+    'min-height:40px!important;height:40px!important;' +
+    'margin-top:14px!important;padding:0 16px!important;' +
+    'border-radius:999px!important;font-size:14.5px!important;' +
+    'font-weight:700!important;background:var(--ou-chip)!important;' +
+    'color:var(--ou-text)!important;border:none!important;' +
+    'cursor:pointer!important;font-family:inherit!important;' +
+    'display:inline-flex!important;align-items:center!important;' +
+    'justify-content:center!important;white-space:nowrap!important}' +
     H + '.fp-hide-dots{display:none!important}' +
     /* dono 04:55: Ingressou so nos detalhes do perfil */
     H + '.fp-hide-joined{display:none!important}' +
-    /* dono 05:07: ao descer o perfil, avatar fica na barra
-       no meio e o nome anima indo para o lado */
+    /* dono 05:07 + reversao 14:12: ao descer, avatar na barra
+       a esquerda e o nome anima indo para o lado */
     '.fp-sticky-profile{position:fixed;top:0;left:0;right:0;' +
     'z-index:940;display:flex;align-items:center;' +
-    'justify-content:center;gap:10px;' +
+    'justify-content:flex-start;gap:10px;' +
     'padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;' +
     'background:color-mix(in srgb,var(--ou-bg) 72%,transparent);' +
     'backdrop-filter:blur(12px) saturate(1.3);' +
@@ -244,43 +237,36 @@
     '-webkit-text-fill-color:var(--ou-muted)!important;' +
     'border:none!important;opacity:1!important;cursor:default!important}' +
     /* fechamento 28/12 A/B: Seguir e acoes do perfil proprio
-       (Editar/Afiliados, mesmo design) branco nos escuros,
+       (Editar, mesmo design; afiliados secundario) branco nos escuros,
        preto texto branco no Branco (era cinza-claro
        rgb215,219,220 nos 3 temas). Seguindo = chip neutro. */
     'html' + ':not(#_)'.repeat(28) + ' ' +
     ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
-    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
-    '.fp-aff-btn):not(.fp-following):not(.x-btn-following){' +
+    '.fp-left-profile .x-m4a-profile-actions .x-btn):not(.fp-following):not(.x-btn-following){' +
     'background:#fff!important;background-color:#fff!important;' +
     'color:#0f1419!important;-webkit-text-fill-color:#0f1419!important;' +
     'border:none!important}' +
     'html[data-theme="light"]' + ':not(#_)'.repeat(28) + ' ' +
     ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
-    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
-    '.fp-aff-btn):not(.fp-following):not(.x-btn-following){' +
+    '.fp-left-profile .x-m4a-profile-actions .x-btn):not(.fp-following):not(.x-btn-following){' +
     'background:#0f1419!important;background-color:#0f1419!important;' +
     'color:#fff!important;-webkit-text-fill-color:#fff!important;' +
     'border:none!important}' +
     'html' + ':not(#_)'.repeat(28) + ' ' +
     ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
-    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
-    '.fp-aff-btn):is(.fp-following,.x-btn-following){' +
+    '.fp-left-profile .x-m4a-profile-actions .x-btn):is(.fp-following,.x-btn-following){' +
     'background:var(--ou-chip)!important;' +
     'background-color:var(--ou-chip)!important;' +
     'color:var(--ou-text)!important;' +
     '-webkit-text-fill-color:var(--ou-text)!important;' +
     'border:none!important}' +
-    /* dono 04:35 prints: cabecalho limpo, uma fileira so */
-    H + '.fp-center-profile .fn-profile-cta{display:none!important}' +
-    H + '.fp-center-profile .scorp-mutuals{order:8!important;' +
-    'margin-top:10px!important}' +
-    H + '.fp-center-profile .scorp-mutuals-text{' +
+    /* cabecalho limpo a esquerda, uma fileira de acoes */
+    H + '.fp-left-profile .scorp-mutuals{' +
+    'margin-top:10px!important;padding:0 16px!important;' +
+    'text-align:left!important}' +
+    H + '.fp-left-profile .scorp-mutuals-text{' +
     'text-decoration:none!important;border:none!important}' +
-    H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
-    'margin-top:-46px!important;z-index:2!important}' +
-    H + '.fp-center-profile .x-profile-details{' +
-    'padding-top:10px!important;gap:2px!important}' +
-    H + '.fp-center-profile .x-m4a-profile-tabs{' +
+    H + '.fp-left-profile .x-m4a-profile-tabs{' +
     'width:100%!important;box-sizing:border-box!important;' +
     'justify-content:space-around!important}' +
     H + '.fp-on-profile .scorp-android-fab,' +
@@ -290,29 +276,19 @@
     H + '.fp-on-profile .scorp-fab-speed-dial,' +
     H + '.fp-on-profile .scorp-fab-speed-menu{' +
     'display:none!important}' +
-    /* dono 04:42: encaixe agradavel do perfil no meio */
-    H + '.fp-center-profile .x-m4a-profile-handle *{' +
+    H + '.fp-left-profile .x-m4a-profile-handle *{' +
     'border:none!important;box-shadow:none!important}' +
-    H + '.fp-center-profile .x-m4a-profile-bio{' +
-    'max-width:92%!important;text-align:center!important;' +
-    'margin-left:auto!important;margin-right:auto!important}' +
-    H + '.fp-center-profile .x-profile-meta-row{' +
-    'justify-content:center!important;text-align:center!important;' +
-    'max-width:94%!important;margin-left:auto!important;' +
-    'margin-right:auto!important}' +
-    H + '.fp-center-profile .x-profile-stats{' +
-    'justify-content:center!important;gap:56px!important;' +
+    H + '.fp-left-profile .x-m4a-profile-bio{' +
+    'max-width:100%!important;text-align:left!important}' +
+    H + '.fp-left-profile .x-profile-meta-row{' +
+    'justify-content:flex-start!important;text-align:left!important;' +
+    'max-width:100%!important}' +
+    H + '.fp-left-profile .x-profile-stats{' +
+    'justify-content:flex-start!important;gap:36px!important;' +
     'width:100%!important}' +
-    H + '.fp-center-profile .x-profile-stat-btn{' +
-    'align-items:center!important;text-align:center!important;' +
-    'min-width:92px!important}' +
-    H + '.fp-center-profile .scorp-mutuals{order:3!important}' +
-    H + '.fp-center-profile .x-m4a-profile-actions{' +
-    'order:4!important}' +
-    H + '.fp-center-profile .x-m4a-profile-tabs{' +
-    'order:5!important}' +
-    H + '.fp-center-profile .scorp-swipe-panel{' +
-    'order:6!important}' +
+    H + '.fp-left-profile .x-profile-stat-btn{' +
+    'align-items:flex-start!important;text-align:left!important;' +
+    'min-width:0!important}' +
     H + '.fp-btn{order:3!important;display:inline-flex!important;' +
     'align-items:center!important;gap:6px!important;' +
     'margin-top:8px!important;padding:5px 12px!important;' +
@@ -466,8 +442,9 @@
         row.appendChild(node);
       }
     }
-    /* todos os perfis: avatar no meio (04:29) */
-    page.classList.add('fp-center-profile');
+    /* todos os perfis: bolota a esquerda (reversao 14:12) */
+    page.classList.remove('fp-center-profile');
+    page.classList.add('fp-left-profile');
     page.querySelectorAll('.x-profile-meta-item,' +
       '.x-profile-meta-row > *').forEach(function (el) {
         if (/^\s*Ingressou em/.test(el.textContent || ''))
@@ -487,8 +464,10 @@
             !/editar|seguir|mensagem/i.test(t))
           b.classList.toggle('fp-hide-dots', own);
       });
-    /* proprio: Editar perfil + Adicionar afiliados lado a lado */
+    /* proprio: Editar na fileira do avatar (como antes);
+       Adicionar afiliados secundario sob os contadores */
     var actions = page.querySelector('.x-m4a-profile-actions');
+    var details = page.querySelector('.x-profile-details');
     var affBtn = page.querySelector('.fp-aff-btn');
     var oldBtn = page.querySelector('.fp-btn');
     if (oldBtn) oldBtn.remove();
@@ -504,14 +483,9 @@
       affBtn.addEventListener('click', function () {
         openPicker(stickerOf(h), 'affiliate');
       });
-      var editBtn = Array.prototype.find.call(
-        actions.querySelectorAll('button'), function (b) {
-          return /editar perfil/i.test(b.textContent || '');
-        });
-      if (editBtn && editBtn.parentNode === actions)
-        actions.insertBefore(affBtn, editBtn.nextSibling);
-      else actions.appendChild(affBtn);
     }
+    var host = details || actions;
+    if (affBtn.parentNode !== host) host.appendChild(affBtn);
   }
 
   /* ---------- feed/DM: mini ao lado do nome, discreta ------- */
@@ -761,7 +735,7 @@
     if (stickyEl.lastChild.textContent !== label)
       stickyEl.lastChild.textContent = label;
     stickyEl.classList.toggle('fp-gold',
-      /^(scorp|scorpe|scorpsteps|oscix|muforce|italo|italoyy)$/
+      /^(scorp|scorpe|scorpsteps|oscix|muforce|italo)$/
         .test(handle));
     var sc = document.scrollingElement;
     var y = sc ? sc.scrollTop : window.scrollY;
@@ -806,7 +780,7 @@
       ((document.querySelector('.x-m4a-profile-handle') || {})
         .textContent || '');
     if (sig === lastSig && !document.querySelector(
-        '.x-m4a-profile-page:not(.fp-center-profile)')) return;
+        '.x-m4a-profile-page:not(.fp-left-profile)')) return;
     lastSig = sig;
     enhanceProfile(); enhanceLists();
   }

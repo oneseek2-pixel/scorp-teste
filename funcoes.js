@@ -5035,7 +5035,10 @@
      conta comum = nenhum. Nenhuma outra camada injeta/converte
      selo: dono0028 so poe o chip "Time Scorp". Um selo por nome. */
   var GOLD_HANDLES = { scorp: 1, scorpe: 1, scorpsteps: 1, oscix: 1,
-    muforce: 1, italo: 1, italoyy: 1 };
+    muforce: 1, italo: 1 };
+  /* @italoyy e conta comum do dono: sem selo dourado/empresa
+     (28/12, igual ao APK); bundle pintando dourado sai. */
+  var NO_SEAL_HANDLES = { italoyy: 1 };
   /* Dono 28/12 04:12: @italoo e verificado CINZA (oficial), nao
      dourado. Lista oficial cinza vale mesmo sem a conta no
      servidor (so existe no aparelho dele): quando aparecer/
@@ -5056,6 +5059,7 @@
   }
   function badgeKindFor(handle, current) {
     var h = String(handle || '').replace(/^@/, '').toLowerCase();
+    if (NO_SEAL_HANDLES[h]) return 'none';
     if (GOLD_HANDLES[h]) return 'gold';
     if (GRAY_HANDLES[h]) return 'gray';
     if (BLUE_HANDLES[h]) return 'blue';
@@ -5179,6 +5183,7 @@
     if (pm && pm[1].toLowerCase() === h &&
         (profileNotFoundPage() ||
          (knownLoaded && !knownHandles[h]))) return '';
+    if (NO_SEAL_HANDLES[h]) return '';
     if (GOLD_HANDLES[h]) return 'gold';
     if (GRAY_HANDLES[h]) return 'gray';
     if (BLUE_HANDLES[h]) return 'blue';
@@ -5234,7 +5239,8 @@
       if (b.dataset.fnDemo === '1') return;
       if (b.closest('.scorp-prem-bento-ico, .scorp-prem-official-badges')) return;
       var kind = badgeKindFor(handleNearBadge(b), b.dataset.verified);
-      if (!kind || kind === 'none') return;
+      if (kind === 'none') { b.remove(); return; }
+      if (!kind) return;
       if (kind === 'purple' || kind === 'gray') {
         var hk = kindForHandle(handleNearBadge(b));
         if (hk) kind = hk; else return;

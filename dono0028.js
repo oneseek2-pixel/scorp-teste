@@ -503,7 +503,7 @@
      o mesmo conjunto p/ o selo dourado nativo). Usuario comum e
      Premium nao entram: azul segue como estava. */
   var TEAM = ['scorp', 'scorpe', 'scorpsteps', 'oscix', 'muforce',
-    'italo', 'italoyy']; /* @italoo cinza oficial (28/12 04:12), sem chip dourado */
+    'italo']; /* @italoo cinza oficial; @italoyy comum sem dourado (28/12) */
   var TEAM_SET = {};
   TEAM.forEach(function (h) { TEAM_SET[h] = 1; });
   var GOLD = '<svg viewBox="0 0 24 24" width="18" height="18" ' +
