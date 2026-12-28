@@ -2935,7 +2935,9 @@
   function makeMenuClone(template, entry, cls) {
     var clone = template.cloneNode(true);
     clone.dataset.fnMenu = '1';
-    clone.style.display = '';
+    /* template pode ser item escondido (Itens salvos): clone nasce visivel */
+    delete clone.dataset.fnHidden;
+    clone.style.removeProperty('display');
     clone.dataset.fnLabel = entry[0];
     clone.removeAttribute('aria-current');
     clone.classList.remove('is-active', 'active', 'is-current', 'secondary');
@@ -2956,12 +2958,64 @@
       svg.innerHTML = entry[2];
     }
     clone.addEventListener('click', function () {
-      closeDrawer();
-      if (entry[1] === '#sair' && !token()) { location.hash = '#login'; return; }
-      if (entry[1] === '#sair') setTimeout(confirmSair, 140);
-      else goMenuTarget(entry[1]);
+      navigateMenu(entry[0], entry[1]);
     });
     return clone;
+  }
+  /* Menu Mais (QA 28/12): clique vazava p/ o React do bundle, que
+     mudava hash/render e a guarda do goMenuTarget abortava — item
+     morto e popover aberto sobre a pagina. Agora TODOS os itens
+     sao interceptados em capture, menu fecha (popover pelo botao
+     Mais do bundle, drawer pelo scrim) e cada item navega; area
+     de conta deslogado vai p/ login. */
+  var MENU_TARGETS = { 'Perfil': '#profile', 'Premium': '#premium',
+    'Artigos': '#articles', 'Listas': '#lists',
+    'Comunidades': '#communities', 'História': '#history',
+    'Creator Studio': '#analytics', 'Carteira': '#carteira',
+    'Empresas': '#empresas', 'Ads': '#scorp-ads',
+    'Configurações e privacidade': '#settings',
+    'Itens salvos': '#bookmarks', 'Spaces': '#spaces',
+    'Entrar': '#login', 'Sair': '#sair' };
+  var MENU_GATED = { 'Perfil': 1, 'Listas': 1, 'História': 1,
+    'Creator Studio': 1, 'Carteira': 1, 'Ads': 1,
+    'Itens salvos': 1 };
+  function hideMenuItem(el, hide) {
+    if (hide) {
+      el.dataset.fnHidden = '1';
+      el.style.setProperty('display', 'none', 'important');
+    } else {
+      delete el.dataset.fnHidden;
+      el.style.removeProperty('display');
+    }
+  }
+  function closeMorePopover() {
+    if (!document.querySelector('.x-left-more-popover')) return;
+    var els = document.querySelectorAll('.x-left-nav button, .x-left-nav a');
+    for (var i = 0; i < els.length; i++) {
+      if (/^(Mais|More)$/.test(menuLabel(els[i]))) { els[i].click(); return; }
+    }
+  }
+  function openMenuLogin() {
+    /* #login nao e rota do bundle (volta p/ home): login e a tela
+       do cadastro.js, mesma sessao */
+    if (window.ScorpCadastro &&
+        typeof window.ScorpCadastro.open === 'function')
+      window.ScorpCadastro.open('login');
+    else location.hash = '#login';
+  }
+  function navigateMenu(label, target) {
+    closeMorePopover();
+    if (document.querySelector('.x-mobile-drawer.is-open')) closeDrawer();
+    if (target === '#sair' || target === '#login') {
+      if (!token()) { openMenuLogin(); return; }
+      if (target === '#sair') setTimeout(confirmSair, 140);
+      return;
+    }
+    if (!token() && MENU_GATED[label]) {
+      openMenuLogin();
+      return;
+    }
+    goMenuTarget(target);
   }
   document.addEventListener('click', function (e) {
     var link = e.target.closest &&
@@ -2975,13 +3029,11 @@
     }
     var item = e.target.closest && e.target.closest('.x-drawer-item, .x-popover-item');
     if (!item) return;
-    var label = menuLabel(item);
-    if (label !== 'Empresas' && label !== 'Premium') return;
-    /* Premium novo e pagina nossa: sem interceptar, o bundle abre
-       a pagina antiga por baixo (vazamento pagina sobre pagina). */
+    var label = item.dataset.fnLabel || menuLabel(item);
+    /* Sair deslogado vira Entrar no rotulo; alvo segue #sair->login */
+    if (!MENU_TARGETS[label]) return;
     e.preventDefault(); e.stopPropagation();
-    closeDrawer();
-    goMenuTarget(label === 'Premium' ? '#premium' : '#empresas');
+    navigateMenu(label, MENU_TARGETS[label]);
   }, true);
   function injectMenu() {
     var drawer = document.querySelector('.x-mobile-drawer');
@@ -3002,7 +3054,7 @@
     items.forEach(function (el) {
       var label = el.dataset.fnLabel || menuLabel(el);
       var keep = MENU_ORDER.indexOf(label) >= 0;
-      el.style.display = keep ? '' : 'none';
+      hideMenuItem(el, !keep);
       if (keep && el.parentNode !== nav) nav.appendChild(el);
       if (keep) el.classList.remove('secondary');
     });
@@ -3017,7 +3069,7 @@
     }
     /* ordem exata da lista, so se mudou (sem loop no observer) */
     var visible = Array.prototype.slice.call(nav.querySelectorAll('.x-drawer-item'))
-      .filter(function (el) { return el.style.display !== 'none'; });
+      .filter(function (el) { return !el.dataset.fnHidden; });
     var current = visible.map(function (el) { return el.dataset.fnLabel || menuLabel(el); });
     if (current.join('|') !== MENU_ORDER.join('|')) {
       MENU_ORDER.forEach(function (label) {
@@ -3044,7 +3096,18 @@
      mesma ordem; Itens salvos/Spaces saem dele p/ Configuracoes. */
   function injectPcMenu() {
     var pop = document.querySelector('.x-left-more-popover');
-    if (!pop || pop.dataset.fnMenuDone) return;
+    if (!pop) return;
+    /* visitante: ultimo item vira Entrar tambem no PC; escondidos
+       fora da lista nao ressuscitam (fatia 2 display:flex) */
+    var sairPc = pop.querySelector('[data-fn-label="Sair"]');
+    if (sairPc) {
+      var wantPc = token() ? 'Sair' : 'Entrar';
+      var labPc = sairPc.querySelector('.x-nav-label') ||
+        sairPc.querySelector('span:last-child');
+      if (labPc && labPc.textContent !== wantPc) labPc.textContent = wantPc;
+      sairPc.setAttribute('aria-label', wantPc);
+    }
+    if (pop.dataset.fnMenuDone) return;
     var items = Array.prototype.slice.call(pop.querySelectorAll('.x-popover-item'));
     if (!items.length) return;
     pop.dataset.fnMenuDone = '1';
@@ -3052,8 +3115,8 @@
     var keep = {};
     items.forEach(function (el) {
       var label = menuLabel(el);
-      if (MENU_ORDER.indexOf(label) >= 0) keep[label] = el;
-      else el.style.display = 'none';
+      if (MENU_ORDER.indexOf(label) >= 0) { keep[label] = el; hideMenuItem(el, false); }
+      else hideMenuItem(el, true);
     });
     pop.querySelectorAll('.x-popover-divider').forEach(function (d) { d.style.display = 'none'; });
     var targets = { 'Perfil': '#profile', 'Premium': '#premium',
@@ -7951,7 +8014,7 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
       '.x-left-more-popover .x-popover-item').forEach(function (el) {
         var label = el.dataset.fnLabel || menuLabel(el);
         if (FN_HIDDEN_LABELS.indexOf(label) >= 0)
-          el.style.display = 'none';
+          hideMenuItem(el, true);
       });
     if ((location.hash || '') !== '#settings')
       document.querySelectorAll('[data-fn-settings-extra]')

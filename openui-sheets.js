@@ -257,6 +257,10 @@
     H + ':is(.x-popover-item,.d28-tab-menu button,' +
     '.ca-plus-menu button){min-height:48px!important;' +
     'font-size:15px!important}' +
+    /* item fora da lista do menu (Itens salvos/Spaces) nao
+       ressuscita pelo display:flex acima (QA 28/12) */
+    H + ':is(.x-popover-item,.x-drawer-item)[data-fn-hidden="1"]{' +
+    'display:none!important}' +
     '@media (hover:hover){' +
     H + ':is(.fn-ctx-item,.scorp-options-item,' +
     '.scorp-repost-sheet-item,.x-popover-item,.d1837-opt,' +
