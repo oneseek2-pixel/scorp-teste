@@ -61,8 +61,15 @@
     if (gate) { e.preventDefault(); dismissGate(gate); }
   }, true);
 
+  /* fechamento 28/12 E: UM padrao de bloqueio deslogado
+     (tela cheia com X/Esc) em toda area/acao de conta;
+     gate duplicado de outra camada sai */
+  var gateHash = '';
   function showGate() {
-    if (document.querySelector('.fn-visitor-gate,.d1418-gate')) { ensureGateX(); return; }
+    document.querySelectorAll('.fn-visitor-gate')
+      .forEach(function (g) { g.remove(); });
+    gateHash = location.hash || '';
+    if (document.querySelector('.d1418-gate')) { ensureGateX(); return; }
     var gate = document.createElement('div');
     gate.className = 'd1418-gate';
     gate.setAttribute('role', 'dialog');
@@ -78,9 +85,14 @@
       'data-d1418-feed>Ver o feed</button>';
     gate.addEventListener('click', function (e) {
       if (e.target.closest('[data-d1418-login]')) {
+        rememberLoginOrigin();
         gate.remove(); location.hash = '#login';
       } else if (e.target.closest('[data-d1418-signup]')) {
-        gate.remove(); location.hash = '#signup';
+        gate.remove();
+        if (window.ScorpCadastro &&
+            typeof window.ScorpCadastro.open === 'function')
+          window.ScorpCadastro.open(2);
+        else location.hash = '#signup';
       } else if (e.target.closest('[data-d1418-feed]')) {
         dismissGate(gate);
       }
@@ -255,13 +267,126 @@
     }
   }
 
-  function tick() { ensureGateX(); exploreFix(); downloadsLink(); homeWatchdog(); }
+  /* ===== E: rotas/acoes de conta deslogado = mesmo gate =====
+     Configuracoes publica (tema/sobre) fica; Sua conta e
+     subpaginas de conta, Amigos, Escrever artigo e Criar
+     comunidade pedem login do mesmo jeito. Logado intacto. */
+  var GATED_ROUTE = new RegExp(
+    '^#(notifications|messages|lists|bookmarks|analytics|' +
+    'wallet|carteira|amigos|affiliates)(/|$)|' +
+    '^#settings/(account|verification|security|privacy|' +
+    'notifications|open-api)(/|$)|' +
+    '^#profile/?$|^#profile/visitante(/|$)');
+  function gateRoute() {
+    if (logged()) return;
+    if (GATED_ROUTE.test(location.hash || ''))
+      setTimeout(showGate, 350);
+  }
+  var GATED_CLICK = [
+    /* textContent cola titulo+subtitulo sem espaco
+       ("Sua contaDados,..."): prefixo sem \b */
+    [/^Sua conta/, 'settings'],
+    [/^(Verificação e planos|Afiliados e conta secundária|Segurança e criptografia|Privacidade)/, 'settings'],
+    [/^(Escrever|Escrever artigo)$/, 'articles'],
+    [/^Criar comunidade$/, 'communities']
+  ];
+  document.addEventListener('click', function (e) {
+    if (logged()) return;
+    var b = e.target.closest && e.target.closest('button,a');
+    if (!b || b.closest('.d1418-gate,.fn-visitor-gate,' +
+        '.delta-auth-screen,#scorp-cadastro')) return;
+    var t = (b.textContent || '').trim().replace(/\s+/g, ' ');
+    var hit = GATED_CLICK.some(function (pair) {
+      return pair[0].test(t) &&
+        (pair[1] === 'settings'
+          ? /^#settings/.test(location.hash || '')
+          : (location.hash || '').indexOf('#' + pair[1]) === 0);
+    });
+    if (!hit) return;
+    e.preventDefault(); e.stopPropagation();
+    showGate();
+  }, true);
+
+  /* ===== E: Voltar do login volta p/ pagina anterior =====
+     Login aberto de uma pagina (barra visitante/gate): o
+     Voltar do bundle caia nas boas-vindas. Lembra a origem;
+     boas-vindas que aparecerem logo apos o Voltar fecham
+     sozinhas e a pagina anterior reaparece. Login vindo das
+     boas-vindas/cadastro mantem o comportamento antigo. */
+  var loginOrigin = '';
+  function rememberLoginOrigin() {
+    loginOrigin = location.hash || '#home';
+  }
+  document.addEventListener('click', function (e) {
+    if (logged()) return;
+    var b = e.target.closest && e.target.closest('button,a');
+    if (!b) return;
+    if (b.getAttribute('data-testid') ===
+        'scorp-guest-login-btn' ||
+        b.closest('.scorp-guest-web-bar,.scorp-guest-bar,' +
+          '.fn-visitor-gate'))
+      rememberLoginOrigin();
+    else if (b.getAttribute('data-testid') ===
+        'scorp-welcome-login-btn' ||
+        b.closest('#scorp-cadastro,.scorp-welcome-screen,' +
+          '[class*="welcome"]'))
+      loginOrigin = '';
+  }, true);
+  var loginBackAt = 0;
+  document.addEventListener('click', function (e) {
+    if (!loginOrigin) return;
+    var b = e.target.closest &&
+      e.target.closest('.scorp-auth-nav-btn');
+    if (!b) return;
+    var title = document.querySelector('.delta-auth-step-title');
+    if (title && /entrar/i.test(title.textContent || ''))
+      loginBackAt = Date.now();
+  }, true);
+  function closeWelcomeAfterLoginBack() {
+    if (!loginBackAt || Date.now() - loginBackAt > 4000) return;
+    var close = document.querySelector('.scorp-welcome-close-btn');
+    var welcome = document.querySelector(
+      '[data-testid="scorp-welcome-login-btn"],' +
+      '[data-testid="scorp-welcome-signup-btn"]');
+    var cad = document.querySelector('#scorp-cadastro');
+    var cadOpen = cad && cad.style.display !== 'none' &&
+      cad.querySelector('.cad-welcome');
+    if ((close && welcome) || cadOpen) {
+      loginBackAt = 0;
+      var origin = loginOrigin; loginOrigin = '';
+      if (cadOpen && window.ScorpCadastro)
+        window.ScorpCadastro.close();
+      if (close && welcome) close.click();
+      if (origin && location.hash !== origin &&
+          !/^#(login|signup|welcome)/.test(location.hash || ''))
+        location.hash = origin;
+      else if (/^#(login|signup|welcome)/.test(
+          location.hash || ''))
+        location.hash = origin || '#home';
+    }
+  }
+
+  function tick() {
+    /* gate duplicado (fn + nosso) nunca: fica o nosso */
+    if (document.querySelector('.d1418-gate'))
+      document.querySelectorAll('.fn-visitor-gate')
+        .forEach(function (g) { g.remove(); });
+    closeWelcomeAfterLoginBack();
+    ensureGateX(); exploreFix(); downloadsLink(); homeWatchdog();
+  }
   setInterval(tick, 1200);
   document.addEventListener('click', function () { setTimeout(tick, 300); }, true);
   window.addEventListener('hashchange', function () {
     setTimeout(tick, 300);
-    if (!logged() && /^#(profile|wallet|carteira)(\/|$)/.test(location.hash || ''))
-      setTimeout(showGate, 500);
+    /* navegou p/ pagina publica: gate da pagina anterior sai
+       (nao cobre Exibicao/Explorar) */
+    if (!GATED_ROUTE.test(location.hash || '') &&
+        (location.hash || '') !== gateHash) {
+      var g = document.querySelector('.d1418-gate');
+      if (g) g.remove();
+    }
+    gateRoute();
   });
+  gateRoute();
   tick();
 })();

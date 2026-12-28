@@ -11624,7 +11624,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
          (perfil @visitante com Editar/Publicar nao aparece) */
       var gated = /^(notifications|messages|lists|bookmarks|analytics)(\/|$)/.test(h) ||
         h === 'profile' || h === 'profile/visitante';
-      var existing = document.querySelector('.fn-visitor-gate');
+      var existing = document.querySelector(
+        '.fn-visitor-gate,.d1418-gate');
       if (gated && !document.getElementById('scorp-funcoes-page')) {
         if (!existing) {
           var gate = document.createElement('div');
@@ -11657,7 +11658,8 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           });
           document.body.appendChild(gate);
         }
-      } else if (existing) {
+      } else if (existing &&
+          existing.classList.contains('fn-visitor-gate')) {
         existing.remove();
       }
     } else {

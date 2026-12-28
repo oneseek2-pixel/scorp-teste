@@ -71,7 +71,14 @@
     'border:none!important;' +
     'color:#829aab!important;font-size:11.5px!important;' +
     'font-weight:600!important;line-height:1.5!important;' +
-    'letter-spacing:.02em!important;background:transparent!important}';
+    'letter-spacing:.02em!important;background:transparent!important}' +
+    /* fechamento 28/12 C: conta que nao existe = estado vazio
+       limpo centrado, sem @/tag/selo soltos embaixo */
+    H + '.d346-notfound .x-profile-details{display:none!important}' +
+    H + '.d346-notfound .x-m4a-empty-state{order:2!important;' +
+    'text-align:center!important;align-items:center!important}' +
+    H + '.d346-notfound .x-m4a-empty-actions{' +
+    'justify-content:center!important}';
   document.head.appendChild(css);
 
   /* verified do estado (cinza/azul reais), cache 15s */
@@ -331,10 +338,32 @@
       .match(/@([A-Za-z0-9_.]+)/);
     var h = (pm ? pm[1] : (hm ? hm[1] : '')).toLowerCase();
     var kind = h ? kindForHandle(h) : '';
-    page.classList.toggle('d346-gray-profile', kind === 'gray');
+    /* fechamento 28/12 C: tag/selo so p/ conta que EXISTE
+       (nome real pintado ou usuario no estado local do
+       aparelho). @italoo nao existe no servidor: na tela
+       "esta conta nao existe" nada de tag Organizacao solta;
+       quando a conta existir/logar, regra cinza volta. */
+    var notFound = /esta conta não existe/i.test(
+      page.textContent || '');
+    page.classList.toggle('d346-notfound', notFound);
+    var nameEl = page.querySelector('.x-m4a-profile-name');
+    var exists = !notFound && !!(
+      (nameEl && nameEl.textContent.trim()) || vmap[h] ||
+      (function () {
+        try {
+          var st = JSON.parse(localStorage.getItem(
+            'x_complete_app_state_v1') || 'null');
+          return (st && st.users || []).some(function (u) {
+            return String(u.username || '').toLowerCase() === h;
+          });
+        } catch (e) { return false; }
+      })());
+    page.classList.toggle('d346-gray-profile',
+      kind === 'gray' && exists);
     var details = page.querySelector('.x-profile-details');
     var tag = page.querySelector('.d346-verify-tag');
-    var label = kind === 'gray' ? grayCategory(h)
+    var label = !exists ? ''
+      : kind === 'gray' ? grayCategory(h)
       : kind === 'gold' ? 'Empresa verificada' : '';
     if (!label || !details) { if (tag) tag.remove(); return; }
     if (!tag) {

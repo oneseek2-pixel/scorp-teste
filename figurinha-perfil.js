@@ -52,12 +52,32 @@
     'order:1!important}' +
     H + '.fp-center-profile .x-profile-details{order:2!important;' +
     'width:100%!important;box-sizing:border-box!important}' +
+    /* fechamento 28/12 B: Editar+Afiliados UMA fileira lado a
+       lado abaixo nome/@/bio/tag, estrela Amigos proximos na
+       mesma fileira sem quebrar (390px: nowrap + encolhe
+       padding/fonte, texto inteiro sem truncar) */
     H + '.fp-center-profile .x-m4a-profile-actions{order:3!important;' +
     'display:flex!important;gap:8px!important;' +
     'justify-content:center!important;width:100%!important;' +
     'box-sizing:border-box!important;' +
     'padding:14px 16px 4px!important;' +
-    'flex-wrap:wrap!important}' +
+    'flex-wrap:nowrap!important}' +
+    H + '.fp-center-profile .x-m4a-profile-actions > *{' +
+    'flex:0 1 auto!important;min-width:0!important}' +
+    H + '.fp-center-profile .x-m4a-profile-actions' +
+    ' .x-m4a-profile-circle-btn{flex:0 0 40px!important;' +
+    'width:40px!important;height:40px!important}' +
+    '@media (max-width:767px){' +
+    H + '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
+    H + '.fp-aff-btn{padding:0 14px!important;' +
+    'font-size:14.5px!important}}' +
+    /* fechamento 28/12 C: placeholder conta inexistente no
+       meio (era bolota vazia a esquerda) */
+    H + '.fp-center-profile .x-m4a-profile-avatar-empty{' +
+    'order:1!important;align-self:center!important;' +
+    'margin:-46px auto 0!important;position:relative!important;' +
+    'z-index:2!important;display:flex!important;' +
+    'align-items:center!important;justify-content:center!important}' +
     H + '.fp-center-profile .x-m4a-profile-tabs{order:4!important}' +
     H + '.fp-center-profile .scorp-swipe-panel{order:5!important}' +
     H + '.fp-center-profile .x-profile-details{' +
@@ -179,6 +199,8 @@
     '.scorp-android-fab,.scorp-home-fab,' +
     '[data-testid="scorp-home-fab"],#fn-fab,' +
     '.x-dm-send-btn.is-ready,.scorp-dm-send-btn.is-ready,' +
+    '.x-post-cta,.delta-btn-solid,.fp-row button.primary,' +
+    '.fn-visitor-gate-actions button:not(.alt),' +
     '.ou-chip.is-on,.ou-chip[aria-pressed="true"],' +
     '.scorp-short-more-pill.is-active,.scorp-theme-seg-btn.active,' +
     '.fn-emp-toggle button.is-active,' +
@@ -198,6 +220,8 @@
     '.scorp-android-fab,.scorp-home-fab,' +
     '[data-testid="scorp-home-fab"],#fn-fab,' +
     '.x-dm-send-btn.is-ready,.scorp-dm-send-btn.is-ready,' +
+    '.x-post-cta,.delta-btn-solid,.fp-row button.primary,' +
+    '.fn-visitor-gate-actions button:not(.alt),' +
     '.ou-chip.is-on,.ou-chip[aria-pressed="true"],' +
     '.scorp-short-more-pill.is-active,.scorp-theme-seg-btn.active,' +
     '.fn-emp-toggle button.is-active,' +
@@ -208,6 +232,44 @@
     'background:#0f1419!important;background-color:#0f1419!important;' +
     'transition:none!important;' +
     'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
+    /* fechamento 28/12 A: primario DESABILITADO neutro coerente
+       (era azul-claro rgb142,205,248); chip do tema + texto
+       apagado nos 3 temas, sem azul */
+    H + ':is(.x-btn-primary,.ou-btn-primary,.fn-blue-btn,' +
+    '.x-post-cta,.delta-btn-solid,.fn-monet-primary,' +
+    '.fp-row button.primary):disabled{' +
+    'background:var(--ou-chip)!important;' +
+    'background-color:var(--ou-chip)!important;' +
+    'color:var(--ou-muted)!important;' +
+    '-webkit-text-fill-color:var(--ou-muted)!important;' +
+    'border:none!important;opacity:1!important;cursor:default!important}' +
+    /* fechamento 28/12 A/B: Seguir e acoes do perfil proprio
+       (Editar/Afiliados, mesmo design) branco nos escuros,
+       preto texto branco no Branco (era cinza-claro
+       rgb215,219,220 nos 3 temas). Seguindo = chip neutro. */
+    'html' + ':not(#_)'.repeat(28) + ' ' +
+    ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
+    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
+    '.fp-aff-btn):not(.fp-following):not(.x-btn-following){' +
+    'background:#fff!important;background-color:#fff!important;' +
+    'color:#0f1419!important;-webkit-text-fill-color:#0f1419!important;' +
+    'border:none!important}' +
+    'html[data-theme="light"]' + ':not(#_)'.repeat(28) + ' ' +
+    ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
+    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
+    '.fp-aff-btn):not(.fp-following):not(.x-btn-following){' +
+    'background:#0f1419!important;background-color:#0f1419!important;' +
+    'color:#fff!important;-webkit-text-fill-color:#fff!important;' +
+    'border:none!important}' +
+    'html' + ':not(#_)'.repeat(28) + ' ' +
+    ':is(.x-btn-inverse,.scorp-follow-morph,.lt-who-card button,' +
+    '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
+    '.fp-aff-btn):is(.fp-following,.x-btn-following){' +
+    'background:var(--ou-chip)!important;' +
+    'background-color:var(--ou-chip)!important;' +
+    'color:var(--ou-text)!important;' +
+    '-webkit-text-fill-color:var(--ou-text)!important;' +
+    'border:none!important}' +
     /* dono 04:35 prints: cabecalho limpo, uma fileira so */
     H + '.fp-center-profile .fn-profile-cta{display:none!important}' +
     H + '.fp-center-profile .scorp-mutuals{order:8!important;' +
@@ -330,7 +392,15 @@
       return String(u.username || '').toLowerCase() === h;
     }) || null;
   }
+  /* fechamento 28/12 D: ultima figurinha salva/tirada nesta
+     sessao manda sobre estado local velho (sync do bundle
+     pode regravar x_complete_app_state sem ela e a folha
+     reaberta vinha sem Tirar) */
+  var lastSticker = undefined;
   function stickerOf(h) {
+    if (lastSticker !== undefined &&
+        String(h || '').toLowerCase() === myHandle())
+      return lastSticker;
     var u = userByHandle(h);
     var st = u && u.profileSticker;
     if (!st || !st.type) return null;
@@ -479,6 +549,7 @@
     }).then(function (r) { return r.json(); });
   }
   function applyLocal(st) {
+    lastSticker = st || null;
     try {
       var raw = JSON.parse(localStorage.getItem(
         'x_complete_app_state_v1') || 'null');
@@ -504,7 +575,9 @@
     sheet.className = 'fp-sheet';
     sheet.setAttribute('role', 'dialog');
     sheet.setAttribute('aria-label', 'Figurinha do perfil');
-    var choice = preset || (current ? current.type : 'logo');
+    /* D: estado atual manda; preset (afiliacao) so sem
+       figurinha salva, nunca esconde a atual */
+    var choice = current ? current.type : (preset || 'logo');
     sheet.innerHTML =
       '<h3>Figurinha do perfil</h3>' +
       '<p>Aparece junto do teu nome no perfil, discreta, ' +
@@ -524,9 +597,8 @@
       'aria-label="@ do perfil afiliado" style="display:none">' +
       '<div class="fp-row">' +
       '<button type="button" data-fp-act="close">Cancelar</button>' +
-      (current
-        ? '<button type="button" data-fp-act="remove">Tirar</button>'
-        : '') +
+      '<button type="button" data-fp-act="remove"' +
+      (current ? '' : ' style="display:none"') + '>Tirar</button>' +
       '<button type="button" data-fp-act="save" ' +
       'class="primary">Salvar</button></div>';
     document.body.appendChild(back);
@@ -541,6 +613,33 @@
       input.style.display = choice === 'affiliate' ? '' : 'none';
     }
     paint();
+    /* D: folha sempre le o estado ATUAL do servidor ao abrir
+       (salvar/trocar e reabrir logo em seguida mostra Tirar
+       e a opcao certa, mesmo com estado local velho) */
+    (function refreshCurrent() {
+      var tok = '';
+      try { tok = localStorage.getItem('scorp_auth_token_v1') || ''; }
+      catch (e) {}
+      if (!tok) return;
+      fetch('/api/auth/me', { headers: {
+        Authorization: 'Bearer ' + tok }, cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) {
+          if (!document.body.contains(sheet)) return;
+          var fresh = d && d.user && d.user.profileSticker;
+          if (fresh && !fresh.type) fresh = null;
+          lastSticker = fresh || null;
+          current = fresh || null;
+          var rm = sheet.querySelector('[data-fp-act="remove"]');
+          if (rm) rm.style.display = current ? '' : 'none';
+          if (current) {
+            choice = current.type;
+            if (current.type === 'affiliate')
+              input.value = '@' + current.handle;
+            paint();
+          }
+        }).catch(function () {});
+    })();
     sheet.querySelector('.fp-opts').addEventListener('click',
       function (e) {
         var b = e.target.closest('.fp-opt');
@@ -679,8 +778,18 @@
   window.addEventListener('scroll', queueSticky,
     { passive: true, capture: true });
   var lastSig = '';
+  function markFollowing() {
+    document.querySelectorAll(
+      '.scorp-follow-morph,.x-btn-inverse,.lt-who-card button')
+      .forEach(function (b) {
+      var t = (b.textContent || '').trim();
+      b.classList.toggle('fp-following',
+        /^Seguindo\b/.test(t));
+    });
+  }
   function tick() {
     queueSticky();
+    try { markFollowing(); } catch (e) {}
     try { enforceSingleModal(); } catch (e) {}
     /* anti-flicker (dono 04:36 piscando ao rolar): o observer
        ouve o body inteiro e as nossas mutacoes o realimentavam;
@@ -701,6 +810,9 @@
     lastSig = sig;
     enhanceProfile(); enhanceLists();
   }
+  setInterval(function () {
+    try { markFollowing(); } catch (e) {}
+  }, 700);
   var queued = false;
   function queue() {
     if (queued) return;
