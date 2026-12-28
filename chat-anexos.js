@@ -103,9 +103,6 @@
     '.ca-dm-request-sub{font-size:14px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
     '.ca-dm-request-tag{flex:0 0 auto;font-size:12px;font-weight:700;color:#1d9bf0;border:1px solid rgba(29,155,240,.55);border-radius:999px;padding:3px 9px}',
     '.fn-rooms.ca-unified .fn-rooms-head{display:none!important}',
-    /* fundo rabiscos mais claro/equilibrado (dono: escuro demais) */
-    '.ca-wall-light{background-color:#101a24!important}',
-    'html[data-theme="light"] .ca-wall-light{background-color:#e3ece4!important}',
     /* composer igual print: clipe redondo, pilula, mic/enviar redondo */
     '.ca-round{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:none!important;cursor:pointer;display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,var(--bg,#000) 78%,#808080 22%);color:var(--text-primary,#fff);transition:transform .15s}',
     '.ca-round:active{transform:scale(.92)}',
@@ -341,7 +338,7 @@
   /* ---------- fundo rabiscos mais claro ---------- */
   function lightenWall() {
     var rid = roomIdFromHash();
-    var box = document.querySelector('[data-fn-room-msgs]');
+    var box = document.querySelector('.fn-room-page');
     if (box && rid) {
       var prefs = {};
       try {
@@ -349,10 +346,10 @@
           'fn_room_wall_' + rid) || '{}');
       } catch (e) {}
       var isDefault = !prefs.wall || prefs.wall === 'doodles';
-      box.classList.toggle('ca-wall-light', isDefault);
       if (isDefault) {
-        /* doodles sutis por cima do gradiente claro */
-        var cur = box.style.background || '';
+        /* doodles sutis na parede continua da pagina (fatia 5;
+           ca-wall-light pintava so a caixa e fazia faixa) */
+        var cur = box.style.backgroundImage || '';
         if (cur.indexOf('data:image/svg') >= 0 &&
             box.dataset.caWall !== cur) {
           box.dataset.caWall = cur;
@@ -362,8 +359,6 @@
         }
       }
     }
-    var dm = document.querySelector('.x-dm-messages');
-    if (dm) dm.classList.add('ca-wall-light');
   }
 
   /* ---------- apelidos + moderador personaliza (detalhes) ---------- */

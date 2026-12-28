@@ -8521,12 +8521,30 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     } catch (e) { return {}; }
   }
   function applyRoomWall() {
+    /* Parede continua (fatia 5): pinta a pagina inteira da sala,
+       nao so a caixa de mensagens — senao cabecalho/composer
+       ficam numa faixa de outra cor. Caixa fica transparente. */
     var st = roomState;
+    var page = document.querySelector('.fn-room-page');
     var box = document.querySelector('[data-fn-room-msgs]');
-    if (!st || !box) return;
+    if (!st || !page) return;
     var prefs = roomWallPrefs(st.id);
     var bg = wallCss(prefs.wall, prefs.wallPhoto);
-    box.style.background = bg || '';
+    page.style.background = bg || '';
+    /* A sala tem role=dialog e a regra de modal zera
+       background-image com !important (fatia 5): a parede vai
+       tambem numa variavel que a camada final reaplica. */
+    var imgOnly = '';
+    if (bg) {
+      var um = /^url\(\s*("[^"]*"|'[^']*'|[^)]*)\)/.exec(bg);
+      imgOnly = um ? um[0] : bg;
+    }
+    if (imgOnly) page.style.setProperty('--ou5-room-wall', imgOnly);
+    else page.style.removeProperty('--ou5-room-wall');
+    /* rabiscos/pontos repetem no tamanho proprio; foto cobre */
+    page.classList.toggle('fn-room-wall-photo',
+      prefs.wall === 'foto');
+    if (box) box.style.background = '';
   }
   function openRoomWallPicker() {
     var st = roomState;
@@ -10094,7 +10112,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           ? '<span style="opacity:.65;font-size:13px">@' +
             esc(m.handle) + '</span>' : '') + '</span>' +
       (role
-        ? '<span class="fn-room-role-badge">' + role + '</span>' : '') +
+        ? '<span class="fn-room-role-badge is-' +
+          (m.role === 'moderator' ? 'mod' : m.role) + '">' +
+          role + '</span>' : '') +
       roleBtns + '</div>';
   }
   function openRoomDetails(opts) {

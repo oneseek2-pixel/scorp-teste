@@ -50,8 +50,8 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-mob
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{width:31px!important;height:40px!important}</style>
     <script src="./test-api-shim.js?v=20261226epoch" defer></script>
     <script src="./reduzir-uso.js?v=20261226equipe40" defer></script>
-    <script src="./funcoes.js?v=20261227onda2c" defer></script>
-    <script src="./chat-anexos.js?v=20261227openui2" defer></script>
+    <script src="./funcoes.js?v=20261227openui5" defer></script>
+    <script src="./chat-anexos.js?v=20261227openui5" defer></script>
     <script src="./leva-topbar.js?v=20261227openui2" defer></script>
     <script src="./cadastro.js?v=20261226paginas" defer></script>
     <script src="./natal-trend.js?v=20261222b" defer></script>
@@ -76,6 +76,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     <script src="./openui-sheets.js?v=20261227openui2" defer></script>
     <script src="./openui-feed.js?v=20261227openui3" defer></script>
     <script src="./openui-profile.js?v=20261227openui4" defer></script>
+    <script src="./openui-dm.js?v=20261227openui5" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -4104,7 +4105,8 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
       .x-home-mobile-bar,.x-dm-list-header){
       display:none!important}
     html:not(#_):not(#_) .fn-room-page{
-      background:var(--bg)!important;z-index:900!important}
+      /* fatia 5: so cor — shorthand matava a parede continua */
+      background-color:var(--bg)!important;z-index:900!important}
     /* Detalhes e modal dos 3 pontinhos da sala ABREM NA FRENTE
        (dono 26/12 22:24: nao abria nada — abriam atras da sala
        z900; detalhes era 150 e o modal do funcoes 285). */
