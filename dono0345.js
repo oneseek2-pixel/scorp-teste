@@ -85,8 +85,6 @@
     'overflow:hidden!important}' +
 
     /* ===== 6/7. Saiba mais colado na midia, acima das acoes ===== */
-    'html:not(#_):not(#_):not(#_):not(#_):not(#_) article .lt-ads-cta{' +
-    'margin:6px 0 2px 64px!important;position:relative!important;z-index:3}' +
     '.scorp-shorts-overlay .lt-short-ads,.scorp-short-item .lt-short-ads{' +
     'display:block!important;margin:0 0 10px!important;max-width:calc(100vw - 96px);' +
     'position:relative!important;z-index:95!important;pointer-events:auto!important}' +
