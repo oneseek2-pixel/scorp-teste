@@ -200,7 +200,7 @@
     ';border-radius:var(--ou-radius-pill)!important;display:flex!important;' +
     'align-items:center!important;gap:2px!important;padding:3px!important;' +
     'flex:0 0 auto!important}' +
-    H + '.d28-call-pill button{background:transparent!important;' +
+    H + '.d28-call-pill>button{background:transparent!important;' +
     'border:none!important;color:inherit!important;width:38px!important;' +
     'height:38px!important;border-radius:50%!important;display:inline-flex!important;' +
     'align-items:center!important;justify-content:center!important;' +
@@ -212,13 +212,16 @@
     H + '.x-dm-chat-header-actions{' + GLASS +
     ';border-radius:var(--ou-radius-pill)!important;padding:3px!important;' +
     'display:flex!important;align-items:center!important;flex:0 0 auto!important}' +
-    H + '.x-dm-chat-header-actions button{background:transparent!important;' +
+    H + ':is(.x-dm-chat-header-actions>button,' +
+    '.x-dm-chat-header-actions .x-popover-wrap>button)' +
+    '{background:transparent!important;' +
     'border:none!important;color:inherit!important;width:38px!important;' +
     'height:38px!important;border-radius:50%!important;display:inline-flex!important;' +
     'align-items:center!important;justify-content:center!important;cursor:pointer!important}' +
     '@media (max-width:1024px){' + H +
-    '.x-dm-chat-header-actions .x-dm-header-desktop-action,' + H +
-    '.x-dm-chat-header-actions .ou5-dm-info{display:none!important}}' +
+    '.x-dm-chat-header-actions button.x-dm-header-desktop-action,' + H +
+    '.x-dm-chat-header-actions button.ou5-dm-info' +
+    '{display:none!important}}' +
 
     /* ===== COMPOSER FLUTUANTE =====
        + circular | Mensagem pilula vidro nevoa | mic/enviar */
@@ -397,8 +400,44 @@
     'color:var(--ou-text)!important;font-weight:700!important}' +
 
     /* ===== DETALHES / MEMBROS / ASSINANTES ===== */
+    /* Detalhes DM 1x1: na frente da conversa/dock, coluna
+       centrada no PC (antes z130 tela cheia esticada) */
+    H + '.fn-dm-details{z-index:960!important;' +
+    'background:var(--ou-bg)!important;color:var(--ou-text)!important}' +
+    H + '.fn-dm-details>*{width:100%!important;' +
+    'max-width:640px!important;margin-left:auto!important;' +
+    'margin-right:auto!important;box-sizing:border-box!important}' +
+    H + '.fn-dm-details-head{background:var(--ou-bg)!important;' +
+    'color:var(--ou-text)!important;z-index:3!important}' +
+    /* menu 3 pontinhos da sala: item de folha fatia 2 */
+    H + '.fn-room-opt{display:flex!important;width:100%!important;' +
+    'min-height:56px!important;align-items:center!important;' +
+    'gap:10px!important;text-align:left!important;' +
+    'background:transparent!important;border:none!important;' +
+    'border-radius:var(--ou-radius-md)!important;' +
+    'color:var(--ou-text)!important;font-family:inherit!important;' +
+    'padding:10px 12px!important;cursor:pointer!important;' +
+    'box-sizing:border-box!important}' +
+    H + '.fn-room-opt:active{background:var(--ou-ghost-hover)!important}' +
+    H + '.fn-room-opt span{flex:1!important;min-width:0!important;' +
+    'display:flex!important;flex-direction:column!important;gap:2px!important}' +
+    H + '.fn-room-opt strong{font-size:16px!important;font-weight:600!important}' +
+    H + '.fn-room-opt small{color:var(--ou-muted)!important;font-size:13.5px!important}' +
+    H + '.fn-room-opt.danger{color:var(--ou-danger)!important}' +
+    /* header dos Detalhes da sala: opaco, nao sobrepoe conteudo */
+    H + '.fn-room-details-scroll{padding-bottom:' +
+    'calc(30dvh + env(safe-area-inset-bottom,0px))!important}' +
+    H + '.fn-room-details .fn-room-head{position:relative!important;' +
+    'z-index:3!important;background:var(--ou-bg)!important;' +
+    'flex:0 0 auto!important}' +
     H + '.fn-room-details{background:var(--ou-bg)!important;' +
     'color:var(--ou-text)!important}' +
+    H + '.fn-room-member{flex-wrap:wrap!important}' +
+    H + '.fn-room-role-btns{flex:1 1 100%!important;' +
+    'display:flex!important;flex-wrap:wrap!important;gap:6px!important;' +
+    'padding:6px 0 2px 52px!important;box-sizing:border-box!important}' +
+    H + '.fn-room-role-btns button{min-height:36px!important;' +
+    'padding:6px 14px!important}' +
     H + '.fn-room-member{display:flex!important;align-items:center!important;' +
     'gap:var(--ou-space-3)!important;min-height:56px!important;' +
     'padding:8px var(--ou-space-4)!important;box-sizing:border-box!important}' +

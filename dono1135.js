@@ -37,7 +37,6 @@
     '.scorp-options-sheet){border-radius:16px!important}' +
 
     /* Premium/Configuracoes = pagina (26/12 22:02) */
-    /* torcedor: mesmo modal, raio de antes */
-    '.d432-fan-modal{left:0;right:0;bottom:0;border-radius:26px 26px 0 0!important}';
+    '';
   document.head.appendChild(css);
 })();

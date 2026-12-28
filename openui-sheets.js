@@ -123,7 +123,7 @@
     'max-height:min(70dvh,560px)!important;' +
     'overflow-y:auto!important;overflow-x:hidden!important}' +
     /* folha nunca maior que a tela; rola ate o fim */
-    H + SHEET + '{max-height:min(88dvh,calc(100dvh - 24px))' +
+    H + SHEET + '{max-height:min(84dvh,720px,calc(100dvh - 24px))' +
     '!important;max-width:min(560px,100vw)!important}' +
     H + ':is(.fn-ctx-menu,.scorp-options-sheet,' +
     '.scorp-options-panel,.scorp-repost-sheet,.lt-sheet,' +
@@ -228,7 +228,8 @@
     'margin:2px auto 12px!important;flex:0 0 auto!important;' +
     'position:sticky!important;top:2px!important;z-index:6!important}' +
     /* d31-drag::before antigo: mesmo desenho da alca unica */
-    H + SHEET + '.d31-drag::before{content:""!important;' +
+    H + SHEET + '.d31-drag:not(:has([class*="handle"],' +
+    '[class*="grab"]))::before{content:""!important;' +
     'display:block!important;width:44px!important;height:5px!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
     'background:var(--ou-handle)!important}' +
@@ -350,8 +351,33 @@
     '-webkit-text-fill-color:#fff!important}' +
 
     /* ===== COMPARTILHAR / AUDIENCIA / MEU TIME / LOGO ===== */
-    H + '.x-modal{max-width:min(560px,calc(100vw - 24px))' +
-    '!important;max-height:calc(100dvh - 24px)!important}' +
+    H + '.x-modal{width:100%!important;' +
+    'max-width:min(560px,calc(100vw - 24px))!important;' +
+    'max-height:min(86dvh,760px,calc(100dvh - 24px))!important}' +
+    /* fundos do bundle nascem z430 atras de dock/FAB: na frente */
+    H + ':is(.x-modal-backdrop,.scorp-sheet-backdrop,' +
+    '.scorp-options-backdrop,.scorp-timelines-backdrop,' +
+    '.sp-create-backdrop,.sds-modal-backdrop){z-index:1400!important}' +
+    /* popover 3 pontinhos: item linha inteira, nunca 38px */
+    H + '.x-popover{width:min(300px,calc(100vw - 24px))!important;' +
+    'min-width:min(240px,calc(100vw - 24px))!important}' +
+    H + '.x-popover .x-popover-item{display:flex!important;' +
+    'width:100%!important;height:auto!important;flex:none!important}' +
+    H + '.x-popover-item>span{flex:1!important;min-width:0!important;' +
+    'overflow-wrap:anywhere!important}' +
+    /* menu Nova conversa dentro do modal: sem cartao duplo */
+    H + '.x-modal .fn-dm-create-menu{max-width:none!important;' +
+    'width:100%!important;padding:0!important;box-shadow:none!important;' +
+    'border:none!important;background:transparent!important;' +
+    'overflow:visible!important;max-height:none!important}' +
+    H + '.x-modal .fn-dm-create-menu button{' +
+    'flex-direction:column!important;align-items:flex-start!important;' +
+    'gap:2px!important}' +
+    /* Meu time: flutuante com margem, padrao fatia 2 */
+    H + '.d432-fan-modal{left:12px!important;right:12px!important;' +
+    'bottom:calc(12px + env(safe-area-inset-bottom,0px))!important;' +
+    'width:auto!important;max-width:560px!important;' +
+    'margin:0 auto!important}' +
     H + '.x-popover{z-index:1500!important}' +
     /* audiencia do composer: painel nascia atras do corpo da
        pagina (z12, elementFromPoint provou) — fixa acima da

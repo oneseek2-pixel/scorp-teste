@@ -6686,6 +6686,16 @@
     applyDmTheme();
     var header = document.querySelector('.x-dm-chat-header');
     if (!header || !dmHandle()) return;
+    /* Pilula foto+nome abre Detalhes da conversa (nao o perfil:
+       perfil continua no Ver Perfil dos Detalhes/intro). */
+    var userBtn = header.querySelector('.x-dm-chat-user-btn');
+    if (userBtn && !userBtn.dataset.fnDmDetailsTap) {
+      userBtn.dataset.fnDmDetailsTap = '1';
+      userBtn.addEventListener('click', function (e) {
+        e.preventDefault(); e.stopPropagation();
+        openDmDetails();
+      }, true);
+    }
     if (!header.querySelector('[data-fn-dm-details]')) {
       var actions = header.querySelector('.x-dm-chat-header-actions') || header;
       var btn = document.createElement('button');
@@ -9075,6 +9085,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !roomState) return;
     if (document.getElementById('scorp-funcoes-modal')) return;
+    /* folha/menu por cima (GIF, figurinhas, +, long-press,
+       popover) fecha sozinho no Esc; a sala fica */
+    if (document.querySelector('.ca-sheet-wrap:not(.ca-closing),' +
+        '.ca-plus-menu,.fn-ctx-backdrop:not(.fn-ctx-closing),' +
+        '.x-popover,.x-modal-backdrop')) return;
     if (document.querySelector('.fn-room-details')) {
       roomDetailsBack(); return;
     }
@@ -10219,8 +10234,9 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           var scroller = page.querySelector(
             '.fn-room-details-scroll');
           if (title && scroller)
-            scroller.scrollTop = Math.max(0,
-              title.offsetTop - scroller.offsetTop - 12);
+            scroller.scrollTop = Math.max(0, scroller.scrollTop +
+              title.getBoundingClientRect().top -
+              scroller.getBoundingClientRect().top - 12);
         }, 60);
       }
     }
@@ -10473,13 +10489,11 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
     var isChannel = r.kind === 'channel';
     var isOwner = r.role === 'owner' ||
       String(r.ownerId) === String(roomMeId());
-    var opt = function (id, label, desc) {
-      return '<button type="button" class="x-btn x-btn-md x-btn-outline" ' +
-        'id="' + id + '" style="display:flex;width:100%;min-height:56px;' +
-        'align-items:center;gap:10px;justify-content:flex-start;' +
-        'text-align:left;white-space:normal;margin-bottom:8px">' +
-        '<span style="flex:1;min-width:0"><strong>' + label + '</strong>' +
-        (desc ? '<br><small style="opacity:.7">' + desc + '</small>' : '') +
+    var opt = function (id, label, desc, danger) {
+      return '<button type="button" class="fn-room-opt' +
+        (danger ? ' danger' : '') + '" id="' + id + '">' +
+        '<span><strong>' + label + '</strong>' +
+        (desc ? '<small>' + desc + '</small>' : '') +
         '</span></button>';
     };
     var modal = openModal(r.name,
@@ -10492,12 +10506,12 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
           (isChannel ? ' assinantes' : ' membros')) +
       (r.joined && !isOwner
         ? opt('fn-room-opt-leave',
-            isChannel ? 'Sair do canal' : 'Sair do grupo', '')
+            isChannel ? 'Sair do canal' : 'Sair do grupo', '', true)
         : '') +
       (isOwner
         ? opt('fn-room-opt-delete',
             isChannel ? 'Apagar canal' : 'Apagar grupo',
-            'Apaga para todo mundo, sem volta')
+            'Apaga para todo mundo, sem volta', true)
         : ''));
     modal.querySelector('#fn-room-opt-wall')
       .addEventListener('click', function () {

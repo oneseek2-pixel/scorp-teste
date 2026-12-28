@@ -1138,7 +1138,14 @@
     renderBody(wrap.querySelector('.ca-sheet-body'), sendBtn);
     return wrap;
   }
+  function caErrText(msg) {
+    return /failed to fetch|networkerror|load failed/i
+      .test(String(msg || ''))
+      ? 'A fonte não respondeu agora. Tenta de novo em instantes.'
+      : String(msg || 'Não deu agora. Tenta de novo.');
+  }
   function sheetErr(body, msg) {
+    msg = caErrText(msg);
     var e = body.querySelector('.ca-err');
     if (!e) {
       e = document.createElement('p');
@@ -2125,7 +2132,7 @@
               'aba GIFs das figurinhas para GIF animado do GIPHY.';
           }
         } catch (e) {
-          area.innerHTML = '<p class="ca-note">' + esc(e.message) +
+          area.innerHTML = '<p class="ca-note">' + esc(caErrText(e.message)) +
             '</p>';
           return;
         }
@@ -2630,7 +2637,7 @@
                 });
             } else {
               area.innerHTML = '<p class="ca-note">' +
-                esc(e.message) + '</p>';
+                esc(caErrText(e.message)) + '</p>';
             }
           }
         }

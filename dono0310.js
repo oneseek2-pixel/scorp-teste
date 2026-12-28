@@ -62,7 +62,8 @@
     '{pointer-events:auto!important}' +
     /* alca de arrastar nos sheets */
     '.d31-drag{position:relative;touch-action:pan-y}' +
-    '.d31-drag::before{content:"";position:absolute;top:7px;left:50%;' +
+    '.d31-drag:not(:has([class*="handle"],[class*="grab"]))::before' +
+    '{content:"";position:absolute;top:7px;left:50%;' +
     'transform:translateX(-50%);width:42px;height:5px;border-radius:99px;' +
     'background:rgba(150,150,150,.55);z-index:5;pointer-events:none}' +
     '.d31-dragging{transition:none!important;animation:none!important}' +

@@ -126,8 +126,15 @@
       }
       item.addEventListener('click', function (e) {
         e.preventDefault(); e.stopPropagation();
-        menu.remove();
-        if (window.__fnDmReport) window.__fnDmReport(m[1]);
+        /* NUNCA menu.remove(): o popover e no do React e o
+           removeChild derrubava a conversa (tela em branco).
+           Fecha pelo caminho do bundle: 3 pontinhos de novo. */
+        var dots = document.querySelector(
+          '.x-dm-chat-header button[aria-label="Opções da conversa"]');
+        if (dots) dots.click();
+        setTimeout(function () {
+          if (window.__fnDmReport) window.__fnDmReport(m[1]);
+        }, 60);
       }, true);
       block.parentNode.insertBefore(item, block);
     });
