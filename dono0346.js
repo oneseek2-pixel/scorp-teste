@@ -10,12 +10,14 @@
       comentarios, busca, Quem seguir, DM lista/conversa/
       detalhes, membros, menu/drawer, dock/topbar da propria
       conta dourada, notificacoes).
-   2) Verificado CINZA (oficial): o selo cinza fica NO MEIO do
-      circulo de perfil (centrado sobre o avatar, avatar segue
-      redondo), nao no canto. O selo ao lado do nome NAO muda
-      nem duplica: continua um so por nome (fonte unica
-      funcoes.js); o do meio e a marca sobre a foto que a
-      ordem pede. Nenhum selo cinza de canto e criado.
+   2) Verificado CINZA (oficial) — CORRECAO dono 28/12 04:22:
+      o selo NAO vai dentro/no meio da foto. A BOLOTA de perfil
+      (avatar redondo) e que fica no meio do perfil, identidade
+      centrada; selo cinza ao lado do nome, lugar normal, um so.
+      Todo cinza ganha tag discreta de categoria (Politico /
+      Organizacao / Partido politico / Governo; sem categoria
+      definida, Organizacao) e o dourado ganha tag discreta
+      "Empresa verificada" no perfil, alem do chip Time Scorp.
    3) Premium azul: avatar redondo como hoje, selo azul ao
       lado do nome. Comum: redondo, nenhum selo. Roxo: idem.
    Esta camada NAO injeta/converte selo de nome: so le a
@@ -51,13 +53,29 @@
     'clip-path:none!important}' +
     H + '.d346-square-wrap.d346-square-wrap{border-radius:28%!important;' +
     'clip-path:none!important;overflow:hidden!important}' +
-    /* cinza: selo centrado sobre o avatar redondo */
-    H + '.d346-rel{position:relative!important}' +
-    H + '.d346-gray-center{position:absolute!important;' +
-    'transform:translate(-50%,-50%)!important;' +
-    'pointer-events:none!important;z-index:3!important;' +
-    'filter:drop-shadow(0 1px 3px rgba(0,0,0,.55))!important;' +
-    'line-height:0!important}';
+    /* cinza (correcao dono 28/12 04:22): selo NAO vai dentro
+       da foto; a BOLOTA de perfil e que fica no meio do perfil,
+       redonda. Selo cinza ao lado do nome, lugar normal. */
+    H + '.d346-gray-profile .x-profile-top-bar{' +
+    'position:relative!important;justify-content:flex-end!important;' +
+    'min-height:88px!important}' +
+    H + '.d346-gray-profile .x-m4a-profile-avatar-btn{' +
+    'position:absolute!important;left:50%!important;bottom:0!important;' +
+    'transform:translateX(-50%)!important;border-radius:50%!important}' +
+    H + '.d346-gray-profile .x-profile-avatar-lg{' +
+    'border-radius:50%!important}' +
+    H + '.d346-gray-profile .x-profile-details{' +
+    'align-items:center!important;text-align:center!important}' +
+    /* tag discreta de categoria (cinza) / Empresa verificada
+       (dourado): pequena, cinza, sem poluir */
+    H + '.d346-verify-tag{order:3!important;' +
+    'display:inline-flex!important;align-items:center!important;' +
+    'gap:4px!important;margin-top:6px!important;' +
+    'padding:2px 9px!important;border-radius:999px!important;' +
+    'border:1px solid rgba(130,154,171,.45)!important;' +
+    'color:#829aab!important;font-size:11.5px!important;' +
+    'font-weight:600!important;line-height:1.5!important;' +
+    'letter-spacing:.02em!important;background:transparent!important}';
   document.head.appendChild(css);
 
   /* verified do estado (cinza/azul reais), cache 15s */
@@ -289,30 +307,55 @@
     el.dataset.d346 = 'gold';
   }
   function markGray(el) {
+    /* correcao 04:22: nada dentro da foto; avatar segue bolota
+       redonda e o selo cinza fica ao lado do nome (fonte unica) */
     el.dataset.d346 = 'gray';
-    var host = el.tagName === 'IMG' ? el.parentElement : el;
-    if (!host) return;
-    if (getComputedStyle(host).position === 'static')
-      host.classList.add('d346-rel');
-    var ov = host.querySelector(':scope > .d346-gray-center');
-    if (!ov) {
-      ov = document.createElement('span');
-      ov.className = 'd346-gray-center';
-      ov.setAttribute('aria-hidden', 'true');
-      ov.innerHTML = GRAY_SVG;
-      host.appendChild(ov);
+    el.classList.remove('d346-square');
+    var p = el.parentElement;
+    if (p) {
+      p.classList.remove('d346-square-wrap');
+      var ov = p.querySelector(':scope > .d346-gray-center');
+      if (ov) ov.remove();
     }
-    var r = el.getBoundingClientRect();
-    var hr = host.getBoundingClientRect();
-    var size = Math.max(14, Math.min(46, r.width * 0.46));
-    ov.style.width = size + 'px';
-    ov.style.height = size + 'px';
-    /* centro exato do avatar, nao canto: relativo a caixa */
-    ov.style.left = (r.left - hr.left + r.width / 2) + 'px';
-    ov.style.top = (r.top - hr.top + r.height / 2) + 'px';
+  }
+  /* Categoria do cinza (dono 04:22): Politico / Organizacao /
+     Partido politico / Governo. Sem categoria definida no
+     estado, a mais neutra: Organizacao (@italoo incluido —
+     corrigir no print se for outra). */
+  var GRAY_CATEGORY = { italoo: 'Organização' };
+  function grayCategory(h) {
+    return GRAY_CATEGORY[h] || 'Organização';
+  }
+  function enhanceProfileTag() {
+    var page = document.querySelector('.x-m4a-profile-page');
+    if (!page) return;
+    var pm = /^#profile\/([\w.]+)/.exec(location.hash || '');
+    var hel = page.querySelector('.x-m4a-profile-handle');
+    var hm = hel && String(hel.textContent || '')
+      .match(/@([A-Za-z0-9_.]+)/);
+    var h = (pm ? pm[1] : (hm ? hm[1] : '')).toLowerCase();
+    var kind = h ? kindForHandle(h) : '';
+    page.classList.toggle('d346-gray-profile', kind === 'gray');
+    var details = page.querySelector('.x-profile-details');
+    var tag = page.querySelector('.d346-verify-tag');
+    var label = kind === 'gray' ? grayCategory(h)
+      : kind === 'gold' ? 'Empresa verificada' : '';
+    if (!label || !details) { if (tag) tag.remove(); return; }
+    if (!tag) {
+      tag = document.createElement('span');
+      tag.className = 'd346-verify-tag';
+      var chip = details.querySelector('.d132-team-chip');
+      var anchor = chip || hel;
+      if (anchor && anchor.parentNode === details)
+        details.insertBefore(tag, anchor.nextSibling);
+      else details.appendChild(tag);
+    }
+    if (tag.textContent !== label) tag.textContent = label;
+    tag.setAttribute('aria-label', label);
   }
   function tick() {
     refreshMap();
+    enhanceProfileTag();
     candidates().forEach(function (el) {
       var kind = kindForAvatar(el);
       if (kind === 'gold') {
@@ -325,18 +368,9 @@
         unmark(el);
       }
     });
-    /* overlay orfao (avatar trocou/saiu): remove do DOM */
+    /* correcao 04:22: nenhum selo dentro da foto, nunca */
     document.querySelectorAll('.d346-gray-center')
-      .forEach(function (ov) {
-        var host = ov.parentElement;
-        var av = host && (host.tagName === 'IMG' ? host
-          : host.querySelector(
-              'img,[class*="avatar"],[class*="-ava"]'));
-        if (!host || !document.contains(host) ||
-            (av && av.dataset && av.dataset.d346 !== 'gray' &&
-             host.dataset.d346 !== 'gray'))
-          ov.remove();
-      });
+      .forEach(function (ov) { ov.remove(); });
   }
   var queued = false;
   function queue() {
