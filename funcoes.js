@@ -5072,8 +5072,11 @@
     '[class*="profile-handle"], [class*="user-handle"], ' +
     '[class*="author-handle"], [class*="drawer-handle"]';
   function handleTextOf(el) {
+    /* dono 04:42: @italoo dourado no cabecalho e cinza no post;
+       o @ do perfil vem com chip junto ("@italoo Aura") e o
+       regex exato falhava, mantendo a cor do bundle */
     var hm = String((el && (el.innerText || el.textContent)) || '')
-      .trim().match(/^@([A-Za-z0-9_.]+)$/);
+      .trim().match(/^@([A-Za-z0-9_.]+)/);
     return hm ? hm[1] : '';
   }
   function handleNearBadge(el) {
@@ -5512,46 +5515,14 @@
       try { notifMap = JSON.parse(localStorage.getItem('scorp_profile_notif_v1') || '{}'); } catch (e) {}
       paintBell(bell, profileHandle, !!notifMap[profileHandle]);
     }
-    if (msgBtn) msgBtn.classList.add('fn-cta-src-hidden');
-    if (followBtn) followBtn.classList.add('fn-cta-src-hidden');
-    var cta = existing;
-    if (!cta) {
-      cta = document.createElement('div');
-      cta.className = 'fn-profile-cta';
-      cta.innerHTML =
-        '<button type="button" class="fn-cta-msg">Mensagem</button>' +
-        '<button type="button" class="fn-cta-follow-btn"></button>';
-      cta.querySelector('.fn-cta-msg').addEventListener('click', function () {
-        var b = document.querySelector(
-          '.x-m4a-profile-actions button[aria-label^="Enviar mensagem para"]');
-        if (b) b.click();
-      });
-      cta.querySelector('.fn-cta-follow-btn').addEventListener('click', function () {
-        var b = document.querySelector(
-          '.x-m4a-profile-actions .scorp-follow-morph, ' +
-          '.x-m4a-profile-actions .x-m4a-blocked-pill-btn');
-        if (b) b.click();
-      });
-    }
-    if (cta.previousElementSibling !== details)
-      details.insertAdjacentElement('afterend', cta);
-    var msgClone = cta.querySelector('.fn-cta-msg');
-    var followClone = cta.querySelector('.fn-cta-follow-btn');
-    msgClone.style.display = msgBtn ? '' : 'none';
-    followClone.style.display = followBtn ? '' : 'none';
-    if (followBtn) {
-      var following = followBtn.classList.contains('x-btn-following');
-      var blocked = followBtn.classList.contains('x-m4a-blocked-pill-btn');
-      followClone.classList.toggle('fn-cta-follow', !following && !blocked);
-      followClone.setAttribute('aria-label',
-        followBtn.getAttribute('aria-label') || '');
-      var label = blocked ? 'Bloqueado'
-        : following
-          ? '<span class="x-follow-default">Seguindo</span>' +
-            '<span class="x-follow-hover">Deixar de seguir</span>'
-          : 'Seguir';
-      if (followClone.innerHTML !== label) followClone.innerHTML = label;
-    }
+    /* dono 04:35/04:42: uma fileira so embaixo (acoes com
+       .../mensagem/Seguindo/sino). O CTA grande duplicado
+       morreu: nao criar, remover existente e desesconder
+       os botoes originais. */
+    if (existing) existing.remove();
+    if (msgBtn) msgBtn.classList.remove('fn-cta-src-hidden');
+    if (followBtn) followBtn.classList.remove('fn-cta-src-hidden');
+    return;
   }
 
   function absMediaUrl(url) {

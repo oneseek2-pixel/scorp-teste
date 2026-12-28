@@ -86,9 +86,36 @@
     H + '.fp-center-profile .x-m4a-profile-tabs{' +
     'width:100%!important;box-sizing:border-box!important;' +
     'justify-content:space-around!important}' +
-    'html.fp-on-profile .scorp-android-fab,' +
-    'html.fp-on-profile .scorp-fab-speed-menu{' +
+    H + '.fp-on-profile .scorp-android-fab,' +
+    H + '.fp-on-profile .scorp-home-fab,' +
+    H + '.fp-on-profile [data-testid="scorp-home-fab"],' +
+    H + '.fp-on-profile #fn-fab,' +
+    H + '.fp-on-profile .scorp-fab-speed-dial,' +
+    H + '.fp-on-profile .scorp-fab-speed-menu{' +
     'display:none!important}' +
+    /* dono 04:42: encaixe agradavel do perfil no meio */
+    H + '.fp-center-profile .x-m4a-profile-handle *{' +
+    'border:none!important;box-shadow:none!important}' +
+    H + '.fp-center-profile .x-m4a-profile-bio{' +
+    'max-width:92%!important;text-align:center!important;' +
+    'margin-left:auto!important;margin-right:auto!important}' +
+    H + '.fp-center-profile .x-profile-meta-row{' +
+    'justify-content:center!important;text-align:center!important;' +
+    'max-width:94%!important;margin-left:auto!important;' +
+    'margin-right:auto!important}' +
+    H + '.fp-center-profile .x-profile-stats{' +
+    'justify-content:center!important;gap:56px!important;' +
+    'width:100%!important}' +
+    H + '.fp-center-profile .x-profile-stat-btn{' +
+    'align-items:center!important;text-align:center!important;' +
+    'min-width:92px!important}' +
+    H + '.fp-center-profile .scorp-mutuals{order:3!important}' +
+    H + '.fp-center-profile .x-m4a-profile-actions{' +
+    'order:4!important}' +
+    H + '.fp-center-profile .x-m4a-profile-tabs{' +
+    'order:5!important}' +
+    H + '.fp-center-profile .scorp-swipe-panel{' +
+    'order:6!important}' +
     H + '.fp-btn{order:3!important;display:inline-flex!important;' +
     'align-items:center!important;gap:6px!important;' +
     'margin-top:8px!important;padding:5px 12px!important;' +
@@ -236,7 +263,11 @@
     }
     /* todos os perfis: avatar no meio (04:29) */
     page.classList.add('fp-center-profile');
-    var own = h === myHandle();
+    var own = h === myHandle() || Array.prototype.some.call(
+      page.querySelectorAll('.x-m4a-profile-actions button'),
+      function (b) {
+        return /editar perfil/i.test(b.textContent || '');
+      });
     /* 3 pontinhos so no perfil dos outros */
     page.querySelectorAll('.x-m4a-profile-actions button')
       .forEach(function (b) {
