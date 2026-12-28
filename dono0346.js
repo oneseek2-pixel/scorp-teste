@@ -56,16 +56,11 @@
     /* cinza (correcao dono 28/12 04:22): selo NAO vai dentro
        da foto; a BOLOTA de perfil e que fica no meio do perfil,
        redonda. Selo cinza ao lado do nome, lugar normal. */
-    H + '.d346-gray-profile .x-profile-top-bar{' +
-    'position:relative!important;justify-content:flex-end!important;' +
-    'min-height:88px!important}' +
-    H + '.d346-gray-profile .x-m4a-profile-avatar-btn{' +
-    'position:absolute!important;left:50%!important;bottom:0!important;' +
-    'transform:translateX(-50%)!important;border-radius:50%!important}' +
+    /* 04:29: avatar no meio vale p/ TODOS os perfis e as acoes
+       vao embaixo (figurinha-perfil.js); aqui so a bolota redonda
+       do cinza, sem absoluto sobrepondo botoes (print @italoo) */
     H + '.d346-gray-profile .x-profile-avatar-lg{' +
     'border-radius:50%!important}' +
-    H + '.d346-gray-profile .x-profile-details{' +
-    'align-items:center!important;text-align:center!important}' +
     /* tag discreta de categoria (cinza) / Empresa verificada
        (dourado): pequena, cinza, sem poluir */
     H + '.d346-verify-tag{order:3!important;' +

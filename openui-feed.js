@@ -142,9 +142,14 @@
     'font-size:11px!important;font-weight:700!important;' +
     'color:var(--ou-muted)!important}' +
 
-    /* ===== METRICAS: grade fixa, icone unico, zero deslocar ===== */
+    /* ===== METRICAS: grade fixa, icone unico, zero deslocar =====
+       Dono 28/12 04:26: feed SEM visualizacoes (so na pagina de
+       detalhes do post, .x-post-detail-stats proprio); espaco
+       livre distancia os botoes: 3 colunas largas + respiro. */
+    H + ACT + ' .x-action-btn.views{display:none!important}' +
     H + ACT + '{display:grid!important;' +
-    'grid-template-columns:repeat(4,minmax(0,1fr)) 88px!important;' +
+    'grid-template-columns:repeat(3,minmax(0,1fr)) 88px!important;' +
+    'column-gap:14px!important;' +
     'align-items:center!important;height:44px!important;' +
     'min-height:44px!important;max-height:44px!important;' +
     'margin-top:var(--ou-space-1)!important;' +
