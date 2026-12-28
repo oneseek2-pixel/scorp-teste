@@ -31,12 +31,13 @@
   var H = 'html' + N + ' ';
   /* Vidro nevoa por tema: superficie translucida + blur, texto
      do tema, borda token, sombra leve. */
-  var GLASS = 'background:color-mix(in srgb,var(--ou-surface) 72%,' +
-    'transparent)!important;backdrop-filter:blur(16px) ' +
-    'saturate(1.4)!important;-webkit-backdrop-filter:blur(16px) ' +
-    'saturate(1.4)!important;color:var(--ou-text)!important;' +
-    'border:1px solid var(--ou-border)!important;' +
-    'box-shadow:var(--ou-shadow-sm)!important';
+  /* dono 05:04: vidro mais transparente, leve desfoque,
+     SEM linha/contorno na DM inteira */
+  var GLASS = 'background:color-mix(in srgb,var(--ou-surface) 46%,' +
+    'transparent)!important;backdrop-filter:blur(9px) ' +
+    'saturate(1.3)!important;-webkit-backdrop-filter:blur(9px) ' +
+    'saturate(1.3)!important;color:var(--ou-text)!important;' +
+    'border:none!important;box-shadow:none!important';
 
   var css = document.createElement('style');
   css.id = 'openui-dm';
@@ -317,7 +318,7 @@
     'box-shadow:none!important;padding:0!important}' +
     H + ':is(.fn-room-img,.ca-sticker-msg){border-radius:14px!important;' +
     'max-width:min(280px,72vw)!important;display:block!important}' +
-    H + '.fn-room-img{border:1px solid var(--ou-border)!important;' +
+    H + '.fn-room-img{border:none!important;' +
     'box-sizing:border-box!important}' +
     H + '.ca-sticker-msg{border:none!important}' +
     /* DM 1x1 bolhas do bundle */
@@ -326,7 +327,7 @@
     'box-shadow:var(--ou-shadow-sm)!important;word-break:break-word!important;' +
     'max-width:100%!important}' +
     H + '.x-dm-bubble :is(img,video){border-radius:14px!important;' +
-    'border:1px solid var(--ou-border)!important;max-width:100%!important}' +
+    'border:none!important;max-width:100%!important}' +
     H + '.x-dm-bubble:has(> img.ca-dm-sticker), ' +
     H + '.x-dm-bubble:has(> .ca-dm-sticker){background:transparent!important;' +
     'box-shadow:none!important;padding:2px!important}' +
@@ -337,7 +338,7 @@
     'text-align:center!important;padding:var(--ou-space-5) var(--ou-space-4)!important}' +
     H + '.x-dm-thread-intro-handle{color:var(--ou-muted)!important}' +
     H + '.x-dm-confirm-strip{background:var(--ou-surface)!important;' +
-    'color:var(--ou-text)!important;border:1px solid var(--ou-border)!important;' +
+    'color:var(--ou-text)!important;border:none!important;' +
     'border-radius:var(--ou-radius-lg)!important;margin:12px!important;' +
     'padding:var(--ou-space-4)!important;box-shadow:var(--ou-shadow-sm)!important}' +
     H + '.x-dm-request-banner-actions{display:flex!important;' +
@@ -357,7 +358,7 @@
 
     /* ===== MENU + / GIF / AUDIO (folhas fatia 2) ===== */
     H + '.ca-plus-menu{background:var(--ou-surface)!important;' +
-    'color:var(--ou-text)!important;border:1px solid var(--ou-border)!important;' +
+    'color:var(--ou-text)!important;border:none!important;' +
     'border-radius:var(--ou-radius-lg)!important;padding:6px!important;' +
     'box-shadow:var(--ou-shadow)!important;width:220px!important}' +
     H + '.ca-plus-menu button{display:flex!important;align-items:center!important;' +
@@ -374,7 +375,7 @@
     'gap:var(--ou-space-2)!important;padding:var(--ou-space-3)!important}' +
     H + '.ca-gif-item{border-radius:var(--ou-radius-md)!important;' +
     'overflow:hidden!important;aspect-ratio:4/3!important;padding:0!important;' +
-    'border:1px solid var(--ou-border)!important;background:var(--ou-chip)!important;' +
+    'border:none!important;background:var(--ou-chip)!important;' +
     'cursor:pointer!important}' +
     H + '.ca-gif-item img{width:100%!important;height:100%!important;' +
     'object-fit:cover!important;display:block!important}' +

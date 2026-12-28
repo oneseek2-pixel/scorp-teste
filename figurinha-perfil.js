@@ -75,6 +75,30 @@
     H + '.fp-hide-dots{display:none!important}' +
     /* dono 04:55: Ingressou so nos detalhes do perfil */
     H + '.fp-hide-joined{display:none!important}' +
+    /* dono 05:05: sem linha azul em Comunidades e em todas
+       as abas; padrao de referencia (OpenUI, sem copiar):
+       pilula de fundo suave no ativo + texto forte, apagado
+       nos outros, respiro, sem indicador sublinhado */
+    H + ':is(.x-tabs,.x-m4a-profile-tabs,.x-profile-tabs,' +
+    '[role="tablist"]){border-bottom:none!important}' +
+    H + '.scorp-tab-glider{display:none!important}' +
+    H + ':is(.x-tab,[role="tab"]).active::after,' +
+    H + ':is(.x-tab,[role="tab"])[aria-selected="true"]::after{' +
+    'display:none!important;content:none!important}' +
+    H + ':is(.x-tab,[role="tab"]){border-radius:999px!important;' +
+    'border:none!important}' +
+    H + ':is(.x-tab.active,[role="tab"][aria-selected="true"]){' +
+    'background:color-mix(in srgb,var(--ou-chip) 78%,' +
+    'transparent)!important;color:var(--ou-text)!important;' +
+    'font-weight:800!important}' +
+    /* dono 05:04: linhas fora da DM/grupo/canal inteira */
+    H + ':is(.scorp-dm-pill,.x-dm-input-pill,.scorp-dm-pill-actions,' +
+    '.scorp-dm-intro-profile-pill,.x-dm-thread-intro,' +
+    '.scorp-dm-outgoing-request-note,.scorp-dm-request-hint-pill,' +
+    '.x-dm-request-banner,.x-dm-confirm-strip,.x-dm-composer-wrap,' +
+    '.x-dm-composer-icon-btn,.ca-plus-menu,.ca-gif-item,' +
+    '.fn-room-bubble,.x-dm-bubble){border:none!important;' +
+    'box-shadow:none!important}' +
     /* dono 04:59: barra de escrever da pesquisa descolada
        do topo, com safe-area e respiro */
     H + ':is(.scorp-lv-search-shell,.scorp-lv-search-expanded,' +
