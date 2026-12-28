@@ -298,13 +298,12 @@
     H + '.x-m4a-profile-page{position:relative!important}' +
     H + '.x-m4a-profile-page .x-profile-banner{position:relative!important;' +
     'height:196px!important;max-height:196px!important;margin-top:-44px!important;' +
-    'background-size:cover!important;background-position:center 32%!important;overflow:hidden!important;' +
-    '-webkit-mask-image:linear-gradient(180deg,#000 46%,rgba(0,0,0,.72) 68%,rgba(0,0,0,.34) 86%,transparent 99%)!important;' +
-    'mask-image:linear-gradient(180deg,#000 46%,rgba(0,0,0,.72) 68%,rgba(0,0,0,.34) 86%,transparent 99%)!important}' +
+    'background-size:cover!important;background-position:center 32%!important;overflow:hidden!important}' +
+    /* mascara/veu da nevoa: dono0203+dono2a+openui-profile
+       (fatia 4) mandam por tema; o veu #000 daqui era errado
+       no Cinza escuro e ja estava anulado — removido. */
     H + '.x-m4a-profile-page .x-profile-banner::after{content:""!important;position:absolute!important;' +
-    'inset:0!important;background:linear-gradient(180deg,rgba(0,0,0,.20),transparent 34%,transparent 52%,rgba(0,0,0,.55) 82%,#000 100%)!important;pointer-events:none!important}' +
-    HL + '.x-m4a-profile-page .x-profile-banner::after{' +
-    'background:linear-gradient(180deg,rgba(0,0,0,.14),transparent 34%,transparent 52%,rgba(255,255,255,.55) 82%,#fff 100%)!important}' +
+    'inset:0!important;pointer-events:none!important}' +
     '@media (min-width:1025px){' + H + '.x-m4a-profile-page .x-profile-banner{height:240px!important;max-height:240px!important}}' +
     /* foto + acoes: uma fileira so, sem duplicar */
     H + '.x-profile-top-bar{display:flex!important;flex-direction:row!important;' +

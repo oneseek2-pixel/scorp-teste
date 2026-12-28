@@ -8,7 +8,7 @@
 //   stale-while-revalidate (serve o cache e atualiza atrás).
 // - /api/: direto na rede, sem cache (exceto /api/uploads/<id>, que
 //   serve o arquivo guardado no IndexedDB pelo test-api-shim).
-const CACHE_NAME = 'scorp-shell-v224';
+const CACHE_NAME = 'scorp-shell-v225';
 const MEDIA_CACHE_NAME = 'scorp-media-v176';
 const BASE = new URL(self.registration.scope).pathname; // ex.: /scorp-teste/
 const SHELL_ASSETS = [
