@@ -73,6 +73,22 @@
     'align-items:center!important;justify-content:center!important;' +
     'white-space:nowrap!important}' +
     H + '.fp-hide-dots{display:none!important}' +
+    /* dono 04:35 prints: cabecalho limpo, uma fileira so */
+    H + '.fp-center-profile .fn-profile-cta{display:none!important}' +
+    H + '.fp-center-profile .scorp-mutuals{order:8!important;' +
+    'margin-top:10px!important}' +
+    H + '.fp-center-profile .scorp-mutuals-text{' +
+    'text-decoration:none!important;border:none!important}' +
+    H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
+    'margin-top:-46px!important;z-index:2!important}' +
+    H + '.fp-center-profile .x-profile-details{' +
+    'padding-top:10px!important;gap:2px!important}' +
+    H + '.fp-center-profile .x-m4a-profile-tabs{' +
+    'width:100%!important;box-sizing:border-box!important;' +
+    'justify-content:space-around!important}' +
+    'html.fp-on-profile .scorp-android-fab,' +
+    'html.fp-on-profile .scorp-fab-speed-menu{' +
+    'display:none!important}' +
     H + '.fp-btn{order:3!important;display:inline-flex!important;' +
     'align-items:center!important;gap:6px!important;' +
     'margin-top:8px!important;padding:5px 12px!important;' +
@@ -414,7 +430,26 @@
       });
   }
 
-  function tick() { enhanceProfile(); enhanceLists(); }
+  var lastSig = '';
+  function tick() {
+    /* anti-flicker (dono 04:36 piscando ao rolar): o observer
+       ouve o body inteiro e as nossas mutacoes o realimentavam;
+       sem mudanca de rota/conteudo, nao tocar no DOM */
+    var onProfile = /#profile\//.test(location.hash);
+    if (document.documentElement.classList.contains(
+        'fp-on-profile') !== onProfile)
+      document.documentElement.classList.toggle(
+        'fp-on-profile', onProfile);
+    var sig = location.hash + '|' + document.querySelectorAll(
+      '.x-m4a-profile-page,.x-post-card,.x-dm-row,' +
+      '.fn-profile-cta,.scorp-mutuals').length + '|' +
+      ((document.querySelector('.x-m4a-profile-handle') || {})
+        .textContent || '');
+    if (sig === lastSig && !document.querySelector(
+        '.x-m4a-profile-page:not(.fp-center-profile)')) return;
+    lastSig = sig;
+    enhanceProfile(); enhanceLists();
+  }
   var queued = false;
   function queue() {
     if (queued) return;
@@ -426,7 +461,7 @@
     new MutationObserver(queue).observe(document.body,
       { childList: true, subtree: true });
     tick();
-    setInterval(tick, 1400);
+    setInterval(tick, 2000);
   }
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);

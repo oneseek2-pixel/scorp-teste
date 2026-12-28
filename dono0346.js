@@ -379,7 +379,7 @@
     new MutationObserver(queue).observe(document.body,
       { childList: true, subtree: true });
     tick();
-    setInterval(tick, 1100);
+    setInterval(tick, 2000);
   }
   if (document.body) start();
   else document.addEventListener('DOMContentLoaded', start);

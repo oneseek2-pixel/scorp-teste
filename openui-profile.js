@@ -165,8 +165,7 @@
     'justify-content:center!important;' +
     'background:color-mix(in srgb,var(--ou-chip) 45%,transparent)!important;' +
     'color:var(--ou-text)!important;border:none!important;' +
-    'backdrop-filter:blur(9px) saturate(1.3)!important;' +
-    '-webkit-backdrop-filter:blur(9px) saturate(1.3)!important;' +
+    /* sem backdrop nos circulos: repaint pesado ao rolar */
     'transition:transform var(--ou-motion),' +
     'background var(--ou-motion)!important}' +
     H + PG + ' .x-m4a-profile-actions .x-icon-btn:active{' +
