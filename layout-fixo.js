@@ -193,8 +193,14 @@
     return list;
   }
   function modalOpen() {
+    /* fatia 2 OpenUI: qualquer folha/modal/popover trava o
+       fundo (sem deslocar: posicao guardada e restaurada) */
     return !!document.querySelector(
-      '.scorp-options-backdrop,.x-modal-backdrop,#scorp-funcoes-modal');
+      '.scorp-options-backdrop,.x-modal-backdrop,#scorp-funcoes-modal,' +
+      '.fn-ctx-backdrop:not(.fn-ctx-closing),.d1837-back,.lt-back,' +
+      '.ca-sheet-wrap,.d432-fan-modal,.x-reply-sheet-backdrop,' +
+      '.scorp-short-comments-sheet,.scorp-short-more-sheet,' +
+      '.x-popover,.d28-tab-menu,.ca-plus-menu');
   }
   function lockScroll() {
     if (savedScroll) return;
@@ -220,7 +226,11 @@
     if (!modalOpen() && !document.getElementById('scorp-funcoes-page')) return;
     if (e.target.closest && e.target.closest(
         '#scorp-funcoes-page,#scorp-funcoes-modal,.scorp-options-panel,' +
-        '.scorp-options-sheet,.x-modal,.fn-ctx-menu,.fn-ctx-backdrop')) return;
+        '.scorp-options-sheet,.x-modal,.fn-ctx-menu,.fn-ctx-backdrop,' +
+        '.d1837-sheet,.lt-sheet,.ca-sheet,.ca-sheet-body,.d432-fan-modal,' +
+        '.scorp-short-comments-sheet,.scorp-short-more-sheet,' +
+        '.x-reply-sheet,.scorp-repost-sheet,.x-popover,.d28-tab-menu,' +
+        '.ca-plus-menu,.scorp-linked-sheet,.sds-modal-surface')) return;
     e.preventDefault();
   }
   document.addEventListener('wheel', guardScroll, { passive: false });

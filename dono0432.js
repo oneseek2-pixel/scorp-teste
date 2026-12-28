@@ -359,7 +359,12 @@
         paintColors();
       });
     function close() {
-      back.remove(); modal.remove();
+      /* fatia 2 OpenUI: saida suave 200ms (nos nossos) */
+      back.classList.add('ou-closing');
+      modal.classList.add('ou-closing');
+      back.style.pointerEvents = 'none';
+      modal.style.pointerEvents = 'none';
+      setTimeout(function () { back.remove(); modal.remove(); }, 200);
       document.removeEventListener('keydown', onKey, true);
       document.removeEventListener('pointerdown', onOutside, true);
       window.removeEventListener('hashchange', close);

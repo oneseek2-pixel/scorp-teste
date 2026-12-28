@@ -1071,7 +1071,7 @@
       w.remove(); return;
     }
     w.classList.add('ca-closing');
-    setTimeout(function () { w.remove(); }, 300);
+    setTimeout(function () { w.remove(); }, 200);
   }
   function openSheet(title, activeTab, renderBody, onSend) {
     closeSheet(true);

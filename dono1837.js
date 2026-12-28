@@ -106,8 +106,12 @@
       !!document.querySelector('.x-home-tabs-row');
   }
   function closeModal() {
+    /* fatia 2 OpenUI: saida suave 200ms (no nosso, seguro) */
     document.querySelectorAll('.d1837-back').forEach(function (el) {
-      el.remove();
+      if (el.classList.contains('ou-closing')) return;
+      el.classList.add('ou-closing');
+      el.style.pointerEvents = 'none';
+      setTimeout(function () { el.remove(); }, 200);
     });
   }
 
@@ -209,7 +213,10 @@
     closeModal();
     /* modal "Adicionar as abas" tambem fecha com Esc */
     document.querySelectorAll('.lt-back').forEach(function (el) {
-      el.remove();
+      if (el.classList.contains('ou-closing')) return;
+      el.classList.add('ou-closing');
+      el.style.pointerEvents = 'none';
+      setTimeout(function () { el.remove(); }, 200);
     });
   }, true);
 

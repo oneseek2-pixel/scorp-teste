@@ -290,8 +290,12 @@
     document.body.appendChild(back);
   }
   function closeLt() {
+    /* fatia 2 OpenUI: saida suave 200ms (no nosso, seguro) */
     document.querySelectorAll('.lt-back').forEach(function (el) {
-      el.remove();
+      if (el.classList.contains('ou-closing')) return;
+      el.classList.add('ou-closing');
+      el.style.pointerEvents = 'none';
+      setTimeout(function () { el.remove(); }, 200);
     });
   }
   function buildTopbar(force) {
