@@ -532,26 +532,6 @@
       '.fn-emp h2{font-size:30px;line-height:1.18;font-weight:400;margin:0}' +
       '.fn-emp h2 .fn-emp-dim{opacity:.55}' +
       '.fn-emp-lead{margin:0;line-height:1.5;opacity:.72;font-size:15px}' +
-      /* Perfis com rolagem automatica (dono 23:22): sem snap
-         obrigatorio (brigava com o avanco suave), pausa ao tocar. */
-      '.fn-emp-carousel{display:flex;gap:12px;overflow-x:auto;' +
-      'scrollbar-width:none;margin:0 -16px;padding:2px 16px 6px;cursor:grab}' +
-      '.fn-emp-carousel::-webkit-scrollbar{display:none}' +
-      '.fn-emp-org{flex:0 0 258px;border-radius:18px;overflow:hidden;' +
-      'background:rgba(127,127,127,.12);display:flex;flex-direction:column;' +
-      'color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}' +
-      '.fn-emp-org:focus-visible{outline:2px solid rgba(127,127,127,.7);outline-offset:2px}' +
-      '.fn-emp-org-banner{height:74px;width:100%;object-fit:cover;display:block;' +
-      'background:linear-gradient(135deg,rgba(127,127,127,.35),rgba(127,127,127,.08))}' +
-      '.fn-emp-org-body{padding:0 16px 16px;display:flex;flex-direction:column;gap:3px}' +
-      '.fn-emp-org-avatar{width:56px;height:56px;border-radius:14px;object-fit:cover;' +
-      'margin-top:-28px;background:rgba(127,127,127,.3);display:flex;align-items:center;' +
-      'justify-content:center;font-size:24px}' +
-      '.fn-emp-org-name{display:flex;align-items:center;gap:5px;font-size:16px;margin-top:8px;' +
-      'white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.fn-emp-org-handle,.fn-emp-org-followers{opacity:.65;font-size:14px}' +
-      '.fn-emp-org-bio{opacity:.8;font-size:14px;line-height:1.4;margin:5px 0;' +
-      'display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
       '.fn-emp-toggle{display:inline-flex;align-self:flex-start;gap:4px;padding:4px;' +
       'border-radius:999px;background:rgba(127,127,127,.16)}' +
       '.fn-emp-toggle button{border:none;cursor:pointer;border-radius:999px;min-height:40px;' +
@@ -645,15 +625,6 @@
       '.fn-faq summary::-webkit-details-marker{display:none}' +
       '.fn-faq p{margin:10px 0 0;opacity:.72;line-height:1.5;font-size:14.5px}' +
       'img.fn-img-broken{visibility:hidden!important}' +
-      /* QA 23:38 Premium: card inteiro no repouso, snap e respiro
-         no fim do carrossel (so Premium; Empresas mantem o loop) */
-      '.fn-prem .fn-emp-carousel{scroll-snap-type:x mandatory;' +
-      'scroll-padding-left:16px}' +
-      'html:not(#_):not(#_) .fn-prem .fn-prem-card{' +
-      'scroll-snap-align:start;' +
-      'flex:0 0 min(300px,calc(100vw - 72px))!important;' +
-      'width:min(300px,calc(100vw - 72px))!important}' +
-      '.fn-prem .fn-emp-carousel::after{content:"";flex:0 0 4px}' +
       /* QA 23:38 visitante: convite cobre a casca logada (perfil/
          notificacoes/mensagens/listas), tema Branco/Escuro */
       'body .fn-visitor-gate{position:fixed;inset:0;z-index:1200;' +
@@ -909,18 +880,9 @@
     ajuda: 'ajuda', amigos: 'amigos' };
 
 
-  /* Ilustracao duotone estilo Iconscout p/ paginas que precisam
-     (dono 24/12 15:55: Iconscout = ilustracao; Lucide = icones).
-     SVG proprio embutido, sem API externa que possa cair. */
-  function fnIllus(kind) {
-    var art = {
-      carteira: '<rect x="14" y="34" width="92" height="58" rx="14" class="fn-ill-soft"/><path d="M14 48a14 14 0 0 1 14-14h72a10 10 0 0 1 10 10v6H28a14 14 0 0 1-14-2Z"/><rect x="72" y="58" width="34" height="20" rx="10" class="fn-ill-accent"/><circle cx="84" cy="68" r="4" fill="#fff"/><circle cx="34" cy="24" r="10" class="fn-ill-accent"/><path d="M34 18v12M29 21.5c1.5-2 8.5-2 10 0M29 26.5c1.5 2 8.5 2 10 0" stroke="#fff"/>',
-      premium: '<circle cx="60" cy="52" r="34" class="fn-ill-soft"/><path class="fn-ill-accent" d="M60 26l7 15 16 2-12 11 3 16-14-8-14 8 3-16-12-11 16-2Z"/><circle cx="24" cy="26" r="4" class="fn-ill-accent"/><circle cx="98" cy="30" r="5" class="fn-ill-soft"/><circle cx="92" cy="84" r="4" class="fn-ill-accent"/>',
-      empresas: '<rect x="34" y="22" width="52" height="74" rx="8" class="fn-ill-soft"/><path d="M34 96V34a8 8 0 0 1 8-8h36a8 8 0 0 1 8 8v62"/><path d="M48 40h8M64 40h8M48 54h8M64 54h8M48 68h8M64 68h8"/><path class="fn-ill-accent" d="M86 96V58a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v38Z"/><path d="M14 96h92"/>',
-      creator: '<rect x="16" y="26" width="88" height="62" rx="14" class="fn-ill-soft"/><path class="fn-ill-accent" d="M52 44l24 13-24 13Z"/><path d="M28 100h64M38 88v12M82 88v12"/><circle cx="96" cy="24" r="7" class="fn-ill-accent"/>'
-    }[kind] || '';
-    return '<div class="fn-illus" aria-hidden="true"><svg viewBox="0 0 120 110">' + art + '</svg></div>';
-  }
+  /* Fatia 6: ilustracao de topo removida (Premium/Empresas/
+     Creator minimalistas, sem ilustracao/exemplos no topo);
+     fnIllus era o unico caminho e saiu do codigo. */
 
   function userName(st, id) {
     var u = (st.users || []).find(function (x) { return x.id === id; });
@@ -1721,63 +1683,9 @@
         '</div></form></div>';
     } else if (route === 'empresas') {
       var req = businessRequest();
-      var goldSeal = function (size) {
-        return verifiedSvg('gold', size || 18)
-          .replace('x-verified-icon', 'fn-emp-seal-icon')
-          .replace(/title="[^"]*"/, 'title="Selo dourado"');
-      };
-      var orgCard = function (org, clone) {
-        /* Clicar abre o perfil de verdade (dono 23:22). Clone do
-           loop fica fora do teclado/leitor de tela. */
-        return '<a class="fn-emp-org" href="#profile/' + esc(org.handle) + '" ' +
-          'data-emp-profile="' + esc(org.handle) + '"' +
-          (clone ? ' aria-hidden="true" tabindex="-1"' : '') + '>' +
-          (org.banner
-            ? '<img loading="lazy" decoding="async" class="fn-emp-org-banner" src="' + esc(org.banner) + '" alt="" ' +
-              'onerror="this.outerHTML=\'<div class=fn-emp-org-banner></div>\'">'
-            : '<div class="fn-emp-org-banner"></div>') +
-          '<div class="fn-emp-org-body">' +
-          (org.avatar
-            ? '<img loading="lazy" decoding="async" class="fn-emp-org-avatar" src="' + esc(org.avatar) + '" alt="" ' +
-              'onerror="this.outerHTML=\'<span class=fn-emp-org-avatar>' +
-              esc(org.name.charAt(0)) + '</span>\'">'
-            : '<span class="fn-emp-org-avatar">' + esc(org.name.charAt(0)) + '</span>') +
-          '<span class="fn-emp-org-name">' + esc(org.name) + goldSeal(16) + '</span>' +
-          '<span class="fn-emp-org-handle">@' + esc(org.handle) + '</span>' +
-          '<span class="fn-emp-org-bio">' + esc(org.bio) + '</span>' +
-          '<span class="fn-emp-org-followers">' + esc(org.followers) + '</span>' +
-          '</div></a>';
-      };
-      var orgFromState = function (handle, fallback) {
-        var u = (st.users || []).find(function (x) {
-          return String(x.username || '').toLowerCase() === handle; });
-        if (!u) return fallback;
-        var count = u.followersCount != null ? u.followersCount
-          : (u.followerIds || []).length;
-        var abs = function (url) {
-          return typeof url === 'string' && url.charAt(0) === '/'
-            ? API + url : url; };
-        return { name: u.name || fallback.name, handle: u.username,
-          bio: u.bio || fallback.bio,
-          avatar: abs(u.avatar) || fallback.avatar,
-          banner: abs(u.banner) || fallback.banner,
-          followers: count ? count + ' seguidores' : fallback.followers };
-      };
-      var orgs = [
-        orgFromState('scorp', { name: 'Scorp', handle: 'scorp',
-          bio: 'A rede social feita para posts reais e criadores de verdade.',
-          avatar: './assets/scorpe_avatar.svg', banner: './assets/scorp_banner_official.svg',
-          followers: 'Perfil oficial' }),
-        orgFromState('oscix', { name: 'Oscix', handle: 'oscix',
-          bio: 'Ø IA oficial da Scorp. Pesquiso na internet e respondo com fonte.',
-          avatar: './assets/oscix_avatar.svg', banner: './assets/oscix_banner.svg',
-          followers: 'Perfil oficial' }),
-        { name: 'Blive', handle: 'blivebr',
-          bio: 'Lives, criadores e conversa ao vivo, sem enrolação.',
-          avatar: '', banner: '', followers: 'Projeto parceiro' },
-        { name: 'Sua empresa', handle: 'suaempresa',
-          bio: 'Seu selo dourado, sua equipe afiliada e sua marca em destaque.',
-          avatar: '', banner: '', followers: 'Comece em minutos' }];
+      /* Fatia 6: carrossel de exemplos no topo removido
+         (Empresas sem ilustracao/exemplos no topo); orgCard/
+         orgs/goldSeal so serviam a ele e sairam do codigo. */
       var planCard = function (plan) {
         return '<article class="fn-emp-card' + (plan.popular ? ' is-total' : '') + '">' +
           '<div class="fn-emp-card-top"><h3>' + esc(plan.name) + '</h3>' +
@@ -1812,10 +1720,6 @@
           'Atendimento prioritário de quem conhece a sua conta.']];
       body = '<div class="fn-emp">' +
         '<h2>A maneira mais rápida de crescer na Scorp</h2>' +
-        '<div class="fn-emp-carousel" id="fn-emp-carousel" ' +
-        'aria-label="Exemplos de perfis na Scorp">' +
-        orgs.map(function (o) { return orgCard(o, false); }).join('') +
-        orgs.map(function (o) { return orgCard(o, true); }).join('') + '</div>' +
         '<p class="fn-emp-lead">Organizações usam o Empresarial Premium para crescer ' +
         'mais rápido na Scorp e acessar recursos exclusivos.</p>' +
         (req ? '<div class="fn-emp-status" role="status">Pedido registrado: <strong>' +
@@ -1868,15 +1772,6 @@
          contorno. Nao se compra: fila gratuita ou código de acesso
          de 1 mês, uso único. */
       var premActive = monetHasPremium(user);
-      var premCards = [
-        ['Selo azul', '@' + (user && user.username || 'você'),
-          'Seu nome com o selo azul de Premium em posts, perfil, busca e comentários.'],
-        ['Monetização', 'R$ 0,54 por publicação',
-          'So quem tem Premium entra no Programa de Criadores e ganha por publicação aprovada.'],
-        ['Oscix', 'IA oficial da Scorp',
-          'Pesquisa na internet, analisa posts e responde menções com fonte.'],
-        ['Creator Studio', 'Seus numeros',
-          'Estatísticas, revisão de publicações, carteira e histórico num lugar so.']];
       var premTools = [
         ['radar', 'Selo que aparece em todo lugar',
           'Um modelo só de selo, ao lado do nome, em todas as paginas.'],
@@ -2059,7 +1954,7 @@
           'pedido de saque aparece nesta lista.</p>') +
         '</div>';
     } else if (route === 'programa-criadores') {
-      body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
+      body = '<div class="fn-monet fn-program">' +
         '<h2>Programa de Criadores da Scorp</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo de qualidade e ganhe ' +
         '<strong>R$ 0,54 por publicação aprovada</strong>, creditado ' +
@@ -2157,7 +2052,7 @@
         ['30 aprovadas (1 por dia no mês)', 'R$ 16,20'],
         ['100 publicações aprovadas', 'R$ 54,00'],
         ['300 publicações aprovadas', 'R$ 162,00']];
-      body = '<div class="fn-monet fn-program">' + fnIllus('creator') +
+      body = '<div class="fn-monet fn-program">' +
         '<h2>Para criadores</h2>' +
         '<p class="fn-monet-rule">Publique conteúdo seu e ganhe ' +
         '<strong>R$ 0,54 por publicação aprovada</strong>, creditado na sua ' +
@@ -2687,69 +2582,6 @@
         }, { threshold: 0.15 });
         arts.forEach(function (a) { artObs.observe(a); });
       } else arts.forEach(function (a) { a.classList.add('is-live'); });
-      /* Perfis: rolagem automatica suave em loop (dono 23:22),
-         pausa ao tocar/arrastar/passando o mouse e retoma sozinha;
-         clicar abre o perfil (arrastar nao clica). */
-      var carousel = document.getElementById('fn-emp-carousel');
-      if (carousel) {
-        var reduceMotion = window.matchMedia &&
-          window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        var pausedUntil = Date.now() + 2500, dragging = false, dragMoved = 0, lastX = 0;
-        carousel.scrollLeft = 0;
-        var inView = true, lastTs = 0;
-        if ('IntersectionObserver' in window) {
-          new IntersectionObserver(function (entries) {
-            inView = entries[0].isIntersecting;
-          }, { threshold: 0.1 }).observe(carousel);
-        }
-        var pauseFor = function (ms) {
-          pausedUntil = Math.max(pausedUntil, Date.now() + ms);
-        };
-        carousel.addEventListener('pointerdown', function (e) {
-          dragging = true; dragMoved = 0; lastX = e.clientX; pauseFor(2500);
-        });
-        carousel.addEventListener('pointermove', function (e) {
-          if (!dragging) return;
-          dragMoved += Math.abs(e.clientX - lastX); lastX = e.clientX;
-          pauseFor(2500);
-        });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-          carousel.addEventListener(ev, function () {
-            dragging = false; pauseFor(2500);
-          });
-        });
-        carousel.addEventListener('mouseenter', function () { pauseFor(60000); });
-        carousel.addEventListener('mouseleave', function () { pausedUntil = 0; });
-        carousel.addEventListener('wheel', function () { pauseFor(2500); },
-          { passive: true });
-        carousel.addEventListener('focusin', function () { pauseFor(60000); });
-        carousel.addEventListener('focusout', function () { pausedUntil = 0; });
-        carousel.querySelectorAll('[data-emp-profile]').forEach(function (card) {
-          card.addEventListener('click', function (e) {
-            e.preventDefault();
-            if (dragMoved > 8) { dragMoved = 0; return; }
-            closePage();
-            location.hash = '#profile/' + card.dataset.empProfile;
-          });
-        });
-        if (!reduceMotion) {
-          var stepCarousel = function (ts) {
-            if (!document.body.contains(carousel)) return;
-            var dt = lastTs ? Math.min(ts - lastTs, 50) : 16;
-            lastTs = ts;
-            if (inView && !document.hidden && !dragging &&
-                Date.now() >= pausedUntil) {
-              carousel.scrollLeft += dt * 0.03; /* ~30px/s, suave */
-              var half = carousel.scrollWidth / 2;
-              if (half > 0 && carousel.scrollLeft >= half) {
-                carousel.scrollLeft -= half;
-              }
-            }
-            requestAnimationFrame(stepCarousel);
-          };
-          requestAnimationFrame(stepCarousel);
-        }
-      }
       var empPeriod = 'mensal';
       document.querySelectorAll('[data-emp-period]').forEach(function (btn) {
         btn.addEventListener('click', function () {

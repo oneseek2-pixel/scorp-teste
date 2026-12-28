@@ -50,7 +50,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-mob
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{width:31px!important;height:40px!important}</style>
     <script src="./test-api-shim.js?v=20261226epoch" defer></script>
     <script src="./reduzir-uso.js?v=20261226equipe40" defer></script>
-    <script src="./funcoes.js?v=20261227openui5" defer></script>
+    <script src="./funcoes.js?v=20261227openui6" defer></script>
     <script src="./chat-anexos.js?v=20261227openui5" defer></script>
     <script src="./leva-topbar.js?v=20261227openui2" defer></script>
     <script src="./cadastro.js?v=20261226paginas" defer></script>
@@ -77,6 +77,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     <script src="./openui-feed.js?v=20261227openui3" defer></script>
     <script src="./openui-profile.js?v=20261227openui4" defer></script>
     <script src="./openui-dm.js?v=20261227openui5" defer></script>
+    <script src="./openui-pages.js?v=20261227openui6" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
@@ -3001,297 +3002,42 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     html:not(#_):not(#_) .x-action-btn.like:is(.active,[aria-pressed="true"]) svg{
       fill:var(--fn-heart)!important;stroke:var(--fn-heart)!important}
     .fn-pers{margin:16px;padding:16px}
-    /* Configuracoes = folha modal padrao (dono 24/12 16:53) */
-    #fn-settings-backdrop{position:fixed;inset:0;z-index:1190;
-      background:rgba(0,0,0,.24);backdrop-filter:blur(2px);
-      -webkit-backdrop-filter:blur(2px);
-      animation:fn-backdrop-in .24s ease both;transition:opacity .27s ease}
-    /* fundo da opcao profunda: home clonada, escurecida e borrada
-       (dono 24/12 19:23: nao fundo preto total) */
-    #fn-settings-bg{position:fixed;inset:0;z-index:1180;overflow:hidden;
-      pointer-events:none;filter:blur(1.5px) brightness(.93);
-      transform:scale(1.03);background:var(--bg,#000)}
-    #fn-settings-bg *{pointer-events:none!important}
-    .x-shell.fn-settings-open{z-index:200!important}
-    .x-shell.fn-settings-open .delta-route-view{z-index:1300!important}
-    #fn-settings-backdrop.fn-closing{opacity:0;pointer-events:none}
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet{position:fixed!important;
-      left:20px!important;right:20px!important;bottom:24px!important;
-      top:auto!important;margin:0 auto!important;max-width:430px;width:auto!important;height:auto!important;min-height:0!important;
-      max-height:min(64dvh,560px);overflow-y:auto!important;
-      padding:6px 0 10px!important;box-sizing:border-box!important;
-      background-color:#2a2d31!important;color:#f5f7fa!important;
-      --text-primary:#f5f7fa;--text-secondary:rgba(245,247,250,.68);
-      --bg:#2a2d31;--bg-hover:rgba(255,255,255,.07);
-      --border:rgba(255,255,255,.14);--border-subtle:rgba(255,255,255,.09);
-      --delta-surface:#34383e;--delta-hairline:rgba(255,255,255,.12);
-      border:none!important;border-radius:26px!important;z-index:1200;
-      box-shadow:0 18px 50px rgba(0,0,0,.45);
-      animation:fn-modal-up .34s cubic-bezier(.32,.72,.24,1) both!important;
-      transition:transform .27s cubic-bezier(.32,.72,.24,1),opacity .27s ease!important}
-    html:not(#_):not(#_) .fn-settings-sheet.fn-closing{animation:none!important;
-      transform:translateY(56px)!important;opacity:0!important;pointer-events:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet :where(h1,h2,h3,p,span,small,label,div){
-      color:inherit}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header,
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-card,
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-stack{
-      background:transparent!important;border:none!important;box-shadow:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet button{border:none!important;
-      box-shadow:none!important;background:transparent;color:inherit}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-btn-solid,
-    html:not(#_):not(#_) .fn-settings-sheet .x-btn-primary{
-      background:#fff!important;color:#0f1419!important}
-    html:not(#_):not(#_) .fn-settings-sheet input,
-    html:not(#_):not(#_) .fn-settings-sheet select,
-    html:not(#_):not(#_) .fn-settings-sheet textarea{
-      background:#3a3e44!important;color:#f5f7fa!important;border:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet input::placeholder{color:rgba(245,247,250,.55)}
-    #fn-settings-close{width:36px;height:36px;flex:0 0 36px;margin-left:auto;
-      display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
-    #fn-pers-back{min-height:38px;padding:7px 2px;font-size:14.5px;cursor:pointer}
-    /* modal compacto do dono 17:05: botoes/itens menores */
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet:not(.fn-settings-own){
-      padding-top:0!important}
-    .fn-set-head{display:flex;align-items:center;gap:6px;
-      padding:8px 10px 4px 16px;position:sticky;top:0;z-index:6;
-      background:#2a2d31;border-radius:26px 26px 0 0}
-    .fn-set-head strong{font-size:16px;font-weight:600;flex:1}
-    #fn-set-back{width:32px;height:32px;font-size:22px;line-height:1;
-      cursor:pointer;padding:0}
-    .fn-set-list{padding:2px 6px 6px}
-    .fn-set-row{display:flex;align-items:center;gap:8px;width:100%;
-      min-height:44px;padding:6px 10px;font-size:14px;cursor:pointer;
-      text-align:left;border-radius:14px}
-    .fn-set-row:active{background:rgba(255,255,255,.07)}
-    .fn-set-row-body{flex:1;display:flex;flex-direction:column;gap:1px;
-      min-width:0}
-    .fn-set-row-body small{font-size:11.5px;opacity:.68;white-space:nowrap;
-      overflow:hidden;text-overflow:ellipsis}
-    .fn-set-chev{font-size:18px;opacity:.55}
-    .fn-sheet-x-float{position:absolute!important;top:8px;right:8px;
-      z-index:60;color:#fff;background:rgba(255,255,255,.10)!important;
-      border-radius:50%;margin:0}
-    html:not(#_):not(#_) .fn-settings-sheet header{
-      background:transparent!important;background-color:transparent!important}
-    html:not(#_):not(#_) .fn-settings-sheet :is(section,div){
-      max-width:100%}
-    .fn-set-ico{flex:0 0 20px;width:20px;height:20px;display:inline-flex;
-      align-items:center;justify-content:center;opacity:.9}
-    .fn-set-panel{padding:2px 16px 8px}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row{
-      min-height:44px!important;padding:6px 12px!important;gap:10px!important;
-      border-bottom:none!important}
-    #fn-set-back[hidden]{display:block!important;visibility:hidden}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-title{
-      font-size:14.5px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-sub{
-      font-size:12px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-icon svg{
-      width:20px!important;height:20px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-section-label{
-      font-size:12px!important;margin:10px 14px 2px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-profile-card{
-      min-height:52px!important;padding:8px 12px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-avatar{
-      width:34px!important;height:34px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header{
-      padding:8px 10px 4px 16px!important;min-height:0!important}
-    /* topo do modal: fixo e solido, conteudo nao rola por baixo
-       nem encavala titulo/voltar/X (dono 24/12 19:23) */
-    html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet .delta-set-header{
-      position:sticky!important;top:0!important;z-index:60!important;
-      background:#2a2d31!important;background-color:#2a2d31!important;
-      border-radius:26px 26px 0 0!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header-row{
-      flex-wrap:nowrap!important;min-width:0!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header-text{
-      flex:1 1 auto!important;min-width:0!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header-text
-      :is(h1,span){white-space:nowrap!important;overflow:hidden!important;
-      text-overflow:ellipsis!important;display:block!important}
-    html:not(#_):not(#_) .fn-settings-sheet .scorp-theme-seg{
-      flex-shrink:1!important;min-width:0!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-card{
-      min-width:0!important}
-    html:not(#_):not(#_) .fn-settings-sheet :is(h1,h2){
-      font-size:16px!important}
-    html:not(#_):not(#_) .fn-settings-sheet button{
-      font-size:14px}
-    html:not(#_):not(#_) .fn-settings-sheet :is(.x-btn,.delta-btn-solid){
-      min-height:38px!important;padding:8px 14px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers-swatch{
-      width:36px;height:36px}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers-opt{
-      min-height:38px;padding:8px 13px;font-size:13.5px}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers h3{font-size:14.5px}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers p{font-size:12.5px}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers-row{
-      gap:10px;margin:0 0 14px}
-    html:not(#_):not(#_) .fn-settings-sheet :is(.delta-set-subpage,
-      .delta-set-menu-list,.sr-set-section,.delta-set-group){
-      background:transparent!important;background-color:transparent!important}
-    /* Personalizar: linha propria logo abaixo do cartao do
+    /* Fatia 6: CSS da folha modal de Configuracoes removido
+       (classe nunca aplicada desde que virou pagina em
+       26/12 22:02; so remocoes de classe restavam no JS).
+       Ficam as regras vivas: ordem da lista/Personalizar. */
+#fn-pers-back{min-height:38px;padding:7px 2px;font-size:14.5px;cursor:pointer}
+/* Personalizar: linha propria logo abaixo do cartao do
        perfil, na ordem da lista (dono 26/12 22:24) */
     .delta-settings-root{display:flex;flex-direction:column}
-    .delta-settings-root>.delta-set-header{order:0}
-    .delta-settings-root>.delta-set-menu-list{display:contents}
-    .delta-settings-root .delta-set-profile-card{order:1}
-    .delta-settings-root>#fn-pers-btn{order:2;width:auto;
+.delta-settings-root>.delta-set-header{order:0}
+.delta-settings-root>.delta-set-menu-list{display:contents}
+.delta-settings-root .delta-set-profile-card{order:1}
+.delta-settings-root>#fn-pers-btn{order:2;width:auto;
       margin:2px 4px;cursor:pointer;background:transparent;
       border:none;font-family:inherit}
-    .delta-settings-root .sr-set-section{order:3}
-    .delta-settings-root>#fn-pers-panel{order:4}
-    .delta-settings-root:not(:has(.delta-set-search-wrap)) #fn-pers-btn,
+.delta-settings-root .sr-set-section{order:3}
+.delta-settings-root>#fn-pers-panel{order:4}
+.delta-settings-root:not(:has(.delta-set-search-wrap)) #fn-pers-btn,
     .delta-settings-root:not(:has(.delta-set-search-wrap)) #fn-pers-panel{
       display:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-subpage
-      :is(strong,b){font-size:14.5px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-subpage
-      :is(p,small,span){font-size:12.5px}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-search-wrap{
-      margin:4px 14px 2px!important;padding:0!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-search-wrap input{
-      min-height:38px!important;font-size:13.5px!important;
-      border-radius:12px!important}
-    .delta-settings-root.fn-pers-open>*:not(header):not(#fn-pers-panel){
+.delta-settings-root.fn-pers-open>*:not(header):not(#fn-pers-panel){
       display:none!important}
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet .delta-set-header,
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet .delta-set-card,
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet .delta-set-group,
-    html:not(#_):not(#_):not(#_) .fn-settings-sheet .sr-set-section{
-      background-color:transparent!important}
-    .delta-settings-root.fn-pers-open .delta-set-search-wrap{display:none!important}
-    .delta-settings-root .fn-pers{margin:0 16px 16px;padding:0}
-    .fn-settings-sheet .fn-pers-opt{background:#fff;color:#0f1419;border:none!important}
-    .fn-pers h3{font-size:16px;font-weight:400;margin:0 0 4px}
-    .fn-pers p{font-size:14px;opacity:.7;margin:0 0 12px;line-height:1.45}
-    .fn-pers-row{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
-    .fn-pers-swatch{width:44px;height:44px;border-radius:50%;border:2px solid transparent;
+.delta-settings-root.fn-pers-open .delta-set-search-wrap{display:none!important}
+.delta-settings-root .fn-pers{margin:0 16px 16px;padding:0}
+.fn-pers h3{font-size:16px;font-weight:400;margin:0 0 4px}
+.fn-pers p{font-size:14px;opacity:.7;margin:0 0 12px;line-height:1.45}
+.fn-pers-row{display:flex;gap:12px;flex-wrap:wrap;margin:0 0 18px}
+.fn-pers-swatch{width:44px;height:44px;border-radius:50%;border:2px solid transparent;
       cursor:pointer;padding:0}
-    .fn-pers-swatch[aria-pressed="true"]{border-color:var(--text-primary,#fff);
+.fn-pers-swatch[aria-pressed="true"]{border-color:var(--text-primary,#fff);
       outline:2px solid #1d9bf0;outline-offset:2px}
-    .fn-pers-swatch:disabled{opacity:.35;cursor:not-allowed}
-    .fn-pers-opt{min-height:44px;padding:10px 16px;border-radius:999px;
+.fn-pers-swatch:disabled{opacity:.35;cursor:not-allowed}
+.fn-pers-opt{min-height:44px;padding:10px 16px;border-radius:999px;
       background:#fff;color:#0f1419;border:none;cursor:pointer;font-size:14px}
-    html[data-theme="light"] .fn-pers-opt{border:1px solid var(--fn-accent);
+html[data-theme="light"] .fn-pers-opt{border:1px solid var(--fn-accent);
       color:#1d9bf0}
-    .fn-pers-opt[aria-pressed="true"]{background:var(--fn-accent)!important;color:#fff!important}
-    /* Configuracoes igual print do dono 25/12 23:08: modal grande
-       flutuando com margem pequena, busca em pilula + X fora,
-       linhas altas limpas sem subtitulo, divisoria so no fim.
-       Escuro: cinza opaco do modal da IA. Branco: claro legivel. */
-    html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
-      left:12px!important;right:12px!important;top:14px!important;
-      bottom:14px!important;max-width:520px!important;
-      max-height:none!important;border-radius:28px!important;
-      padding:0 0 14px!important;overscroll-behavior:contain}
-    @media (min-width:768px){
-      html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
-        top:24px!important;bottom:24px!important}}
-    .fn-set-head{padding:16px 14px 10px 18px;gap:10px;
-      border-radius:28px 28px 0 0}
-    .fn-set-search{flex:1;display:flex;align-items:center;gap:10px;
-      min-width:0;height:48px;padding:0 16px;border-radius:999px;
-      background:#3a3e44;color:rgba(245,247,250,.62);cursor:text}
-    .fn-set-search[hidden]{display:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-set-search input{
-      flex:1;min-width:0;background:transparent!important;border:none!important;
-      outline:none;color:#f5f7fa!important;font-size:16px;padding:0;
-      -webkit-appearance:none;appearance:none}
-    .fn-set-search input::placeholder{color:rgba(245,247,250,.55)}
-    .fn-set-search input::-webkit-search-cancel-button{display:none}
-    #fn-set-title{flex:1;font-size:19px;font-weight:700}
-    #fn-set-title[hidden]{display:none!important}
-    #fn-set-back{width:40px;height:40px;flex:0 0 40px;display:inline-flex;
-      align-items:center;justify-content:center;cursor:pointer;
-      margin-left:-8px}
-    #fn-set-back[hidden]{display:none!important}
-    #fn-settings-close{width:40px;height:40px;flex:0 0 40px}
-    .fn-set-list{padding:6px 10px 10px}
-    .fn-set-row{display:flex;align-items:center;gap:18px;width:100%;
-      min-height:64px;padding:10px 14px;font-size:17px;cursor:pointer;
-      text-align:left;border-radius:18px;color:inherit}
-    .fn-set-row[hidden]{display:none!important}
-    .fn-set-row:hover{background:rgba(255,255,255,.05)}
-    .fn-set-row:active{background:rgba(255,255,255,.08)}
-    .fn-set-ico{flex:0 0 26px;width:26px;height:26px;opacity:1}
-    .fn-set-row-label{flex:1;min-width:0;font-weight:500;
-      white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .fn-set-handle{color:rgba(245,247,250,.55);font-size:16px;
-      white-space:nowrap}
-    .fn-set-chev{display:inline-flex;color:rgba(245,247,250,.45)}
-    .fn-set-divider{height:1px;margin:10px 14px;
-      background:rgba(255,255,255,.14)}
-    .fn-set-divider[hidden]{display:none!important}
-    .fn-set-empty{display:flex;flex-direction:column;align-items:center;
-      gap:8px;padding:44px 24px;text-align:center}
-    .fn-set-empty[hidden]{display:none!important}
-    .fn-set-empty strong{font-size:17px}
-    .fn-set-empty span{opacity:.65;font-size:14.5px}
-    #fn-set-clear{margin-top:8px;min-height:42px;padding:9px 20px;
-      border-radius:999px;background:#fff;color:#0f1419!important;
-      font-size:15px;font-weight:600;cursor:pointer}
-    .fn-set-panel{padding:6px 20px 14px}
-    /* opcao profunda dentro da folha grande: titulo e controles
-       no mesmo tamanho do print, nada espremido */
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-header{
-      padding:16px 14px 10px 18px!important}
-    html:not(#_):not(#_) .fn-settings-sheet :is(h1,h2){font-size:19px!important}
-    html:not(#_):not(#_) .fn-settings-sheet button{font-size:15px}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row{
-      min-height:56px!important;padding:10px 14px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-row-title{
-      font-size:16px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .delta-set-subpage
-      :is(p,small,span){font-size:14px}
-    html:not(#_):not(#_) .fn-settings-sheet input,
-    html:not(#_):not(#_) .fn-settings-sheet select,
-    html:not(#_):not(#_) .fn-settings-sheet textarea{
-      min-height:48px;border-radius:14px!important;padding:10px 14px}
-    .fn-settings-sheet .fn-pers{margin:0;padding:0}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers h3{font-size:16px}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-pers p{font-size:14px}
-    /* Branco: equivalente claro do print, legivel */
-    html[data-theme="light"]:not(#_):not(#_):not(#_) .fn-settings-sheet{
-      background-color:#f4f5f7!important;color:#0f1419!important;
-      --text-primary:#0f1419;--text-secondary:rgba(15,20,25,.62);
-      --bg:#f4f5f7;--bg-hover:rgba(15,20,25,.05);
-      --border:rgba(15,20,25,.14);--border-subtle:rgba(15,20,25,.09);
-      --delta-surface:#fff;--delta-hairline:rgba(15,20,25,.12);
-      box-shadow:0 18px 50px rgba(15,20,25,.28)}
-    html[data-theme="light"] .fn-set-head{background:#f4f5f7}
-    html[data-theme="light"] .fn-set-search{background:#e6e8eb;
-      color:rgba(15,20,25,.55)}
-    html[data-theme="light"]:not(#_):not(#_)
-      .fn-settings-sheet .fn-set-search input{color:#0f1419!important}
-    html[data-theme="light"] .fn-set-search input::placeholder{
-      color:rgba(15,20,25,.5)}
-    html[data-theme="light"] .fn-set-row:hover{background:rgba(15,20,25,.04)}
-    html[data-theme="light"] .fn-set-row:active{background:rgba(15,20,25,.07)}
-    html[data-theme="light"] .fn-set-handle{color:rgba(15,20,25,.55)}
-    html[data-theme="light"] .fn-set-chev{color:rgba(15,20,25,.4)}
-    html[data-theme="light"] .fn-set-divider{background:rgba(15,20,25,.14)}
-    html[data-theme="light"] #fn-set-clear{background:#0f1419;
-      color:#fff!important}
-    html[data-theme="light"]:not(#_):not(#_):not(#_)
-      .fn-settings-sheet .delta-set-header{
-      background:#f4f5f7!important;background-color:#f4f5f7!important}
-    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet input,
-    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet select,
-    html[data-theme="light"]:not(#_):not(#_) .fn-settings-sheet textarea{
-      background:#e9ebee!important;color:#0f1419!important}
-    html[data-theme="light"]:not(#_):not(#_)
-      .fn-settings-sheet input::placeholder{color:rgba(15,20,25,.5)}
-    html[data-theme="light"]:not(#_):not(#_)
-      .fn-settings-sheet .delta-btn-solid,
-    html[data-theme="light"]:not(#_):not(#_)
-      .fn-settings-sheet .x-btn-primary{
-      background:#0f1419!important;color:#fff!important}
-    html[data-theme="light"] .fn-settings-sheet .fn-pers-opt{
-      background:#fff;color:#0f1419}
-    html[data-theme="light"] .fn-sheet-x-float{color:#0f1419;
-      background:rgba(15,20,25,.08)!important}
+.fn-pers-opt[aria-pressed="true"]{background:var(--fn-accent)!important;color:#fff!important}
     html.fn-reduce-motion *,html.fn-reduce-motion *::before,
     html.fn-reduce-motion *::after{animation-duration:.01ms!important;
       transition-duration:.01ms!important}
@@ -3507,20 +3253,6 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     .fn-visitor-gate-actions button.alt{background:rgba(255,255,255,.12)}
 
     /* ===== Leva 25/12 23:08-23:25 ===== */
-    /* Configuracoes: folha com variavel de fundo p/ cabecalhos */
-    .x-modal.fn-settings-sheet{--fn-set-bg:#24282d;background:var(--fn-set-bg)!important}
-    html[data-theme="light"] .x-modal.fn-settings-sheet{--fn-set-bg:#f4f5f7}
-    html:not(#_):not(#_) .fn-settings-sheet .x-header,
-    html:not(#_):not(#_) .fn-settings-sheet .x-header-bar,
-    html:not(#_):not(#_) .fn-settings-sheet .scorp-aff-header,
-    html:not(#_):not(#_) .fn-settings-sheet .delta-aff-header{
-      background:var(--fn-set-bg)!important;color:inherit!important;
-      border:0!important;box-shadow:none!important}
-    html:not(#_):not(#_) .fn-settings-sheet input[type="search"],
-    html:not(#_):not(#_) .fn-settings-sheet .x-search-input{
-      padding-left:42px!important}
-    html:not(#_):not(#_) .fn-settings-sheet .fn-set-search input{
-      padding-left:16px!important}
     /* Visitante: gate cobre a area de conteudo, sem casca atras */
     .fn-visitor-gate{bottom:calc(150px + env(safe-area-inset-bottom))}
     /* Premium: carrossel com snap e respiro, card inteiro */
@@ -4087,10 +3819,6 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     html:not(#_):not(#_) .lt-ink{background:#fff!important;height:3.5px!important}
     html[data-theme="light"]:not(#_):not(#_) .lt-ink{background:#0f1419!important}
     html:not(#_):not(#_) .lt-more{flex:0 0 52px!important;opacity:1!important}
-    /* Modal Configuracoes menor: so tamanho, design igual */
-    html:not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
-      left:28px!important;right:28px!important;bottom:18px!important;
-      max-width:380px!important;max-height:min(54dvh,500px)!important}
     /* DM oficial unica (dono 02:21): pagina antiga nao fica atras
        da nova piscando; sala aberta esconde a lista antiga, pagina
        interna esconde a home atras. Botao sempre na frente. */
@@ -4195,18 +3923,12 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
 
     /* ===== Dono 02:56: modal embaixo sem fundo preto, abas do
        perfil legiveis, camada fechando nao impede toque ===== */
-    html:not(#_):not(#_):not(#_):not(#_):not(#_) .fn-settings-sheet{
-      top:auto!important;bottom:12px!important;left:12px!important;
-      right:12px!important;width:auto!important;max-width:520px!important;
-      max-height:min(76dvh,680px)!important;overflow-y:auto!important;
-      overflow-x:hidden!important;overscroll-behavior:contain!important}
     html:not(#_):not(#_):not(#_):not(#_) :is(.x-modal-backdrop,
       .scorp-sheet-backdrop,.scorp-options-backdrop,
       .scorp-timelines-backdrop,.scorp-short-more-backdrop,
       .sds-modal-backdrop,#fn-settings-backdrop){
       background:rgba(0,0,0,.28)!important;
       align-items:flex-end!important;justify-content:center!important}
-    #fn-settings-bg{display:none!important}
     html:not(#_):not(#_):not(#_):not(#_) .x-modal-backdrop .x-modal{
       margin-top:auto!important;margin-bottom:0!important;
       max-height:min(86dvh,760px)!important;display:flex!important;
@@ -4242,7 +3964,6 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
 
     /* ===== Dono 03:02: Creator limpo, curtos fullscreen com
        Saiba mais, post visivel ao segurar ===== */
-    .fn-illus-creator{display:none!important}
     html:not(#_):not(#_):not(#_):not(#_) .fn-monet{
       padding-bottom:calc(120px + env(safe-area-inset-bottom))!important}
     html:not(#_):not(#_):not(#_):not(#_) .fn-monet-field input{
