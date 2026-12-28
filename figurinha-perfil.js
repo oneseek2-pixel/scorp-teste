@@ -75,6 +75,30 @@
     H + '.fp-hide-dots{display:none!important}' +
     /* dono 04:55: Ingressou so nos detalhes do perfil */
     H + '.fp-hide-joined{display:none!important}' +
+    /* dono 05:07: ao descer o perfil, avatar fica na barra
+       no meio e o nome anima indo para o lado */
+    '.fp-sticky-profile{position:fixed;top:0;left:0;right:0;' +
+    'z-index:940;display:flex;align-items:center;' +
+    'justify-content:center;gap:10px;' +
+    'padding:calc(env(safe-area-inset-top,0px) + 8px) 16px 8px;' +
+    'background:color-mix(in srgb,var(--ou-bg) 72%,transparent);' +
+    'backdrop-filter:blur(12px) saturate(1.3);' +
+    '-webkit-backdrop-filter:blur(12px) saturate(1.3);' +
+    'opacity:0;pointer-events:none;transform:translateY(-8px);' +
+    'transition:opacity .22s ease,transform .22s ease}' +
+    '.fp-sticky-profile.on{opacity:1;transform:none}' +
+    '.fp-sticky-profile img{width:36px;height:36px;' +
+    'object-fit:cover;border-radius:50%}' +
+    '.fp-sticky-profile.fp-gold img{border-radius:28%}' +
+    '.fp-sticky-profile strong{font-size:16px;font-weight:800;' +
+    'color:var(--ou-text);transform:translateX(-14px);' +
+    'opacity:0;transition:transform .28s ease,opacity .28s ease;' +
+    'white-space:nowrap;overflow:hidden;text-overflow:ellipsis;' +
+    'max-width:55vw}' +
+    '.fp-sticky-profile.on strong{transform:translateX(0);opacity:1}' +
+    '@media (prefers-reduced-motion:reduce){' +
+    '.fp-sticky-profile,.fp-sticky-profile strong{' +
+    'transition:none!important}}' +
     /* dono 05:05: sem linha azul em Comunidades e em todas
        as abas; padrao de referencia (OpenUI, sem copiar):
        pilula de fundo suave no ativo + texto forte, apagado
@@ -614,8 +638,49 @@
       }
     });
   }
+  var stickyEl = null, stickyRaf = false;
+  function updateSticky() {
+    stickyRaf = false;
+    var page = document.querySelector('.x-m4a-profile-page');
+    if (!page || !/#profile\//.test(location.hash)) {
+      if (stickyEl) stickyEl.classList.remove('on');
+      return;
+    }
+    if (!stickyEl) {
+      stickyEl = document.createElement('div');
+      stickyEl.className = 'fp-sticky-profile';
+      stickyEl.innerHTML = '<img alt=""><strong></strong>';
+      document.body.appendChild(stickyEl);
+    }
+    var img = page.querySelector('img.x-profile-avatar-lg');
+    var name = page.querySelector('.x-m4a-profile-name');
+    var hm2 = /#profile\/([\w.]+)/.exec(location.hash || '');
+    var handle = hm2 ? hm2[1].toLowerCase() : '';
+    if (img && stickyEl.firstChild.src !== img.src)
+      stickyEl.firstChild.src = img.src;
+    var label = name ? name.textContent.trim() : '';
+    if (stickyEl.lastChild.textContent !== label)
+      stickyEl.lastChild.textContent = label;
+    stickyEl.classList.toggle('fp-gold',
+      /^(scorp|scorpe|scorpsteps|oscix|muforce|italo|italoyy)$/
+        .test(handle));
+    var sc = document.scrollingElement;
+    var y = sc ? sc.scrollTop : window.scrollY;
+    var anchor = page.querySelector('.x-m4a-profile-name-row');
+    var past = anchor
+      ? anchor.getBoundingClientRect().bottom < 64 : y > 320;
+    stickyEl.classList.toggle('on', !!past);
+  }
+  function queueSticky() {
+    if (stickyRaf) return;
+    stickyRaf = true;
+    requestAnimationFrame(updateSticky);
+  }
+  window.addEventListener('scroll', queueSticky,
+    { passive: true, capture: true });
   var lastSig = '';
   function tick() {
+    queueSticky();
     try { enforceSingleModal(); } catch (e) {}
     /* anti-flicker (dono 04:36 piscando ao rolar): o observer
        ouve o body inteiro e as nossas mutacoes o realimentavam;
