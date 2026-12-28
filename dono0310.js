@@ -614,6 +614,14 @@
           b.classList.remove('d31-gray', 'd31-blue');
           return;
         }
+        /* dono 04:55: botao primario agora e branco (preto no
+           tema Branco); nao repintar de cinza/azul */
+        if (b.matches('.x-btn-primary,.ou-btn-primary,.fn-blue-btn,' +
+            '.scorp-android-fab,.scorp-home-fab,.x-dm-send-btn,' +
+            '.ou-chip,.ca-switch,.scorp-mini-switch')) {
+          b.classList.remove('d31-gray', 'd31-blue');
+          return;
+        }
         if (b.classList.contains('d31-gray') ||
             b.classList.contains('d31-blue')) return;
         var cs = getComputedStyle(b);

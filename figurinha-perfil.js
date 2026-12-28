@@ -73,6 +73,93 @@
     'align-items:center!important;justify-content:center!important;' +
     'white-space:nowrap!important}' +
     H + '.fp-hide-dots{display:none!important}' +
+    /* dono 04:55: Ingressou so nos detalhes do perfil */
+    H + '.fp-hide-joined{display:none!important}' +
+    /* dono 04:59: barra de escrever da pesquisa descolada
+       do topo, com safe-area e respiro */
+    H + ':is(.scorp-lv-search-shell,.scorp-lv-search-expanded,' +
+    '){' +
+    'margin-top:calc(env(safe-area-inset-top,0px) + 14px)!important}' +
+    H + '.x-explore-header-bar{padding-top:calc(' +
+    'env(safe-area-inset-top,0px) + 14px)!important;' +
+    'padding-bottom:12px!important;height:auto!important;' +
+    'box-sizing:border-box!important}' +
+    H + '.x-search-box{margin-top:0!important}' +
+    H + '.fn-search-host{padding-top:0!important;' +
+    'padding-bottom:0!important;height:auto!important;' +
+    'min-height:0!important;box-sizing:border-box!important}' +
+    H + ':is(.scorp-search-page,.x-explore-page,' +
+    '[data-testid="scorp-search-page"]) ' +
+    ':is(.x-search-input-wrap,.scorp-lv-search-shell){' +
+    'margin-top:0!important;' +
+    'min-height:48px!important}' +
+    /* dono 04:58: um modal por vez no app inteiro */
+    H + '.fp-modal-suppressed{display:none!important}' +
+    H + '.fp-modal-parent{background:transparent!important;' +
+    'border:none!important;box-shadow:none!important}' +
+    H + '.fp-modal-parent > *:not(.fp-modal-keep):not(:has(.fp-modal-keep)){' +
+    'display:none!important}' +
+    /* dono 04:55 print conexoes: glider desalinhado/comprido
+       fora; indicador centrado proporcional a aba, branco
+       nos escuros e preto no Branco; abas equilibradas */
+    H + '.scorp-connections-page .scorp-tab-glider,' +
+    H + '.x-tabs .scorp-tab-glider{display:none!important}' +
+    H + '.scorp-connections-page .x-tabs{display:flex!important;' +
+    'width:100%!important}' +
+    H + '.scorp-connections-page .x-tab{flex:1 1 0!important;' +
+    'position:relative!important;text-align:center!important;' +
+    'justify-content:center!important}' +
+    H + '.scorp-connections-page .x-tab.active::after{' +
+    'content:""!important;position:absolute!important;' +
+    'left:50%!important;transform:translateX(-50%)!important;' +
+    'bottom:0!important;width:min(56%,72px)!important;' +
+    'height:3.5px!important;border-radius:99px!important;' +
+    'background:#fff!important}' +
+    'html[data-theme="light"]' + ':not(#_)'.repeat(16) + ' ' +
+    '.scorp-connections-page .x-tab.active::after{' +
+    'background:#0f1419!important}' +
+    H + '.scorp-connections-page :is(.x-user-row,' +
+    '.scorp-connection-row,.x-list-item){' +
+    'border-bottom:none!important}' +
+    /* dono 04:55: botoes azuis viram brancos; tema Branco,
+       pretos. Links/hashtags e coracao Premium intactos. */
+    H + ':is(.x-btn-primary,.ou-btn-primary,.fn-blue-btn,' +
+    '.sds-btn-primary,.scorp-welcome-btn-primary,' +
+    '.scorp-welcome-signup-btn,.scorp-guest-signup-btn,' +
+    '.cad-btn:not(.cad-btn2),.fn-monet-primary,' +
+    '.d432-fan-row button.primary,.fn-cta-follow,' +
+    '.scorp-android-fab,.scorp-home-fab,' +
+    '[data-testid="scorp-home-fab"],#fn-fab,' +
+    '.x-dm-send-btn.is-ready,.scorp-dm-send-btn.is-ready,' +
+    '.ou-chip.is-on,.ou-chip[aria-pressed="true"],' +
+    '.scorp-short-more-pill.is-active,.scorp-theme-seg-btn.active,' +
+    '.fn-emp-toggle button.is-active,' +
+    '.fn-room-seg button:is(.is-active,.active),' +
+    '.ca-tab:is(.is-active,.active),' +
+    '.scorp-mini-switch.on,.ca-switch.on,' +
+    '[role="switch"][aria-checked="true"]):not(:disabled){' +
+    'background:#fff!important;background-color:#fff!important;' +
+    'transition:none!important;' +
+    'color:#0f1419!important;-webkit-text-fill-color:#0f1419!important}' +
+    'html[data-theme="light"]' + ':not(#_)'.repeat(16) + ' ' +
+    ':is(.x-btn-primary,.ou-btn-primary,.fn-blue-btn,' +
+    '.sds-btn-primary,.scorp-welcome-btn-primary,' +
+    '.scorp-welcome-signup-btn,.scorp-guest-signup-btn,' +
+    '.cad-btn:not(.cad-btn2),.fn-monet-primary,' +
+    '.d432-fan-row button.primary,.fn-cta-follow,' +
+    '.scorp-android-fab,.scorp-home-fab,' +
+    '[data-testid="scorp-home-fab"],#fn-fab,' +
+    '.x-dm-send-btn.is-ready,.scorp-dm-send-btn.is-ready,' +
+    '.ou-chip.is-on,.ou-chip[aria-pressed="true"],' +
+    '.scorp-short-more-pill.is-active,.scorp-theme-seg-btn.active,' +
+    '.fn-emp-toggle button.is-active,' +
+    '.fn-room-seg button:is(.is-active,.active),' +
+    '.ca-tab:is(.is-active,.active),' +
+    '.scorp-mini-switch.on,.ca-switch.on,' +
+    '[role="switch"][aria-checked="true"]):not(:disabled){' +
+    'background:#0f1419!important;background-color:#0f1419!important;' +
+    'transition:none!important;' +
+    'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
     /* dono 04:35 prints: cabecalho limpo, uma fileira so */
     H + '.fp-center-profile .fn-profile-cta{display:none!important}' +
     H + '.fp-center-profile .scorp-mutuals{order:8!important;' +
@@ -263,6 +350,11 @@
     }
     /* todos os perfis: avatar no meio (04:29) */
     page.classList.add('fp-center-profile');
+    page.querySelectorAll('.x-profile-meta-item,' +
+      '.x-profile-meta-row > *').forEach(function (el) {
+        if (/^\s*Ingressou em/.test(el.textContent || ''))
+          el.classList.add('fp-hide-joined');
+      });
     var own = h === myHandle() || Array.prototype.some.call(
       page.querySelectorAll('.x-m4a-profile-actions button'),
       function (b) {
@@ -461,8 +553,46 @@
       });
   }
 
+  var MODAL_SEL = '[role="dialog"],.x-modal,.x-popover,' +
+    '.scorp-options-sheet,.scorp-repost-sheet,.fn-ctx-menu,' +
+    '.ca-sheet,.ca-plus-menu,.fp-sheet,.d28-tab-menu,' +
+    '.scorp-confirm,.x-confirm-dialog';
+  function enforceSingleModal() {
+    var all = Array.prototype.filter.call(
+      document.querySelectorAll(MODAL_SEL), function (el) {
+        if (el.classList.contains('fp-modal-suppressed'))
+          return true;
+        var r = el.getBoundingClientRect();
+        var cs = getComputedStyle(el);
+        return r.width > 40 && r.height > 40 &&
+          cs.display !== 'none' && cs.visibility !== 'hidden';
+      });
+    /* remove aninhados da contagem de raizes, mantem o mais novo */
+    if (all.length < 2) {
+      all.forEach(function (el) {
+        el.classList.remove('fp-modal-suppressed',
+          'fp-modal-parent', 'fp-modal-keep');
+      });
+      return;
+    }
+    var keep = all[all.length - 1];
+    all.forEach(function (el) {
+      el.classList.toggle('fp-modal-keep', el === keep);
+      if (el === keep) {
+        el.classList.remove('fp-modal-suppressed',
+          'fp-modal-parent');
+      } else if (el.contains(keep)) {
+        el.classList.add('fp-modal-parent');
+        el.classList.remove('fp-modal-suppressed');
+      } else {
+        el.classList.add('fp-modal-suppressed');
+        el.classList.remove('fp-modal-parent');
+      }
+    });
+  }
   var lastSig = '';
   function tick() {
+    try { enforceSingleModal(); } catch (e) {}
     /* anti-flicker (dono 04:36 piscando ao rolar): o observer
        ouve o body inteiro e as nossas mutacoes o realimentavam;
        sem mudanca de rota/conteudo, nao tocar no DOM */
@@ -474,6 +604,7 @@
     var sig = location.hash + '|' + document.querySelectorAll(
       '.x-m4a-profile-page,.x-post-card,.x-dm-row,' +
       '.fn-profile-cta,.scorp-mutuals').length + '|' +
+      document.querySelectorAll(MODAL_SEL).length + '|' +
       ((document.querySelector('.x-m4a-profile-handle') || {})
         .textContent || '');
     if (sig === lastSig && !document.querySelector(

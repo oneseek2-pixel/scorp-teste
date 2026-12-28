@@ -2064,8 +2064,7 @@
         'Reunião</button>' +
       '<button type="button" data-ca-plus="gif">' +
         '<span class="ca-plus-gif">GIF</span>GIF</button>' +
-      '<button type="button" data-ca-plus="figurinhas">' +
-        ICON.sticker + 'Figurinhas</button>' +
+      /* dono 04:58: botao figurinha fora do menu + */
       '<button type="button" data-ca-plus="carregar">' + ICON.upload +
         'Carregar</button>';
     m.style.left = Math.max(10, r.left) + 'px';
