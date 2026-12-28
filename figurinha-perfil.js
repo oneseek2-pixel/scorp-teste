@@ -90,7 +90,7 @@
     'min-height:0!important;box-sizing:border-box!important}' +
     H + ':is(.scorp-search-page,.x-explore-page,' +
     '[data-testid="scorp-search-page"]) ' +
-    ':is(.x-search-input-wrap,.scorp-lv-search-shell){' +
+    '.x-search-input-wrap{' +
     'margin-top:0!important;' +
     'min-height:48px!important}' +
     /* dono 04:58: um modal por vez no app inteiro */
