@@ -41,9 +41,25 @@
     H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
     'position:static!important;transform:none!important;' +
     'margin:0 auto!important}' +
-    H + '.fp-center-profile .x-m4a-profile-actions{' +
+    /* dono 04:34: botoes mais embaixo, abaixo de nome/@/bio/tag.
+       Pagina vira coluna flex e o top-bar some como caixa
+       (display:contents) p/ avatar/detalhes/acoes reordenarem */
+    H + '.fp-center-profile{display:flex!important;' +
+    'flex-direction:column!important}' +
+    H + '.fp-center-profile .x-profile-top-bar{' +
+    'display:contents!important}' +
+    H + '.fp-center-profile .x-m4a-profile-avatar-btn{' +
+    'order:1!important}' +
+    H + '.fp-center-profile .x-profile-details{order:2!important;' +
+    'width:100%!important;box-sizing:border-box!important}' +
+    H + '.fp-center-profile .x-m4a-profile-actions{order:3!important;' +
+    'display:flex!important;gap:8px!important;' +
     'justify-content:center!important;width:100%!important;' +
-    'flex-wrap:wrap!important;padding-bottom:0!important}' +
+    'box-sizing:border-box!important;' +
+    'padding:14px 16px 4px!important;' +
+    'flex-wrap:wrap!important}' +
+    H + '.fp-center-profile .x-m4a-profile-tabs{order:4!important}' +
+    H + '.fp-center-profile .scorp-swipe-panel{order:5!important}' +
     H + '.fp-center-profile .x-profile-details{' +
     'align-items:center!important;text-align:center!important}' +
     H + '.fp-center-profile .x-m4a-profile-actions .x-btn,' +
@@ -61,7 +77,7 @@
     'align-items:center!important;gap:6px!important;' +
     'margin-top:8px!important;padding:5px 12px!important;' +
     'border-radius:999px!important;cursor:pointer!important;' +
-    'border:1px solid rgba(130,154,171,.45)!important;' +
+    'border:none!important;' +
     'background:transparent!important;color:inherit!important;' +
     'font-size:12.5px!important;font-weight:600!important;' +
     'font-family:inherit!important;min-height:32px!important}' +

@@ -66,8 +66,9 @@
     H + '.d346-verify-tag{order:3!important;' +
     'display:inline-flex!important;align-items:center!important;' +
     'gap:4px!important;margin-top:6px!important;' +
-    'padding:2px 9px!important;border-radius:999px!important;' +
-    'border:1px solid rgba(130,154,171,.45)!important;' +
+    'padding:0!important;border-radius:0!important;' +
+    /* dono 04:33: sem linha ao redor da tag, so texto discreto */
+    'border:none!important;' +
     'color:#829aab!important;font-size:11.5px!important;' +
     'font-weight:600!important;line-height:1.5!important;' +
     'letter-spacing:.02em!important;background:transparent!important}';

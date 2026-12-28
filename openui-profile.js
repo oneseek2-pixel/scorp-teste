@@ -97,17 +97,18 @@
     'border-radius:50%!important;padding:0!important;' +
     'display:inline-flex!important;align-items:center!important;' +
     'justify-content:center!important;' +
-    'background:rgba(15,20,25,.42)!important;color:#fff!important;' +
-    'border:1px solid rgba(255,255,255,.22)!important;' +
-    'backdrop-filter:blur(14px) saturate(1.5)!important;' +
-    '-webkit-backdrop-filter:blur(14px) saturate(1.5)!important;' +
-    'box-shadow:var(--ou-shadow-sm)!important;' +
+    /* dono 04:33: vidro mais transparente, so leve desfoque,
+       sem linha ao redor */
+    'background:rgba(15,20,25,.20)!important;color:#fff!important;' +
+    'border:none!important;' +
+    'backdrop-filter:blur(9px) saturate(1.3)!important;' +
+    '-webkit-backdrop-filter:blur(9px) saturate(1.3)!important;' +
+    'box-shadow:none!important;' +
     'transition:transform var(--ou-motion),' +
     'background var(--ou-motion)!important}' +
     L + PG + ' .scorp-profile-sticky button{' +
-    'background:rgba(255,255,255,.66)!important;' +
-    'color:#0f1419!important;' +
-    'border-color:rgba(15,20,25,.10)!important}' +
+    'background:rgba(255,255,255,.34)!important;' +
+    'color:#0f1419!important;border:none!important}' +
     H + PG + ' .scorp-profile-sticky button:active{' +
     'transform:scale(.94)!important}' +
     H + PG + ' .scorp-profile-sticky button svg{' +
@@ -162,9 +163,10 @@
     'border-radius:50%!important;padding:0!important;' +
     'display:inline-flex!important;align-items:center!important;' +
     'justify-content:center!important;' +
-    'background:var(--ou-chip)!important;' +
-    'color:var(--ou-text)!important;' +
-    'border:1px solid var(--ou-border)!important;' +
+    'background:color-mix(in srgb,var(--ou-chip) 45%,transparent)!important;' +
+    'color:var(--ou-text)!important;border:none!important;' +
+    'backdrop-filter:blur(9px) saturate(1.3)!important;' +
+    '-webkit-backdrop-filter:blur(9px) saturate(1.3)!important;' +
     'transition:transform var(--ou-motion),' +
     'background var(--ou-motion)!important}' +
     H + PG + ' .x-m4a-profile-actions .x-icon-btn:active{' +
@@ -221,7 +223,7 @@
     'padding:4px 12px 4px 8px!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
     'background:rgba(226,183,25,.16)!important;' +
-    'border:1px solid rgba(226,183,25,.55)!important;' +
+    'border:none!important;' +
     'color:#e2b719!important;font-size:13.5px!important;' +
     'font-weight:700!important;cursor:pointer!important;' +
     'transition:transform var(--ou-motion)!important}' +
@@ -242,9 +244,8 @@
     'margin-top:var(--ou-space-3)!important;' +
     'padding:4px 12px!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
-    'background:var(--ou-chip)!important;' +
-    'color:var(--ou-text)!important;' +
-    'border:1px solid var(--ou-border)!important;' +
+    'background:color-mix(in srgb,var(--ou-chip) 55%,transparent)!important;' +
+    'color:var(--ou-text)!important;border:none!important;' +
     'font-size:13.5px!important;font-weight:700!important;' +
     'max-width:100%!important;white-space:nowrap!important;' +
     'overflow:hidden!important;text-overflow:ellipsis!important;' +
@@ -293,17 +294,15 @@
     H + PG + ' .fn-profile-cta button:active{' +
     'transform:scale(.98)!important}' +
     H + PG + ' .fn-profile-cta .fn-cta-msg{' +
-    'background:var(--ou-chip)!important;' +
-    'color:var(--ou-text)!important;' +
-    'border:1px solid var(--ou-border)!important}' +
+    'background:color-mix(in srgb,var(--ou-chip) 55%,transparent)!important;' +
+    'color:var(--ou-text)!important;border:none!important}' +
     H + PG + ' .fn-profile-cta .fn-cta-follow{' +
     'background:var(--ou-secondary)!important;' +
     'color:var(--ou-secondary-text)!important;border:none!important}' +
     /* ja seguindo: chip do tema, sem competir com Mensagem */
     H + PG + ' .fn-profile-cta .fn-cta-follow-btn:not(.fn-cta-follow){' +
-    'background:var(--ou-chip)!important;' +
-    'color:var(--ou-text)!important;' +
-    'border:1px solid var(--ou-border)!important}' +
+    'background:color-mix(in srgb,var(--ou-chip) 55%,transparent)!important;' +
+    'color:var(--ou-text)!important;border:none!important}' +
 
     /* ===== CATEGORIAS EM ICONES =====
        Grade+setinha Posts, balao Artigos, cadeado Amigos
@@ -317,7 +316,7 @@
     'gap:0!important;padding:0 var(--ou-space-2)!important;' +
     'margin-top:var(--ou-space-3)!important;' +
     'scrollbar-width:none!important;' +
-    'border-bottom:1px solid var(--ou-border)!important;' +
+    'border-bottom:none!important;' +
     'background:transparent!important}' +
     H + PG + ' .x-m4a-profile-tabs::-webkit-scrollbar{' +
     'display:none!important}' +
