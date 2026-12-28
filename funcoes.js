@@ -1418,8 +1418,7 @@
         (friendPosts.length
           ? friendPosts.map(function (p) {
               return friendPostCard(st, p, user); }).join('')
-          : '<div class="fn-amigos-empty"><strong>Sem posts</strong>' +
-            '<span>Quando seus amigos postarem, aparece aqui.</span></div>') +
+          : '<div class="fn-amigos-empty"><strong>Sem posts</strong></div>') +
         '</div>';
       setTimeout(function () { bindFriendPosts(st, user); }, 0);
     } else if (route === 'history') {

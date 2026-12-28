@@ -212,7 +212,7 @@
        Fundo da superficie do tema, sem contorno feio; foco
        com anel azul. Campos internos de pilula (composer, DM,
        busca, Oscix) ficam transparentes dentro da pilula. */
-    'html' + N + N + ' :is(.x-input,.x-select,.cad-input,' +
+    'html' + N + N + ' :is(.x-input,.x-select,' +
     '.fn-monet-field input,.d432-fan-modal input,' +
     'select.x-input,textarea.x-input){height:auto!important;' +
     'background:var(--ou-input)!important;' +
@@ -226,7 +226,7 @@
     'font-size:16px!important;line-height:var(--ou-leading)!important;' +
     'box-sizing:border-box!important;outline:none!important;' +
     'transition:box-shadow var(--ou-motion)!important}' +
-    H + ':is(.x-input,.x-select,.cad-input,' +
+    H + ':is(.x-input,.x-select,' +
     '.fn-monet-field input,.d432-fan-modal input):focus{' +
     'box-shadow:var(--ou-focus)!important}' +
     H + ':is(.x-input,.cad-input,.fn-monet-field input,' +
