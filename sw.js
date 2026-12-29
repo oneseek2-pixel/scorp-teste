@@ -1,6 +1,6 @@
 // Mata o service worker do site antigo nesta origem: sem fetch handler
 // (rede direta), apaga todos os caches, desregistra e recarrega as abas
-// uma vez, pra ninguém ficar preso no cache velho (coroa no topbar).
+// uma vez, pra ninguém ficar preso no cache velho.
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', (e) => {
   e.waitUntil((async () => {

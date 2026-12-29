@@ -70,9 +70,6 @@ export const logo = (size = 32, cls = '') =>
 // Carregamento: a própria logo mudando de cor (pulso), sem girar.
 export const loadingLogo = (size = 44) =>
   `<div class="loading-logo" role="status" aria-label="Carregando">${logo(size, 'logo-pulse')}</div>`;
-// Logo Premium: coroa preenchida dourada (não é ícone de traço).
-export const premiumLogo = (size = 24) =>
-  `<svg class="premium-logo" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="Premium"><path fill="currentColor" d="M2.6 7.2 7.4 10.6 12 4.4l4.6 6.2 4.8-3.4-1.7 9.3H4.3Z"/><rect x="4.3" y="18.1" width="15.4" height="2.3" rx="1.15" fill="currentColor"/></svg>`;
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: medalha ondulada de 12 lobos, simétrica e centrada

@@ -325,7 +325,7 @@ export function composerView(params) {
   </div>`;
 }
 
-/* ---------------- Curtos (lateral: curtir/comentar/repost/compartilhar) ---------------- */
+/* ---------------- Curtos (embaixo: curtir/comentar/repost/compartilhar) ---------------- */
 export function shortsView() {
   const shorts = S.posts.filter(p => Array.isArray(p.media) &&
     p.media.some(m => m.type === 'video' && mediaUrl(m.url)));
@@ -358,11 +358,11 @@ export function shortsView() {
           <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${followBtn(u)}</div>
         ${p.content ? `<div class="cap">${richText(p.content)}</div>` : ''}
       </div>
-      <div class="short-rail">
-        <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 29)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-        <button data-action="reply" data-post="${esc(p.id)}" aria-label="Comentar">${icon('comment', 29)}<span>${replies ? fmt(replies) : ''}</span></button>
-        <button class="${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 29)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
-        <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 29)}</button>
+      <div class="short-actions">
+        <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 26)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
+        <button data-action="reply" data-post="${esc(p.id)}" aria-label="Comentar">${icon('comment', 26)}<span>${replies ? fmt(replies) : ''}</span></button>
+        <button class="${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 26)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
+        <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 26)}</button>
       </div>
     </section>`;
   }).join('')}</div>`;
@@ -388,10 +388,10 @@ export function photoView(postId, idx) {
       : `<img src="${esc(mediaUrl(m.url))}" alt="">`}</div>
     ${p.content ? `<div style="padding:12px 16px 0">${richText(p.content)}</div>` : ''}
     <div class="photo-actions">
-      <button class="action" data-action="reply" data-post="${esc(p.id)}">${icon('comment', 21)}<span>${replies ? fmt(replies) : ''}</span></button>
-      <button class="action ${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}">${icon('repost', 21)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
-      <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-      <button class="action" data-action="share" data-post="${esc(p.id)}">${icon('share', 21)}</button>
+      <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
+      <button class="action" data-action="reply" data-post="${esc(p.id)}" aria-label="Comentar">${icon('comment', 21)}<span>${replies ? fmt(replies) : ''}</span></button>
+      <button class="action ${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 21)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
+      <button class="action" data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 21)}</button>
     </div>
   </div>`;
 }

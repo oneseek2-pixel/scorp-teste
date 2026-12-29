@@ -1360,8 +1360,7 @@ document.addEventListener('touchend', () => {
 document.addEventListener('touchcancel', () => { pullStartY = null; if (!pullBusy) setPull(0); }, { passive: true });
 
 // ---------- boot ----------
-// SW do site antigo (remendado) nesta origem serve cache velho (coroa no
-// topbar): se ele controla a pagina, registra o sw.js novo, que se
+// SW do site antigo (remendado) nesta origem serve cache velho: se ele controla a pagina, registra o sw.js novo, que se
 // desregistra, apaga os caches e recarrega. Sem controller, nada registra.
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
   navigator.serviceWorker.register('/sw.js').catch(() => {});

@@ -1,6 +1,6 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, premiumLogo, seal } from './icons.js';
+import { icon, logo, loadingLogo, seal } from './icons.js';
 import { S, userById, userByHandle } from './store.js';
 import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
@@ -20,7 +20,7 @@ export function premiumView() {
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="premium-head">${premiumLogo(52)}<div class="big-title">Premium</div></div>
+      <div class="premium-head">${seal('', 40)}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
       ${isPremium ? 'Sua conta já é Premium.' : 'Ative com um código — a cobrança ainda não está aberta.'}</p>
     </div>
