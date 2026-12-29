@@ -1,6 +1,6 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, premiumLogo } from './icons.js';
+import { icon, logo, seal } from './icons.js';
 import { api, setToken, uploadFile } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
@@ -24,7 +24,7 @@ window.__solidBlue=(img,hide=false)=>{try{
   for(let i=0;i<d.length;i+=4){n++;const[R,G,B]=[d[i],d[i+1],d[i+2]];
     if(B>120&&B>R+50&&B>G+30)blue++;}
   if(blue/n>.92){ if(hide)img.closest('.post-media')?.remove();
-    else img.outerHTML=`<span class="avatar-fallback">${img.dataset.letter||'?'}</span>`; }
+    else img.outerHTML=`<span class="${img.className.replace(/\bavatar\b/,'avatar-fallback')}">${img.dataset.letter||'?'}</span>`; }
 }catch{}};
 let focusReply = false;
 let shortsObserver = null;
@@ -138,7 +138,7 @@ function bindShorts() {
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${ic === 'crown' ? premiumLogo(26) : icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('', 24) : icon(ic, 24)} ${label}</a>`;
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
@@ -149,7 +149,7 @@ function drawerHtml() {
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
     ${item('#/spaces', 'radio', 'Spaces')}
     ${item('#/comunidades', 'users', 'Comunidades')}
-    ${item('#/premium', 'crown', 'Premium')}
+    ${item('#/premium', 'seal', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
@@ -162,14 +162,14 @@ function drawerHtml() {
 // ---------- trilhos desktop ----------
 function railLeft() {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'crown' ? premiumLogo(28) : icon(ic, 26)} ${label}</a>`;
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('', 26) : icon(ic, 26)} ${label}</a>`;
   return `<aside class="rail rail-left"><div class="logo logo-row">${logo(38)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
     ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
     ${item('#/comunidades', 'users', 'Comunidades')}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
-    ${item('#/premium', 'crown', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
+    ${item('#/premium', 'seal', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}${item('#/configuracoes', 'settings', 'Configurações')}
     <button class="btn btn-primary fab-static" data-action="compose">Postar</button>
     ${me ? `<div class="user-row" style="padding:18px 10px">${avatar(me)}
@@ -1360,6 +1360,11 @@ document.addEventListener('touchend', () => {
 document.addEventListener('touchcancel', () => { pullStartY = null; if (!pullBusy) setPull(0); }, { passive: true });
 
 // ---------- boot ----------
+// SW do site antigo (remendado) nesta origem serve cache velho (coroa no
+// topbar): se ele controla a pagina, registra o sw.js novo, que se
+// desregistra, apaga os caches e recarrega. Sem controller, nada registra.
+if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
 applyTheme();
 window.addEventListener('hashchange', () => render());
 (async () => {

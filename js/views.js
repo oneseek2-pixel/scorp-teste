@@ -32,10 +32,10 @@ export function feedView() {
   } else list = topLevel.map(p => ({ p }));
   const me = S.me;
   return `<div class="col">
-    ${topbar(`<div class="topbar-row">
-      <button data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
-      <span class="spacer"></span><span class="logo" aria-label="Scorp">${logo(34, S.ready ? '' : 'logo-pulse')}</span><span class="spacer"></span>
-      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('', 25)}</a>`
+    ${topbar(`<div class="topbar-row topbar-row--feed">
+      <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
+      <span class="logo" aria-label="Scorp">${logo(34, S.ready ? '' : 'logo-pulse')}</span>
+      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('', 26)}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
