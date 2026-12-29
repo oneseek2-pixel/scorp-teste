@@ -30,9 +30,8 @@
 
   /* Mesmo conjunto do time da fonte unica (funcoes.js) +
      canal oficial dourado @scorp_atualizacoes. */
-  var GOLD = { scorp: 1, scorpe: 1, scorpsteps: 1, oscix: 1,
-    muforce: 1, italo: 1,
-    scorp_atualizacoes: 1 };
+  /* Regra atual (28/12): dourado SO @scorp e @oscix. */
+  var GOLD = { scorp: 1, oscix: 1 };
   /* Dono 28/12 04:12: @italoo verificado cinza (selo no meio do
      avatar redondo), fora do dourado/quadrado. */
   var GRAY = { italoo: 1 };

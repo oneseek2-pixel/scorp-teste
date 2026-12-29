@@ -618,12 +618,24 @@
            tema Branco); nao repintar de cinza/azul */
         if (b.matches('.x-btn-primary,.ou-btn-primary,.fn-blue-btn,' +
             '.scorp-android-fab,.scorp-home-fab,.x-dm-send-btn,' +
-            '.ou-chip,.ca-switch,.scorp-mini-switch')) {
+            '.ou-chip,.ca-switch,.scorp-mini-switch,' +
+            /* linha de Configuracoes e botao de tema tem cor do
+               tema: pintar invertia a linha (branca no Preto,
+               preta no Branco) e sumia o rotulo do tema ativo */
+            '.delta-set-row,.scorp-theme-seg-btn')) {
           b.classList.remove('d31-gray', 'd31-blue');
           return;
         }
         if (b.classList.contains('d31-gray') ||
-            b.classList.contains('d31-blue')) return;
+            b.classList.contains('d31-blue')) {
+          /* tema trocou: se o fundo ja nao e branco, desmarca
+             p/ nao ficar cor congelada do tema anterior */
+          var marked = getComputedStyle(b).backgroundColor;
+          if (!/rgb\(215, 219, 220\)|rgb\(207, 214, 218\)|rgb\(29, 155, 240\)/
+              .test(marked || ''))
+            b.classList.remove('d31-gray', 'd31-blue');
+          return;
+        }
         var cs = getComputedStyle(b);
         if (!isWhiteBg(cs)) return;
         /* avatar/logo redondo so com imagem nao e botao branco */

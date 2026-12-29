@@ -97,11 +97,13 @@
      @muforce e demais verificados azul; nunca os dois. So contas
      que EXISTEM no estado; nenhuma conta nova inventada, nenhuma
      conta comum ganha selo. @muforce so entra se existir. */
-  var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, muforce: 1, italoe: 1, italo: 1 };
+  var OFFICIAL_HANDLES = { scorp: 1, oscix: 1, muforce: 1, italoe: 1 };
   var GOLD_HANDLES = { scorp: 1, oscix: 1 };
+  var GRAY_HANDLES = { italoo: 1 };
   function sealFor(username) {
     var h = String(username || '').toLowerCase();
     if (GOLD_HANDLES[h]) return 'gold';
+    if (GRAY_HANDLES[h]) return 'gray';
     if (OFFICIAL_HANDLES[h]) return 'blue';
     return null;
   }
@@ -119,6 +121,7 @@
     /* Ninguem fora de @scorp/@oscix fica dourado/cinza no dado */
     root.users.forEach(function (u) {
       if (u && !GOLD_HANDLES[String(u.username || '').toLowerCase()] &&
+          !GRAY_HANDLES[String(u.username || '').toLowerCase()] &&
           (u.verified === 'gold' || u.verified === 'gray'))
         u.verified = 'blue';
     });
@@ -149,8 +152,8 @@
     var changed = false;
     if (typeof node.username === 'string' && 'verified' in node) {
       var seal = sealFor(node.username);
-      var next = seal || ((node.verified === 'gold' || node.verified === 'gray')
-        ? 'blue' : node.verified);
+      var next = seal || (node.verified === 'gold' ? 'blue'
+        : node.verified);
       if (next !== node.verified) { node.verified = next; changed = true; }
     }
     Object.keys(node).forEach(function (k) {
