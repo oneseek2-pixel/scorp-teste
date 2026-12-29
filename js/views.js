@@ -3,7 +3,7 @@
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml } from './ui.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml } from './ui.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -177,8 +177,8 @@ export function profileView(handle, params) {
     <div class="profile-head">
       <div class="profile-top">
         ${mediaUrl(u.avatar)
-          ? `<img class="profile-avatar" src="${esc(mediaUrl(u.avatar))}" alt="">`
-          : `<span class="avatar-fallback profile-avatar-fallback">${esc((u.name || u.username || '?').charAt(0))}</span>`}
+          ? `<img class="profile-avatar${sealKind(u)==='gold'?' avatar-gold':''}" src="${esc(mediaUrl(u.avatar))}" alt="">`
+          : `<span class="avatar-fallback profile-avatar-fallback${sealKind(u)==='gold'?' avatar-gold':''}">${esc((u.name || u.username || '?').charAt(0))}</span>`}
         <div class="profile-actions">
           <button class="btn btn-outline btn-round" data-action="profile-menu" data-user="${esc(u.id)}" aria-label="Mais opções">${icon('dots', 19)}</button>
           <button class="btn btn-outline btn-round" data-action="profile-share" data-user="${esc(u.username)}" aria-label="Compartilhar perfil">${icon('share', 18)}</button>

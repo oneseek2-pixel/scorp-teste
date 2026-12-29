@@ -7,9 +7,12 @@ import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText } from
 import { backBar, followBtn, adHtml } from './views.js';
 import { videoPlayerHtml, audioPlayerHtml } from './player.js';
 
-export const roomAvatar = (r, cls = '') => mediaUrl(r.photoUrl)
-  ? `<img class="avatar ${cls}" src="${esc(mediaUrl(r.photoUrl))}" alt="">`
-  : `<span class="avatar-fallback ${cls}">${esc((r.name || '?').charAt(0))}</span>`;
+export const roomAvatar = (r, cls = '') => {
+  if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
+  return mediaUrl(r.photoUrl)
+    ? `<img class="avatar ${cls}" src="${esc(mediaUrl(r.photoUrl))}" alt="">`
+    : `<span class="avatar-fallback ${cls}">${esc((r.name || '?').charAt(0))}</span>`;
+};
 export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa verificada')
   : r.verified === 'white' ? seal('white', 18, 'Político verificado')
   : r.verified ? seal('purple', 18, 'Premium verificado') : '';

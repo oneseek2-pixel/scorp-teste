@@ -3,7 +3,7 @@
 import { icon, logo, loadingLogo, seal } from './icons.js';
 import { S, userById, userByHandle, lists, listById } from './store.js';
 import { mediaUrl } from './api.js';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, folders } from './ui.js';
+import { esc, fmt, timeAgo, avatar, nameHtml, sealKind, postHtml, userRow, folders } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { roomRow } from './views3.js';
 import { videoPlayerHtml } from './player.js';
@@ -188,7 +188,7 @@ export function editProfileView() {
     <div class="edit-media">
       ${mediaUrl(me.banner)?`<img class="edit-banner" id="edit-banner-img" src="${esc(mediaUrl(me.banner))}" alt="">`:'<div class="edit-banner" id="edit-banner-img"></div>'}
       <label class="cam-btn cam-banner" aria-label="Trocar banner">${icon('camera',18)}<input type="file" id="edit-banner" accept="image/*" hidden></label>
-      <div class="edit-avatar-wrap">${mediaUrl(me.avatar)?`<img class="edit-avatar" id="edit-avatar-img" src="${esc(mediaUrl(me.avatar))}" alt="">`:`<span class="avatar-fallback edit-avatar" id="edit-avatar-img">${esc((me.name||'?').charAt(0))}</span>`}
+      <div class="edit-avatar-wrap">${mediaUrl(me.avatar)?`<img class="edit-avatar${sealKind(me)==='gold'?' avatar-gold':''}" id="edit-avatar-img" src="${esc(mediaUrl(me.avatar))}" alt="">`:`<span class="avatar-fallback edit-avatar${sealKind(me)==='gold'?' avatar-gold':''}" id="edit-avatar-img">${esc((me.name||'?').charAt(0))}</span>`}
       <label class="cam-btn cam-avatar" aria-label="Trocar foto">${icon('camera',16)}<input type="file" id="edit-avatar" accept="image/*" hidden></label></div>
     </div>
     <form id="edit-form">

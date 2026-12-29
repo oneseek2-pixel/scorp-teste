@@ -104,6 +104,8 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
   font-weight:700;color:var(--muted);background:var(--surface2);border-radius:999px;flex:none;
   text-transform:uppercase}
 .avatar-wrap{position:relative;flex:none;line-height:0}
+/* empresa (selo dourado): foto levemente quadrada, nao bola (Italo) */
+.avatar-gold{border-radius:24%!important}
 .seal{display:inline-flex;vertical-align:-3px;margin-left:3px;color:var(--fg)}
 /* selos: dourado empresa, branco político, roxo Premium */
 .seal.gold{color:var(--gold)}

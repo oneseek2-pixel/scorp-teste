@@ -36,6 +36,8 @@ export function richText(text) {
     .replace(/(^|\s)#([\p{L}\p{N}_]+)/gu, '$1<a href="#/explorar?q=%23$2">#$2</a>');
 }
 export function avatar(u, cls = '') {
+  // Empresa verificada (dourado): foto levemente quadrada em todo lugar.
+  if (sealKind(u) === 'gold') cls = (cls + ' avatar-gold').trim();
   const url = u ? mediaUrl(u.avatar) : '';
   const letter = esc((u?.name || u?.username || '?').trim().charAt(0) || '?');
   if (url) return `<img class="avatar ${cls}" src="${esc(url)}" alt="" loading="lazy" data-letter="${letter}" onload="window.__solidBlue&&__solidBlue(this)" onerror="this.outerHTML='<span class=\\'avatar-fallback ${cls}\\'>${letter}</span>'">`;
