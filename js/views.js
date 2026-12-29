@@ -3,7 +3,8 @@
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml } from './ui.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf } from './ui.js';
+import { logo as logoMark } from './icons.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -37,7 +38,7 @@ export function feedView() {
     ${topbar(`<div class="topbar-row topbar-row--feed">
       <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
       <span class="logo" aria-label="Scorp">${logo(36, S.ready ? '' : 'logo-pulse')}</span>
-      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('purple', 26, 'Premium')}</a>`
+      ${me ? `<button class="btn btn-primary btn-sm topbar-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 16)} Convidar</button>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -85,7 +86,7 @@ export function exploreView(params) {
   const ad = S.ads?.ads?.[0];
   let body = '';
   if (q) {
-    const ql = q.toLowerCase().replace(/^#/, '');
+    const ql = q.toLowerCase().replace(/^[@#]/, '');
     const users = S.users.filter(u =>
       (u.name || '').toLowerCase().includes(ql) || (u.username || '').toLowerCase().includes(ql));
     const posts = S.posts.filter(p => (p.content || '').toLowerCase().includes(ql));
@@ -102,7 +103,7 @@ export function exploreView(params) {
   } else if (aba === 'assuntos') {
     body = trendsHtml();
   } else {
-    body = adHtml(ad) + trendsHtml(false) + whoToFollow();
+    body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) + trendsHtml(false) + whoToFollow();
   }
   return `<div class="col">
     ${topbar(`<form id="search-form"><div class="searchbar">${icon('search', 18)}
@@ -140,6 +141,10 @@ export function profileView(handle, params) {
   const mine = S.me && S.me.id === u.id;
   const isPremium = u.premiumTier === 'premium' || (u.verified && u.verified !== 'none');
   const banner = mediaUrl(u.banner);
+  // @s: banner PRETO mesmo se o servidor mandar vazio/asset local
+  // (mediaUrl descarta) ou marcador de cor; banner real enviado vence.
+  const bannerBlack = !banner && (handleOf(u) === 's' ||
+    /black|preto|#000/i.test(String(u.banner || '') + ' ' + String(u.bannerColor || '')));
   const own = S.posts.filter(p => p.authorId === u.id);
   let tabBody = '';
   if (aba === 'respostas') {
@@ -167,7 +172,7 @@ export function profileView(handle, params) {
     `<a class="tab ${aba === id ? 'active' : ''}" href="#/perfil/${esc(u.username)}${id === 'posts' ? '' : '?aba=' + id}">${label}</a>`;
   return `<div class="col">
     <div class="profile-banner-wrap">
-      ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : '<div class="profile-banner-empty"></div>'}
+      ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : `<div class="profile-banner-empty${bannerBlack ? ' profile-banner-black' : ''}"></div>`}
       <div class="profile-banner-head">
         <button class="banner-btn" data-action="back" aria-label="Voltar">${icon('back', 19)}</button>
         <div class="grow-left banner-name"><b>${nameHtml(u)}</b><span>${fmt(own.length)} posts</span></div>
@@ -176,7 +181,9 @@ export function profileView(handle, params) {
     </div>
     <div class="profile-head">
       <div class="profile-top">
-        ${mediaUrl(u.avatar)
+        ${isLogoAvatar(u)
+          ? `<span class="avatar-fallback profile-avatar-fallback avatar-logo${sealKind(u)==='gold'?' avatar-gold':''}" role="img" aria-label="Scorp">${logoMark(44)}</span>`
+          : mediaUrl(u.avatar)
           ? `<img class="profile-avatar${sealKind(u)==='gold'?' avatar-gold':''}" src="${esc(mediaUrl(u.avatar))}" alt="">`
           : `<span class="avatar-fallback profile-avatar-fallback${sealKind(u)==='gold'?' avatar-gold':''}">${esc((u.name || u.username || '?').charAt(0))}</span>`}
         <div class="profile-actions">
@@ -191,6 +198,7 @@ export function profileView(handle, params) {
       </div>` : ''}
       <div class="profile-name">${nameHtml(u)}</div>
       <div class="profile-handle">@${esc(u.username)}</div>
+      ${affiliationHtml(u)}
       ${u.bio ? clampText(u.bio, 180, 'profile-bio') : ''}
       <div class="profile-meta">
         ${u.location ? `<span>${icon('pin', 17)} ${esc(u.location)}</span>` : ''}
@@ -250,7 +258,7 @@ export function postDetailView(id) {
   const p = postById(id);
   if (!p) return `<div class="col">${backBar('Post')}
     <div class="empty"><h2>Post não encontrado</h2><p>Ele pode ter sido excluído.</p></div></div>`;
-  const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
+  const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
   const mutedReplies = (() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch { return []; } })();
   const replies = S.posts.filter(x => x.replyToId === p.id && !mutedReplies.includes(x.authorId))
     .sort((a, b) => (b.likesCount||0) - (a.likesCount||0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
@@ -274,7 +282,9 @@ export function postDetailView(id) {
       <div class="detail-meta">${fullDate(p.createdAt)}${p.viewsCount ? ` · <b style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
-    ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Ver comentários</span></div>` + replies.map(r => postHtml(r)).join('')
+    ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Premium primeiro</span></div>` + [...replies].sort((x, y) =>
+        (userById(y.authorId)?.premiumTier === 'premium') -
+        (userById(x.authorId)?.premiumTier === 'premium')).map(r => postHtml(r)).join('')
       : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}
     ${(() => {
       const pol = p.replyPolicy || 'todos';
@@ -288,7 +298,7 @@ export function postDetailView(id) {
     })()}
     <form class="reply-bar" id="reply-form" data-post="${esc(p.id)}">
       ${S.me ? avatar(S.me) : ''}
-      <input id="reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="280" ${S.me ? '' : 'readonly'}>
+      <input id="reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="${S.me?.premiumTier === 'premium' ? 1000 : 280}" ${S.me ? '' : 'readonly'}>
       <button class="btn btn-primary btn-sm" type="submit" ${S.me ? '' : 'data-action="go-login"'}>Responder</button>
     </form>
   </div>`;
@@ -331,7 +341,7 @@ export function composerView(params) {
       <button class="icon-btn" id="composer-schedule-btn" aria-label="Programar">${icon('calendar',20)}</button>
       <button class="icon-btn" id="composer-more-btn" aria-label="Mais opções de divulgação">${icon('dots',20)}</button>
       <span class="spacer"></span>
-      <span class="char-count" id="composer-count">280</span>
+      <span class="char-count" id="composer-count">${artigo ? 10000 : S.me?.premiumTier === 'premium' ? 1000 : 280}</span>
       <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
     </div>
     <div id="composer-extra"></div>
@@ -355,7 +365,7 @@ export function shortsView(startId = '') {
     <p>Quando alguém postar um vídeo, ele aparece aqui em tela cheia.</p>
     <p style="margin-top:18px"><a class="btn" href="#/postar" style="background:#fff;color:#000">Postar vídeo</a></p></div></div>`;
   return `<div class="shorts" id="shorts" data-start="${esc(startId)}">${shorts.map(p => {
-    const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
+    const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
     const v = p.media.find(m => m.type === 'video');
     const replies = S.posts.filter(x => x.replyToId === p.id).length;
     return `<section class="short" data-post="${esc(p.id)}">
@@ -400,7 +410,7 @@ export function photoView(postId, idx) {
     <div class="empty"><h2>Foto não encontrada</h2></div></div>`;
   // Vídeo nunca abre na tela de foto: abre na versão Curtos.
   if (m.type === 'video') return shortsView(p.id);
-  const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
+  const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
   const replies = S.posts.filter(x => x.replyToId === p.id).length;
   const at = Math.min(Math.max(Number(idx) || 0, 0), media.length - 1);
   const nav = (dir, label, ic) => media.length > 1

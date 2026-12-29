@@ -107,6 +107,18 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .avatar-wrap{position:relative;flex:none;line-height:0}
 /* empresa (selo dourado): foto levemente quadrada, nao bola (Italo) */
 .avatar-gold{border-radius:24%!important}
+/* logo da Scorp como avatar (@s/oficiais): fundo preto, logo branca
+   nos dois temas (marca), foto levemente quadrada via avatar-gold */
+.avatar-logo{background:#000!important;color:#fff}
+.avatar-logo svg{width:62%;height:62%}
+html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
+.profile-banner-black{background:#000!important}
+/* afiliacao oficial ao @s: chip discreto clicavel no perfil */
+.affiliation-chip{display:inline-flex;align-items:center;gap:4px;margin-top:8px;
+  padding:4px 10px;border-radius:999px;background:var(--surface2);
+  color:var(--muted);font-size:13px;line-height:18px}
+.affiliation-chip b{color:var(--fg);font-weight:700}
+.affiliation-chip:active{opacity:.65}
 .seal{display:inline-flex;vertical-align:-3px;margin-left:3px;color:var(--fg)}
 /* selos: dourado empresa, branco político, roxo Premium */
 .seal.gold{color:var(--gold)}
@@ -284,9 +296,15 @@ body.vp-lock{overflow:hidden}
   font-size:20px;font-weight:700;text-align:left}
 .drawer-item svg{width:24px;height:24px}
 .drawer-item:active{opacity:.6}
-#toast{position:fixed;left:50%;transform:translate(-50%,16px);bottom:calc(var(--bar-h) + 34px + var(--safe-b));
-  z-index:60;background:var(--primary-bg);color:var(--primary-fg);padding:11px 18px;
-  border-radius:12px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;
+/* Barrinha toast (Italo, print): em CIMA, menor, fundo leve com
+   transparencia mas legivel (quase opaco) + blur. */
+#toast{position:fixed;left:50%;transform:translate(-50%,-10px);
+  top:calc(env(safe-area-inset-top,0px) + 10px);
+  z-index:60;background:color-mix(in srgb,var(--primary-bg) 84%,transparent);
+  color:var(--primary-fg);padding:7px 13px;min-height:34px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  box-shadow:var(--shadow);
+  border-radius:999px;font-size:13px;line-height:17px;font-weight:600;opacity:0;pointer-events:none;
   transition:.22s;max-width:calc(100vw - 32px);text-align:center}
 #toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -656,7 +674,7 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .show-more{display:inline-flex;align-items:center;gap:2px;color:var(--muted);font-size:15px;font-weight:600;padding:2px 0}
 .short-info .show-more{color:#fff}
 .not-followed{color:var(--muted);font-size:14px;margin-top:10px}
-#toast{display:flex;align-items:center;gap:14px;pointer-events:none}
+#toast{display:flex;align-items:center;gap:10px;pointer-events:none;white-space:nowrap}
 #toast.show{pointer-events:auto}
 .toast-act{color:inherit;font-weight:800;text-decoration:underline;white-space:nowrap}
 .folder-form{display:flex;gap:8px;padding:10px 16px 4px}
@@ -750,3 +768,40 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .quote-head b{white-space:nowrap}
 .quote-head .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .quote-thumb{width:72px;height:72px}
+
+/* ---------- Convidar (Premium gratis mutuo): modal linha pontilhada ---------- */
+.topbar-invite{justify-self:end;gap:6px}
+.invite-modal{max-width:430px;max-height:calc(100dvh - 32px);overflow-y:auto}
+.invite-modal h2{display:flex;align-items:center;gap:10px}
+.invite-modal h2 svg{color:var(--purple)}
+.invite-sub{color:var(--muted);margin:0 0 16px;line-height:20px}
+.invite-ticket{border:2px dashed var(--muted);border-radius:20px;
+  padding:16px;text-align:center;background:var(--surface)}
+.invite-ticket .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.invite-code{font-size:40px;line-height:48px;font-weight:900;letter-spacing:.32em;
+  margin:4px 0 2px 12px;font-variant-numeric:tabular-nums}
+.invite-dotted{border:0;border-top:2px dotted var(--muted);margin:18px 0;position:relative}
+.invite-steps{display:grid;gap:0;margin:0 0 4px}
+.invite-step{display:flex;gap:12px;position:relative;padding-bottom:16px}
+.invite-step:last-child{padding-bottom:2px}
+.invite-step::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;
+  border-left:2px dotted var(--muted)}
+.invite-step:last-child::before{display:none}
+.invite-step .n{width:28px;height:28px;border-radius:999px;flex:none;z-index:1;
+  background:var(--primary-bg);color:var(--primary-fg);font-weight:800;
+  display:flex;align-items:center;justify-content:center}
+.invite-step p{margin:3px 0 0;color:var(--muted)}
+.invite-step p b{color:var(--fg)}
+.invite-actions{display:flex;gap:10px;margin-top:14px}
+.invite-actions .btn{flex:1}
+.invite-form{display:flex;gap:10px;align-items:stretch}
+.invite-form input{flex:1;min-width:0;background:transparent;border:1px solid var(--border);
+  border-radius:14px;padding:0 14px;font-size:22px;font-weight:800;letter-spacing:.3em;
+  text-align:center;outline:0;height:52px}
+.invite-form input:focus{border-color:var(--fg)}
+.invite-people h3{font-size:15px;margin:0 0 6px}
+.invite-person{display:flex;align-items:center;gap:10px;padding:8px 0}
+.invite-person .grow{flex:1;min-width:0}
+.invite-person .st{font-size:13px;color:var(--muted)}
+.invite-person .done{color:var(--green);font-weight:700}
+.invite-card .btn{margin-top:10px}

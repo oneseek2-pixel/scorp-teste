@@ -156,7 +156,7 @@ export function roomInfoHtml(d) {
 
 /* ---------------- Space ---------------- */
 const partUser = (p) => userById(p.userId || p.id) ||
-  { id: p.userId || p.id, name: p.name || p.authorName || 'Scorp', username: p.username || p.handle || p.authorHandle || 'scorp', avatar: p.avatar };
+  { id: p.userId || p.id, name: p.name || p.authorName || 'Scorp', username: p.username || p.handle || p.authorHandle || 's', avatar: p.avatar };
 export function spaceCard(sp) {
   const host = userById(sp.hostId);
   const live = spaceLive(sp);

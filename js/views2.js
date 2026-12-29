@@ -14,16 +14,20 @@ export function premiumView() {
   // Só o que o servidor realmente entrega hoje (premiumTier/verificação).
   const benefits = [
     'Selo roxo de verificação no perfil e nos posts',
+    'Posts de até 1000 caracteres',
+    'Sem anúncio na Pesquisa',
+    'Respostas Premium primeiro nos comentários',
     'Figurinha ao lado do nome',
     'Arco personalizado na foto de perfil',
-    '30 dias por código, renovável com outro código',
+    'Convite mútuo: você e a outra pessoa ganham 30 dias de graça',
+    '30 dias por código, renovável com outro código ou convite novo',
   ];
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
       <div class="premium-head">${seal('purple', 40, 'Premium')}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
-      ${isPremium ? 'Sua conta já é Premium.' : 'Ative com um código — a cobrança ainda não está aberta.'}</p>
+      ${isPremium ? 'Sua conta já é Premium.' : 'Ganhe de graça convidando: um ativa o código do outro e os dois ganham 30 dias.'}</p>
     </div>
     <div class="card">
       <div class="segmented" role="tablist">
@@ -42,7 +46,12 @@ export function premiumView() {
       <button class="price-card" data-action="premium-period" data-period="anual">
         <div class="price">Anual</div><div class="per">em breve — sem cobrança hoje</div></button>
     </div>
-    ${S.me ? `<form id="redeem-form">
+    ${S.me ? `<div class="card invite-card">
+      <div class="benefit">${icon('gift', 19)}<span><b>Convidar e ganhar Premium de graça</b><br>
+      <span class="muted">Seu código tem 6 dígitos. Você ativa o código de outra pessoa, ela ativa o seu — os perfis aparecem e os dois ganham 30 dias.</span></span></div>
+      <button class="btn btn-primary btn-block" data-action="invite-open">${icon('gift', 18)} Convidar</button>
+    </div>
+    <form id="redeem-form">
       <div class="field"><label for="redeem-code">Código Premium</label>
       <input id="redeem-code" autocomplete="off" autocapitalize="characters" placeholder="Cole seu código"></div>
       <div class="form-error" id="redeem-error"></div>

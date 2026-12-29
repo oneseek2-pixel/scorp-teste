@@ -1,5 +1,5 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal } from './icons.js';
+import { icon, seal, logo } from './icons.js';
 import { videoPlayerHtml } from './player.js';
 import { mediaUrl, api } from './api.js';
 import { S, userById, postById, loadState, lists } from './store.js';
@@ -32,23 +32,54 @@ export function richText(text) {
   return esc(text)
     // Selo de divulgação: "Parceria paga" bem negrito, como escrito (Ítalo).
     .replace(/(^|\n)Parceria paga(?=$|\n| ·)/g, '$1<strong class="parceria-selo">Parceria paga</strong>')
-    .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g, '$1<a href="#/perfil/$2">@$2</a>')
+    .replace(/(^|\s)@([A-Za-z0-9_.-]{1,30})/g, '$1<a href="#/perfil/$2">@$2</a>')
     .replace(/(^|\s)#([\p{L}\p{N}_]+)/gu, '$1<a href="#/explorar?q=%23$2">#$2</a>');
 }
+export const handleOf = (u) =>
+  String(u?.username || u?.handle || '').replace(/^@/, '').toLowerCase();
+// Avatar que e a LOGO da Scorp (asset do site antigo/servidor, ex.:
+// ./assets/logo.svg): mediaUrl descarta asset local e a logo branca
+// sumiria no tema Branco — desenha a logo inline (preta no Branco,
+// branca no Preto) sobre fundo preto, como a marca do @s.
+export const isLogoAvatar = (u) => {
+  const a = String(u?.avatar || '');
+  return /(^|\/)assets\/(logo|scorpe_avatar)\.(svg|png)/i.test(a) ||
+    (handleOf(u) === 's' && (!a || /default_avatar/i.test(a)));
+};
 export function avatar(u, cls = '') {
   // Empresa verificada (dourado): foto levemente quadrada em todo lugar.
   if (sealKind(u) === 'gold') cls = (cls + ' avatar-gold').trim();
-  const url = u ? mediaUrl(u.avatar) : '';
   const letter = esc((u?.name || u?.username || '?').trim().charAt(0) || '?');
+  if (isLogoAvatar(u))
+    return `<span class="avatar-fallback avatar-logo ${cls}" role="img" aria-label="Scorp">${logo(24)}</span>`;
+  const url = u ? mediaUrl(u.avatar) : '';
   if (url) return `<img class="avatar ${cls}" src="${esc(url)}" alt="" loading="lazy" data-letter="${letter}" onload="window.__solidBlue&&__solidBlue(this)" onerror="this.outerHTML='<span class=\\'avatar-fallback ${cls}\\'>${letter}</span>'">`;
   return `<span class="avatar-fallback ${cls}">${letter}</span>`;
 }
+// Afiliacao oficial (servidor v38+: campo affiliatedTo/affiliateHandle,
+// string "@s" ou objeto {username}); defensivo p/ variantes. So mostra
+// quando o servidor mandar — nada inventado no cliente.
+export function affiliatedHandle(u) {
+  const raw = u?.affiliatedTo ?? u?.affiliateHandle ?? u?.affiliatedHandle ??
+    u?.affiliation ?? u?.affiliated_to ?? null;
+  const v = raw && typeof raw === 'object'
+    ? (raw.username || raw.handle || '') : raw;
+  const h = String(v || '').replace(/^@/, '').trim().toLowerCase();
+  if (!/^[a-z0-9_.-]{1,30}$/.test(h) || h === handleOf(u)) return '';
+  return h;
+}
+export function affiliationHtml(u) {
+  const h = affiliatedHandle(u);
+  return h ? `<a class="affiliation-chip" href="#/perfil/${esc(h)}">Afiliado a <b>@${esc(h)}</b></a>` : '';
+}
 // Selos (Ítalo): dourado = empresa, branco = político, roxo = Premium.
-// O servidor hoje só manda verified blue/none + premiumTier; categoria de
-// empresa/político entra pelos campos de tipo quando existirem.
+// Servidor manda verified gold/white/blue/none (v38: @empresas gold
+// gravado na conta). Oficiais da Scorp tambem douradas mesmo com
+// estado antigo em cache; foto levemente quadrada via avatar-gold.
 export function sealKind(u) {
   if (!u) return '';
-  if ((u.username || '').toLowerCase() === 'scorp') return 'gold';
+  if (['s', 'oscix', 'empresas'].includes(
+    (u.username || '').replace(/^@/, '').toLowerCase())) return 'gold';
   const norm = (v) => String(v ?? '').toLowerCase()
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
   const tags = [u.verified, u.accountType, u.category, u.type, u.kind]
@@ -101,7 +132,7 @@ export function quoteCardHtml(post) {
   if (!qid) return '';
   const q = postById(qid);
   if (!q) return `<div class="quote-card quote-card--gone">Post citado indisponível.</div>`;
-  const u = userById(q.authorId) || { name: 'Scorp', username: 'scorp' };
+  const u = userById(q.authorId) || { name: 'Scorp', username: 's' };
   const m = (q.media || []).find(x => x && mediaUrl(x.url));
   const thumb = m ? (m.type === 'video'
     ? `<span class="quote-thumb"><video src="${esc(mediaUrl(m.url))}" muted playsinline preload="metadata"></video><span class="thumb-play">${icon('playFill', 13)}</span></span>`
@@ -124,7 +155,7 @@ export function actionsHtml(post, { directRepost = false, bookmarkCount = false 
   </div>`;
 }
 export function postHtml(post, { repostedBy = null } = {}) {
-  const u = userById(post.authorId) || { name: 'Scorp', username: 'scorp' };
+  const u = userById(post.authorId) || { name: 'Scorp', username: 's' };
   const parent = post.replyToId ? S.posts.find(p => p.id === post.replyToId) : null;
   const parentUser = parent ? userById(parent.authorId) : null;
   return `${repostedBy ? `<div class="repost-label">${icon('repost', 15)} ${esc(repostedBy.name || repostedBy.username)} repostou</div>` : ''}
@@ -183,8 +214,8 @@ export function openSheet(inner, { head = '', centerHead = false } = {}) {
     ${headHtml}
     ${inner}</div></div>`);
 }
-export function openModal(inner) {
-  mount(`<div class="scrim center" data-action="scrim"><div class="modal" role="dialog" aria-modal="true">${inner}</div></div>`);
+export function openModal(inner, cls = '') {
+  mount(`<div class="scrim center" data-action="scrim"><div class="modal ${cls}" role="dialog" aria-modal="true">${inner}</div></div>`);
 }
 export function openDrawer(inner) {
   mount(`<div class="scrim left" data-action="scrim"><nav class="drawer" aria-label="Menu">${inner}</nav></div>`);
@@ -317,7 +348,7 @@ export function postMenu(post, anchor) {
 // Sheet Respostas dos frames: post citado em cartao, acoes em linha,
 // Relevante/Mais recentes, respostas reais e campo de responder no rodape.
 export function repliesSheet(post, sort = 'relevante') {
-  const u = userById(post.authorId) || { name: 'Scorp', username: 'scorp' };
+  const u = userById(post.authorId) || { name: 'Scorp', username: 's' };
   const muted = (() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch { return []; } })();
   let replies = S.posts.filter(p => p.replyToId === post.id && !muted.includes(p.authorId));
   replies = sort === 'recentes'

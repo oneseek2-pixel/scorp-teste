@@ -4,7 +4,7 @@ import { icon, logo, seal } from './icons.js';
 import { api, setToken, uploadFile, mediaUrl } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js';
 import {
-  esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
+  esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
 } from './ui.js';
@@ -583,6 +583,87 @@ document.addEventListener('contextmenu', (e) => {
   if (!overlayOpen()) { suppressComposeClickAt = Date.now(); openComposeMenu(); }
 });
 
+
+// ---------- Convidar: Premium gratis mutuo (modal linha pontilhada) ----------
+// Todo usuario tem codigo de 6 digitos (servidor). Um ativa o codigo
+// do outro, o outro ativa o dele: perfis aparecem e os dois ganham
+// 30 dias. Modal tipo bilhete: codigo em caixa tracejada, linha
+// pontilhada separando, passos ligados por linha pontilhada.
+function invitePersonRow(item) {
+  const u = item.profile || {};
+  const st = item.completedAt ? '<span class="st done">Vocês ganharam Premium</span>'
+    : item.iActivated && !item.theyActivated
+      ? '<span class="st">Você ativou · falta ela ativar o seu</span>'
+      : '<span class="st">Ela ativou o seu · ative o código dela</span>';
+  return `<div class="invite-person">${avatar(u, 'avatar-32')}
+    <div class="grow"><a href="#/perfil/${esc(u.username || '')}"><b>${nameHtml(u)}</b></a>
+    <div class="muted small">@${esc(u.username || '')}</div></div>${st}</div>`;
+}
+async function openInviteModal() {
+  if (!requireAuth()) return;
+  openModal(`<h2>${icon('gift', 24)} Convidar</h2>
+    <p class="invite-sub">Carregando seu código…</p>`, 'invite-modal');
+  let d;
+  try { ({ data: d } = await api('/api/premium/invite')); }
+  catch (e) { toast(e.message); closeOverlay(); return; }
+  const people = [...(d.pending || []), ...(d.completed || [])];
+  openModal(`
+    <h2>${icon('gift', 24)} Convidar e ganhar Premium</h2>
+    <p class="invite-sub">De graça, os dois juntos: um ativa o código do
+      outro e vocês ganham <b>${d.rewardDays || 30} dias de Premium</b>.</p>
+    <div class="invite-ticket">
+      <div class="lbl">Seu código</div>
+      <div class="invite-code" id="invite-my-code">${esc(d.code || '------')}</div>
+      <div class="muted small">@${esc(S.me.username)} · passe pra outra pessoa ativar</div>
+    </div>
+    <div class="invite-actions">
+      <button class="btn btn-outline" data-action="invite-copy">${icon('link', 17)} Copiar código</button>
+      <button class="btn btn-primary" data-action="invite-share">${icon('share', 17)} Compartilhar</button>
+    </div>
+    <hr class="invite-dotted">
+    <div class="invite-steps">
+      <div class="invite-step"><span class="n">1</span>
+        <p><b>Você ativa o código dela</b> aqui embaixo.</p></div>
+      <div class="invite-step"><span class="n">2</span>
+        <p><b>Ela ativa o seu código</b> ${esc(d.code || '')} na conta dela.</p></div>
+      <div class="invite-step"><span class="n">3</span>
+        <p><b>Os perfis aparecem aqui</b> e os dois ganham Premium.</p></div>
+    </div>
+    <hr class="invite-dotted">
+    <form class="invite-form" id="invite-form">
+      <input id="invite-input" inputmode="numeric" autocomplete="one-time-code"
+        maxlength="6" placeholder="000000" aria-label="Código de 6 dígitos da outra pessoa">
+      <button class="btn btn-primary" type="submit">Ativar</button>
+    </form>
+    <div class="form-error" id="invite-error" style="padding:8px 0 0"></div>
+    ${people.length ? `<hr class="invite-dotted"><div class="invite-people">
+      <h3>Seus convites</h3>${people.map(invitePersonRow).join('')}</div>` : ''}
+    ${d.premium ? `<p class="muted small" style="margin-top:14px">Premium ativo nesta conta${d.premiumExpiresAt ? ' até ' + new Date(d.premiumExpiresAt).toLocaleDateString('pt-BR') : ''}. Convite com pessoa nova renova +${d.rewardDays || 30} dias.</p>` : ''}
+    <button class="btn btn-outline btn-block" data-action="close-overlay">Fechar</button>
+  `, 'invite-modal');
+  const input = document.getElementById('invite-input');
+  input?.addEventListener('input', () => {
+    input.value = input.value.replace(/\D/g, '').slice(0, 6);
+  });
+  document.getElementById('invite-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('invite-error');
+    const code = input.value.trim();
+    if (!/^\d{6}$/.test(code)) {
+      if (errEl) errEl.textContent = 'Digite o código de 6 dígitos da outra pessoa.';
+      return;
+    }
+    try {
+      const { data } = await api('/api/premium/invite/activate',
+        { method: 'POST', body: { code } });
+      if (data.user) S.me = data.user;
+      toast(data.message || 'Código ativado.');
+      await loadState().catch(() => {});
+      openInviteModal(); // perfis/status atualizados no modal
+    } catch (e2) { if (errEl) errEl.textContent = e2.message; }
+  });
+}
+
 // ---------- ações globais (delegação única) ----------
 document.addEventListener('click', async (e) => {
   const stopEl = e.target.closest('[data-stop]');
@@ -610,6 +691,18 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'back': if (history.length > 1) history.back(); else location.hash = '#/'; break;
       case 'drawer': openDrawer(drawerHtml()); break;
+      case 'invite-open': closeOverlay(); openInviteModal(); break;
+      case 'invite-copy': {
+        const code = document.getElementById('invite-my-code')?.textContent.trim();
+        if (code) { await navigator.clipboard.writeText(code).catch(() => {}); toast('Código copiado: ' + code); }
+        break; }
+      case 'invite-share': {
+        const code = document.getElementById('invite-my-code')?.textContent.trim();
+        const text = 'Ativa meu código ' + code + ' na Scorp e eu ativo o seu: a gente ganha 30 dias de Premium de graça. ' +
+          location.origin + location.pathname;
+        if (navigator.share) await navigator.share({ text }).catch(() => {});
+        else { await navigator.clipboard.writeText(text).catch(() => {}); toast('Convite copiado.'); }
+        break; }
       case 'close-overlay': suppressComposeClickAt = 0; closeOverlay(); break;
       case 'scrim': if (e.target === el) { suppressComposeClickAt = 0; closeOverlay(); } break;
       case 'feed-tab':
@@ -1140,7 +1233,7 @@ function bindForms() {
   const isArtigo = parseRoute().params.get('artigo') === '1';
   const syncComposer = () => {
     if (!text) return;
-    const left = (isArtigo ? 10000 : 280) - text.value.length;
+    const left = (isArtigo ? 10000 : S.me?.premiumTier === 'premium' ? 1000 : 280) - text.value.length;
     const count = document.getElementById('composer-count');
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
     const titleOk = !isArtigo || document.getElementById('article-title')?.value.trim();

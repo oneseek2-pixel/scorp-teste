@@ -68,6 +68,7 @@ const P = {
   list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
   captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17.5 10.2a2.4 2.4 0 1 0 0 3.6"/>',
   gauge: '<path d="m12 14 4-4"/><path d="M4 15a8 8 0 1 1 16 0"/><path d="M4 19h16"/>',
+  gift: '<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8H7.5a2.5 2.5 0 1 1 2.5-2.5c0 1.4 2 2.5 2 2.5Zm0 0h4.5A2.5 2.5 0 1 0 14 5.5C14 6.9 12 8 12 8Z"/>',
   quote: '<path d="M8 7H5a2 2 0 0 0-2 2v6h6v-6H6c0-1 .8-2 2-2Z"/><path d="M20 7h-3a2 2 0 0 0-2 2v6h6v-6h-3c0-1 .8-2 2-2Z"/>',
 };
 // Logo Scorp: S diagonal enviado pelo Ítalo (vermelho original vira branco;
