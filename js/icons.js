@@ -59,6 +59,8 @@ const P = {
   expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
   arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  'at-sign': '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
 };
 // Logo Scorp: S diagonal enviado pelo Ítalo (vermelho original vira branco;
 // no tema Branco, preto pra enxergar — cor via CSS .logo-mark).
@@ -74,5 +76,5 @@ export const premiumLogo = (size = 24) =>
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: escudo recortado simples, cor herdada (branco/preto/dourado/verde).
-export const seal = (cls = '') =>
-  `<svg class="seal ${cls}" width="18" height="18" viewBox="0 0 24 24" aria-label="verificado"><path fill="currentColor" d="M12 1.8 14.5 4l3.2-.5 1 3.1 3 1.3-1.3 3 1.3 3-3 1.3-1 3.1-3.2-.5L12 20.2 9.5 17.8l-3.2.5-1-3.1-3-1.3 1.3-3-1.3-3 3-1.3 1-3.1 3.2.5Z"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+export const seal = (cls = '', size = 18) =>
+  `<svg class="seal ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="verificado"><path fill="currentColor" d="M12 1.8 14.5 4l3.2-.5 1 3.1 3 1.3-1.3 3 1.3 3-3 1.3-1 3.1-3.2-.5L12 20.2 9.5 17.8l-3.2.5-1-3.1-3-1.3 1.3-3-1.3-3 3-1.3 1-3.1 3.2.5Z"/><path d="m8.8 12.2 2.2 2.2 4.2-4.4" fill="none" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

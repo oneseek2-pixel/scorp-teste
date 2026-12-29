@@ -1,6 +1,6 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo, premiumLogo } from './icons.js';
+import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
@@ -35,7 +35,7 @@ export function feedView() {
     ${topbar(`<div class="topbar-row">
       <button data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
       <span class="spacer"></span><span class="logo" aria-label="Scorp">${logo(34, S.ready ? '' : 'logo-pulse')}</span><span class="spacer"></span>
-      ${me ? `<a class="icon-btn" href="#/premium" aria-label="Premium">${premiumLogo(23)}</a>`
+      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('', 25)}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -196,8 +196,8 @@ export function profileView(handle, params) {
         ${u.joinedDate ? `<span>${icon('calendar', 17)} Ingressou em ${esc(u.joinedDate)}</span>` : ''}
       </div>
       <div class="counters">
-        <span><b>${fmt(followingOf(u.id))}</b> <span>Seguindo</span></span>
-        <span><b>${fmt(followersOf(u.id))}</b> <span>Seguidores</span></span>
+        <a href="#/perfil/${esc(u.username)}/seguindo"><b>${fmt(followingOf(u.id))}</b> <span>Seguindo</span></a>
+        <a href="#/perfil/${esc(u.username)}/seguidores"><b>${fmt(followersOf(u.id))}</b> <span>Seguidores</span></a>
       </div>
     </div>
     ${mine && !isPremium ? `<div class="verify-card">
@@ -211,6 +211,28 @@ export function profileView(handle, params) {
     </nav>
     ${tabBody}
     ${!mine ? `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'',u.id) || '<div class="empty"><p>Sem sugestões agora.</p></div>'}` : ''}
+  </div>`;
+}
+
+/* ---------------- Seguidores / Seguindo ---------------- */
+export function followListView(handle, kind) {
+  const u = userByHandle(handle);
+  if (!u) return `<div class="col">${backBar('Perfil')}
+    <div class="empty"><h2>Conta não encontrada</h2><p>@${esc(handle)} não existe ou não está visível.</p></div></div>`;
+  const seguidores = kind !== 'seguindo';
+  const ids = seguidores
+    ? Object.entries(S.followEdges).filter(([, v]) => Array.isArray(v) && v.includes(u.id)).map(([id]) => id)
+    : (S.followEdges[u.id] || []);
+  const list = ids.map(userById).filter(Boolean);
+  const tab = (id, label) =>
+    `<a class="tab ${(seguidores ? 'seguidores' : 'seguindo') === id ? 'active' : ''}" href="#/perfil/${esc(u.username)}/${id}">${label}</a>`;
+  return `<div class="col">
+    ${topbar(`<div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
+      <div class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></div></div>
+      <nav class="tabs">${tab('seguidores', 'Seguidores')}${tab('seguindo', 'Seguindo')}</nav>`)}
+    ${list.length ? list.map(x => userRow(x, followBtn(x))).join('')
+      : `<div class="empty"><h2>${seguidores ? 'Sem seguidores ainda' : 'Não segue ninguém ainda'}</h2>
+         <p>${seguidores ? `Quando alguém seguir @${esc(u.username)}, aparece aqui.` : `Contas que @${esc(u.username)} seguir aparecem aqui.`}</p></div>`}
   </div>`;
 }
 

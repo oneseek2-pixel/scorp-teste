@@ -7,7 +7,7 @@ import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo,
 } from './ui.js';
-import { feedView, exploreView, profileView, postDetailView, composerView, shortsView, photoView } from './views.js';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView,
@@ -58,7 +58,8 @@ function render({ keepScroll = false } = {}) {
   switch (head) {
     case undefined: html = feedView(); break;
     case 'explorar': html = exploreView(params); break;
-    case 'perfil': html = profileView(arg || '', params); break;
+    case 'perfil': html = (arg2 === 'seguidores' || arg2 === 'seguindo')
+        ? followListView(arg || '', arg2) : profileView(arg || '', params); break;
     case 'post': html = postDetailView(arg || ''); break;
     case 'postar': html = requireAuthView(composerView(params)); break;
     case 'curtos': html = shortsView(); break;
@@ -535,10 +536,33 @@ document.addEventListener('click', async (e) => {
         const mine = S.me && S.me.id === u.id;
         openDropdown(`
           ${mine ? `<a class="sheet-item" href="#/editar-perfil">${icon('compose', 20)} Editar perfil</a>` : ''}
+          <button class="sheet-item" data-action="profile-about" data-user="${esc(u.id)}">${icon('info', 20)} Sobre a conta</button>
           <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar perfil</button>
           ${!mine && S.me ? `<button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
           <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
         `, el);
+        break; }
+      case 'profile-about': {
+        const u = userById(el.dataset.user); if (!u) break;
+        const verified = (u.verified && u.verified !== 'none') || u.premiumTier === 'premium' ||
+          (u.username || '').toLowerCase() === 'scorp';
+        const seguidores = Object.values(S.followEdges).filter(v => Array.isArray(v) && v.includes(u.id)).length;
+        const seguindo = (S.followEdges[u.id] || []).length;
+        const prev = Array.isArray(u.usernameHistory) && u.usernameHistory.length
+          ? u.usernameHistory[u.usernameHistory.length - 1].username : '';
+        const row = (ic, title, sub) => `<div class="about-row">${icon(ic, 20)}<div><b>${title}</b><span class="sub-line">${sub}</span></div></div>`;
+        openSheet(`<div class="about-list">
+          <div class="about-head">${avatar(u)}<div><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></div></div>
+          ${u.joinedDate ? row('calendar', 'Ingressou na Scorp', esc(u.joinedDate)) : ''}
+          ${row('shield', verified ? 'Conta verificada' : 'Sem selo de verificação',
+            verified ? 'Esta conta tem o selo de verificação.' : 'O selo vem com o Premium.')}
+          <a class="about-row" href="#/perfil/${esc(u.username)}/seguidores">${icon('users', 20)}<div><b>${fmt(seguidores)} seguidores</b><span class="sub-line">Toque para ver quem segue</span></div></a>
+          <a class="about-row" href="#/perfil/${esc(u.username)}/seguindo">${icon('user', 20)}<div><b>${fmt(seguindo)} seguindo</b><span class="sub-line">Toque para ver quem a conta segue</span></div></a>
+          ${u.location ? row('pin', 'Localização', esc(u.location)) : ''}
+          ${u.website ? row('link', 'Site', esc(String(u.website).replace(/^https?:\/\//, ''))) : ''}
+          ${prev && prev !== u.username ? row('at-sign', 'Nome de usuário anterior', '@' + esc(prev)) : ''}
+          ${u.isBot ? row('info', 'Conta bot', 'Conta automatizada assumida como bot.') : ''}
+        </div>`, { head: 'Sobre a conta' });
         break; }
       case 'mute-user': case 'block-user': {
         if (!requireAuth()) break;
@@ -1281,12 +1305,8 @@ function bindForms() {
   });
 }
 
-// ---------- puxar pra descer pra atualizar (logo pulsa a cor, sem spin) ----------
-const pullEl = document.createElement('div');
-pullEl.className = 'pull-refresh';
-pullEl.setAttribute('aria-hidden', 'true');
-pullEl.innerHTML = logo(30);
-document.body.appendChild(pullEl);
+// ---------- puxar pra atualizar: a logo NÃO sai do lugar e nada desce;
+// só a cor da logo do topbar muda de leve conforme o puxão (sem spin). ----------
 let pullStartY = null, pullDist = 0, pullBusy = false;
 const PULL_OK = new Set([undefined, 'explorar', 'notificacoes', 'perfil', 'salvos', 'premium', 'configuracoes']);
 function pullEligible() {
@@ -1294,18 +1314,23 @@ function pullEligible() {
   if (parts[0] === 'mensagens') return !parts[1];
   return PULL_OK.has(parts[0]);
 }
+const pullLogoEl = () => document.querySelector('.topbar .logo-mark') || document.querySelector('.logo-mark');
 function setPull(dist, refreshing = false) {
   pullDist = dist;
-  const y = refreshing ? 0 : -72 + Math.min(dist, 92);
-  pullEl.style.transform = `translate(-50%, ${y}px)`;
-  pullEl.style.opacity = refreshing || dist > 6 ? '1' : '0';
-  pullEl.querySelector('.logo-mark')?.classList.toggle('logo-pulse', refreshing);
+  const el = pullLogoEl();
+  if (!el) return;
+  if (refreshing) { el.style.color = ''; el.classList.add('logo-pulse'); return; }
+  el.classList.remove('logo-pulse');
+  if (dist <= 0) { el.style.color = ''; return; }
+  const t = Math.min(dist / 64, 1); // 0 no repouso, 1 no ponto de atualizar
+  const [a, b] = S.theme === 'branco' ? [[0, 0, 0], [168, 176, 184]] : [[255, 255, 255], [104, 110, 118]];
+  el.style.color = `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
 }
 async function pullRefresh() {
   if (pullBusy) return;
   pullBusy = true;
   document.body.classList.add('refreshing');
-  setPull(92, true);
+  setPull(64, true);
   try {
     await refresh();
     S.newPosts = 0;
@@ -1324,7 +1349,7 @@ document.addEventListener('touchmove', (e) => {
   if (pullStartY === null || pullBusy) return;
   const dy = e.touches[0].clientY - pullStartY;
   if (dy <= 0 || window.scrollY > 0) { setPull(0); return; }
-  if (dy > 8) e.preventDefault();
+  if (dy > 8) e.preventDefault(); // página não desce junto
   setPull(dy * 0.55);
 }, { passive: false });
 document.addEventListener('touchend', () => {
@@ -1372,4 +1397,4 @@ async function publishDueScheduled() {
   if (due.length) { await loadState(); render({ keepScroll: true }); toast('Post programado publicado.'); }
 }
 // Acesso p/ prova automatizada local (screenshots/testes de clique).
-window.__scorp = { S, render, loadState, loadAds, pullRefresh };
+window.__scorp = { S, render, loadState, loadAds, pullRefresh, setPull };

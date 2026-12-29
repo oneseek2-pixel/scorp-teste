@@ -49,15 +49,13 @@ html[data-theme="branco"] .logo-mark{color:#000}
 html[data-theme="branco"] .logo-pulse{animation-name:logo-color-pulse-branco}
 @keyframes logo-color-pulse-branco{0%,100%{color:#000}50%{color:#c3ccd4}}
 @media(prefers-reduced-motion:reduce){.logo-pulse{animation:none}}
-/* Puxar pra descer pra atualizar: logo desce com o dedo e pulsa a cor. */
-.pull-refresh{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:70;
-  transform:translate(-50%,-72px);opacity:0;pointer-events:none;
-  display:flex;align-items:center;justify-content:center;width:52px;height:52px;
-  border-radius:999px;background:var(--glass);border:1px solid var(--glass-border);
-  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-.pull-refresh .logo-mark{transition:color .15s}
-body.refreshing .logo-mark{animation:logo-color-pulse 1s ease-in-out infinite}
-html[data-theme="branco"] body.refreshing .logo-mark{animation-name:logo-color-pulse-branco}
+/* Puxar pra atualizar: logo fixa no lugar (nada desce), só a cor muda
+   de leve conforme o puxão; atualizando, pulso de cor. Sem spin. */
+.topbar .logo-mark{transition:color .15s ease}
+body.refreshing .topbar .logo-mark{animation:logo-color-pulse 1s ease-in-out infinite}
+html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo-color-pulse-branco}
+.topbar-seal{color:var(--fg)}
+.topbar-seal .seal{margin-left:0}
 .premium-logo{display:block;flex:none;color:#d4a017}
 .premium-head{display:flex;align-items:center;gap:14px}
 
@@ -235,7 +233,9 @@ html[data-theme="branco"] body.refreshing .logo-mark{animation-name:logo-color-p
 .profile-avatar{width:72px;height:72px;border:4px solid var(--bg);border-radius:999px;
   object-fit:cover;background:var(--surface2)}
 .profile-avatar-fallback{width:72px;height:72px;border:4px solid var(--bg);font-size:28px}
-.profile-actions{display:flex;gap:8px;padding-bottom:6px}
+.profile-actions{display:flex;gap:8px;padding-bottom:6px;position:relative;z-index:3;
+  transform:translateY(-8px)}
+.profile-actions .btn{background:var(--surface2)}
 .profile-name{font-size:20px;line-height:24px;font-weight:800;margin-top:10px}
 .profile-handle{color:var(--muted)}
 .profile-bio{margin-top:10px;white-space:pre-wrap;word-break:break-word}
@@ -244,6 +244,14 @@ html[data-theme="branco"] body.refreshing .logo-mark{animation-name:logo-color-p
 .profile-meta svg{width:17px;height:17px}
 .profile-meta a{text-decoration:underline;font-weight:600;color:var(--fg)}
 .counters{display:flex;gap:20px;margin-top:12px}
+.counters a{display:inline-flex;gap:5px;align-items:baseline;padding:4px 0}
+.counters a:active{opacity:.6}
+.about-list{padding:2px 16px 10px}
+.about-head{display:flex;align-items:center;gap:12px;padding:8px 0 12px}
+.about-row{display:flex;align-items:center;gap:14px;width:100%;padding:12px 0;text-align:left}
+.about-row svg{flex:none;color:var(--muted)}
+.about-row b{display:block}
+a.about-row:active{opacity:.6}
 .counters b{font-weight:700}.counters span{color:var(--muted)}
 /* card verificação VERDE (correção Ítalo), Obter branco */
 .verify-card{margin:16px;border-radius:16px;padding:16px;background:var(--green-card);
@@ -418,7 +426,7 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 .sub-line{display:block;color:var(--muted);font-size:13px;line-height:16px;font-weight:400}
 .profile-banner-wrap{position:relative}
 .profile-banner-head{position:absolute;inset:0 0 auto 0;display:flex;align-items:center;gap:12px;padding:10px 12px;color:#fff}
-.banner-btn{width:34px;height:34px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
+.banner-btn{width:34px;height:34px;border-radius:999px;background:rgba(72,72,72,.55);color:#fff;display:inline-flex;align-items:center;justify-content:center;flex:none}
 .banner-name b{display:block;font-size:17px;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .banner-name span{font-size:13px;color:rgba(255,255,255,.85);text-shadow:0 1px 6px rgba(0,0,0,.7)}
 .profile-actions{align-items:center}
