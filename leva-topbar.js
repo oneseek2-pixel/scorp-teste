@@ -146,8 +146,8 @@
     '.lt-who-card button{border:1px solid rgba(127,140,152,.5);background:#fff;color:#000;font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;cursor:pointer}' +
     '.lt-who-card button.on{background:rgba(127,127,127,.25);color:inherit}' +
     '.lt-who-card [data-lt-profile]{cursor:pointer}' +
-    '.lt-ads-badge{font-size:11px;opacity:.55;border:1px solid rgba(127,127,127,.4);border-radius:6px;padding:1px 5px;margin-left:7px;vertical-align:2px}' +
-    '.lt-ads-cta{display:block;width:100%;margin-top:10px;border:none;background:#1d9bf0;color:#fff;font:inherit;font-weight:700;padding:12px;border-radius:14px;cursor:pointer;text-align:center}' +
+    '.lt-ads-badge{display:inline-block;background:#ffd400;color:#000;font-size:12px;line-height:1.35;font-weight:800;border-radius:999px;padding:3px 10px;margin-left:7px;vertical-align:2px;white-space:nowrap}' +
+    '.lt-ads-cta{display:block;width:100%;margin-top:10px;border:none;background:#fff;color:#000;font:inherit;font-weight:700;padding:12px;border-radius:999px;cursor:pointer;text-align:center}.lt-ads-cta:disabled{opacity:.45;cursor:not-allowed}' +
     '.lt-ad-form{display:flex;flex-direction:column;gap:10px;margin-top:14px}' +
     '.lt-ad-form input,.lt-ad-form textarea{border:none;background:rgba(127,127,127,.16);color:inherit;font:inherit;border-radius:14px;padding:13px}' +
     /* editar perfil: exemplo no meio, comandos embaixo; tocar
@@ -735,9 +735,15 @@
     wrap.innerHTML =
       '<form class="lt-ad-form">' +
       '<strong>Publicar anúncio</strong>' +
-      '<span style="opacity:.65;font-size:13px">Ambiente de ' +
-      'teste: sem cobrança real e sem promessa de alcance. ' +
-      'Sai como post normal, só com selo Ads discreto.</span>' +
+      '<span style="opacity:.65;font-size:13px">Aparece na ' +
+      'Pesquisa, abaixo da barra Explorar/Assuntos e acima ' +
+      'dos assuntos, com selo Anúncio amarelo.</span>' +
+      '<p data-lt-ad-credit role="status">Conferindo ' +
+      'seu crédito de anúncio…</p>' +
+      '<input name="title" maxlength="80" ' +
+      'placeholder="Título do anúncio">' +
+      '<input name="advertiser" maxlength="60" ' +
+      'placeholder="Anunciante (ex.: Supercell)">' +
       '<textarea name="text" rows="3" maxlength="280" ' +
       'placeholder="Texto do anúncio"></textarea>' +
       '<input name="url" type="url" ' +
@@ -748,7 +754,7 @@
       '<article class="x-post-card" style="padding:14px;' +
       'border:1px solid rgba(127,127,127,.25);' +
       'border-radius:18px"><b>' + esc(me.name || 'Você') +
-      '</b><span class="lt-ads-badge">Ads</span>' +
+      '</b><span class="lt-ads-badge">Anúncio</span>' +
       '<p data-lt-ad-prev style="margin:8px 0">Seu texto ' +
       'aparece aqui.</p><div data-lt-ad-media></div>' +
       '<button type="button" class="lt-ads-cta">Saiba mais' +
@@ -758,13 +764,33 @@
       '</form>';
     host.appendChild(wrap);
     var form = wrap.querySelector('form');
-    var mediaData = '', mediaType = 'image';
+    var mediaData = '', mediaType = 'image', mediaFile = null;
+    var creditEl = wrap.querySelector('[data-lt-ad-credit]');
+    var submitBtn = form.querySelector('button[type="submit"]');
+    function paintCredit(c) {
+      if (!c) { creditEl.textContent = 'Entre na sua conta ' +
+        'para anunciar.'; submitBtn.disabled = true; return; }
+      if (c.infinite) { creditEl.textContent = 'Crédito de ' +
+        'anúncio: infinito (@' + c.username + '). Você pode ' +
+        'postar anúncio.'; submitBtn.disabled = false; return; }
+      creditEl.textContent = 'Crédito de anúncio: ' +
+        (c.balance || 0) + (c.canPost ? '.' :
+        '. Sem crédito, não dá para postar anúncio ainda.');
+      submitBtn.disabled = !c.canPost;
+    }
+    fetch(API + '/api/ads?placement=search', { headers: token()
+      ? { Authorization: 'Bearer ' + token() } : {} })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { paintCredit(d && d.credit); })
+      .catch(function () { creditEl.textContent =
+        'Não deu para conferir o crédito agora.'; });
     form.text.addEventListener('input', function () {
       wrap.querySelector('[data-lt-ad-prev]').textContent =
         form.text.value || 'Seu texto aparece aqui.';
     });
     form.media.addEventListener('change', function () {
       var f = form.media.files && form.media.files[0];
+      mediaFile = f || null;
       if (!f) return;
       mediaType = /^video\//.test(f.type) ? 'video' : 'image';
       var reader = new FileReader();
@@ -785,17 +811,33 @@
       var status = wrap.querySelector('[data-lt-ad-status]');
       status.textContent = 'Publicando…';
       try {
+        var imageUrl = '';
+        if (mediaFile) {
+          var up = await fetch(API + '/api/upload', {
+            method: 'POST',
+            headers: { 'Content-Type': mediaFile.type ||
+              'application/octet-stream',
+              Authorization: 'Bearer ' + token() },
+            body: mediaFile });
+          var upd = await up.json();
+          if (!up.ok || !upd.url)
+            throw new Error(upd.error || 'Upload falhou.');
+          imageUrl = upd.url;
+        }
         var r = await fetch(API + '/api/ads', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json',
             Authorization: 'Bearer ' + token() },
-          body: JSON.stringify({ text: form.text.value,
-            url: form.url.value, mediaUrl: mediaData,
-            mediaType: mediaType }) });
+          body: JSON.stringify({ title: form.title.value,
+            advertiser: form.advertiser.value,
+            text: form.text.value, url: form.url.value,
+            imageUrl: imageUrl, placement: 'search' }) });
         var d = await r.json();
-        if (!r.ok) throw new Error(d.error || 'Erro');
-        status.textContent = 'Anúncio publicado como post ' +
-          'normal com selo Ads.';
+        if (!r.ok) { if (d.credit) paintCredit(d.credit);
+          throw new Error(d.error || 'Erro'); }
+        status.textContent = 'Anúncio publicado na Pesquisa, ' +
+          'abaixo da barra Explorar/Assuntos.';
+        if (d.credit) paintCredit(d.credit);
         loadAds();
       } catch (err) { status.textContent = err.message; }
     });
