@@ -401,7 +401,7 @@
   /* MODAIS CINZA dos videos: folha cinza escura arredondada, fundo leve */
   H+':is(.fn-ctx-sheet,.x-options-sheet,.scorp-options-sheet,.x-modal,.x-reply-sheet,.ca-sheet,.d58-sheet,.fp-sheet){background:#16181c!important;color:#e7e9ea!important;border-radius:24px 24px 0 0!important;border:none!important;box-shadow:0 -8px 40px rgba(0,0,0,.55)!important}'+
   'html[data-theme="light"] :is(.fn-ctx-sheet,.x-options-sheet,.scorp-options-sheet,.x-modal,.x-reply-sheet){background:#fff!important;color:#0f1419!important}'+
-  H+':is(.fn-ctx-backdrop,.x-modal-backdrop,.scorp-options-backdrop,.x-reply-sheet-backdrop,.ca-sheet-wrap,.d58-sheet-back){background:rgba(91,112,131,.35)!important;backdrop-filter:none!important}'+
+  H+':is(.fn-ctx-backdrop,.x-modal-backdrop,.scorp-options-backdrop,.x-reply-sheet-backdrop,.ca-sheet-wrap,.d58-sheet-back){background:rgba(0,0,0,.55)!important;backdrop-filter:none!important}'+
   H+':is(.fn-ctx-sheet,.x-options-sheet,.scorp-options-sheet) button{background:transparent!important;color:inherit!important;min-height:48px!important;font-size:16px!important;padding:12px 20px!important}'+
   H+'.x-modal input,'+H+'.x-modal textarea{background:transparent!important;color:inherit!important}'+
   /* menu lateral opaco preto, sem translucido sobreposto */
@@ -480,6 +480,14 @@
         var st=stateLocal();var me=(st&&st.users||[]).find(function(u){return u.id===st.currentUserId});
         b.textContent=((me&&(me.name||me.username))||'S').slice(0,1).toUpperCase();
         b.style.color='#fff';b.style.fontWeight='800';}});
+
+    /* juiz frames: FAB so feed, folha sem post dentro, drawer scrim */
+    var fab=document.querySelector('#fn-fab,.scorp-android-fab');
+    if(fab) fab.style.display=(r==='home'||r==='')?'':'none';
+    document.querySelectorAll('.fn-ctx-sheet,.x-options-sheet,.scorp-options-sheet').forEach(function(sh){
+      sh.querySelectorAll('article.x-post-card,.x-post-row').forEach(function(p){p.style.display='none'});});
+    var drawer=document.querySelector('.x-mobile-drawer.is-open');
+    document.documentElement.classList.toggle('d1555-overlay',!!drawer||!!document.querySelector('.fn-ctx-backdrop:not(.d1555-dup),.x-modal-backdrop:not(.d1555-dup)'));
     var rail=document.querySelector('.scorp-short-rail');
     if(rail){rail.style.display='flex';rail.style.flexDirection='column';}
   }
