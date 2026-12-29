@@ -72,6 +72,10 @@
     H + 'article.x-post-card{transform:none!important;' +
     'transition:none!important;z-index:auto!important}' +
     H + '.d53-hide{display:none!important}' +
+    /* composer: caixa de texto sem pilula gigante/contorno */
+    H + 'textarea{border-radius:18px!important}' +
+    H + 'textarea:focus{box-shadow:none!important;' +
+    'outline:none!important}' +
 
     /* ===== conforto OpenUI: respiro, sem linhas, texto legivel */
     H + 'article.x-post-card{border:none!important;' +
