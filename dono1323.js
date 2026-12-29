@@ -155,7 +155,8 @@
   function avatars() {
     document.querySelectorAll('.x-post-avatar-btn,.x-post-avatar,.x-avatar').forEach(function (av) {
       var img = av.querySelector('img');
-      var broken = !img || !img.getAttribute('src') ||
+      var src = img ? (img.getAttribute('src') || '') : '';
+      var broken = !img || !src || /a46422e8b30d92c6b236|82024f1e2525f57d7095|72d647d6a32c68978716|default_avatar/.test(src) ||
         (img.complete && img.naturalWidth === 0);
       if (img) img.classList.toggle('d1323-img-broken', !!broken);
       var old = av.querySelector('.d1323-initial');
