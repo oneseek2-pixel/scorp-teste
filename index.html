@@ -28,7 +28,7 @@
        escuro), Preto=lights-out (preto de verdade), Branco=light.
        Substitui Branco/Escuro. Quem estava no Escuro antigo (dim)
        cai no Cinza escuro e pode trocar p/ Preto em Configuracoes. */
-    if(__th!=='light'&&__th!=='dim'&&__th!=='lights-out')__th='dim';
+    if(__th!=='light')__th='lights-out';
     try{localStorage.setItem('scorp_theme_boot',__th);
     if(__st&&__st.settings&&__st.settings.theme!==__th){__st.settings.theme=__th;
       localStorage.setItem('x_complete_app_state_v1',JSON.stringify(__st));}}catch(_){}
@@ -38,7 +38,7 @@
     new MutationObserver(function(){
       var cur=document.documentElement.getAttribute('data-theme');
       var saved=null;try{saved=localStorage.getItem('scorp_theme_boot')}catch(_){}
-      var want=(saved==='light'||saved==='lights-out')?saved:'dim';
+      var want=(saved==='light')?'light':'lights-out';
       if(cur!==want)document.documentElement.setAttribute('data-theme',want);
       var tc=document.querySelector('meta[name="theme-color"]');
       if(tc)tc.setAttribute('content',want==='light'?'#ffffff':want==='lights-out'?'#000000':'#26292f');
@@ -48,7 +48,7 @@
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-tabs-row{display:none!important}
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-mobile-bar{height:58px!important;min-height:58px!important}
 html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-brand-btn .scorp-pure-logo-svg{width:31px!important;height:40px!important}</style>
-    <script src="./test-api-shim.js?v=20261228varredura2100" defer></script>
+    <script src="./test-api-shim.js?v=20261229dono2353" defer></script>
     <script src="./reduzir-uso.js?v=20261228fechamento" defer></script>
     <script src="./funcoes.js?v=20261228perfil-esquerda" defer></script>
     <script src="./chat-anexos.js?v=20261228fechamento" defer></script>
@@ -82,6 +82,7 @@ html:not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_):not(#_) .x-home-bra
     <script src="./dono0346.js?v=20261228varredura2100" defer></script>
     <script src="./figurinha-perfil.js?v=20261228perfil-esquerda" defer></script>
     <script src="./dono2100.js?v=20261228qa2113" defer></script>
+    <script src="./dono2353.js?v=20261229dono2353" defer></script>
     <script>if("serviceWorker" in navigator){window.addEventListener("load",function(){
       navigator.serviceWorker.register("./sw.js",{updateViaCache:"none"}).then(function(r){r.update()}).catch(function(){});
       var __reloaded=false;
