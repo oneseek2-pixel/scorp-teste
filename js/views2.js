@@ -3,7 +3,7 @@
 import { icon, logo, loadingLogo, seal } from './icons.js';
 import { S, userById, userByHandle } from './store.js';
 import { mediaUrl } from './api.js';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, folders } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { roomRow } from './views3.js';
 import { videoPlayerHtml } from './player.js';
@@ -385,11 +385,34 @@ export function chatView(convId, handle) {
 }
 
 /* ---------------- Itens salvos ---------------- */
-export function savedView() {
-  const list = S.posts.filter(p => p.bookmarkedByMe);
+export function savedView(params = new URLSearchParams()) {
+  const fs = folders();
+  const pasta = params.get('pasta') || '';
+  const ids = pasta ? new Set(fs[pasta] || []) : null;
+  const list = S.posts.filter(p => p.bookmarkedByMe && (!ids || ids.has(p.id)));
+  const chip = (label, href, on) => `<a class="folder-chip ${on ? 'on' : ''}" href="${href}">${esc(label)}</a>`;
   return `<div class="col">${backBar('Itens salvos')}
+    <div class="folder-chips">${chip('Todos', '#/salvos', !pasta)}${Object.keys(fs).map(n =>
+      chip(n, '#/salvos?pasta=' + encodeURIComponent(n), pasta === n)).join('')}</div>
     ${list.length ? list.map(p => postHtml(p)).join('')
-      : `<div class="empty"><h2>Nada salvo</h2><p>Use Compartilhar → Salvar em um post.</p></div>`}
+      : `<div class="empty"><h2>${pasta ? 'Pasta vazia' : 'Nada salvo'}</h2><p>${pasta ? 'Salve um post e toque em Adicionar à pasta.' : 'Use Compartilhar → Salvar em um post.'}</p></div>`}
+  </div>`;
+}
+/* ---------------- Artigos / História (drawer dos frames) ---------------- */
+export function articlesView() {
+  const list = S.posts.filter(p => !p.replyToId && String(p.content || '').length > 240);
+  return `<div class="col">${backBar('Artigos')}
+    ${list.length ? list.map(p => postHtml(p)).join('')
+      : `<div class="empty"><h2>Sem artigos ainda</h2><p>Textos longos publicados na Scorp aparecem aqui.</p>
+         <p style="margin-top:18px"><a class="btn btn-primary" href="#/postar?artigo=1">Escrever artigo</a></p></div>`}
+  </div>`;
+}
+export function historyView() {
+  let ids = []; try { ids = JSON.parse(localStorage.getItem('scorp_clean_history') || '[]'); } catch {}
+  const list = ids.map(id => S.posts.find(p => p.id === id)).filter(Boolean);
+  return `<div class="col">${backBar('História', list.length ? '<button class="drafts-btn" data-action="history-clear">Limpar</button>' : '')}
+    ${list.length ? list.map(p => postHtml(p)).join('')
+      : `<div class="empty"><h2>Nada por aqui</h2><p>Posts que você abrir aparecem nesta lista, só neste aparelho.</p></div>`}
   </div>`;
 }
 export { followBtn };

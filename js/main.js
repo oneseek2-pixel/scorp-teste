@@ -6,11 +6,12 @@ import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
+  toastAction, folderSheet, folders, repliesSheet,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
-  notificationsView, messagesView, newMessageView, chatView, savedView,
+  notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
 } from './views2.js';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
@@ -95,7 +96,9 @@ function render({ keepScroll = false } = {}) {
     case 'editar-perfil': html = editProfileView(); break;
     case 'entrar': html = authView(params); break;
     case 'notificacoes': html = notificationsView(params); break;
-    case 'salvos': html = savedView(); break;
+    case 'salvos': html = savedView(params); break;
+    case 'artigos': html = articlesView(); break;
+    case 'historia': html = historyView(); break;
     case 'mensagens':
       html = arg === 'nova' ? (arg2 ? chatView('', arg2) : newMessageView())
         : arg === 'criar-sala' ? requireAuthView(createRoomView(params))
@@ -109,6 +112,11 @@ function render({ keepScroll = false } = {}) {
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
     if (el && el.type !== 'file' && !el.value) el.value = v;
+  }
+  if ((head === 'post' || head === 'curtos') && arg) {
+    try { const h = JSON.parse(localStorage.getItem('scorp_clean_history') || '[]')
+      .filter(id => id !== arg); h.unshift(arg);
+      localStorage.setItem('scorp_clean_history', JSON.stringify(h.slice(0, 50))); } catch {}
   }
   bindForms();
   bindPlayers(app);
@@ -215,7 +223,10 @@ function drawerHtml() {
     ${item('#/comunidades', 'users', 'Comunidades')}
     ${item('#/premium', 'seal', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
-    ${item('#/salvos', 'bookmark', 'Itens salvos')}
+    ${item('#/artigos', 'article', 'Artigos')}
+    ${item('#/salvos', 'bookmark', 'Listas')}
+    ${item('#/historia', 'chart', 'História')}
+    ${item('#/empresas', 'megaphone', 'Ads')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
     <button class="drawer-item" data-action="theme-toggle">${icon(S.theme === 'preto' ? 'sun' : 'moon', 24)}
       Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</button>
@@ -317,8 +328,12 @@ function syncPolling(head, arg) {
       } else if (key === 'feed') {
         const known = new Set(S.posts.map(p => p.id));
         const { data } = await api('/api/state');
-        const fresh = (data.posts || []).filter(p => !p.replyToId && !known.has(p.id)).length;
-        if (fresh && fresh !== S.newPosts) { S.newPosts = fresh; render({ keepScroll: true }); }
+        const freshPosts = (data.posts || []).filter(p => !p.replyToId && !known.has(p.id));
+        if (freshPosts.length && freshPosts.length !== S.newPosts) {
+          S.newPosts = freshPosts.length;
+          S.newPostAuthors = [...new Set(freshPosts.map(p => p.authorId))];
+          render({ keepScroll: true });
+        }
       }
     } catch {}
   }, key === 'feed' ? 30000 : 4000);
@@ -593,11 +608,41 @@ document.addEventListener('click', async (e) => {
       case 'reply':
         if (!requireAuth()) break;
         focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
+      case 'replies': if (post) repliesSheet(post); break;
+      case 'replies-sort': if (post) repliesSheet(post, el.dataset.sort); break;
+      case 'expand-text': {
+        e.stopPropagation();
+        const box = el.previousElementSibling;
+        const open = box?.classList.toggle('clamp');
+        el.innerHTML = open ? `Mostrar mais ${icon('chevD', 14)}` : `Mostrar menos ${icon('chevD', 14)}`;
+        break; }
+      case 'folder-add': {
+        const fs = folders(); const n = el.dataset.folder;
+        fs[n] = [...new Set([...(fs[n] || []), el.dataset.post])];
+        localStorage.setItem('scorp_clean_folders', JSON.stringify(fs));
+        closeOverlay(); toast(`Adicionado à pasta ${n}.`); break; }
+      case 'history-clear':
+        localStorage.removeItem('scorp_clean_history'); render({ keepScroll: true }); break;
+      case 'profile-copy': {
+        const url = location.origin + location.pathname + '#/perfil/' + el.dataset.user;
+        await navigator.clipboard.writeText(url).catch(() => {});
+        closeOverlay(); toast('Link do perfil copiado.'); break; }
+      case 'mute-replies': {
+        let cur = []; try { cur = JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch {}
+        const on = cur.includes(el.dataset.user);
+        cur = on ? cur.filter(id => id !== el.dataset.user) : [...cur, el.dataset.user];
+        localStorage.setItem('scorp_clean_muted_replies', JSON.stringify(cur));
+        closeOverlay(); toast(on ? 'Respostas ativadas.' : 'Respostas desativadas neste aparelho.');
+        render({ keepScroll: true }); break; }
       case 'like': case 'repost': case 'bookmark': {
         const liking = a === 'like' && post && !post.likedByMe;
         if (liking) { el.classList.add('liked'); animateLike(el); }
         if (post && await interact(post, a)) {
-          render({ keepScroll: true });
+          const inSheet = !!el.closest('.replies-sheet');
+          if (inSheet) repliesSheet(post);
+          else render({ keepScroll: true });
+          if (a === 'bookmark' && post.bookmarkedByMe)
+            toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
           if (liking && post.likedByMe)
             document.querySelectorAll(
               `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(animateLike);
@@ -677,7 +722,7 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'go-login': e.preventDefault(); location.hash = '#/entrar'; break;
 
-      case 'show-new': S.newPosts = 0; await loadState(); render(); break;
+      case 'show-new': S.newPosts = 0; S.newPostAuthors = []; await loadState(); render(); break;
       case 'profile-share': {
         const url = location.origin + location.pathname + '#/perfil/' + el.dataset.user;
         if (navigator.share) await navigator.share({ url }).catch(() => {});
@@ -688,9 +733,12 @@ document.addEventListener('click', async (e) => {
         const mine = S.me && S.me.id === u.id;
         openDropdown(`
           ${mine ? `<a class="sheet-item" href="#/editar-perfil">${icon('compose', 20)} Editar perfil</a>` : ''}
-          <button class="sheet-item" data-action="profile-about" data-user="${esc(u.id)}">${icon('info', 20)} Sobre a conta</button>
+          <button class="sheet-item" data-action="profile-about" data-user="${esc(u.id)}">${icon('info', 20)} Sobre esta conta</button>
+          ${!mine && S.me ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar via Bate-papo</a>` : ''}
+          <button class="sheet-item" data-action="profile-copy" data-user="${esc(u.username)}">${icon('link', 20)} Copiar link para o perfil</button>
           <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar perfil</button>
-          ${!mine && S.me ? `<button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+          ${!mine && S.me ? `<button class="sheet-item" data-action="mute-replies" data-user="${esc(u.id)}">${icon('eyeOff', 20)} ${(() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]').includes(u.id); } catch { return false; } })() ? 'Ativar respostas' : 'Desativar respostas'} de @${esc(u.username)}</button>
+          <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
           <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
         `, el);
         break; }
@@ -1018,6 +1066,21 @@ function bindForms() {
       closeOverlay();
     });
   });
+  const disclosure = new Set();
+  const paintDisclosure = () => {
+    const box = document.getElementById('composer-disclosure'); if (!box) return;
+    box.innerHTML = disclosure.size ? `<div class="disclosure-chips">${[...disclosure].map(d =>
+      `<span class="disclosure-chip">${esc(d)}<button type="button" data-disc="${esc(d)}" aria-label="Remover ${esc(d)}">${icon('x', 13)}</button></span>`).join('')}</div>` : '';
+    box.querySelectorAll('[data-disc]').forEach(b => b.onclick = () => { disclosure.delete(b.dataset.disc); paintDisclosure(); });
+  };
+  document.getElementById('composer-more-btn')?.addEventListener('click', (e) => {
+    const opts = ['Parceria paga', 'Feito com IA'];
+    openDropdown(opts.map(o => `<button class="sheet-item" data-disc-opt="${o}">${icon(o === 'Parceria paga' ? 'megaphone' : 'zap', 19)} ${o}${disclosure.has(o) ? ' ' + icon('check', 17) : ''}</button>`).join(''), e.currentTarget);
+    document.querySelectorAll('[data-disc-opt]').forEach(b => b.onclick = () => {
+      disclosure.has(b.dataset.discOpt) ? disclosure.delete(b.dataset.discOpt) : disclosure.add(b.dataset.discOpt);
+      paintDisclosure(); closeOverlay();
+    });
+  });
   const extra = document.getElementById('composer-extra');
   document.getElementById('composer-emoji-btn')?.addEventListener('click', () => {
     if (!extra) return;
@@ -1081,7 +1144,7 @@ function bindForms() {
       const comunidade = parseRoute().params.get('comunidade');
       const title = document.getElementById('article-title')?.value.trim();
       const content = (()=>{const opts=[...document.querySelectorAll('.poll-opt')].map(i=>i.value.trim()).filter(Boolean);
-        return (title ? title + '\n\n' : '') + text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'');})();
+        return (title ? title + '\n\n' : '') + text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'')+(disclosure.size?'\n\n'+[...disclosure].join(' · '):'');})();
       if (scheduledAt) {
         const when = new Date(scheduledAt).toISOString();
         await api('/api/sync', { method: 'POST', body: { scheduledPosts: [{
@@ -1543,6 +1606,35 @@ document.addEventListener('touchcancel', () => { pullStartY = null; if (!pullBus
 if ('serviceWorker' in navigator && navigator.serviceWorker.controller)
   navigator.serviceWorker.register('/sw.js').catch(() => {});
 applyTheme();
+document.addEventListener('submit', async (e) => {
+  if (e.target.id === 'folder-form') {
+    e.preventDefault();
+    const name = document.getElementById('folder-name')?.value.trim();
+    if (!name) return;
+    const fs = folders();
+    fs[name] = [...new Set([...(fs[name] || []), e.target.dataset.post])];
+    localStorage.setItem('scorp_clean_folders', JSON.stringify(fs));
+    closeOverlay(); toast(`Adicionado à pasta ${name}.`);
+  }
+  if (e.target.id === 'sheet-reply-form') {
+    e.preventDefault();
+    if (!requireAuth()) return;
+    const input = document.getElementById('sheet-reply-input');
+    const content = input.value.trim(); if (!content) return;
+    const post = { id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      authorId: S.me.id, content, media: [], replyToId: e.target.dataset.post,
+      createdAt: new Date().toISOString(), likesCount: 0, repostsCount: 0,
+      bookmarksCount: 0, viewsCount: 0, likedByUserIds: [], repostedByUserIds: [],
+      bookmarkedByUserIds: [], viewedByUserIds: [] };
+    try {
+      await api('/api/posts', { method: 'POST', body: { posts: [post] } });
+      await loadState();
+      const parent = postById(e.target.dataset.post);
+      if (parent) repliesSheet(parent);
+      toast('Resposta publicada.');
+    } catch (err) { toast(err.message); }
+  }
+});
 window.addEventListener('hashchange', () => render());
 (async () => {
   render(); // casca imediata (logo pulsando a cor), sem fantasma de dados antigos

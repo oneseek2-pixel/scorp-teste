@@ -8,7 +8,7 @@ export const S = {
   spaces: [], communities: [], mutedUserIds: [], blockedUserIds: [],
   closeFriendIds: [], userPreferences: {}, rooms: null, roomCache: {},
   followEdges: {}, followingIds: [], trends: [], updatedAt: '',
-  ads: null, newPosts: 0, // {ads, credit, mine}
+  ads: null, newPosts: 0, newPostAuthors: [], // {ads, credit, mine}
   feedTab: localStorage.getItem('scorp_clean_feedtab') || 'para-voce',
   theme: localStorage.getItem('scorp_clean_theme') || 'preto',
 };

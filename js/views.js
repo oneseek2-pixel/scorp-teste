@@ -3,7 +3,7 @@
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow, clampText } from './ui.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -42,7 +42,7 @@ export function feedView() {
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
     </nav>`)}
-    ${S.newPosts ? `<button class="show-new" data-action="show-new">${icon('arrowUp',14)} Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
+    ${S.newPosts ? `<button class="show-new" data-action="show-new"><span class="show-new-avs">${(S.newPostAuthors||[]).slice(0,3).map(id=>avatar(userById(id),'avatar-20')).join('')}</span> Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
     ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>`<a class="live-strip" href="#/space/${esc(sp.id)}"><span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title||'Space')}</b><span class="sub-line">${fmt((sp.participants||[]).length)} participando</span></span>${icon('chevR',18)}</a>`).join('')}
     ${!S.ready ? loadingLogo(46)
       : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy })).join('')
@@ -189,12 +189,14 @@ export function profileView(handle, params) {
       </div>` : ''}
       <div class="profile-name">${nameHtml(u)}</div>
       <div class="profile-handle">@${esc(u.username)}</div>
-      ${u.bio ? `<div class="profile-bio">${richText(u.bio)}</div>` : ''}
+      ${u.bio ? clampText(u.bio, 180, 'profile-bio') : ''}
       <div class="profile-meta">
         ${u.location ? `<span>${icon('pin', 17)} ${esc(u.location)}</span>` : ''}
         ${u.website ? `<span>${icon('link', 17)} <a href="${esc(/^https?:\/\//.test(u.website) ? u.website : 'https://' + u.website)}" target="_blank" rel="noopener noreferrer">${esc(u.website.replace(/^https?:\/\//, ''))}</a></span>` : ''}
         ${u.joinedDate ? `<span>${icon('calendar', 17)} Ingressou em ${esc(u.joinedDate)}</span>` : ''}
       </div>
+      ${!mine && S.me && !(S.followEdges[S.me.id] || []).some(id => (S.followEdges[id] || []).includes(u.id))
+        ? `<div class="not-followed">Não é seguido por ninguém que você segue</div>` : ''}
       <div class="counters">
         <a href="#/perfil/${esc(u.username)}/seguindo"><b>${fmt(followingOf(u.id))}</b> <span>Seguindo</span></a>
         <a href="#/perfil/${esc(u.username)}/seguidores"><b>${fmt(followersOf(u.id))}</b> <span>Seguidores</span></a>
@@ -210,7 +212,7 @@ export function profileView(handle, params) {
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
-    ${!mine ? `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'',u.id) || '<div class="empty"><p>Sem sugestões agora.</p></div>'}` : ''}
+    ${mine ? whoToFollow(3, 'Quem seguir', u.id) : `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'',u.id) || '<div class="empty"><p>Sem sugestões agora.</p></div>'}`}
   </div>`;
 }
 
@@ -242,7 +244,8 @@ export function postDetailView(id) {
   if (!p) return `<div class="col">${backBar('Post')}
     <div class="empty"><h2>Post não encontrado</h2><p>Ele pode ter sido excluído.</p></div></div>`;
   const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
-  const replies = S.posts.filter(x => x.replyToId === p.id)
+  const mutedReplies = (() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch { return []; } })();
+  const replies = S.posts.filter(x => x.replyToId === p.id && !mutedReplies.includes(x.authorId))
     .sort((a, b) => (b.likesCount||0) - (a.likesCount||0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const parent = p.replyToId ? postById(p.replyToId) : null;
   return `<div class="col has-reply-bar">
@@ -308,7 +311,7 @@ export function composerView(params) {
     <div class="composer-who">
       <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
     </div>
-    <div id="composer-preview"></div><div id="composer-poll"></div>
+    <div id="composer-disclosure"></div><div id="composer-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
         <input type="file" id="composer-file" accept="image/*,video/*" hidden></label>
@@ -317,6 +320,7 @@ export function composerView(params) {
       <button class="icon-btn" id="composer-emoji-btn" aria-label="Emoji">${icon('smile',20)}</button>
       <a class="icon-btn" href="#/postar?artigo=1" aria-label="Artigo">${icon('article',20)}</a>
       <button class="icon-btn" id="composer-schedule-btn" aria-label="Programar">${icon('calendar',20)}</button>
+      <button class="icon-btn" id="composer-more-btn" aria-label="Mais opções de divulgação">${icon('dots',20)}</button>
       <span class="spacer"></span>
       <span class="char-count" id="composer-count">280</span>
     </div>
@@ -358,11 +362,11 @@ export function shortsView(startId = '') {
       <div class="short-info">
         <div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
           <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${followBtn(u)}</div>
-        ${p.content ? `<div class="cap">${richText(p.content)}</div>` : ''}
+        ${p.content ? clampText(p.content, 140, 'cap') : ''}
       </div>
       <div class="short-actions">
         <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 26)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-        <button data-action="reply" data-post="${esc(p.id)}" aria-label="Comentar">${icon('comment', 26)}<span>${replies ? fmt(replies) : ''}</span></button>
+        <button data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 26)}<span>${replies ? fmt(replies) : ''}</span></button>
         <button class="${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 26)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
         <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 26)}</button>
       </div>
@@ -391,7 +395,7 @@ export function photoView(postId, idx) {
     ${p.content ? `<div style="padding:12px 16px 0">${richText(p.content)}</div>` : ''}
     <div class="photo-actions">
       <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-      <button class="action" data-action="reply" data-post="${esc(p.id)}" aria-label="Comentar">${icon('comment', 21)}<span>${replies ? fmt(replies) : ''}</span></button>
+      <button class="action" data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 21)}<span>${replies ? fmt(replies) : ''}</span></button>
       <button class="action ${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 21)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
       <button class="action" data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 21)}</button>
     </div>

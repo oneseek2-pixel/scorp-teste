@@ -107,7 +107,7 @@ export function postHtml(post, { repostedBy = null } = {}) {
         <button class="post-dots" data-action="post-menu" data-post="${esc(post.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
       </div>
       ${parentUser ? `<div class="reply-to">Respondendo a <a href="#/perfil/${esc(parentUser.username)}" data-stop>@${esc(parentUser.username)}</a></div>` : ''}
-      ${post.content ? `<div class="post-body">${richText(post.content)}</div>` : ''}
+      ${post.content ? clampText(post.content) : ''}
       ${articleHtml(post)}
       ${mediaHtml(post)}
       ${actionsHtml(post)}
@@ -169,6 +169,36 @@ export function toast(msg) {
   el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+// Toast dos frames: "Adicionado aos itens salvos" + acao "Adicionar a pasta".
+export function toastAction(msg, label, onAction) {
+  const el = document.getElementById('toast');
+  el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act">${esc(label)}</button>`;
+  el.classList.add('show');
+  el.querySelector('.toast-act').onclick = () => { el.classList.remove('show'); onAction(); };
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+}
+// Pastas de salvos (neste aparelho): { nome: [postId] }
+export const folders = () => { try { return JSON.parse(localStorage.getItem('scorp_clean_folders') || '{}'); } catch { return {}; } };
+export function folderSheet(post) {
+  const fs = folders();
+  const names = Object.keys(fs);
+  openSheet(`
+    ${names.map(n => `<button class="sheet-item" data-action="folder-add" data-post="${esc(post.id)}" data-folder="${esc(n)}">${icon('bookmark', 20)} ${esc(n)}<span class="sub">${fs[n].length} item(ns)${fs[n].includes(post.id) ? ' · já está aqui' : ''}</span></button>`).join('')}
+    <form id="folder-form" data-post="${esc(post.id)}" class="folder-form">
+      <input id="folder-name" maxlength="40" placeholder="Nova pasta" autocomplete="off">
+      <button class="btn btn-primary btn-sm" type="submit">Criar</button>
+    </form>
+    <p class="legal">As pastas ficam neste aparelho; o salvo em si fica na sua conta.</p>
+  `, { head: 'Adicionar à pasta' });
+}
+// Texto longo recolhido com "Mostrar mais" (frames), expansivel no lugar.
+export function clampText(text, limit = 320, cls = 'post-body') {
+  const t = String(text || '');
+  if (t.length <= limit) return `<div class="${cls}">${richText(t)}</div>`;
+  return `<div class="${cls} clamp">${richText(t)}</div>
+    <button type="button" class="show-more" data-action="expand-text">Mostrar mais ${icon('chevD', 14)}</button>`;
 }
 
 // ---------- interações reais ----------
@@ -233,5 +263,37 @@ export function postMenu(post, anchor) {
     <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds||[]).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
     <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 20)} Denunciar post</button>`;
   if(anchor) openDropdown(menu,anchor); else openSheet(menu);
+}
+// Sheet Respostas dos frames: post citado em cartao, acoes em linha,
+// Relevante/Mais recentes, respostas reais e campo de responder no rodape.
+export function repliesSheet(post, sort = 'relevante') {
+  const u = userById(post.authorId) || { name: 'Scorp', username: 'scorp' };
+  const muted = (() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch { return []; } })();
+  let replies = S.posts.filter(p => p.replyToId === post.id && !muted.includes(p.authorId));
+  replies = sort === 'recentes'
+    ? replies.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    : replies.sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  openSheet(`<div class="replies-sheet">
+    <div class="quote" style="margin:4px 16px 0">
+      <div style="display:flex;gap:10px;align-items:center">${avatar(u)}
+        <span class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></span>
+        ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
+      </div>
+      ${post.content ? `<div class="post-body" style="margin-top:10px">${richText(post.content)}</div>` : ''}
+      <div class="detail-meta">${fullDate(post.createdAt)}${post.viewsCount ? ` · <b style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
+      ${actionsHtml(post)}
+    </div>
+    <div class="relevant-row">
+      <button type="button" class="sort-btn ${sort === 'relevante' ? 'on' : ''}" data-action="replies-sort" data-post="${esc(post.id)}" data-sort="relevante">Relevante</button>
+      <button type="button" class="sort-btn ${sort === 'recentes' ? 'on' : ''}" data-action="replies-sort" data-post="${esc(post.id)}" data-sort="recentes">Ver comentários</button>
+    </div>
+    <div class="replies-list">${replies.length ? replies.map(r => postHtml(r)).join('')
+      : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}</div>
+    <form class="reply-bar in-sheet" id="sheet-reply-form" data-post="${esc(post.id)}">
+      ${S.me ? avatar(S.me) : ''}
+      <input id="sheet-reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="280" ${S.me ? '' : 'readonly'}>
+      <button class="btn btn-primary btn-sm" type="submit" ${S.me ? '' : 'data-action="go-login"'}>Responder</button>
+    </form>
+  </div>`, { head: 'Respostas' });
 }
 export { loadState };
