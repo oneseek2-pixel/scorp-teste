@@ -6,13 +6,14 @@ import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { roomRow } from './views3.js';
+import { videoPlayerHtml } from './player.js';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
   const isPremium = S.me?.premiumTier === 'premium';
   // Só o que o servidor realmente entrega hoje (premiumTier/verificação).
   const benefits = [
-    'Selo de verificação no perfil e nos posts',
+    'Selo roxo de verificação no perfil e nos posts',
     'Figurinha ao lado do nome',
     'Arco personalizado na foto de perfil',
     '30 dias por código, renovável com outro código',
@@ -20,7 +21,7 @@ export function premiumView() {
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="premium-head">${seal('', 40)}<div class="big-title">Premium</div></div>
+      <div class="premium-head">${seal('purple', 40, 'Premium')}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
       ${isPremium ? 'Sua conta já é Premium.' : 'Ative com um código — a cobrança ainda não está aberta.'}</p>
     </div>
@@ -148,7 +149,7 @@ export function settingsView(page = '') {
       ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
       <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
   }
-  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('', 21) : icon(ic, 21)}
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('purple', 21, 'Premium') : icon(ic, 21)}
     <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     <span class="chev">${icon('chevR', 18)}</span></a>`;
   return `<div class="col">${backBar('Configurações')}
@@ -367,7 +368,9 @@ export function chatView(convId, handle) {
       ${msgs.length ? msgs.map(m => {
         const mine = (m.senderId || m.authorId) === S.me?.id;
         return `<div class="bubble ${mine ? 'me' : ''}">
-          ${m.imageUrl ? `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">` : ''}
+          ${m.imageUrl ? (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl)
+            ? videoPlayerHtml(mediaUrl(m.imageUrl))
+            : `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`) : ''}
           ${m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
           <div class="msg-meta">${timeAgo(m.createdAt)}</div></div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}

@@ -5,11 +5,14 @@ import { mediaUrl } from './api.js';
 import { S, userById, spaceLive, spaceEnded, spaceRole } from './store.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js';
 
 export const roomAvatar = (r, cls = '') => mediaUrl(r.photoUrl)
   ? `<img class="avatar ${cls}" src="${esc(mediaUrl(r.photoUrl))}" alt="">`
   : `<span class="avatar-fallback ${cls}">${esc((r.name || '?').charAt(0))}</span>`;
-export const roomSeal = (r) => r.verified === 'gold' ? seal('gold') : r.verified === 'blue' ? seal('') : '';
+export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa verificada')
+  : r.verified === 'white' ? seal('white', 18, 'Político verificado')
+  : r.verified ? seal('purple', 18, 'Premium verificado') : '';
 
 export function roomRow(r) {
   return `<a class="conv-row" href="#/sala/${esc(r.id)}">${roomAvatar(r)}
@@ -53,11 +56,13 @@ function roomMsgHtml(m, room) {
     .map(([e, v]) => `<button class="react-chip ${v.mine ? 'mine' : ''}" data-action="room-react" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" data-emoji="${esc(e)}">${e} ${v.count}</button>`).join('');
   let inner = '';
   if (m.replyTo) inner += `<div class="quote" style="margin:0 0 6px"><b>${esc(m.replyTo.authorName || '')}</b><div class="muted">${esc(m.replyTo.text || '')}</div></div>`;
-  if (m.imageUrl) inner += `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`;
+  if (m.imageUrl) inner += /\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl)
+    ? videoPlayerHtml(mediaUrl(m.imageUrl))
+    : `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`;
   if (m.attachment) inner += m.kind === 'video'
-    ? `<video class="chat-img" src="${esc(mediaUrl(m.attachment.url))}" controls playsinline></video>`
+    ? videoPlayerHtml(mediaUrl(m.attachment.url))
     : m.kind === 'audio'
-      ? `<audio src="${esc(mediaUrl(m.attachment.url))}" controls></audio>`
+      ? audioPlayerHtml(mediaUrl(m.attachment.url))
       : `<a class="attach" href="${esc(mediaUrl(m.attachment.url))}" target="_blank" rel="noopener">${icon('article', 18)} ${esc(m.attachment.name || 'arquivo')}</a>`;
   if (m.poll) {
     const total = Math.max(1, m.poll.totalVotes || 0);

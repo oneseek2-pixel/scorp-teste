@@ -1,5 +1,6 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
 import { icon, seal } from './icons.js';
+import { videoPlayerHtml } from './player.js';
 import { mediaUrl, api } from './api.js';
 import { S, userById, loadState } from './store.js';
 
@@ -38,12 +39,33 @@ export function avatar(u, cls = '') {
   if (url) return `<img class="avatar ${cls}" src="${esc(url)}" alt="" loading="lazy" data-letter="${letter}" onload="window.__solidBlue&&__solidBlue(this)" onerror="this.outerHTML='<span class=\\'avatar-fallback ${cls}\\'>${letter}</span>'">`;
   return `<span class="avatar-fallback ${cls}">${letter}</span>`;
 }
-export function sealFor(u) {
+// Selos (Ítalo): dourado = empresa, branco = político, roxo = Premium.
+// O servidor hoje só manda verified blue/none + premiumTier; categoria de
+// empresa/político entra pelos campos de tipo quando existirem.
+export function sealKind(u) {
   if (!u) return '';
-  if ((u.username || '').toLowerCase() === 'scorp') return seal('gold');
-  if (u.verified && u.verified !== 'none') return seal('');
-  if (u.premiumTier === 'premium') return seal('');
+  if ((u.username || '').toLowerCase() === 'scorp') return 'gold';
+  const norm = (v) => String(v ?? '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+  const tags = [u.verified, u.accountType, u.category, u.type, u.kind]
+    .map(norm).filter(Boolean);
+  const has = (list) => tags.some(t => list.includes(t));
+  if (u.isCompany || u.company === true || has(['gold', 'dourado', 'company', 'empresa',
+    'empresas', 'business', 'organization', 'organizacao', 'organisation', 'brand',
+    'marca', 'verified_company', 'empresa_verificada'])) return 'gold';
+  if (u.isPolitician || u.politician === true || has(['white', 'branco', 'gray', 'grey',
+    'cinza', 'politician', 'politico', 'politica', 'government', 'governo',
+    'public_official', 'autoridade'])) return 'white';
+  if (u.premiumTier === 'premium' || has(['blue', 'azul', 'purple', 'roxo', 'premium',
+    'verified', 'verificado', 'true']) ||
+    (u.verified && norm(u.verified) !== 'none')) return 'purple';
   return '';
+}
+export const SEAL_LABEL = { gold: 'Empresa verificada', white: 'Político verificado',
+  purple: 'Premium verificado' };
+export function sealFor(u) {
+  const kind = sealKind(u);
+  return kind ? seal(kind, 18, SEAL_LABEL[kind]) : '';
 }
 export const nameHtml = (u) => `${esc(u?.name || u?.username || 'Scorp')}${sealFor(u)}`;
 
@@ -51,7 +73,7 @@ export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
   const item = (m, i) => m.type === 'video'
-    ? `<video src="${esc(mediaUrl(m.url))}" controls playsinline preload="metadata" data-video></video>`
+    ? videoPlayerHtml(mediaUrl(m.url))
     : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
   if (media.length >= 2 && !detail)
     return `<div class="post-media grid2">${media.slice(0, 2).map(item).join('')}</div>`;

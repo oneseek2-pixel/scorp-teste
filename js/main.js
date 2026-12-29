@@ -5,7 +5,7 @@ import { api, setToken, uploadFile } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
-  requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo,
+  requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
@@ -16,6 +16,7 @@ import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
 } from './views3.js';
+import { videoPlayerHtml, bindPlayers } from './player.js';
 
 const app = document.getElementById('app');
 window.__solidBlue=(img,hide=false)=>{try{
@@ -91,6 +92,7 @@ function render({ keepScroll = false } = {}) {
     if (el && el.type !== 'file' && !el.value) el.value = v;
   }
   bindForms();
+  bindPlayers(app);
   if (head === 'curtos') bindShorts();
   if (head === 'notificacoes' && S.me && S.notifications.some(n => !n.read)) {
     api('/api/notifications/read-all', { method: 'POST', body: {} })
@@ -125,7 +127,14 @@ function bindShorts() {
   }, { threshold: 0.6 });
   videos.forEach(v => {
     shortsObserver.observe(v);
-    v.addEventListener('click', () => { v.muted = !v.muted; if (v.paused) v.play().catch(() => {}); });
+    const syncBtn = () => {
+      const b = v.closest('.short')?.querySelector('[data-action="short-play"]');
+      if (b) b.innerHTML = icon(v.paused ? 'playFill' : 'pauseFill', 20);
+    };
+    v.addEventListener('play', syncBtn);
+    v.addEventListener('pause', syncBtn);
+    // Toque no curto: play/pause (som é no botão de mudo, embaixo).
+    v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
     v.addEventListener('timeupdate', () => {
       const sec = v.closest('.short');
       const bar = sec?.querySelector('[data-short-progress]');
@@ -138,7 +147,7 @@ function bindShorts() {
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('', 24) : icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('purple', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
@@ -162,7 +171,7 @@ function drawerHtml() {
 // ---------- trilhos desktop ----------
 function railLeft() {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('', 26) : icon(ic, 26)} ${label}</a>`;
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('purple', 26, 'Premium') : icon(ic, 26)} ${label}</a>`;
   return `<aside class="rail rail-left"><div class="logo logo-row">${logo(38)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
@@ -331,8 +340,8 @@ async function startCall(room, title) {
   closeOverlay();
   document.getElementById('overlay').innerHTML = `<div class="call-screen" role="dialog" aria-label="Reunião">
     <div class="call-head"><h2>${esc(title || 'Reunião')}</h2><p id="call-status">Entrando na reunião…</p></div>
-    <div class="call-videos"><video class="remote" id="call-remote" autoplay playsinline></video>
-      <video class="local" id="call-local" autoplay playsinline muted></video></div>
+    <div class="call-videos"><video class="remote" id="call-remote" autoplay playsinline webkit-playsinline></video>
+      <video class="local" id="call-local" autoplay playsinline webkit-playsinline muted></video></div>
     <div class="call-controls">
       <button class="call-btn" id="call-mic" aria-label="Microfone">${icon('mic', 24)}</button>
       <button class="call-btn" id="call-cam" aria-label="Câmera">${icon('video', 24)}</button>
@@ -419,6 +428,26 @@ function endCall() {
   closeOverlay();
 }
 
+// Curtir: coração rosa estoura (pop + anel + partículas), igual referência.
+// Chamado no clique e de novo após o render, senão a animação morre na troca do DOM.
+function animateLike(btn) {
+  if (!btn) return;
+  btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
+  btn.querySelector('.like-burst')?.remove();
+  const burst = document.createElement('span');
+  burst.className = 'like-burst';
+  burst.setAttribute('aria-hidden', 'true');
+  burst.innerHTML = '<i></i>'.repeat(8);
+  const svg = btn.querySelector('svg');
+  if (svg) {
+    const b = btn.getBoundingClientRect(), s = svg.getBoundingClientRect();
+    burst.style.left = (s.left - b.left + s.width / 2) + 'px';
+    burst.style.top = (s.top - b.top + s.height / 2) + 'px';
+  }
+  btn.appendChild(burst);
+  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 650);
+}
+
 // ---------- ações globais (delegação única) ----------
 document.addEventListener('click', async (e) => {
   const stopEl = e.target.closest('[data-stop]');
@@ -441,16 +470,22 @@ document.addEventListener('click', async (e) => {
         if (S.feedTab === 'seguindo' && !S.me) { location.hash = '#/entrar'; break; }
         render({ keepScroll: true }); break;
       case 'open-post':
-        if (e.target.closest('a,button,video')) break;
+        if (e.target.closest('a,button,video,.vplayer')) break;
         location.hash = '#/post/' + el.dataset.post; break;
       case 'photo': e.stopPropagation(); location.hash = `#/foto/${el.dataset.post}/${el.dataset.idx || 0}`; break;
       case 'reply':
         if (!requireAuth()) break;
         focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
-      case 'like': case 'repost': case 'bookmark':
-        if(a==='like'){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
-        if (post && await interact(post, a)) render({ keepScroll: true });
-        break;
+      case 'like': case 'repost': case 'bookmark': {
+        const liking = a === 'like' && post && !post.likedByMe;
+        if (liking) { el.classList.add('liked'); animateLike(el); }
+        if (post && await interact(post, a)) {
+          render({ keepScroll: true });
+          if (liking && post.likedByMe)
+            document.querySelectorAll(
+              `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(animateLike);
+        }
+        break; }
       case 'share': if (post) shareSheet(post); break;
       case 'post-menu': e.stopPropagation(); if (post) postMenu(post, el); break;
       case 'delete-post':
@@ -544,8 +579,8 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'profile-about': {
         const u = userById(el.dataset.user); if (!u) break;
-        const verified = (u.verified && u.verified !== 'none') || u.premiumTier === 'premium' ||
-          (u.username || '').toLowerCase() === 'scorp';
+        const kind = sealKind(u);
+        const verified = !!kind;
         const seguidores = Object.values(S.followEdges).filter(v => Array.isArray(v) && v.includes(u.id)).length;
         const seguindo = (S.followEdges[u.id] || []).length;
         const prev = Array.isArray(u.usernameHistory) && u.usernameHistory.length
@@ -554,8 +589,11 @@ document.addEventListener('click', async (e) => {
         openSheet(`<div class="about-list">
           <div class="about-head">${avatar(u)}<div><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></div></div>
           ${u.joinedDate ? row('calendar', 'Ingressou na Scorp', esc(u.joinedDate)) : ''}
-          ${row('shield', verified ? 'Conta verificada' : 'Sem selo de verificação',
-            verified ? 'Esta conta tem o selo de verificação.' : 'O selo vem com o Premium.')}
+          ${row('shield', verified ? SEAL_LABEL[kind] : 'Sem selo de verificação',
+            verified ? 'Esta conta tem o selo ' +
+              ({ gold: 'dourado de empresa.', white: 'branco de político.',
+                 purple: 'roxo do Premium.' }[kind])
+              : 'O selo roxo vem com o Premium.')}
           <a class="about-row" href="#/perfil/${esc(u.username)}/seguidores">${icon('users', 20)}<div><b>${fmt(seguidores)} seguidores</b><span class="sub-line">Toque para ver quem segue</span></div></a>
           <a class="about-row" href="#/perfil/${esc(u.username)}/seguindo">${icon('user', 20)}<div><b>${fmt(seguindo)} seguindo</b><span class="sub-line">Toque para ver quem a conta segue</span></div></a>
           ${u.location ? row('pin', 'Localização', esc(u.location)) : ''}
@@ -596,12 +634,12 @@ document.addEventListener('click', async (e) => {
       case 'short-play': {
         const v = el.closest('.short')?.querySelector('video'); if (!v) break;
         if (v.paused) v.play().catch(() => {}); else v.pause();
-        el.innerHTML = icon(v.paused ? 'play' : 'pause', 20);
+        el.innerHTML = icon(v.paused ? 'playFill' : 'pauseFill', 20);
         break; }
       case 'short-mute': {
         const v = el.closest('.short')?.querySelector('video'); if (!v) break;
         v.muted = !v.muted;
-        el.innerHTML = icon(v.muted ? 'volumeX' : 'radio', 20);
+        el.innerHTML = icon(v.muted ? 'volumeX' : 'volume', 20);
         break; }
       case 'short-pip': {
         const v = el.closest('.short')?.querySelector('video'); if (!v) break;
@@ -611,9 +649,17 @@ document.addEventListener('click', async (e) => {
         } catch { toast('Picture in picture não disponível neste aparelho.'); }
         break; }
       case 'short-full': {
-        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
-        try { await (v.requestFullscreen?.() || v.webkitEnterFullscreen?.()); }
-        catch { toast('Tela cheia não disponível neste aparelho.'); }
+        // Tela cheia da seção (controles nossos); nunca o player nativo.
+        const sec = el.closest('.short'); if (!sec) break;
+        if (document.fullscreenElement === sec) await document.exitFullscreen().catch(() => {});
+        else if (sec.classList.contains('vplayer-fs')) {
+          sec.classList.remove('vplayer-fs'); document.body.classList.remove('vp-lock');
+        } else {
+          try {
+            if (!sec.requestFullscreen) throw new Error('sem fullscreen de elemento');
+            await sec.requestFullscreen({ navigationUI: 'hide' });
+          } catch { sec.classList.add('vplayer-fs'); document.body.classList.add('vp-lock'); }
+        }
         break; }
       case 'dm-accept': case 'dm-decline': {
         await api('/api/dm/request-action', { method: 'POST', body: {
@@ -893,9 +939,12 @@ function bindForms() {
     if (prev && composerFile) {
       const url = URL.createObjectURL(composerFile);
       prev.innerHTML = `<div class="preview-media">${composerFile.type.startsWith('video/')
-        ? `<video src="${url}" controls playsinline></video>` : `<img src="${url}" alt="">`}
+        ? videoPlayerHtml(url) : `<img src="${url}" alt="">`}
         <button class="preview-remove" id="composer-remove" aria-label="Remover mídia">${icon('x', 16)}</button></div>`;
+      bindPlayers(prev);
       document.getElementById('composer-remove').onclick = () => {
+        prev.querySelector('video')?.pause();
+        URL.revokeObjectURL(url);
         composerFile = null; fileInput.value = ''; prev.innerHTML = ''; syncComposer();
       };
     }

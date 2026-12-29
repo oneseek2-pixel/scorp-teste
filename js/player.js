@@ -1,0 +1,220 @@
+// Player próprio da Scorp (reutilizável: feed, detalhe, foto/vídeo, chat,
+// prévia do composer). Sem controles nativos: o <video> nunca leva
+// `controls`, toca inline (playsinline) e a tela cheia é do nosso
+// invólucro — no iPhone, onde só o vídeo teria tela cheia nativa, entra
+// a tela cheia própria (fixa), nunca o player do aparelho.
+import { icon } from './icons.js';
+
+const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
+  c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+export const fmtTime = (s) => {
+  s = Math.max(0, Math.floor(Number(s) || 0));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const mm = h ? String(m).padStart(2, '0') : String(m);
+  return (h ? h + ':' : '') + mm + ':' + String(r).padStart(2, '0');
+};
+
+function playerHtml(src, { cls = '', audio = false } = {}) {
+  const media = audio
+    ? `<audio src="${escAttr(src)}" preload="metadata"></audio>`
+    : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
+  return `<div class="vplayer${audio ? ' is-audio' : ''} ${cls}" data-vplayer tabindex="0"
+      aria-label="${audio ? 'Áudio' : 'Vídeo'}">
+    ${media}
+    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="Tocar vídeo">${icon('playFill', 30)}</button>
+    <div class="vp-spin" aria-hidden="true"></div>
+    <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>`}
+    <div class="vp-bar">
+      <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
+      <span class="vp-time">0:00 / 0:00</span>
+      <span class="vp-spacer"></span>
+      <button type="button" class="vp-btn" data-vp="mute" aria-label="Silenciar" aria-pressed="false">${icon('volume', 20)}</button>
+      ${audio ? '' : `<button type="button" class="vp-btn" data-vp="full" aria-label="Tela cheia">${icon('expand', 19)}</button>`}
+    </div>
+    <div class="vp-progress" data-vp="seek" role="slider" tabindex="0"
+      aria-label="Progresso ${audio ? 'do áudio' : 'do vídeo'}"
+      aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+      <span class="vp-fill"></span><span class="vp-knob"></span>
+    </div>
+  </div>`;
+}
+export const videoPlayerHtml = (src, opts) => playerHtml(src, opts);
+export const audioPlayerHtml = (src, opts = {}) => playerHtml(src, { ...opts, audio: true });
+
+function exitPseudoFs(wrap) {
+  wrap.classList.remove('vplayer-fs');
+  document.body.classList.remove('vp-lock');
+  syncFull(wrap);
+}
+function syncFull(wrap) {
+  const on = document.fullscreenElement === wrap || wrap.classList.contains('vplayer-fs');
+  wrap.classList.toggle('is-fs', on);
+  const btn = wrap.querySelector('[data-vp="full"]');
+  if (btn) {
+    btn.innerHTML = icon(on ? 'shrink' : 'expand', 19);
+    btn.setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Tela cheia');
+  }
+}
+async function toggleFull(wrap) {
+  if (document.fullscreenElement === wrap) { await document.exitFullscreen().catch(() => {}); return; }
+  if (wrap.classList.contains('vplayer-fs')) { exitPseudoFs(wrap); return; }
+  try {
+    if (!wrap.requestFullscreen) throw new Error('sem fullscreen de elemento');
+    await wrap.requestFullscreen({ navigationUI: 'hide' });
+  } catch {
+    // iPhone: fullscreen de elemento não existe e o do <video> abriria o
+    // player nativo. Tela cheia própria, com os nossos controles.
+    wrap.classList.add('vplayer-fs');
+    document.body.classList.add('vp-lock');
+  }
+  syncFull(wrap);
+}
+document.addEventListener('fullscreenchange', () =>
+  document.querySelectorAll('[data-vplayer]').forEach(syncFull));
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  document.querySelectorAll('.vplayer-fs').forEach(exitPseudoFs);
+});
+
+function bindOne(wrap) {
+  wrap.dataset.bound = '1';
+  const media = wrap.querySelector('video, audio');
+  if (!media) return;
+  const isAudio = media.tagName === 'AUDIO';
+  const center = wrap.querySelector('.vp-center');
+  const toggles = wrap.querySelectorAll('[data-vp="toggle"]');
+  const barToggle = wrap.querySelector('.vp-bar [data-vp="toggle"]');
+  const muteBtn = wrap.querySelector('[data-vp="mute"]');
+  const timeEl = wrap.querySelector('.vp-time');
+  const progress = wrap.querySelector('.vp-progress');
+  const fill = wrap.querySelector('.vp-fill');
+  const knob = wrap.querySelector('.vp-knob');
+  const errorEl = wrap.querySelector('.vp-error');
+  let hideTimer = 0, raf = 0, seeking = false;
+
+  const showControls = (temp = false) => {
+    wrap.classList.remove('controls-hidden');
+    clearTimeout(hideTimer);
+    if (temp && !media.paused && !seeking)
+      hideTimer = setTimeout(() => {
+        if (!media.paused && !wrap.matches(':hover') && !wrap.contains(document.activeElement))
+          wrap.classList.add('controls-hidden');
+      }, 2600);
+  };
+  const paint = () => {
+    const d = media.duration || 0, t = media.currentTime || 0;
+    const pct = d ? Math.min(100, t / d * 100) : 0;
+    fill.style.width = pct + '%';
+    knob.style.left = `clamp(6px, ${pct}%, calc(100% - 6px))`;
+    timeEl.textContent = fmtTime(t) + ' / ' + fmtTime(d);
+    progress.setAttribute('aria-valuenow', String(Math.round(pct)));
+    progress.setAttribute('aria-valuetext', fmtTime(t) + ' de ' + fmtTime(d));
+  };
+  const syncPlay = () => {
+    const paused = media.paused || media.ended;
+    wrap.classList.toggle('is-paused', paused);
+    wrap.classList.toggle('is-playing', !paused);
+    wrap.classList.toggle('is-ended', !!media.ended);
+    if (barToggle) {
+      barToggle.innerHTML = icon(paused ? 'playFill' : 'pauseFill', 19);
+      barToggle.setAttribute('aria-label', paused ? 'Tocar' : 'Pausar');
+    }
+    if (center) center.setAttribute('aria-label',
+      media.ended ? 'Tocar de novo' : paused ? 'Tocar vídeo' : 'Pausar vídeo');
+    if (paused) { showControls(); cancelAnimationFrame(raf); }
+    else {
+      showControls(true);
+      cancelAnimationFrame(raf);
+      const tick = () => { paint(); if (!media.paused && !media.ended) raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    }
+    paint();
+  };
+  const syncMute = () => {
+    const muted = media.muted || media.volume === 0;
+    muteBtn.innerHTML = icon(muted ? 'volumeX' : 'volume', 20);
+    muteBtn.setAttribute('aria-label', muted ? 'Ativar som' : 'Silenciar');
+    muteBtn.setAttribute('aria-pressed', String(muted));
+  };
+  const toggle = () => {
+    if (media.paused || media.ended) {
+      if (media.ended) media.currentTime = 0;
+      // Um de cada vez: pausa qualquer outro vídeo/áudio da página.
+      document.querySelectorAll('video, audio').forEach(v => { if (v !== media) v.pause(); });
+      media.play().catch(() => syncPlay());
+    } else media.pause();
+  };
+
+  media.addEventListener('play', syncPlay);
+  media.addEventListener('pause', syncPlay);
+  media.addEventListener('ended', syncPlay);
+  media.addEventListener('loadedmetadata', paint);
+  media.addEventListener('durationchange', paint);
+  media.addEventListener('timeupdate', paint);
+  media.addEventListener('volumechange', syncMute);
+  media.addEventListener('waiting', () => { if (!media.paused) wrap.classList.add('is-loading'); });
+  media.addEventListener('playing', () => wrap.classList.remove('is-loading'));
+  media.addEventListener('canplay', () => wrap.classList.remove('is-loading'));
+  media.addEventListener('error', () => {
+    wrap.classList.remove('is-loading');
+    if (errorEl) errorEl.hidden = false;
+  }, true);
+
+  wrap.addEventListener('click', (e) => {
+    e.stopPropagation(); // toque no vídeo nunca abre o post por baixo
+    const btn = e.target.closest('[data-vp]');
+    if (btn?.dataset.vp === 'seek') return; // progresso trata no pointer
+    if (btn?.dataset.vp === 'mute') { media.muted = !media.muted; if (!media.muted && media.volume === 0) media.volume = 1; showControls(true); return; }
+    if (btn?.dataset.vp === 'full') { toggleFull(wrap); showControls(true); return; }
+    if (!isAudio && e.target.closest('.vp-bar') && btn?.dataset.vp !== 'toggle') { showControls(true); return; }
+    toggle();
+  });
+  wrap.addEventListener('contextmenu', (e) => e.preventDefault());
+  wrap.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showControls(true); });
+  wrap.addEventListener('keydown', (e) => {
+    if (e.target.closest('button')) return;
+    if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(); }
+    else if (e.key.toLowerCase() === 'm') { media.muted = !media.muted; }
+    else if (e.key.toLowerCase() === 'f' && !isAudio) toggleFull(wrap);
+  });
+
+  // Barra fina buscável: toque/clique e arrastar.
+  const seekTo = (clientX) => {
+    const r = progress.getBoundingClientRect();
+    if (!r.width || !media.duration) return;
+    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+    media.currentTime = ratio * media.duration;
+    paint();
+  };
+  progress.addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    seeking = true;
+    wrap.classList.add('is-seeking');
+    progress.setPointerCapture?.(e.pointerId);
+    seekTo(e.clientX);
+    showControls();
+  });
+  progress.addEventListener('pointermove', (e) => { if (seeking) seekTo(e.clientX); });
+  const endSeek = () => { seeking = false; wrap.classList.remove('is-seeking'); showControls(true); };
+  progress.addEventListener('pointerup', endSeek);
+  progress.addEventListener('pointercancel', endSeek);
+  progress.addEventListener('keydown', (e) => {
+    if (!media.duration) return;
+    const step = { ArrowRight: 5, ArrowLeft: -5 }[e.key];
+    if (step) { e.preventDefault(); media.currentTime = Math.min(media.duration, Math.max(0, media.currentTime + step)); paint(); }
+    else if (e.key === 'Home') { e.preventDefault(); media.currentTime = 0; paint(); }
+    else if (e.key === 'End') { e.preventDefault(); media.currentTime = media.duration; paint(); }
+  });
+
+  toggles.forEach(b => b.type = 'button');
+  syncPlay();
+  syncMute();
+  paint();
+}
+
+// Liga todos os players ainda não ligados dentro de `root` (rota nova,
+// prévia do composer, chat). Idempotente.
+export function bindPlayers(root = document) {
+  root.querySelectorAll('[data-vplayer]:not([data-bound])').forEach(bindOne);
+}

@@ -4,6 +4,7 @@ import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
+import { videoPlayerHtml } from './player.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -35,7 +36,7 @@ export function feedView() {
     ${topbar(`<div class="topbar-row topbar-row--feed">
       <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
       <span class="logo" aria-label="Scorp">${logo(34, S.ready ? '' : 'logo-pulse')}</span>
-      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('', 26)}</a>`
+      ${me ? `<a class="icon-btn topbar-seal" href="#/premium" aria-label="Premium — selo de verificação">${seal('purple', 26, 'Premium')}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -153,7 +154,7 @@ export function profileView(handle, params) {
       .map((m, i) => ({ p, m, i })).filter(x => mediaUrl(x.m.url)));
     tabBody = items.length ? `<div class="media-grid">${items.map(({ p, m, i }) =>
       m.type === 'video'
-        ? `<video src="${esc(mediaUrl(m.url))}" muted playsinline preload="metadata" data-action="open-post" data-post="${esc(p.id)}"></video>`
+        ? `<button class="media-thumb" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}" aria-label="Abrir vídeo"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="metadata"></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
         : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}">`).join('')}</div>`
       : `<div class="empty"><h2>Sem mídia</h2><p>Fotos e vídeos de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else {
@@ -201,7 +202,7 @@ export function profileView(handle, params) {
       </div>
     </div>
     ${mine && !isPremium ? `<div class="verify-card">
-        <span class="vicon">${seal('green')}</span>
+        <span class="vicon">${seal('purple', 18, 'Premium')}</span>
         <div><h3>Seja premium</h3>
         <p>Obtenha o selo de verificação com o Premium e mostre que sua conta é sua.</p>
         <a class="btn btn-sm" href="#/premium">Seja premium</a></div>
@@ -345,7 +346,7 @@ export function shortsView() {
       <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
         <span class="title">Curtos</span></div>
       <div class="short-controls">
-        <button data-action="short-play" aria-label="Pausar ou tocar">${icon('pause',20)}</button>
+        <button data-action="short-play" aria-label="Pausar ou tocar">${icon('pauseFill',20)}</button>
         <span class="short-time" data-short-time></span>
         <span class="spacer"></span>
         <button data-action="short-mute" aria-label="Som">${icon('volumeX',20)}</button>
@@ -384,7 +385,7 @@ export function photoView(postId, idx) {
         ${avatar(u)}<span><b>${nameHtml(u)}</b><br><span style="color:#a8a8a8">@${esc(u.username)}</span></span></a>
     </div>
     <div class="ph-img">${m.type === 'video'
-      ? `<video src="${esc(mediaUrl(m.url))}" controls playsinline style="max-height:100%;width:100%"></video>`
+      ? videoPlayerHtml(mediaUrl(m.url))
       : `<img src="${esc(mediaUrl(m.url))}" alt="">`}</div>
     ${p.content ? `<div style="padding:12px 16px 0">${richText(p.content)}</div>` : ''}
     <div class="photo-actions">

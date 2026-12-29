@@ -55,6 +55,10 @@ const P = {
   pin2: '<path d="M9 4h6l-1 7 3 3H7l3-3ZM12 14v7"/>',
   smile: '<circle cx="12" cy="12" r="9"/><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01"/>',
   pause: '<path d="M9 5v14M15 5v14"/>',
+  playFill: '<path fill="currentColor" stroke="none" d="M8 5.5v13l11-6.5Z"/>',
+  pauseFill: '<rect x="6" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="5" width="4" height="14" rx="1" fill="currentColor" stroke="none"/>',
+  volume: '<path d="M11 5 6 9H3v6h3l5 4ZM15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9.4 9.4 0 0 1 0 13"/>',
+  shrink: '<path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/>',
   pip: '<rect x="3" y="5" width="18" height="14" rx="2"/><rect x="12" y="12" width="6" height="4" rx="1" fill="currentColor" stroke="none"/>',
   expand: '<path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>',
   arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
@@ -73,6 +77,7 @@ export const loadingLogo = (size = 44) =>
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: medalha ondulada de 12 lobos, simétrica e centrada
-// no viewBox (1.6..22.4 nos dois eixos), cor herdada (branco/preto/dourado/verde).
-export const seal = (cls = '', size = 18) =>
-  `<svg class="seal ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" aria-label="verificado"><path fill="currentColor" d="M12 1.6C12.79 1.6 13.5 2.93 14.37 3.16C15.23 3.39 16.52 2.6 17.2 2.99C17.88 3.39 17.84 4.9 18.47 5.53C19.1 6.16 20.61 6.12 21.01 6.8C21.4 7.48 20.61 8.77 20.84 9.63C21.07 10.5 22.4 11.21 22.4 12C22.4 12.79 21.07 13.5 20.84 14.37C20.61 15.23 21.4 16.52 21.01 17.2C20.61 17.88 19.1 17.84 18.47 18.47C17.84 19.1 17.88 20.61 17.2 21.01C16.52 21.4 15.23 20.61 14.37 20.84C13.5 21.07 12.79 22.4 12 22.4C11.21 22.4 10.5 21.07 9.63 20.84C8.77 20.61 7.48 21.4 6.8 21.01C6.12 20.61 6.16 19.1 5.53 18.47C4.9 17.84 3.39 17.88 2.99 17.2C2.6 16.52 3.39 15.23 3.16 14.37C2.93 13.5 1.6 12.79 1.6 12C1.6 11.21 2.93 10.5 3.16 9.63C3.39 8.77 2.6 7.48 2.99 6.8C3.39 6.12 4.9 6.16 5.53 5.53C6.16 4.9 6.12 3.39 6.8 2.99C7.48 2.6 8.77 3.39 9.63 3.16C10.5 2.93 11.21 1.6 12 1.6Z"/><path d="m8.6 12.4 2.3 2.3 4.6-4.9" fill="none" stroke="var(--bg)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// no viewBox (1.6..22.4 nos dois eixos). Cores: dourado=empresa,
+// branco=político, roxo=Premium (classes .gold/.white/.purple no CSS).
+export const seal = (cls = '', size = 18, label = 'verificado') =>
+  `<svg class="seal ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}"><path fill="currentColor" d="M12 1.6C12.79 1.6 13.5 2.93 14.37 3.16C15.23 3.39 16.52 2.6 17.2 2.99C17.88 3.39 17.84 4.9 18.47 5.53C19.1 6.16 20.61 6.12 21.01 6.8C21.4 7.48 20.61 8.77 20.84 9.63C21.07 10.5 22.4 11.21 22.4 12C22.4 12.79 21.07 13.5 20.84 14.37C20.61 15.23 21.4 16.52 21.01 17.2C20.61 17.88 19.1 17.84 18.47 18.47C17.84 19.1 17.88 20.61 17.2 21.01C16.52 21.4 15.23 20.61 14.37 20.84C13.5 21.07 12.79 22.4 12 22.4C11.21 22.4 10.5 21.07 9.63 20.84C8.77 20.61 7.48 21.4 6.8 21.01C6.12 20.61 6.16 19.1 5.53 18.47C4.9 17.84 3.39 17.88 2.99 17.2C2.6 16.52 3.39 15.23 3.16 14.37C2.93 13.5 1.6 12.79 1.6 12C1.6 11.21 2.93 10.5 3.16 9.63C3.39 8.77 2.6 7.48 2.99 6.8C3.39 6.12 4.9 6.16 5.53 5.53C6.16 4.9 6.12 3.39 6.8 2.99C7.48 2.6 8.77 3.39 9.63 3.16C10.5 2.93 11.21 1.6 12 1.6Z"/><path d="m8.6 12.4 2.3 2.3 4.6-4.9" fill="none" stroke="var(--bg)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
