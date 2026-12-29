@@ -1,6 +1,6 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo } from './icons.js';
+import { icon, logo, premiumLogo } from './icons.js';
 import { api, setToken, uploadFile } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
@@ -137,12 +137,12 @@ function bindShorts() {
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'crown' ? premiumLogo(26) : icon(ic, 24)} ${label}</a>`;
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
       <div class="muted">@${esc(me.username)}</div></div></div>`
-    : `<div class="drawer-user"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
+    : `<div class="drawer-user"><div class="logo logo-row">${logo(34)}<span>Scorp</span></div>
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
@@ -161,8 +161,8 @@ function drawerHtml() {
 // ---------- trilhos desktop ----------
 function railLeft() {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${icon(ic, 26)} ${label}</a>`;
-  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(44)}<span>Scorp</span></div>
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'crown' ? premiumLogo(28) : icon(ic, 26)} ${label}</a>`;
+  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(38)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
     ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
@@ -1281,11 +1281,64 @@ function bindForms() {
   });
 }
 
+// ---------- puxar pra descer pra atualizar (logo pulsa a cor, sem spin) ----------
+const pullEl = document.createElement('div');
+pullEl.className = 'pull-refresh';
+pullEl.setAttribute('aria-hidden', 'true');
+pullEl.innerHTML = logo(30);
+document.body.appendChild(pullEl);
+let pullStartY = null, pullDist = 0, pullBusy = false;
+const PULL_OK = new Set([undefined, 'explorar', 'notificacoes', 'perfil', 'salvos', 'premium', 'configuracoes']);
+function pullEligible() {
+  const { parts } = parseRoute();
+  if (parts[0] === 'mensagens') return !parts[1];
+  return PULL_OK.has(parts[0]);
+}
+function setPull(dist, refreshing = false) {
+  pullDist = dist;
+  const y = refreshing ? 0 : -72 + Math.min(dist, 92);
+  pullEl.style.transform = `translate(-50%, ${y}px)`;
+  pullEl.style.opacity = refreshing || dist > 6 ? '1' : '0';
+  pullEl.querySelector('.logo-mark')?.classList.toggle('logo-pulse', refreshing);
+}
+async function pullRefresh() {
+  if (pullBusy) return;
+  pullBusy = true;
+  document.body.classList.add('refreshing');
+  setPull(92, true);
+  try {
+    await refresh();
+    S.newPosts = 0;
+    render({ keepScroll: true });
+  } catch (e) { toast('Não deu pra atualizar: ' + e.message); }
+  document.body.classList.remove('refreshing');
+  setPull(0);
+  pullBusy = false;
+}
+document.addEventListener('touchstart', (e) => {
+  pullStartY = (!pullBusy && window.scrollY <= 0 && pullEligible() && !overlayOpen()
+    && !e.target.closest('input,textarea,select,video,[contenteditable]'))
+    ? e.touches[0].clientY : null;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  if (pullStartY === null || pullBusy) return;
+  const dy = e.touches[0].clientY - pullStartY;
+  if (dy <= 0 || window.scrollY > 0) { setPull(0); return; }
+  if (dy > 8) e.preventDefault();
+  setPull(dy * 0.55);
+}, { passive: false });
+document.addEventListener('touchend', () => {
+  if (pullStartY === null) return;
+  pullStartY = null;
+  if (pullDist >= 64) pullRefresh(); else setPull(0);
+}, { passive: true });
+document.addEventListener('touchcancel', () => { pullStartY = null; if (!pullBusy) setPull(0); }, { passive: true });
+
 // ---------- boot ----------
 applyTheme();
 window.addEventListener('hashchange', () => render());
 (async () => {
-  render(); // casca imediata (skeleton), sem fantasma de dados antigos
+  render(); // casca imediata (logo pulsando a cor), sem fantasma de dados antigos
   try {
     await refresh();
   } catch (e) {
@@ -1319,4 +1372,4 @@ async function publishDueScheduled() {
   if (due.length) { await loadState(); render({ keepScroll: true }); toast('Post programado publicado.'); }
 }
 // Acesso p/ prova automatizada local (screenshots/testes de clique).
-window.__scorp = { S, render, loadState, loadAds };
+window.__scorp = { S, render, loadState, loadAds, pullRefresh };

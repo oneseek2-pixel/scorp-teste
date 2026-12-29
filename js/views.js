@@ -1,6 +1,6 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js';
+import { icon, seal, logo, loadingLogo, premiumLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
@@ -34,8 +34,8 @@ export function feedView() {
   return `<div class="col">
     ${topbar(`<div class="topbar-row">
       <button data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
-      <span class="spacer"></span><span class="logo" aria-label="Scorp">${logo(40)}</span><span class="spacer"></span>
-      ${me ? `<a class="icon-btn" href="#/premium" aria-label="Premium">${icon('crown', 21)}</a>`
+      <span class="spacer"></span><span class="logo" aria-label="Scorp">${logo(34, S.ready ? '' : 'logo-pulse')}</span><span class="spacer"></span>
+      ${me ? `<a class="icon-btn" href="#/premium" aria-label="Premium">${premiumLogo(23)}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -44,7 +44,7 @@ export function feedView() {
     </nav>`)}
     ${S.newPosts ? `<button class="show-new" data-action="show-new">${icon('arrowUp',14)} Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
     ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>`<a class="live-strip" href="#/space/${esc(sp.id)}"><span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title||'Space')}</b><span class="sub-line">${fmt((sp.participants||[]).length)} participando</span></span>${icon('chevR',18)}</a>`).join('')}
-    ${!S.ready ? '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'
+    ${!S.ready ? loadingLogo(46)
       : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy })).join('')
       : tab === 'seguindo'
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>
@@ -202,9 +202,9 @@ export function profileView(handle, params) {
     </div>
     ${mine && !isPremium ? `<div class="verify-card">
         <span class="vicon">${seal('green')}</span>
-        <div><h3>Você ainda não é verificado</h3>
+        <div><h3>Seja premium</h3>
         <p>Obtenha o selo de verificação com o Premium e mostre que sua conta é sua.</p>
-        <a class="btn btn-sm" href="#/premium">Obter</a></div>
+        <a class="btn btn-sm" href="#/premium">Seja premium</a></div>
       </div>` : ''}
     <nav class="tabs" style="margin-top:14px">
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}

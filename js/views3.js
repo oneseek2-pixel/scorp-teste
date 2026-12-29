@@ -1,6 +1,6 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js';
+import { icon, seal, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, spaceLive, spaceEnded, spaceRole } from './store.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText } from './ui.js';
@@ -89,7 +89,7 @@ export function roomView(id) {
   const d = S.roomCache[id];
   if (!S.me) return `<div class="col">${backBar('Bate-papo')}<div class="empty"><h2>Entre para conversar</h2>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div></div>`;
-  if (!d) return `<div class="col">${backBar('Bate-papo')}<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div></div>`;
+  if (!d) return `<div class="col">${backBar('Bate-papo')}${loadingLogo(44)}</div>`;
   if (d.error) return `<div class="col">${backBar('Bate-papo')}<div class="empty"><h2>Não encontrado</h2><p>${esc(d.error)}</p></div></div>`;
   const r = d.room;
   const canPost = r.joined && (r.kind === 'group' || ['owner', 'admin'].includes(r.role));

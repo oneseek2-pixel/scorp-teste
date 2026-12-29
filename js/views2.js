@@ -1,6 +1,6 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo } from './icons.js';
+import { icon, logo, loadingLogo, premiumLogo } from './icons.js';
 import { S, userById, userByHandle } from './store.js';
 import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
@@ -20,7 +20,7 @@ export function premiumView() {
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="big-title">Premium</div>
+      <div class="premium-head">${premiumLogo(52)}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
       ${isPremium ? 'Sua conta já é Premium.' : 'Ative com um código — a cobrança ainda não está aberta.'}</p>
     </div>
@@ -46,7 +46,7 @@ export function premiumView() {
       <input id="redeem-code" autocomplete="off" autocapitalize="characters" placeholder="Cole seu código"></div>
       <div class="form-error" id="redeem-error"></div>
       <div class="page-pad" style="padding-top:0"><button class="btn btn-primary btn-block" type="submit">
-        ${isPremium ? 'Renovar com código' : 'Obter Premium'}</button></div>
+        ${isPremium ? 'Renovar com código' : 'Seja premium'}</button></div>
     </form>`
     : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para obter</a></div>`}
     <p class="legal">O código vale 30 dias a partir da ativação e só pode ser usado uma vez.
@@ -148,7 +148,7 @@ export function settingsView(page = '') {
       ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
       <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
   }
-  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${icon(ic, 21)}
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'crown' ? premiumLogo(23) : icon(ic, 21)}
     <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     <span class="chev">${icon('chevR', 18)}</span></a>`;
   return `<div class="col">${backBar('Configurações')}
@@ -160,7 +160,7 @@ export function settingsView(page = '') {
     ${item('#/configuracoes/privacidade', 'shield', 'Privacidade e segurança', 'Silenciados, bloqueados, amigos próximos')}
     ${item('#/configuracoes/notificacoes', 'bell', 'Notificações')}
     ${item('#/configuracoes/aparencia', 'moon', 'Aparência', S.theme === 'preto' ? 'Preto' : 'Branco')}
-    ${item('#/premium', 'crown', 'Premium', me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Verificação e recursos extras')}
+    ${item('#/premium', 'crown', 'Premium', me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Seja premium: selo de verificação e recursos extras')}
     ${item('#/empresas', 'megaphone', 'Empresas e anúncios')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}
     ${item('#/spaces', 'radio', 'Spaces')}
@@ -323,7 +323,7 @@ export function messagesView(params = new URLSearchParams()) {
     body = (requests.length ? `<a class="conv-row" href="#/mensagens?aba=solicitacoes">
         <span class="avatar-fallback">${icon('mail', 19)}</span>
         <div class="grow"><b>Solicitações</b><div class="last">${requests.length} aguardando</div></div>${icon('chevR', 18)}</a>` : '')
-      + (S.rooms === null ? '<div class="skeleton"></div>' : '')
+      + (S.rooms === null ? loadingLogo(40) : '')
       + (items.length ? items.map(i => i.html).join('')
         : '<div class="empty"><h2>Sem conversas</h2><p>Comece uma conversa, grupo ou canal no botão acima.</p></div>');
   }

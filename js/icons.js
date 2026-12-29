@@ -21,7 +21,6 @@ const P = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/>',
   users: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-3.5 3.2-5.5 6.5-5.5s6 2 6.5 5.5"/><path d="M16 5a3.5 3.5 0 0 1 0 6.6M18.5 14.9c1.7.8 2.8 2.4 3 5.1"/>',
   settings: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.2a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.9-2.9l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.2a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.9-2.9l.1.1a1.7 1.7 0 0 0 1.9.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.2a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.9 2.9l-.1.1a1.7 1.7 0 0 0-.3 1.9v0a1.7 1.7 0 0 0 1.5 1h.2a2 2 0 1 1 0 4h-.2a1.7 1.7 0 0 0-1.5 1Z"/>',
-  crown: '<path d="m3 8 4.5 4L12 5l4.5 7L21 8l-1.6 10H4.6Z"/><path d="M5 21h14"/>',
   briefcase: '<rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
   megaphone: '<path d="m3 11 18-6v14L3 13v-2Z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
   image: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-4.5-4.5L6 22"/>',
@@ -61,9 +60,17 @@ const P = {
   arrowUp: '<path d="M12 19V5M5 12l7-7 7 7"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
-// Logo Scorp: escorpião minimalista azul original (desenho próprio, sem marca alheia).
-export const logo = (size = 32) =>
-  `<svg class="logo-mark" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="Scorp"><g fill="none" stroke="#1DA1F2" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="26" d="M215 360 175 425 147 455M270 375 245 430 217 458M325 365 320 425 292 452"/><path stroke-width="46" d="M360 315C445 300 470 205 420 130"/><path stroke-width="40" d="M420 130C395 95 355 80 322 94"/><path stroke-width="34" d="M165 300C115 285 85 255 78 215"/><path stroke-width="30" d="M78 215C50 185 48 145 72 118"/><path stroke-width="28" d="M78 215C105 190 112 155 100 125"/><path stroke-width="30" d="M190 335C140 345 105 330 88 300"/><path stroke-width="26" d="M88 300C60 285 45 255 55 228"/><path stroke-width="24" d="M88 300C112 282 120 255 112 232"/></g><ellipse cx="260" cy="320" rx="130" ry="65" fill="#1DA1F2" transform="rotate(-14 260 320)"/><path fill="#1DA1F2" d="M292 118C310 78 338 62 362 78C372 104 356 132 330 138C312 140 298 132 292 118Z"/><circle cx="328" cy="108" r="27" fill="#1DA1F2"/></svg>`;
+// Logo Scorp: S diagonal enviado pelo Ítalo (vermelho original vira branco;
+// no tema Branco, preto pra enxergar — cor via CSS .logo-mark).
+export const LOGO_PATH = 'M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155 224 L159 212 L166 201 L197 172 L206 168 L228 163 L253 149 L336 74 L337 70 L335 66 L320 55 L304 47 L279 39 L252 36 L210 39 L173 48 L135 65 L107 85 L82 109 L68 127 L53 152 L46 168 L38 194 L33 230 L33 253 L40 303 L40 356 L35 385 L25 419 L0 474 L0 480 L2 483 L10 484 L173 338 L306 221 L313 221 L317 224 L319 228 L319 240 L316 270 L305 291 L276 318 L263 324 L246 327 L236 331 L216 344 L148 407 L148 416 L154 422 L172 433 L207 446 L240 450 L265 449 L300 443 L328 433 L355 419 L371 408 L388 393 L414 363 L422 350 L434 326 L444 295 L449 259 L449 232 L447 208 L439 161 L439 138 L447 88 L463 41 L477 11 L477 4 Z';
+export const logo = (size = 32, cls = '') =>
+  `<svg class="logo-mark ${cls}" width="${size}" height="${Math.round(size * 485 / 478)}" viewBox="0 0 478 485" role="img" aria-label="Scorp"><path fill="currentColor" d="${LOGO_PATH}"/></svg>`;
+// Carregamento: a própria logo mudando de cor (pulso), sem girar.
+export const loadingLogo = (size = 44) =>
+  `<div class="loading-logo" role="status" aria-label="Carregando">${logo(size, 'logo-pulse')}</div>`;
+// Logo Premium: coroa preenchida dourada (não é ícone de traço).
+export const premiumLogo = (size = 24) =>
+  `<svg class="premium-logo" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="Premium"><path fill="currentColor" d="M2.6 7.2 7.4 10.6 12 4.4l4.6 6.2 4.8-3.4-1.7 9.3H4.3Z"/><rect x="4.3" y="18.1" width="15.4" height="2.3" rx="1.15" fill="currentColor"/></svg>`;
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: escudo recortado simples, cor herdada (branco/preto/dourado/verde).
