@@ -71,7 +71,8 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .topbar-row--feed{display:grid;grid-template-columns:1fr auto 1fr}
 .topbar-row--feed>:first-child{justify-self:start}
 .topbar-row--feed>:last-child{justify-self:end}
-.logo{font-size:22px;font-weight:800;letter-spacing:-.5px;display:inline-flex;align-items:center}
+.topbar-row--feed>.logo{justify-self:center;align-self:center}
+.logo{font-size:22px;font-weight:800;letter-spacing:-.5px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
 .logo-mark{display:block;flex:none}
 .logo-row{gap:10px}
 .icon-btn{width:36px;height:36px;border-radius:999px;display:inline-flex;align-items:center;

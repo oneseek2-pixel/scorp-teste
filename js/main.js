@@ -231,7 +231,7 @@ function drawerHtml() {
         <a href="#/perfil/${esc(me.username)}/seguindo"><b>${fmt(followingOf(me.id))}</b> <span>Seguindo</span></a>
         <a href="#/perfil/${esc(me.username)}/seguidores"><b>${fmt(followersOf(me.id))}</b> <span>Seguidores</span></a>
       </div></div></div>`
-    : `<div class="drawer-user"><div class="logo logo-row">${logo(34)}<span>Scorp</span></div>
+    : `<div class="drawer-user"><div class="logo logo-row">${logo(36)}<span>Scorp</span></div>
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
@@ -255,7 +255,7 @@ function drawerHtml() {
 function railLeft() {
   const me = S.me;
   const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('purple', 26, 'Premium') : icon(ic, 26)} ${label}</a>`;
-  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(38)}<span>Scorp</span></div>
+  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
     ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
