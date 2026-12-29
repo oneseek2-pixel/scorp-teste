@@ -150,87 +150,8 @@
   '.d58-confirm .d58-btn{width:100%;margin:10px 0 0}' +
   'html.d58-open #fn-fab,html.d58-open .scorp-android-fab,' +
   'html.d58-open [data-testid="scorp-home-fab"],html.d58-open .scorp-guest-web-bar{display:none!important}' +
-  /* ===== SITE WEB (dono 02:07): nao e app nativo dentro do site.
-     PC 3 colunas com trilhos, tablet trilho de icones + centro,
-     celular web barra plana de largura total (sem pill flutuante
-     de app, sem vidro), hover/teclado, modal centrado no PC. */
-  '@media (min-width:1280px){' +
-  H + '.x-shell{display:grid!important;grid-template-columns:275px minmax(0,600px) 350px!important;' +
-  'justify-content:center!important;max-width:1265px!important;margin:0 auto!important;width:100%!important}' +
-  H + '.x-left-nav{display:flex!important;width:275px!important;position:sticky!important;top:0!important;' +
-  'height:100dvh!important;padding:12px 16px 20px!important;background:var(--d58-bg)!important}' +
-  H + '.x-main{width:600px!important;max-width:600px!important;min-width:0!important;' +
-  'border-left:1px solid var(--d58-chip)!important;border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
-  H + '.x-shell:has(.x-main.wide-mode){grid-template-columns:275px minmax(0,950px)!important;max-width:1225px!important}' +
-  H + '.x-main.wide-mode{width:100%!important;max-width:950px!important}' +
-  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:block!important;width:350px!important;margin-left:0!important;' +
-  'max-width:350px!important;position:sticky!important;top:0!important;height:100dvh!important;' +
-  'overflow-y:auto!important;padding:12px 20px 32px!important;background:var(--d58-bg)!important;scrollbar-width:none}' +
-  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock){display:none!important}' +
-  H + ':is(#fn-fab,.scorp-android-fab,[data-testid="scorp-home-fab"]){display:none!important}' +
-  H + '.d58-page{left:max(275px,calc((100vw - 1265px)/2 + 275px))!important;right:max(350px,calc((100vw - 1265px)/2 + 350px))!important}' +
-  H + '.d58-wrap{max-width:600px!important}' +
-  '}' +
-  '@media (min-width:1025px) and (max-width:1279px){' +
-  H + '.x-shell{display:grid!important;grid-template-columns:88px minmax(0,600px) 320px!important;justify-content:center!important;max-width:1008px!important;margin:0 auto!important}' +
-  H + '.x-left-nav{display:flex!important;width:88px!important;position:sticky!important;top:0!important;height:100dvh!important;background:var(--d58-bg)!important}' +
-  H + '.x-main{width:100%!important;max-width:600px!important;border-left:1px solid var(--d58-chip)!important;border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
-  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:block!important;width:320px!important;margin-left:0!important;position:sticky!important;top:0!important;height:100dvh!important;overflow-y:auto!important;padding:12px 16px 32px!important;background:var(--d58-bg)!important;scrollbar-width:none}' +
-  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock,#fn-fab,.scorp-android-fab){display:none!important}' +
-  H + '.d58-page{left:max(88px,calc((100vw - 1008px)/2 + 88px))!important;right:max(320px,calc((100vw - 1008px)/2 + 320px))!important}' +
-  '}' +
-  '@media (min-width:768px) and (max-width:1024px){' +
-  H + '.x-shell{display:grid!important;grid-template-columns:88px minmax(0,640px)!important;' +
-  'justify-content:center!important;max-width:728px!important;margin:0 auto!important}' +
-  H + '.x-left-nav{display:flex!important;width:88px!important;position:sticky!important;top:0!important;height:100dvh!important}' +
-  H + '.x-main{width:100%!important;max-width:640px!important;border-left:1px solid var(--d58-chip)!important;' +
-  'border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
-  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:none!important}' +
-  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock){display:none!important}' +
-  H + '.d58-page{left:max(88px,calc((100vw - 728px)/2 + 88px))!important;right:max(0px,calc((100vw - 728px)/2))!important}' +
-  '}' +
-  '@media (max-width:767px){' +
-  H + '.x-shell{display:block!important}' +
-  H + ':is(.x-left-nav,.x-right-sidebar,.x-right-rail,.x-right-col){display:none!important}' +
-  H + '.x-main{width:100%!important;max-width:100%!important;border:none!important;' +
-  'padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}' +
-  /* barra web plana: encostada, sem flutuar, sem pill, sem vidro */
-  H + '.scorp-mobile-dock-stack{display:flex!important;left:0!important;right:0!important;width:100%!important;' +
-  'bottom:0!important;height:calc(56px + env(safe-area-inset-bottom,0px))!important;' +
-  'border-radius:0!important;border:none!important;border-top:1px solid var(--d58-chip)!important;' +
-  'overflow:visible!important;background:var(--d58-bg)!important;backdrop-filter:none!important;' +
-  '-webkit-backdrop-filter:none!important;box-shadow:none!important;padding:0!important}' +
-  H + '.scorp-mobile-dock-stack .x-mobile-bottom-nav,' +
-  H + '.scorp-mobile-dock-stack .delta-dock{background:var(--d58-bg)!important;height:56px!important;' +
-  'display:flex!important;align-items:stretch!important;padding:0!important;border:none!important;border-radius:0!important}' +
-  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn{flex:1 1 0!important;height:56px!important;' +
-  'margin:0!important;border-radius:0!important;background:transparent!important;' +
-  'display:flex!important;flex-direction:column!important;gap:2px!important;align-items:center!important;justify-content:center!important;' +
-  'font-size:10px!important;color:var(--d58-muted)!important}' +
-  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn.active,' +
-  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn.is-active{background:transparent!important;' +
-  'color:var(--d58-text)!important;box-shadow:inset 0 2px 0 var(--d58-text)!important}' +
-  H + '#fn-fab{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;border-radius:16px!important}' +
-  '}' +
-  /* web: hover, foco, link, rolagem */
-  '@media (hover:hover){' +
-  H + ':is(.x-nav-item,.x-mobile-nav-btn,.d58-row,article.x-post-card):hover{background:var(--d58-chip)!important}' +
-  H + 'a:hover{text-decoration:underline}' +
-  H + 'article.x-post-card:hover{background:var(--d58-chip)!important}' +
-  '}' +
-  H + ':focus-visible{outline:2px solid var(--d58-text)!important;outline-offset:2px!important}' +
-  H + 'a{color:inherit;text-decoration:none}' +
-  H + ':is(.scorp-wizard-seg.active,.scorp-wizard-seg.done,.x-tab.active::after){background:var(--d58-text)!important}' +
-  /* modal centrado no PC/tablet, folha embaixo so no celular */
-  '@media (min-width:768px){' +
-  H + ':is(.x-modal-backdrop,.scorp-options-backdrop,.scorp-sheet-backdrop,.x-reply-sheet-backdrop:not(.is-over-short),.lt-back,.d1837-back,.ca-sheet-wrap)' +
-  '{display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;box-sizing:border-box!important}' +
-  H + ':is(.x-modal,.scorp-options-sheet,.scorp-repost-sheet,.lt-sheet,.d1837-sheet,.x-reply-sheet:not(.scorp-short-comments-sheet))' +
-  '{position:relative!important;inset:auto!important;width:min(560px,92vw)!important;max-width:560px!important;' +
-  'max-height:88dvh!important;margin:0 auto!important;border-radius:24px!important}' +
-  H + '.d58-confirm-back{align-items:center!important;padding:24px!important;box-sizing:border-box!important}' +
-  H + '.d58-confirm{border-radius:24px!important}' +
-  '}';
+  /* Dono 29/12: voltou design de antes do 'site de verdade' (v250): sem barra plana, sem modal centrado forcado, sem grid web forcado. Correcoes posteriores ficam. */ +
+  '';
   document.head.appendChild(css);
   applyPrefs();
 
