@@ -40,6 +40,8 @@ const P = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   zap: '<path d="M13 2 4 14h6l-1 8 9-12h-6Z"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  poll: '<path d="M5 20V10M12 20V4M19 20v-8"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
 };
 export const icon = (name, size = 24) =>

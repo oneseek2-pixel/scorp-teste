@@ -35,7 +35,7 @@ export function richText(text) {
 export function avatar(u, cls = '') {
   const url = u ? mediaUrl(u.avatar) : '';
   const letter = esc((u?.name || u?.username || '?').trim().charAt(0) || '?');
-  if (url) return `<img class="avatar ${cls}" src="${esc(url)}" alt="" loading="lazy" onerror="this.outerHTML='<span class=\\'avatar-fallback ${cls}\\'>${letter}</span>'">`;
+  if (url) return `<img class="avatar ${cls}" src="${esc(url)}" alt="" loading="lazy" data-letter="${letter}" onload="window.__solidBlue&&__solidBlue(this)" onerror="this.outerHTML='<span class=\\'avatar-fallback ${cls}\\'>${letter}</span>'">`;
   return `<span class="avatar-fallback ${cls}">${letter}</span>`;
 }
 export function sealFor(u) {
@@ -52,7 +52,7 @@ export function mediaHtml(post, { detail = false } = {}) {
   if (!media.length) return '';
   const item = (m, i) => m.type === 'video'
     ? `<video src="${esc(mediaUrl(m.url))}" controls playsinline preload="metadata" data-video></video>`
-    : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
+    : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
   if (media.length >= 2 && !detail)
     return `<div class="post-media grid2">${media.slice(0, 2).map(item).join('')}</div>`;
   return `<div class="post-media">${item(media[0], 0)}</div>`;
@@ -81,10 +81,20 @@ export function postHtml(post, { repostedBy = null } = {}) {
       </div>
       ${parentUser ? `<div class="reply-to">Respondendo a <a href="#/perfil/${esc(parentUser.username)}" data-stop>@${esc(parentUser.username)}</a></div>` : ''}
       ${post.content ? `<div class="post-body">${richText(post.content)}</div>` : ''}
+      ${articleHtml(post)}
       ${mediaHtml(post)}
       ${actionsHtml(post)}
     </div>
   </article>`;
+}
+export function articleHtml(post){
+  const c=String(post.content||'');
+  const url=(c.match(/https?:\/\/[^\s]+/)||[])[0];
+  const long=c.length>240;
+  if(!url && !long) return '';
+  const title=long?c.split('\n')[0].slice(0,90):url.replace(/^https?:\/\//,'').split('/')[0];
+  const body=long?c.slice(title.length).trim().slice(0,160):url;
+  return `<div class="article-card"><div class="article-kicker">Artigo</div><div class="article-title">${esc(title)}</div>${body?`<div class="article-body">${esc(body)}</div>`:''}</div>`;
 }
 export const userRow = (u, extra = '') => `
   <div class="user-row">
@@ -114,6 +124,11 @@ export function openModal(inner) {
 }
 export function openDrawer(inner) {
   mount(`<div class="scrim left" data-action="scrim"><nav class="drawer" aria-label="Menu">${inner}</nav></div>`);
+}
+export function openDropdown(inner,anchor){
+  mount(`<div class="scrim plain" data-action="scrim"><div class="dropdown" role="menu">${inner}</div></div>`);
+  const d=overlayEl().querySelector('.dropdown'); const r=anchor?.getBoundingClientRect();
+  if(r&&d){d.style.top=Math.min(r.bottom+6,innerHeight-d.offsetHeight-12)+'px';d.style.right=Math.max(8,innerWidth-r.right)+'px';}
 }
 export function confirmModal({ title, body, actionLabel, danger = false, onConfirm }) {
   openModal(`<h2>${esc(title)}</h2><p>${esc(body)}</p>
@@ -169,22 +184,25 @@ export async function deletePost(post) {
 export function shareSheet(post) {
   const u = userById(post.authorId);
   const url = location.origin + location.pathname + '#/post/' + post.id;
+  const people=S.me?S.users.filter(u=>u.id!==S.me.id):[];
   openSheet(`
+    ${people.length?`<div class="share-search">${icon('search',18)}<input id="share-search" placeholder="Buscar pessoas" autocomplete="off"></div>
+    <div id="share-people">${people.slice(0,8).map(u=>`<button class="sheet-item" data-action="share-dm" data-user="${esc(u.id)}" data-url="${esc(url)}" data-name="${esc((u.name+' '+u.username).toLowerCase())}">${avatar(u)}<span>${esc(u.name)}<span class="sub">@${esc(u.username)}</span></span></button>`).join('')}</div>`:''}
     <button class="sheet-item" data-action="share-copy" data-url="${esc(url)}">${icon('link', 20)} Copiar link</button>
     <button class="sheet-item" data-action="share-native" data-url="${esc(url)}" data-text="${esc(post.content || '')}">${icon('share', 20)} Compartilhar…</button>
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar mensagem para @${esc(u.username)}</a>` : ''}
   `, { head: 'Compartilhar' });
 }
-export function postMenu(post) {
+export function postMenu(post, anchor) {
   const mine = S.me && post.authorId === S.me.id;
   const u = userById(post.authorId);
-  openSheet(`
+  const menu=`
     ${mine ? `<button class="sheet-item danger" data-action="delete-post" data-post="${esc(post.id)}">${icon('trash', 20)} Excluir</button>` : ''}
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u && !mine ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
     <button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('users', 20)} ${(S.followEdges[S.me?.id] || []).includes(u.id) ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>` : ''}
-    <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 20)} Denunciar post</button>
-  `);
+    <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 20)} Denunciar post</button>`;
+  if(anchor) openDropdown(menu,anchor); else openSheet(menu);
 }
 export { loadState };

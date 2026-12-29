@@ -2,6 +2,7 @@
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
 import { icon } from './icons.js';
 import { S, userById, userByHandle } from './store.js';
+import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 
@@ -148,21 +149,25 @@ export function editProfileView() {
     <header class="topbar"><div class="topbar-row">
       <button class="icon-btn" data-action="back" aria-label="Voltar">${icon('x', 20)}</button>
       <span class="page-title">Editar perfil</span><span class="spacer"></span>
+      <button class="icon-btn" id="edit-preview-btn" aria-label="Prévia do perfil">${icon('eye',20)}</button>
       <button class="btn btn-primary btn-sm" id="edit-save">Salvar</button>
     </div></header>
+    <div id="edit-preview" hidden></div>
+    <div class="edit-media">
+      ${mediaUrl(me.banner)?`<img class="edit-banner" id="edit-banner-img" src="${esc(mediaUrl(me.banner))}" alt="">`:'<div class="edit-banner" id="edit-banner-img"></div>'}
+      <label class="cam-btn cam-banner" aria-label="Trocar banner">${icon('camera',18)}<input type="file" id="edit-banner" accept="image/*" hidden></label>
+      <div class="edit-avatar-wrap">${mediaUrl(me.avatar)?`<img class="edit-avatar" id="edit-avatar-img" src="${esc(mediaUrl(me.avatar))}" alt="">`:`<span class="avatar-fallback edit-avatar" id="edit-avatar-img">${esc((me.name||'?').charAt(0))}</span>`}
+      <label class="cam-btn cam-avatar" aria-label="Trocar foto">${icon('camera',16)}<input type="file" id="edit-avatar" accept="image/*" hidden></label></div>
+    </div>
     <form id="edit-form">
       <div class="field"><label for="edit-name">Nome</label>
-        <input id="edit-name" maxlength="80" value="${esc(me.name || '')}"></div>
+        <input id="edit-name" maxlength="80" value="${esc(me.name || '')}"><div class="hint" data-count-for="edit-name"></div></div>
       <div class="field"><label for="edit-bio">Bio</label>
-        <textarea id="edit-bio" maxlength="500">${esc(me.bio || '')}</textarea></div>
+        <textarea id="edit-bio" maxlength="500">${esc(me.bio || '')}</textarea><div class="hint" data-count-for="edit-bio"></div></div>
       <div class="field"><label for="edit-location">Localização</label>
         <input id="edit-location" maxlength="120" value="${esc(me.location || '')}"></div>
       <div class="field"><label for="edit-website">Site</label>
         <input id="edit-website" maxlength="300" value="${esc(me.website || '')}" placeholder="https://…"></div>
-      <div class="field"><label for="edit-avatar">Foto de perfil</label>
-        <input type="file" id="edit-avatar" accept="image/*" style="border:0;padding:0"></div>
-      <div class="field"><label for="edit-banner">Banner</label>
-        <input type="file" id="edit-banner" accept="image/*" style="border:0;padding:0"></div>
       <div class="form-error" id="edit-error"></div>
     </form>
   </div>`;
@@ -211,7 +216,7 @@ export function notificationsView() {
     Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
   return `<div class="col">
     ${backBar('Notificações')}
-    ${!S.me ? `<div class="empty"><h2>Entre para ver</h2><p>Suas notificações aparecem aqui.</p></div>`
+    ${!S.me ? `<div class="empty"><h2>Entre para ver</h2><p>Suas notificações aparecem aqui.</p><p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`
       : list.length ? list.map(n => {
         const actor = userById(n.actorId || n.senderId || n.fromUserId);
         const text = n.text || n.message || n.body || 'interagiu com você';
@@ -234,7 +239,7 @@ export function messagesView() {
   });
   return `<div class="col">
     ${backBar('Mensagens', `<a class="icon-btn" href="#/mensagens/nova" aria-label="Nova mensagem">${icon('compose', 20)}</a>`)}
-    ${!S.me ? `<div class="empty"><h2>Entre para conversar</h2></div>`
+    ${!S.me ? `<div class="empty"><h2>Entre para conversar</h2><p>Suas mensagens aparecem aqui.</p><p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`
       : list.length ? list.map(c => {
         const other = convOther(c);
         const lastMsg = c.messages?.[c.messages.length - 1];

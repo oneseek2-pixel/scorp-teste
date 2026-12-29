@@ -50,10 +50,10 @@ export function feedView() {
         : `<div class="empty"><h2>Sem posts ainda</h2><p>Quando alguém postar, aparece aqui.</p></div>`}
   </div>`;
 }
-export function whoToFollow(limit = 5) {
+export function whoToFollow(limit = 5, title = 'Quem seguir') {
   const candidates = S.users.filter(u => !S.me || (u.id !== S.me.id && !isFollowing(u.id))).slice(0, limit);
   if (!candidates.length) return '';
-  return `<h2 class="section-title">Quem seguir</h2>` +
+  return (title?`<h2 class="section-title">${title}</h2>`:'') +
     candidates.map(u => userRow(u, followBtn(u))).join('');
 }
 
@@ -63,7 +63,7 @@ export function adHtml(ad) {
   const img = mediaUrl(ad.imageUrl);
   return `<div class="ad-wrap">
     <div class="ad-card" data-action="ad-open" data-url="${esc(ad.url || '')}" role="link" tabindex="0">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy">` : ''}
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
       <div class="ad-body"><div class="ad-title">${esc(ad.title)}</div>
       <div class="ad-text">${esc(ad.text)}</div>
       ${ad.advertiser ? `<div class="ad-text">${esc(ad.advertiser)}</div>` : ''}</div>
@@ -84,9 +84,16 @@ export function exploreView(params) {
     const users = S.users.filter(u =>
       (u.name || '').toLowerCase().includes(ql) || (u.username || '').toLowerCase().includes(ql));
     const posts = S.posts.filter(p => (p.content || '').toLowerCase().includes(ql));
-    body = (users.length ? `<h2 class="section-title">Pessoas</h2>` + users.map(u => userRow(u, followBtn(u))).join('') : '') +
-      (posts.length ? `<h2 class="section-title">Posts</h2>` + posts.map(p => postHtml(p)).join('') : '') +
-      (!users.length && !posts.length ? `<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>` : '');
+    const stab=params.get('stab')||'principais';
+    const mediaPosts=posts.filter(p=>(p.media||[]).length);
+    const recent=[...posts].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
+    const tabs=`<nav class="tabs search-tabs">${[['principais','Principais'],['recentes','Mais recentes'],['pessoas','Pessoas'],['midia','Mídia']].map(([id,l])=>`<a class="tab ${stab===id?'active':''}" href="#/explorar?q=${encodeURIComponent(q)}&stab=${id}">${l}</a>`).join('')}</nav>`;
+    body=tabs+(
+      stab==='pessoas' ? (users.length?users.map(u=>userRow(u,followBtn(u))).join(''):`<div class="empty"><h2>Nenhuma pessoa</h2></div>`)
+      : stab==='midia' ? (mediaPosts.length?mediaPosts.map(p=>postHtml(p)).join(''):`<div class="empty"><h2>Sem mídia</h2></div>`)
+      : stab==='recentes' ? (recent.length?recent.map(p=>postHtml(p)).join(''):`<div class="empty"><h2>Sem posts</h2></div>`)
+      : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p)).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
+    );
   } else if (aba === 'assuntos') {
     body = trendsHtml();
   } else {
@@ -189,6 +196,7 @@ export function profileView(handle, params) {
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
+    ${!mine ? `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'') || '<div class="empty"><p>Sem sugestões agora.</p></div>'}` : ''}
   </div>`;
 }
 
@@ -237,7 +245,7 @@ export function composerView(params) {
   return `<div class="col no-bar">
     ${topbar(`<div class="topbar-row">
       <button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
-      <span class="spacer"></span>
+      <span class="spacer"></span><button class="drafts-btn" id="composer-drafts">Rascunhos</button>
       <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : 'Postar'}</button>
     </div>`)}
     ${parent ? `<div style="padding:12px 16px 0" class="muted">Respondendo a <b style="color:var(--fg)">@${esc(parentUser?.username || '')}</b>
@@ -246,10 +254,11 @@ export function composerView(params) {
       ${avatar(S.me)}
       <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : 'O que está acontecendo?'}" maxlength="1000"></textarea>
     </div>
-    <div id="composer-preview"></div>
+    <div id="composer-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
         <input type="file" id="composer-file" accept="image/*,video/*" hidden></label>
+      <button class="icon-btn" id="composer-poll-btn" aria-label="Enquete">${icon('poll',20)}</button>
       <span class="spacer"></span>
       <span class="char-count" id="composer-count">280</span>
     </div>

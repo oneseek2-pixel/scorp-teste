@@ -14,6 +14,14 @@ import {
 } from './views2.js';
 
 const app = document.getElementById('app');
+window.__solidBlue=(img,hide=false)=>{try{
+  const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');
+  x.drawImage(img,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let blue=0,n=0;
+  for(let i=0;i<d.length;i+=4){n++;const[R,G,B]=[d[i],d[i+1],d[i+2]];
+    if(B>120&&B>R+50&&B>G+30)blue++;}
+  if(blue/n>.92){ if(hide)img.closest('.post-media')?.remove();
+    else img.outerHTML=`<span class="avatar-fallback">${img.dataset.letter||'?'}</span>`; }
+}catch{}};
 let focusReply = false;
 let shortsObserver = null;
 
@@ -31,7 +39,7 @@ function dockHtml(active) {
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações', unread)}
     ${item('#/mensagens', 'mail', 'Mensagens')}</nav>
-    <button class="fab" data-action="compose" aria-label="Postar">${icon('feather', 22)}</button>`;
+    ${(!active||active==='explorar')?`<button class="fab" data-action="compose" aria-label="Postar">${icon('feather', 22)}</button>`:''}`;
 }
 function render({ keepScroll = false } = {}) {
   const scrollY = window.scrollY;
@@ -65,7 +73,7 @@ function render({ keepScroll = false } = {}) {
     default: html = feedView();
   }
   // Detalhe e conversa: sem dock/FAB — a barra de responder é o rodapé.
-  const hideDock = NO_DOCK.has(head) || head === 'post' || (head === 'mensagens' && !!arg);
+  const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg);
   app.innerHTML = html + (hideDock ? '' : dockHtml(head));
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
@@ -155,10 +163,11 @@ document.addEventListener('click', async (e) => {
         if (!requireAuth()) break;
         focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
       case 'like': case 'repost': case 'bookmark':
+        if(a==='like'){el.classList.remove('pop');void el.offsetWidth;el.classList.add('pop');}
         if (post && await interact(post, a)) render({ keepScroll: true });
         break;
       case 'share': if (post) shareSheet(post); break;
-      case 'post-menu': e.stopPropagation(); if (post) postMenu(post); break;
+      case 'post-menu': e.stopPropagation(); if (post) postMenu(post, el); break;
       case 'delete-post':
         if (post) confirmModal({
           title: 'Excluir post?', body: 'Isso não pode ser desfeito.',
@@ -180,7 +189,19 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'follow-toggle': {
         const u = userById(el.dataset.user);
-        if (u) { await toggleFollow(u); closeOverlay(); render({ keepScroll: true }); }
+        if(!u) break;
+        const following=(S.followEdges[S.me?.id]||[]).includes(u.id);
+        if(following){ confirmModal({title:`Deixar de seguir @${u.username}?`,body:'Os posts dessa conta saem da sua aba Seguindo.',actionLabel:'Deixar de seguir',danger:true,onConfirm:async()=>{await toggleFollow(u);render({keepScroll:true});}}); }
+        else { await toggleFollow(u); closeOverlay(); render({ keepScroll: true }); }
+        break; }
+      case 'share-dm': {
+        if(!requireAuth()) break;
+        const otherId=el.dataset.user; const url=el.dataset.url;
+        let conv=S.conversations.find(c=>(c.participantIds||[]).includes(otherId)&&(c.participantIds||[]).includes(S.me.id));
+        if(!conv) conv={id:'c_'+Date.now().toString(36),participantIds:[S.me.id,otherId],messages:[],createdAt:new Date().toISOString()};
+        const msg={id:'m_'+Date.now().toString(36),senderId:S.me.id,text:url,createdAt:new Date().toISOString()};
+        await api('/api/sync',{method:'POST',body:{conversations:[{...conv,messages:[...(conv.messages||[]),msg]}]}});
+        closeOverlay(); toast('Enviado por mensagem.'); await loadState();
         break; }
       case 'share-copy':
         await navigator.clipboard.writeText(el.dataset.url).catch(() => {});
@@ -229,6 +250,10 @@ document.addEventListener('click', async (e) => {
     }
   } catch (err) { toast(err.message || 'Algo deu errado.'); }
 });
+document.addEventListener('input',(e)=>{
+  if(e.target.id==='share-search'){const q=e.target.value.toLowerCase();
+    document.querySelectorAll('#share-people [data-name]').forEach(b=>b.style.display=b.dataset.name.includes(q)?'':'none');}
+});
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && overlayOpen()) closeOverlay();
   if (e.key === 'Enter' && e.target.matches?.('.post')) {
@@ -268,7 +293,28 @@ function bindForms() {
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
     if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile) || left < 0;
   };
-  text?.addEventListener('input', syncComposer);
+  const draftKey='scorp_clean_draft';
+  if(text && !text.value) text.value=localStorage.getItem(draftKey)||'';
+  text?.addEventListener('input',()=>{localStorage.setItem(draftKey,text.value);syncComposer();});
+  document.getElementById('composer-drafts')?.addEventListener('click',()=>{
+    const d=localStorage.getItem(draftKey)||'';
+    toast(d?'Rascunho salvo neste aparelho.':'Sem rascunho salvo.');
+    if(d&&text){text.value=d;syncComposer();text.focus();}
+  });
+  let pollOn=false;
+  document.getElementById('composer-poll-btn')?.addEventListener('click',()=>{
+    pollOn=!pollOn; const box=document.getElementById('composer-poll'); if(!box)return;
+    box.innerHTML=pollOn?`<div class="poll-box">
+      <input class="poll-opt" maxlength="40" placeholder="Opção 1"><input class="poll-opt" maxlength="40" placeholder="Opção 2">
+      <button type="button" class="poll-add" id="poll-add">Adicionar opção +</button>
+      <span class="poll-end">Termina em 24 horas</span></div>`:'';
+    document.getElementById('poll-add')?.addEventListener('click',ev=>{
+      const opts=box.querySelectorAll('.poll-opt'); if(opts.length>=4)return;
+      const i=document.createElement('input');i.className='poll-opt';i.maxLength=40;i.placeholder='Opção '+(opts.length+1);
+      ev.target.before(i); if(opts.length+1>=4)ev.target.remove();
+    });
+  });
+  syncComposer();
   fileInput?.addEventListener('change', () => {
     composerFile = fileInput.files?.[0] || null;
     const prev = document.getElementById('composer-preview');
@@ -295,13 +341,15 @@ function bindForms() {
       const replyId = parseRoute().params.get('responder');
       const post = {
         id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-        authorId: S.me.id, content: text.value.trim(), media,
+        authorId: S.me.id, content: (()=>{const opts=[...document.querySelectorAll('.poll-opt')].map(i=>i.value.trim()).filter(Boolean);
+        return text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'');})(), media,
         createdAt: new Date().toISOString(),
         ...(replyId ? { replyToId: replyId } : {}),
         likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
         likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [], viewedByUserIds: [],
       };
       await api('/api/posts', { method: 'POST', body: { posts: [post] } });
+      localStorage.removeItem(draftKey);
       await loadState();
       toast(replyId ? 'Resposta publicada.' : 'Post publicado.');
       location.hash = replyId ? '#/post/' + replyId : '#/post/' + post.id;
@@ -450,6 +498,24 @@ function bindForms() {
     } catch (e2) { err('pw-error', e2.message); }
   });
 
+  document.querySelectorAll('[data-count-for]').forEach(h=>{
+    const input=document.getElementById(h.dataset.countFor); if(!input)return;
+    const upd=()=>h.textContent=input.value.length+' / '+input.maxLength; input.addEventListener('input',upd); upd();
+  });
+  [['edit-avatar','edit-avatar-img'],['edit-banner','edit-banner-img']].forEach(([fid,iid])=>{
+    document.getElementById(fid)?.addEventListener('change',e=>{
+      const f=e.target.files?.[0]; const img=document.getElementById(iid);
+      if(f&&img&&img.tagName==='IMG') img.src=URL.createObjectURL(f);
+    });
+  });
+  document.getElementById('edit-preview-btn')?.addEventListener('click',()=>{
+    const box=document.getElementById('edit-preview'); if(!box)return;
+    const name=document.getElementById('edit-name')?.value||S.me.name;
+    const bio=document.getElementById('edit-bio')?.value||'';
+    box.hidden=!box.hidden;
+    box.innerHTML=`<div class="edit-preview-card"><b>${esc(name)}</b> <span class="muted">@${esc(S.me.username)}</span>
+      ${bio?`<div>${esc(bio)}</div>`:''}<div class="muted small">Prévia — ainda não salvo</div></div>`;
+  });
   const saveEdit = async () => {
     err('edit-error', '');
     try {
