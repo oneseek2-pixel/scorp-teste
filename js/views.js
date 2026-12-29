@@ -1,6 +1,6 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal } from './icons.js';
+import { icon, seal, logo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
@@ -34,7 +34,7 @@ export function feedView() {
   return `<div class="col">
     ${topbar(`<div class="topbar-row">
       <button data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
-      <span class="spacer"></span><span class="logo">Scorp</span><span class="spacer"></span>
+      <span class="spacer"></span><span class="logo" aria-label="Scorp">${logo(40)}</span><span class="spacer"></span>
       ${me ? `<a class="icon-btn" href="#/premium" aria-label="Premium">${icon('crown', 21)}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>

@@ -1,6 +1,6 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon } from './icons.js';
+import { icon, logo } from './icons.js';
 import { S, userById, userByHandle } from './store.js';
 import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
@@ -208,7 +208,7 @@ export function editProfileView() {
 export function authView(params) {
   const mode = params.get('modo') === 'criar' ? 'criar' : 'entrar';
   if (mode === 'entrar') return `<div class="col no-bar"><div class="auth">
-    <div class="logo-big">Scorp</div><h1>Entrar na Scorp</h1><p class="sub">Para maiores de 18 anos.</p>
+    <div class="logo-big">${logo(72)}</div><h1>Entrar na Scorp</h1><p class="sub">Para maiores de 18 anos.</p>
     <form id="login-form">
       <div class="field"><label for="login-id">Usuário ou e-mail</label>
         <input id="login-id" autocomplete="username" autocapitalize="none"></div>
@@ -241,7 +241,7 @@ export function authView(params) {
       <span class="spacer"></span><span class="muted small">Passo ${step} de 6</span><span class="spacer"></span><span style="width:36px"></span>
     </div>
     <div class="steps-bar">${[1,2,3,4,5,6].map(i => `<span class="${i <= step ? 'done' : ''}"></span>`).join('')}</div>
-    <div class="logo-big" style="margin-top:18px">Scorp</div>
+    <div class="logo-big" style="margin-top:18px">${logo(64)}</div>
     <h1>${titles[step - 1]}</h1>
     <form id="register-form" data-step="${step}">${fields[step - 1]}
       <div class="form-error" id="auth-error"></div>

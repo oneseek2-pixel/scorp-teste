@@ -1,6 +1,6 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon } from './icons.js';
+import { icon, logo } from './icons.js';
 import { api, setToken, uploadFile } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
@@ -142,7 +142,7 @@ function drawerHtml() {
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
       <div class="muted">@${esc(me.username)}</div></div></div>`
-    : `<div class="drawer-user"><div class="logo">Scorp</div>
+    : `<div class="drawer-user"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
@@ -162,7 +162,7 @@ function drawerHtml() {
 function railLeft() {
   const me = S.me;
   const item = (href, ic, label) => `<a class="rail-item" href="${href}">${icon(ic, 26)} ${label}</a>`;
-  return `<aside class="rail rail-left"><div class="logo">Scorp</div>
+  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(44)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
     ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
