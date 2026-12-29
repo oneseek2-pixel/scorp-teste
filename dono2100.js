@@ -177,12 +177,146 @@
       (typeof s.fontSize === 'number' && s.fontSize > 16));
   }
 
+  /* ---- QA 21:13: primario branco com texto branco ---- */
+  function rgbOf(v) {
+    var m = /rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/
+      .exec(v || '');
+    if (!m || (m[4] !== undefined && +m[4] < 0.85)) return null;
+    return [+m[1], +m[2], +m[3]];
+  }
+  function fixInvisibleButtons() {
+    document.querySelectorAll('button').forEach(function (b) {
+      var r = b.getBoundingClientRect();
+      if (r.width < 40 || r.height < 28) return;
+      if (!String(b.textContent || '').trim()) return;
+      var cs = getComputedStyle(b);
+      var bg = rgbOf(cs.backgroundColor), fg = rgbOf(cs.color);
+      if (!bg || !fg) return;
+      var lightBg = bg[0] > 235 && bg[1] > 235 && bg[2] > 235;
+      var lightFg = fg[0] > 235 && fg[1] > 235 && fg[2] > 235;
+      var darkBg = bg[0] < 25 && bg[1] < 25 && bg[2] < 25;
+      var darkFg = fg[0] < 25 && fg[1] < 25 && fg[2] < 25;
+      if (lightBg && lightFg) {
+        b.style.setProperty('color', '#0f1419', 'important');
+        b.style.setProperty('-webkit-text-fill-color',
+          '#0f1419', 'important');
+        b.querySelectorAll('*').forEach(function (c) {
+          c.style.setProperty('color', '#0f1419', 'important');
+          c.style.setProperty('-webkit-text-fill-color',
+            '#0f1419', 'important');
+        });
+      } else if (darkBg && darkFg) {
+        b.style.setProperty('color', '#fff', 'important');
+        b.style.setProperty('-webkit-text-fill-color',
+          '#fff', 'important');
+        b.querySelectorAll('*').forEach(function (c) {
+          c.style.setProperty('color', '#fff', 'important');
+          c.style.setProperty('-webkit-text-fill-color',
+            '#fff', 'important');
+        });
+      }
+    });
+  }
+
+  /* ---- QA 21:13: deslogado, Perfil/Configuracoes com gate ---- */
+  function loggedIn() {
+    try { return !!localStorage.getItem('scorp_auth_token_v1'); }
+    catch (e) { return false; }
+  }
+  function openLoginGate() {
+    var els = document.querySelectorAll('button,div,span,a');
+    for (var i = 0; i < els.length; i++) {
+      var t = String(els[i].textContent || '').trim();
+      if (t === 'Entrar / Criar conta' || t === 'Entrar') {
+        var r = els[i].getBoundingClientRect();
+        if (r.height > 0 && r.top >= 0) { els[i].click(); return; }
+      }
+    }
+    location.hash = '#home';
+  }
+  document.addEventListener('click', function (e) {
+    if (loggedIn()) return;
+    var t = e.target, label = '';
+    for (var d = 0; t && d < 5; d++, t = t.parentElement) {
+      label = String(t.textContent || '').trim();
+      if (label === 'Perfil' || label === 'Sua conta' ||
+          label === 'Segurança e criptografia' ||
+          label === 'Afiliados e conta secundária' ||
+          label === 'Verificação e planos') break;
+      label = '';
+    }
+    if (!label) return;
+    /* so itens de navegacao/menu e linhas de Configuracoes */
+    var inNav = e.target.closest &&
+      e.target.closest('nav,aside,[class*="rail"],[class*="drawer"],' +
+        '[class*="sidebar"],[class*="menu"],.delta-set-row,' +
+        '[class*="settings"]');
+    if (!inNav && label === 'Perfil') {
+      var r = e.target.getBoundingClientRect &&
+        e.target.getBoundingClientRect();
+      if (!r || r.left > 320) return;
+    }
+    e.preventDefault();
+    e.stopPropagation();
+    openLoginGate();
+  }, true);
+
+  /* ---- QA 21:13: banner de previa nao cobre o rodape ---- */
+  var guestCss = document.createElement('style');
+  guestCss.textContent =
+    'body:has(.scorp-guest-web-bar) main,' +
+    'body:has(.scorp-guest-web-bar) [class*="feed-column"]' +
+    '{padding-bottom:110px!important}' +
+    /* folhas/popovers do PC contidos na tela, com rolagem */
+    '@media (min-width:1025px){' +
+    'html' + ':not(#_)'.repeat(10) +
+    ' :is(.x-left-more-popover,[class*="more-popover"],' +
+    '[class*="drawer"]){max-height:calc(100dvh - 24px)!important;' +
+    'overflow-y:auto!important}}';
+  document.head.appendChild(guestCss);
+
+  /* ---- login: esqueci minha senha (honesto, sem e-mail) ---- */
+  function addForgotPassword() {
+    var dialogs = document.querySelectorAll(
+      '[role="dialog"],.delta-auth-screen,#scorp-cadastro');
+    dialogs.forEach(function (dlg) {
+      if (dlg.querySelector('.d2100-forgot')) return;
+      var pw = dlg.querySelector('input[type="password"]');
+      if (!pw || !/entrar/i.test(dlg.textContent || '')) return;
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'd2100-forgot';
+      btn.textContent = 'Esqueci minha senha';
+      btn.style.cssText = 'background:none;border:0;cursor:pointer;' +
+        'font:inherit;font-size:14px;font-weight:600;' +
+        'color:inherit;opacity:.75;padding:10px 4px;display:block';
+      btn.addEventListener('click', function () {
+        var note = dlg.querySelector('.d2100-forgot-note');
+        if (!note) {
+          note = document.createElement('p');
+          note.className = 'd2100-forgot-note';
+          note.style.cssText = 'font-size:14px;line-height:1.45;' +
+            'opacity:.8;margin:4px 0 10px';
+          note.textContent = 'Neste ambiente de teste ainda não ' +
+            'há recuperação por e-mail. Se você perdeu a senha, ' +
+            'crie uma conta nova ou fale com o suporte da Scorp.';
+          btn.after(note);
+        }
+      });
+      var anchor = pw.closest('div');
+      if (anchor && anchor.parentNode)
+        anchor.parentNode.insertBefore(btn, anchor.nextSibling);
+    });
+  }
+
   var queued = false;
   function tick() {
     fixExploreTabs();
     opaqueSheets();
     markNotificationsRead();
     applyA11y();
+    fixInvisibleButtons();
+    addForgotPassword();
   }
   function queue() {
     if (queued) return;
