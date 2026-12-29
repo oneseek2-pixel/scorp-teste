@@ -150,28 +150,86 @@
   '.d58-confirm .d58-btn{width:100%;margin:10px 0 0}' +
   'html.d58-open #fn-fab,html.d58-open .scorp-android-fab,' +
   'html.d58-open [data-testid="scorp-home-fab"],html.d58-open .scorp-guest-web-bar{display:none!important}' +
-  /* barra inferior pill flutuante vidro (site) */
+  /* ===== SITE WEB (dono 02:07): nao e app nativo dentro do site.
+     PC 3 colunas com trilhos, tablet trilho de icones + centro,
+     celular web barra plana de largura total (sem pill flutuante
+     de app, sem vidro), hover/teclado, modal centrado no PC. */
+  '@media (min-width:1280px){' +
+  H + '.x-shell{display:grid!important;grid-template-columns:275px minmax(0,600px) 350px!important;' +
+  'justify-content:center!important;max-width:1265px!important;margin:0 auto!important;width:100%!important}' +
+  H + '.x-left-nav{display:flex!important;width:275px!important;position:sticky!important;top:0!important;' +
+  'height:100dvh!important;padding:12px 16px 20px!important;background:var(--d58-bg)!important}' +
+  H + '.x-main{width:600px!important;max-width:600px!important;min-width:0!important;' +
+  'border-left:1px solid var(--d58-chip)!important;border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
+  H + '.x-shell:has(.x-main.wide-mode){grid-template-columns:275px minmax(0,950px)!important;max-width:1225px!important}' +
+  H + '.x-main.wide-mode{width:100%!important;max-width:950px!important}' +
+  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:block!important;width:350px!important;margin-left:0!important;' +
+  'max-width:350px!important;position:sticky!important;top:0!important;height:100dvh!important;' +
+  'overflow-y:auto!important;padding:12px 20px 32px!important;background:var(--d58-bg)!important;scrollbar-width:none}' +
+  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock){display:none!important}' +
+  H + ':is(#fn-fab,.scorp-android-fab,[data-testid="scorp-home-fab"]){display:none!important}' +
+  H + '.d58-page{left:max(275px,calc((100vw - 1265px)/2 + 275px))!important;right:max(350px,calc((100vw - 1265px)/2 + 350px))!important}' +
+  H + '.d58-wrap{max-width:600px!important}' +
+  '}' +
+  '@media (min-width:1025px) and (max-width:1279px){' +
+  H + '.x-shell{display:grid!important;grid-template-columns:88px minmax(0,600px) 320px!important;justify-content:center!important;max-width:1008px!important;margin:0 auto!important}' +
+  H + '.x-left-nav{display:flex!important;width:88px!important;position:sticky!important;top:0!important;height:100dvh!important;background:var(--d58-bg)!important}' +
+  H + '.x-main{width:100%!important;max-width:600px!important;border-left:1px solid var(--d58-chip)!important;border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
+  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:block!important;width:320px!important;margin-left:0!important;position:sticky!important;top:0!important;height:100dvh!important;overflow-y:auto!important;padding:12px 16px 32px!important;background:var(--d58-bg)!important;scrollbar-width:none}' +
+  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock,#fn-fab,.scorp-android-fab){display:none!important}' +
+  H + '.d58-page{left:max(88px,calc((100vw - 1008px)/2 + 88px))!important;right:max(320px,calc((100vw - 1008px)/2 + 320px))!important}' +
+  '}' +
+  '@media (min-width:768px) and (max-width:1024px){' +
+  H + '.x-shell{display:grid!important;grid-template-columns:88px minmax(0,640px)!important;' +
+  'justify-content:center!important;max-width:728px!important;margin:0 auto!important}' +
+  H + '.x-left-nav{display:flex!important;width:88px!important;position:sticky!important;top:0!important;height:100dvh!important}' +
+  H + '.x-main{width:100%!important;max-width:640px!important;border-left:1px solid var(--d58-chip)!important;' +
+  'border-right:1px solid var(--d58-chip)!important;padding-bottom:24px!important}' +
+  H + ':is(.x-right-sidebar,.x-right-rail,.x-right-col){display:none!important}' +
+  H + ':is(.scorp-mobile-dock-stack,.x-mobile-bottom-nav,.delta-dock){display:none!important}' +
+  H + '.d58-page{left:max(88px,calc((100vw - 728px)/2 + 88px))!important;right:max(0px,calc((100vw - 728px)/2))!important}' +
+  '}' +
   '@media (max-width:767px){' +
-  H + '.scorp-mobile-dock-stack{left:12px!important;right:12px!important;width:auto!important;' +
-  'bottom:calc(10px + env(safe-area-inset-bottom,0px))!important;height:64px!important;' +
-  'border-radius:999px!important;border:none!important;overflow:hidden!important;' +
-  'background:rgba(22,24,28,.84)!important;backdrop-filter:blur(20px) saturate(1.4)!important;' +
-  '-webkit-backdrop-filter:blur(20px) saturate(1.4)!important;' +
-  'box-shadow:0 12px 36px rgba(0,0,0,.42)!important;padding:0!important}' +
-  'html[data-theme="light"]' + ':not(#_)'.repeat(24) + ' .scorp-mobile-dock-stack{' +
-  'background:rgba(255,255,255,.86)!important;box-shadow:0 12px 36px rgba(15,20,25,.20)!important}' +
+  H + '.x-shell{display:block!important}' +
+  H + ':is(.x-left-nav,.x-right-sidebar,.x-right-rail,.x-right-col){display:none!important}' +
+  H + '.x-main{width:100%!important;max-width:100%!important;border:none!important;' +
+  'padding-bottom:calc(64px + env(safe-area-inset-bottom,0px))!important}' +
+  /* barra web plana: encostada, sem flutuar, sem pill, sem vidro */
+  H + '.scorp-mobile-dock-stack{display:flex!important;left:0!important;right:0!important;width:100%!important;' +
+  'bottom:0!important;height:calc(56px + env(safe-area-inset-bottom,0px))!important;' +
+  'border-radius:0!important;border:none!important;border-top:1px solid var(--d58-chip)!important;' +
+  'overflow:visible!important;background:var(--d58-bg)!important;backdrop-filter:none!important;' +
+  '-webkit-backdrop-filter:none!important;box-shadow:none!important;padding:0!important}' +
   H + '.scorp-mobile-dock-stack .x-mobile-bottom-nav,' +
-  H + '.scorp-mobile-dock-stack .delta-dock{background:transparent!important;height:64px!important;' +
-  'display:flex!important;align-items:center!important;padding:0 6px!important;border:none!important}' +
-  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn{flex:1 1 0!important;height:50px!important;' +
-  'margin:0 2px!important;border-radius:999px!important;background:transparent!important;' +
-  'display:flex!important;align-items:center!important;justify-content:center!important}' +
+  H + '.scorp-mobile-dock-stack .delta-dock{background:var(--d58-bg)!important;height:56px!important;' +
+  'display:flex!important;align-items:stretch!important;padding:0!important;border:none!important;border-radius:0!important}' +
+  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn{flex:1 1 0!important;height:56px!important;' +
+  'margin:0!important;border-radius:0!important;background:transparent!important;' +
+  'display:flex!important;flex-direction:column!important;gap:2px!important;align-items:center!important;justify-content:center!important;' +
+  'font-size:10px!important;color:var(--d58-muted)!important}' +
   H + '.scorp-mobile-dock-stack .x-mobile-nav-btn.active,' +
-  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn.is-active{' +
-  'background:rgba(127,140,152,.26)!important}' +
-  'html[data-theme="light"]' + ':not(#_)'.repeat(24) +
-  ' .scorp-mobile-dock-stack .x-mobile-nav-btn.active{background:rgba(15,20,25,.08)!important}' +
-  H + '#fn-fab{bottom:calc(90px + env(safe-area-inset-bottom,0px))!important}' +
+  H + '.scorp-mobile-dock-stack .x-mobile-nav-btn.is-active{background:transparent!important;' +
+  'color:var(--d58-text)!important;box-shadow:inset 0 2px 0 var(--d58-text)!important}' +
+  H + '#fn-fab{bottom:calc(72px + env(safe-area-inset-bottom,0px))!important;border-radius:16px!important}' +
+  '}' +
+  /* web: hover, foco, link, rolagem */
+  '@media (hover:hover){' +
+  H + ':is(.x-nav-item,.x-mobile-nav-btn,.d58-row,article.x-post-card):hover{background:var(--d58-chip)!important}' +
+  H + 'a:hover{text-decoration:underline}' +
+  H + 'article.x-post-card:hover{background:var(--d58-chip)!important}' +
+  '}' +
+  H + ':focus-visible{outline:2px solid var(--d58-text)!important;outline-offset:2px!important}' +
+  H + 'a{color:inherit;text-decoration:none}' +
+  H + ':is(.scorp-wizard-seg.active,.scorp-wizard-seg.done,.x-tab.active::after){background:var(--d58-text)!important}' +
+  /* modal centrado no PC/tablet, folha embaixo so no celular */
+  '@media (min-width:768px){' +
+  H + ':is(.x-modal-backdrop,.scorp-options-backdrop,.scorp-sheet-backdrop,.x-reply-sheet-backdrop:not(.is-over-short),.lt-back,.d1837-back,.ca-sheet-wrap)' +
+  '{display:flex!important;align-items:center!important;justify-content:center!important;padding:24px!important;box-sizing:border-box!important}' +
+  H + ':is(.x-modal,.scorp-options-sheet,.scorp-repost-sheet,.lt-sheet,.d1837-sheet,.x-reply-sheet:not(.scorp-short-comments-sheet))' +
+  '{position:relative!important;inset:auto!important;width:min(560px,92vw)!important;max-width:560px!important;' +
+  'max-height:88dvh!important;margin:0 auto!important;border-radius:24px!important}' +
+  H + '.d58-confirm-back{align-items:center!important;padding:24px!important;box-sizing:border-box!important}' +
+  H + '.d58-confirm{border-radius:24px!important}' +
   '}';
   document.head.appendChild(css);
   applyPrefs();
@@ -224,9 +282,7 @@
       'poster="./assets/d58/' + name + '.webp" data-d58-video="./assets/d58/' + name + '.mp4" ' +
       'aria-label="' + esc(label) + '"></video>' +
       '<button type="button" class="d58-hero-play" data-d58-play aria-label="Reproduzir ilustração animada">' +
-      ico(I.play, 20) + '</button></div>' +
-      '<p class="d58-hero-cap">Ilustração animada original da Scorp. Toque para reproduzir; ' +
-      'no modo economia de dados ela não carrega sozinha.</p>';
+      ico(I.play, 20) + '</button></div>';
   }
   function row(icon, label, sub, attrs) {
     return '<button type="button" class="d58-row" ' + (attrs || '') + '>' + ico(icon) +
@@ -338,6 +394,7 @@
       section('Criador') +
       row(I.chart, 'Estúdio do Criador', 'programas recompensas análises', 'data-d58-go="#para-criadores"') +
       row(I.wallet, 'Carteira', 'saldo em R$ e extratos', 'data-d58-go="#carteira"') +
+      row(I.shield, 'Verificação', 'selo azul, dourado e cinza', 'data-d58-go="#settings/verification"') +
       note('Tudo nesta página é página de verdade: cada item abre sua tela, sem modal de opções por cima.');
   }
 
@@ -549,9 +606,7 @@
     var prem = isPremium(u);
     return hero('premium', 'Ilustração original Scorp do Premium') +
       '<h2 class="d58-h">Scorp Premium ' + verifiedSvg(24) + '</h2>' +
-      '<p class="d58-lead">Publique, monetize e apareça com selo azul. O Premium não se compra ' +
-      'com dinheiro: ativa com código de acesso de 1 mês ou pela fila gratuita de 30 dias. ' +
-      'Nenhuma cobrança real, nenhum cartão.</p>' +
+       '<p class="d58-lead">Selo azul, monetização e exclusivo de assinantes. Código de 1 mês ou fila gratuita — sem cartão.</p>' +
       (prem ? '<div class="d58-card"><h3>Premium ativo nesta conta</h3><p>Selo, monetização e ' +
         'exclusivo de assinantes liberados' +
         (u.premiumExpiresAt ? ' até ' + esc(new Date(u.premiumExpiresAt).toLocaleDateString('pt-BR')) : '') + '.</p></div>'
@@ -568,8 +623,7 @@
           '<button type="button" class="d58-btn d58-btn-primary" data-d58-action="redeem">Ativar com código</button>' +
           '<button type="button" class="d58-btn d58-btn-ghost" data-d58-action="waitlist">Entrar na fila gratuita</button>'
         : u ? '' : '<button type="button" class="d58-btn d58-btn-primary" data-d58-go="#home">Entrar para ativar</button>') +
-      toastEl() +
-      note('Código é de uso único e validado no servidor: ativou, acabou. A fila libera em levas, sem cartão.');
+      toastEl() + note('Código de uso único, validado no servidor.');
   }
 
   /* ---------- Estudio do Criador + Analises ---------- */
@@ -586,8 +640,7 @@
     var w = walletBalance(u);
     return hero('criador', 'Ilustração original Scorp do Estúdio do Criador') +
       '<h2 class="d58-h">Estúdio do Criador</h2>' +
-      '<p class="d58-lead">Programas, recompensas, assinaturas, ferramentas e análises num lugar só. ' +
-      'A meta continua: cerca de 20 criadores pequenos postando conteúdo real todo dia.</p>' +
+       '<p class="d58-lead">Recompensas, carteira e análises dos seus posts.</p>' +
       '<div class="d58-stats">' +
       '<div class="d58-stat"><b data-d58-stat="posts">–</b><span>Posts</span></div>' +
       '<div class="d58-stat"><b data-d58-stat="likes">–</b><span>Curtidas</span></div>' +
@@ -598,23 +651,14 @@
       row(I.heart, 'Gorjetas', 'Recebidas e enviadas, registradas no servidor', 'data-d58-action="tips"') +
       section('Assinaturas') +
       row(I.users, 'Exclusivo para assinantes', isPremium(u) ? 'Liberado: poste só para assinantes' : 'Recurso Premium', 'data-d58-go="#premium"') +
-      note('Assinatura paga de fã ainda não tem cobrança real: nada de Pix fingido. ' +
-        'O exclusivo de assinantes já filtra no servidor para quem tem Premium.') +
+      note('Sem cobrança real ainda — nada de Pix fingido.') +
       section('Ferramentas') +
       row(I.book, 'Artigos', 'Textos longos com capa', 'data-d58-go="#articles"') +
       row(I.play, 'Vídeos curtos', 'Seu formato principal na Scorp', 'data-d58-go="#shorts"') +
       row(I.mic, 'Espaços ao vivo', 'Áudio ao vivo com a comunidade', 'data-d58-go="#spaces"') +
       row(I.users, 'Afiliados', 'Conta vinculada ao lado do seu selo, só com consentimento', 'data-d58-go="#affiliates"') +
       section('Análises') +
-      hero('analises', 'Ilustração original Scorp de análises') +
       row(I.chart, 'Análises avançadas', 'Números post a post, sem inventar visualização', 'data-d58-go="#analytics"') +
-      section('Academia') +
-      '<div class="d58-card"><h3>Poste todo dia, conteúdo seu</h3><p>Foto ou vídeo seu, texto seu. ' +
-      'Cópia, spam e repetição são rejeitados na revisão e não creditam.</p></div>' +
-      '<div class="d58-card"><h3>Vídeo curto primeiro</h3><p>Comece pelo gancho nos 2 primeiros segundos, ' +
-      'legenda grande e um assunto por vídeo. Constância vence um post perfeito por mês.</p></div>' +
-      '<div class="d58-card"><h3>Responda quem comenta</h3><p>Criador pequeno cresce conversando: ' +
-      'responda comentários no mesmo dia e poste no horário em que seu público está acordado.</p></div>' +
       section('Apoio') +
       row(I.help, 'Ajuda e suporte', 'Dúvidas, conta e segurança', 'data-d58-go="#ajuda"') +
       toastEl();
@@ -1061,6 +1105,86 @@
       location.reload();
     }
   }
+
+  /* ---------- web extras: fullscreen, selo, teclado, inserir ---------- */
+  var webCss = document.createElement('style'); webCss.id = 'd58-web-extras';
+  webCss.textContent =
+    '.d58-fs-btn{position:absolute;top:14px;right:64px;z-index:30;width:42px;height:42px;border:none;border-radius:50%;' +
+    'background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}' +
+    '.scorp-shorts-overlay video,.x-lightbox video{object-fit:contain!important}' +
+    '.scorp-short-comments-sheet,.x-reply-sheet{background:var(--d58-surface)!important;color:var(--d58-text)!important}' +
+    '.sp-chat-page,.ls-chat-list{background:var(--d58-bg)!important;color:var(--d58-text)!important}' +
+    '.d58-sheet-back{position:fixed;inset:0;z-index:2147482100;background:rgba(0,0,0,.42);display:flex;align-items:flex-end;justify-content:center}' +
+    '.d58-sheet{background:var(--d58-surface);color:var(--d58-text);width:100%;max-width:560px;max-height:88dvh;overflow:auto;' +
+    'border-radius:24px 24px 0 0;padding:22px 20px calc(20px + env(safe-area-inset-bottom,0px));box-sizing:border-box}' +
+    '@media(min-width:768px){.d58-sheet-back{align-items:center;padding:24px}.d58-sheet{border-radius:24px}}' +
+    '.d58-sheet h3{margin:0 0 8px;font-size:20px}.d58-sheet p{color:var(--d58-muted);line-height:1.55}' +
+    '.d58-sheet code{display:block;white-space:pre-wrap;word-break:break-all;background:var(--d58-bg);border-radius:14px;padding:14px;font-size:12px;margin:12px 0}';
+  document.head.appendChild(webCss);
+  function ownSheet(html) {
+    document.querySelectorAll('.d58-sheet-back').forEach(function (e) { e.remove(); });
+    var back = document.createElement('div'); back.className = 'd58-sheet-back';
+    back.innerHTML = '<div class="d58-sheet" role="dialog" aria-modal="true">' + html + '</div>';
+    back.addEventListener('click', function (e) { if (e.target === back) back.remove(); });
+    document.body.appendChild(back);
+    var f = back.querySelector('button'); if (f) f.focus({ preventScroll: true });
+    return back;
+  }
+  var fsBtn = document.createElement('button'); fsBtn.type = 'button'; fsBtn.className = 'd58-fs-btn';
+  fsBtn.setAttribute('aria-label', 'Tela cheia'); fsBtn.title = 'Tela cheia';
+  fsBtn.style.cssText = 'position:fixed;top:14px;right:64px;z-index:2147482001;display:none';
+  fsBtn.innerHTML = ico('<path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"/>', 20);
+  fsBtn.addEventListener('click', function () {
+    var ov = document.querySelector('.scorp-shorts-overlay,.x-lightbox');
+    var v = ov && ov.querySelector('video');
+    if (document.fullscreenElement) { document.exitFullscreen().catch(function () {}); return; }
+    if (ov && ov.requestFullscreen) ov.requestFullscreen().catch(function () {
+      if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen(); });
+    else if (v && v.webkitEnterFullscreen) v.webkitEnterFullscreen();
+  });
+  document.body.appendChild(fsBtn);
+  setInterval(function () {
+    var ov = document.querySelector('.scorp-shorts-overlay,.x-lightbox');
+    fsBtn.style.display = (ov && ov.querySelector('video')) ? 'flex' : 'none';
+  }, 800);
+  var lastCard = null;
+  document.addEventListener('click', function (e) {
+    var card = e.target.closest && e.target.closest('article.x-post-card');
+    if (card) lastCard = card;
+    var badge = e.target.closest && e.target.closest('.x-verified-icon,[data-verified]');
+    if (badge && !badge.closest('button,a') && badge.closest('.x-profile-header,.x-profile-info,[class*="profile"]')) {
+      var kind = badge.getAttribute('data-verified') || '';
+      var txt = kind === 'gold' ? 'Selo dourado: time ou empresa oficial da Scorp.'
+        : kind === 'gray' ? 'Selo cinza: conta oficial verificada.'
+        : kind === 'purple' ? 'Selo roxo: humano real, concessão manual.'
+        : 'Selo azul: assinante Premium.';
+      var back = ownSheet('<h3>Verificação</h3><p>' + txt + '</p>' +
+        '<button type="button" class="d58-btn d58-btn-primary" data-d58-badge-go>Ver verificação</button>' +
+        '<button type="button" class="d58-btn d58-btn-ghost" data-d58-badge-close>Fechar</button>');
+      back.querySelector('[data-d58-badge-go]').addEventListener('click', function () {
+        back.remove(); location.hash = '#settings/verification'; });
+      back.querySelector('[data-d58-badge-close]').addEventListener('click', function () { back.remove(); });
+      e.stopPropagation(); return;
+    }
+  }, true);
+  document.addEventListener('keydown', function (e) {
+    var t = e.target, typing = t && (/INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable);
+    if (e.key === 'Escape') {
+      document.querySelectorAll('.d58-sheet-back').forEach(function (el) { el.remove(); });
+      if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+      return;
+    }
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/') {
+      var search = document.querySelector('input[type="search"],input[placeholder*="Buscar"],input[placeholder*="Pesquisar"]');
+      if (search) { e.preventDefault(); search.focus(); }
+      else location.hash = '#explore';
+    } else if (e.key === 'n') {
+      var cta = document.querySelector('.x-left-nav .x-post-cta,#fn-fab,.scorp-android-fab,[data-testid="scorp-home-fab"]');
+      if (cta) cta.click();
+    }
+  });
+
 
   sync();
 })();

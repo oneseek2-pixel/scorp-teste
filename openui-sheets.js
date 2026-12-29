@@ -347,8 +347,8 @@
     'color:var(--ou-text)!important;' +
     '-webkit-text-fill-color:var(--ou-text)!important}' +
     H + '.scorp-short-more-pill.is-active{' +
-    'background:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important}' +
+    'background:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important}' +
 
     /* ===== COMPARTILHAR / AUDIENCIA / MEU TIME / LOGO ===== */
     H + '.x-modal{width:100%!important;' +
@@ -394,7 +394,7 @@
     '!important}' +
     H + ':is(.d1837-opt.on .d1837-check,.lt-opt.on .lt-check){' +
     'background:var(--ou-primary)!important;' +
-    'border-color:var(--ou-primary)!important;color:#fff!important}' +
+    'border-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important}' +
     H + '.d432-fan-modal input{background:var(--ou-input)!important;' +
     'color:var(--ou-text)!important;' +
     '-webkit-text-fill-color:var(--ou-text)!important;' +

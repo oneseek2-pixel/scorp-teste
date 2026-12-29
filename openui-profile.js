@@ -448,7 +448,7 @@
     H + '.d31-write :is(input,textarea):focus{' +
     'box-shadow:var(--ou-focus)!important}' +
     H + '.d31-write button{background:var(--ou-primary)!important;' +
-    'color:#fff!important;border:none!important;' +
+    'color:var(--ou-on-primary)!important;border:none!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
     'min-height:44px!important;padding:0 18px!important;' +
     'font-weight:700!important;cursor:pointer!important}' +

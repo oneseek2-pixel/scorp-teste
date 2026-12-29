@@ -30,7 +30,7 @@
     '--ou-radius-pill:999px;' +
     '--ou-text-sm:13px;--ou-text-md:15px;--ou-text-lg:17px;' +
     '--ou-text-xl:20px;--ou-leading:1.35;' +
-    '--ou-primary:#1d9bf0;--ou-primary-press:#1a8cd8;' +
+    '--ou-primary:#fff;--ou-primary-press:#d7dbdc;--ou-on-primary:#000;' +
     '--ou-danger:#f4212e;--ou-danger-press:#d91a26;' +
     '--ou-secondary:#d7dbdc;--ou-secondary-text:#0f1419;' +
     '--ou-shadow:0 8px 28px rgba(0,0,0,.28);' +
@@ -54,7 +54,7 @@
     '--ou-text:#0f1419;--ou-muted:#536471;' +
     '--ou-border:rgba(15,20,25,.12);' +
     '--ou-chip:#eff3f4;--ou-ghost-hover:rgba(15,20,25,.06);' +
-    '--ou-track:rgba(15,20,25,.28);' +
+    '--ou-primary:#000;--ou-primary-press:#272c30;--ou-on-primary:#fff;--ou-track:rgba(15,20,25,.28);' +
     '--ou-shadow:0 8px 28px rgba(15,20,25,.16)}' +
 
     /* ===== UTILITARIOS p/ fatias seguintes ===== */
@@ -67,7 +67,7 @@
     'transition:background var(--ou-motion),' +
     'color var(--ou-motion),transform var(--ou-motion)}' +
     '.ou-btn:active{transform:scale(.98)}' +
-    '.ou-btn-primary{background:var(--ou-primary);color:#fff}' +
+    '.ou-btn-primary{background:var(--ou-primary);color:var(--ou-on-primary)}' +
     '.ou-btn-secondary{background:var(--ou-secondary);' +
     'color:var(--ou-secondary-text)}' +
     '.ou-btn-ghost{background:transparent;color:var(--ou-text)}' +
@@ -82,7 +82,7 @@
     'transition:background var(--ou-motion),' +
     'color var(--ou-motion)}' +
     '.ou-chip.is-on,.ou-chip[aria-pressed="true"]{' +
-    'background:var(--ou-primary);color:#fff}' +
+    'background:var(--ou-primary);color:var(--ou-on-primary)}' +
     '.ou-input{width:100%;box-sizing:border-box;min-height:48px;' +
     'padding:var(--ou-space-3) var(--ou-space-4);border:none;' +
     'border-radius:var(--ou-radius-md);' +
@@ -103,7 +103,7 @@
     '.d432-fan-row button.primary):not(:disabled){' +
     'background:var(--ou-primary)!important;' +
     'background-color:var(--ou-primary)!important;' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important;' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important;' +
     'border:none!important;font-weight:700!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
     'transition:background var(--ou-motion),' +
@@ -113,7 +113,7 @@
     'background:var(--ou-primary-press)!important;' +
     'transform:scale(.98)!important}' +
     H + ':is(.x-btn-primary,.fn-blue-btn) :is(span,svg){' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     H + ':is(.x-btn-outline,.x-btn-inverse,.sds-btn-outline,' +
     '.sds-btn-secondary,.delta-btn-outline,.fn-gray-btn,' +
     '.scorp-welcome-btn-secondary,.scorp-welcome-login-btn,' +
@@ -160,7 +160,7 @@
     H + ':is(.scorp-btn-danger-mono,.ou-btn-danger){' +
     'background:var(--ou-danger)!important;' +
     'background-color:var(--ou-danger)!important;' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important;' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important;' +
     'border:none!important;border-radius:var(--ou-radius-pill)!important;' +
     'font-weight:800!important;min-height:48px!important}' +
     H + '.scorp-btn-danger-mono:active{' +
@@ -199,11 +199,11 @@
     '.ca-tab:is(.is-active,.active)){' +
     'background:var(--ou-primary)!important;' +
     'background-color:var(--ou-primary)!important;' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     H + ':is(.scorp-short-more-pill.is-active,' +
     '.scorp-theme-seg-btn.active,.fn-emp-toggle button.is-active)' +
     ' :is(span,svg){color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important}' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     /* Personalizar nao selecionado continua cinza leve/escuro
        (regra 2c); o chip generico acima nao o alcanca porque
        .fn-pers-opt ficou fora da lista de repouso. */

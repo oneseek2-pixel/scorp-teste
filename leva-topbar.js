@@ -143,7 +143,7 @@
     '.lt-who-card b{display:block;margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.lt-who-card small{opacity:.6;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.lt-who-card p{opacity:.72;font-size:13px;line-height:1.4;min-height:36px;margin:8px 0}' +
-    '.lt-who-card button{border:none;background:#1d9bf0;color:#fff;font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;cursor:pointer}' +
+    '.lt-who-card button{border:1px solid rgba(127,140,152,.5);background:#fff;color:#000;font:inherit;font-weight:700;padding:8px 22px;border-radius:999px;cursor:pointer}' +
     '.lt-who-card button.on{background:rgba(127,127,127,.25);color:inherit}' +
     '.lt-who-card [data-lt-profile]{cursor:pointer}' +
     '.lt-ads-badge{font-size:11px;opacity:.55;border:1px solid rgba(127,127,127,.4);border-radius:6px;padding:1px 5px;margin-left:7px;vertical-align:2px}' +
@@ -650,7 +650,7 @@
       return u && u.username && u.username !== me.username &&
         /^u_[0-9a-f]{16}$/.test(u.id || '') &&
         !/prova|auditoria|qa_|teste|cloudflare/i.test(u.username+' '+(u.name||''));
-    }).slice(0, 8);
+    });
     if (!users.length) return;
     var followingSet = {};
     try {
@@ -670,6 +670,8 @@
       return !!(Array.isArray(u.followers) && me.id &&
         u.followers.indexOf(me.id) >= 0);
     }
+    users = users.filter(function (u) { return !jaSegue(u); }).slice(0, 8);
+    if (!users.length) return;
     var sec = document.createElement('section');
     sec.className = 'lt-who';
     sec.innerHTML = '<h2>Quem seguir</h2><div class="lt-who-row">' +
@@ -680,10 +682,10 @@
           '" src="' + esc(u.avatar ||
             './assets/default_avatar.svg') + '" alt="">' +
           '<b data-lt-profile="' + esc(u.username) + '">' +
-          esc(u.name || u.username) + '</b>' +
+          esc(u.name || u.username) + (u.verified ? ' <span aria-label="Verificado" title="Verificado" style="color:' + (u.verified==='gold'?'#e2b719':u.verified==='gray'?'#829aab':'#1d9bf0') + '">✓</span>' : '') + '</b>' +
           '<small data-lt-profile="' + esc(u.username) +
           '">@' + esc(u.username) + '</small>' +
-          '<p>' + esc(String(u.bio || '').slice(0, 70)) + '</p>' +
+          '<p>' + esc(String(u.bio || 'Novo na Scorp').slice(0, 70)) + '</p>' +
           '<button type="button" data-lt-follow="' +
           esc(u.username) + '"' + (on ? ' class="on"' : '') +
           '>' + (on ? 'Seguindo' : 'Seguir') +
@@ -708,7 +710,7 @@
               headers: { 'Content-Type': 'application/json',
                 Authorization: 'Bearer ' + token() },
               body: JSON.stringify(
-                { username: b.dataset.ltFollow }) });
+                { username: b.dataset.ltFollow, following: !antesOn }) });
             var d = await r.json();
             if (!r.ok) throw new Error(d.error || 'Erro');
             b.textContent = d.following ? 'Seguindo' : 'Seguir';

@@ -136,9 +136,8 @@
     }).join('');
     back.innerHTML =
       '<div class="d1837-sheet" role="dialog" aria-modal="true" ' +
-      'aria-label="Escolher feed"><div class="d1837-grab"></div>' +
-      '<h2>Seu feed</h2><p>Escolhe o que aparece na página ' +
-      'inicial.</p>' + opts +
+      'aria-label="Timelines"><div class="d1837-grab"></div>' +
+      '<h2>Timelines</h2><p>Fixe tópicos e escolha o que aparece na página inicial.</p>' + opts +
       '<button type="button" class="d1837-opt" data-d1837-add>' +
       'Adicionar abas<span class="d1837-plus">+</span></button>' +
       '<button type="button" class="d1837-opt" data-d1837-top>' +

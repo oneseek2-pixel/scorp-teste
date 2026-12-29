@@ -78,7 +78,7 @@
 
     /* ---- cadastro: página própria, sem modal cinza ---- */
     '#scorp-cadastro{--cad-bg:#000;--cad-fg:#f5f7fa;--cad-muted:rgba(245,247,250,.66);',
-    '--cad-line:rgba(245,247,250,.34);--cad-line-focus:#f5f7fa;--cad-accent:#1d9bf0;',
+    '--cad-line:rgba(245,247,250,.34);--cad-line-focus:#f5f7fa;--cad-accent:#f5f7fa;',
     '--cad-btn-bg:#f5f7fa;--cad-btn-fg:#000;--cad-btn2-line:rgba(245,247,250,.4);',
     '--cad-err:#f4212e;--cad-ok:#00ba7c;position:fixed;inset:0;z-index:2147483100;',
     'height:var(--cad-vh,100dvh);background:var(--cad-bg);color:var(--cad-fg);',
@@ -86,7 +86,7 @@
     '-webkit-font-smoothing:antialiased;overscroll-behavior:none}',
     'html[data-theme="light"] #scorp-cadastro{--cad-bg:#fff;--cad-fg:#0f1419;',
     '--cad-muted:rgba(15,20,25,.66);--cad-line:rgba(15,20,25,.3);--cad-line-focus:#0f1419;',
-    '--cad-btn-bg:#0f1419;--cad-btn-fg:#fff;--cad-btn2-line:rgba(15,20,25,.35)}',
+    '--cad-accent:#0f1419;--cad-btn-bg:#0f1419;--cad-btn-fg:#fff;--cad-btn2-line:rgba(15,20,25,.35)}',
     '#scorp-cadastro *{box-sizing:border-box}',
     '#scorp-cadastro .cad-inner{height:100%;max-width:520px;margin:0 auto;display:flex;',
     'flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) 28px calc(18px + env(safe-area-inset-bottom,0px))}',

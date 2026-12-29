@@ -114,7 +114,7 @@
     'font-size:var(--ou-text-md)!important;font-weight:700!important;' +
     'color:var(--ou-text)!important}' +
     H + '.ca-dm-request-tag{flex:0 0 auto!important;font-size:12px!important;' +
-    'font-weight:700!important;color:#fff!important;background:var(--ou-primary)!important;' +
+    'font-weight:700!important;color:var(--ou-on-primary)!important;background:var(--ou-primary)!important;' +
     'border:none!important;border-radius:var(--ou-radius-pill)!important;' +
     'padding:4px 10px!important}' +
     H + '.ca-dm-empty{color:var(--ou-muted)!important;' +
@@ -256,7 +256,7 @@
     'box-shadow:var(--ou-focus),var(--ou-shadow-sm)!important}' +
     /* mic/enviar circular; enviar azul, mic vidro */
     H + ':is(.fn-room-send,.x-dm-send-btn,.ca-send-round){' +
-    'background:var(--ou-primary)!important;color:#fff!important;' +
+    'background:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
     'border:none!important;width:46px!important;height:46px!important;' +
     'flex:0 0 46px!important;border-radius:50%!important;display:inline-flex!important;' +
     'align-items:center!important;justify-content:center!important;cursor:pointer!important;' +
@@ -293,7 +293,7 @@
     'box-shadow:var(--ou-shadow-sm)!important}' +
     H + '.fn-room-msg.grouped .fn-room-bubble{border-top-left-radius:8px!important}' +
     H + '.fn-room-msg.mine .fn-room-bubble{background:var(--ou-primary)!important;' +
-    'color:#fff!important;border-bottom-left-radius:18px!important;' +
+    'color:var(--ou-on-primary)!important;border-bottom-left-radius:18px!important;' +
     'border-bottom-right-radius:6px!important}' +
     H + '.fn-room-msg.mine.grouped .fn-room-bubble{' +
     'border-top-right-radius:8px!important}' +
@@ -354,7 +354,7 @@
     'border-radius:var(--ou-radius-pill)!important;border:none!important;' +
     'background:var(--ou-chip)!important;color:var(--ou-text)!important;' +
     'font-size:13px!important;cursor:pointer!important}' +
-    H + '.fn-room-react-chip.mine{background:var(--ou-primary)!important;color:#fff!important}' +
+    H + '.fn-room-react-chip.mine{background:var(--ou-primary)!important;color:var(--ou-on-primary)!important}' +
 
     /* ===== MENU + / GIF / AUDIO (folhas fatia 2) ===== */
     H + '.ca-plus-menu{background:var(--ou-surface)!important;' +
@@ -394,7 +394,7 @@
     'cursor:pointer!important;display:flex!important;align-items:center!important;' +
     'justify-content:center!important;background:var(--ou-chip)!important;' +
     'color:var(--ou-text)!important}' +
-    H + '.ca-inline-rec .ca-rec-send{background:var(--ou-primary)!important;color:#fff!important}' +
+    H + '.ca-inline-rec .ca-rec-send{background:var(--ou-primary)!important;color:var(--ou-on-primary)!important}' +
     H + '.ca-inline-rec .ca-rec-cancel{color:var(--ou-danger)!important}' +
     H + '.ca-rec-dot{background:var(--ou-danger)!important}' +
     H + '.ca-rec-time{font-variant-numeric:tabular-nums!important;' +

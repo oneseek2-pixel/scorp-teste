@@ -11332,6 +11332,22 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
         copyText(location.origin + location.pathname +
           '#post/' + postId, 'Link do post copiado.');
       } });
+    if (postId) items.push({ icon: CTX_ICON.link,
+      label: 'Inserir este post',
+      fn: function () {
+        var url = location.origin + location.pathname + '#post/' + postId;
+        var dark = document.documentElement.getAttribute('data-theme') !== 'light';
+        var code = '<blockquote class="scorp-post" data-theme="' + (dark ? 'dark' : 'light') +
+          '"><a href="' + url + '">Ver post na Scorp</a></blockquote>';
+        var m = openModal('Inserir este post',
+          '<p style="line-height:1.55">Tema ' + (dark ? 'Escuro' : 'Claro') +
+          '. Cole o código em outro site; o link abre o post original.</p>' +
+          '<code style="display:block;white-space:pre-wrap;word-break:break-all;padding:14px;border-radius:14px;background:rgba(127,140,152,.18);font-size:12px">' +
+          esc(code) + '</code>' +
+          '<button type="button" data-fn-embed-copy style="width:100%;min-height:50px;border:none;border-radius:999px;margin-top:14px;font:inherit;font-weight:800;cursor:pointer;background:var(--ou-primary,#fff);color:var(--ou-on-primary,#000)">Copiar código</button>');
+        var b = m.querySelector('[data-fn-embed-copy]');
+        if (b) b.addEventListener('click', function () { copyText(code, 'Código copiado.'); });
+      } });
     if (handle) items.push({ icon: CTX_ICON.user,
       label: 'Ver perfil de @' + handle,
       fn: function () { location.hash = '#profile/' + handle; } });
@@ -11384,8 +11400,10 @@ el.innerHTML = '<svg width="72" height="72" viewBox="0 0 24 24" fill="currentCol
             }, 60);
           } });
       }
-      /* completo embaixo, igual folha de mensagem */
-      openCtxMenu('Opções do post', all, null, card);
+      /* PC/tablet: nasce dos 3 pontinhos, sem clone do post;
+         celular: folha completa embaixo */
+      if (window.innerWidth >= 768 && anchor) openCtxMenu('Opções do post', all, anchor, null);
+      else openCtxMenu('Opções do post', all, null, card);
     });
   }
   function userCtxMenu(row, anchor) {

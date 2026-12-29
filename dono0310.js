@@ -26,7 +26,7 @@
     'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab.active{color:#0f1419!important}' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .x-tab.scorp-profile-tab.active::after{' +
     'content:""!important;position:absolute!important;left:10px!important;right:10px!important;' +
-    'bottom:0!important;height:3.5px!important;border-radius:99px!important;background:#1d9bf0!important}' +
+    'bottom:0!important;height:3.5px!important;border-radius:99px!important;background:currentColor!important}' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) .x-m4a-profile-tabs .scorp-tab-glider{display:none!important}' +
 
     /* ===== botao branco = cinza leve de verdade; ativo azul ===== */
@@ -40,8 +40,11 @@
     'background:#cfd6da!important;background-color:#cfd6da!important}' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) button.d31-blue,' +
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) a.d31-blue{' +
-    'background:#1d9bf0!important;background-color:#1d9bf0!important;' +
-    'background-image:none!important;color:#fff!important;border-color:transparent!important}' +
+    'background:#fff!important;background-color:#fff!important;' +
+    'background-image:none!important;color:#000!important;border-color:transparent!important}' +
+    'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_) button.d31-blue,' +
+    'html[data-theme="light"]:not(#_):not(#_):not(#_):not(#_):not(#_) a.d31-blue{' +
+    'background:#000!important;background-color:#000!important;color:#fff!important}' +
 
     /* ===== modal: fundo nunca preto, sheet embaixo flutuando ===== */
     'html:not(#_):not(#_):not(#_):not(#_):not(#_) :is(.fn-ctx-backdrop,' +

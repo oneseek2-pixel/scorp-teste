@@ -282,7 +282,7 @@
     'padding:0 var(--ou-space-4)!important;border:none!important;' +
     'border-radius:var(--ou-radius-pill)!important;cursor:pointer!important;' +
     'font-size:var(--ou-text-md)!important;font-weight:700!important;' +
-    'background:var(--ou-primary)!important;color:#fff!important;' +
+    'background:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
     'transition:transform var(--ou-motion)!important}' +
     H + '.lt-who-card button:active{transform:scale(.98)!important}' +
     H + '.lt-who-card button.on{background:var(--ou-secondary)!important;' +

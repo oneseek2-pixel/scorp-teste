@@ -67,7 +67,7 @@
     'font-size:13px!important}' +
     H + '#scorp-cadastro .cad-hint.err{color:var(--ou-danger)!important}' +
     H + '#scorp-cadastro .cad-btn{background:var(--ou-primary)!important;' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important;' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important;' +
     'min-height:52px!important;border-radius:var(--ou-radius-pill)!important;' +
     'font-size:16px!important;font-weight:700!important;' +
     'transition:transform var(--ou-motion),background var(--ou-motion)!important}' +

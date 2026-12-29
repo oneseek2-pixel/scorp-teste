@@ -234,8 +234,8 @@
     'padding:0 20px!important;cursor:pointer!important;' +
     'transition:background var(--ou-motion),transform var(--ou-motion)!important}' +
     H + SET + ' .delta-btn-solid{background:var(--ou-primary)!important;' +
-    'background-color:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important;border:none!important}' +
+    'background-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important;border:none!important}' +
     H + SET + ' .delta-btn-outline{background:var(--ou-secondary)!important;' +
     'background-color:var(--ou-secondary)!important;' +
     'color:var(--ou-secondary-text)!important;' +
@@ -256,7 +256,7 @@
     'text-overflow:ellipsis!important;white-space:nowrap!important;' +
     'font-size:14px!important;text-align:left!important}' +
     H + SET + ' .scorp-share-url-cta{background:var(--ou-primary)!important;' +
-    'color:#fff!important;border-radius:var(--ou-radius-pill)!important;' +
+    'color:var(--ou-on-primary)!important;border-radius:var(--ou-radius-pill)!important;' +
     'min-height:36px!important;padding:0 14px!important;' +
     'display:inline-flex!important;align-items:center!important;' +
     'font-weight:700!important;font-size:14px!important}' +
@@ -270,8 +270,8 @@
     '-webkit-text-fill-color:var(--ou-text)!important;' +
     'font-size:14px!important;font-weight:600!important;cursor:pointer!important}' +
     H + SET + ' .sr-choice-btn.active{background:var(--ou-primary)!important;' +
-    'background-color:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important}' +
+    'background-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     /* Exibicao: seletor de tema 3 opcoes iguais, ativa azul */
     H + SET + ' .scorp-theme-row{display:flex!important;' +
     'flex-direction:column!important;gap:12px!important}' +
@@ -302,10 +302,10 @@
     'transition:background var(--ou-motion),color var(--ou-motion)!important}' +
     H + SET + ' .scorp-theme-seg-btn.active{' +
     'background:var(--ou-primary)!important;' +
-    'background-color:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important}' +
+    'background-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     H + SET + ' .scorp-theme-seg-btn.active :is(span,svg){' +
-    'color:#fff!important;-webkit-text-fill-color:#fff!important}' +
+    'color:#fff!important;-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     H + SET + ' .sr-font-preview{background:var(--ou-input)!important;' +
     'border:none!important;border-radius:var(--ou-radius-md)!important;' +
     'padding:14px!important;color:var(--ou-text)!important;' +
@@ -400,8 +400,8 @@
     'display:inline-flex!important;align-items:center!important;gap:6px!important}' +
     H + PG + ' .fn-emp-toggle button.is-active{' +
     'background:var(--ou-primary)!important;' +
-    'background-color:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important}' +
+    'background-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important}' +
     H + PG + ' .fn-emp-save{font-size:11px!important;font-weight:800!important;' +
     'letter-spacing:.04em!important;opacity:.85!important}' +
     H + PG + ' .fn-emp-plans{display:grid!important;' +
@@ -545,8 +545,8 @@
     H + PG + ' .fn-wallet-sacar{display:flex!important;width:100%!important;' +
     'min-height:52px!important;align-items:center!important;' +
     'justify-content:center!important;background:var(--ou-primary)!important;' +
-    'background-color:var(--ou-primary)!important;color:#fff!important;' +
-    '-webkit-text-fill-color:#fff!important;border:none!important;' +
+    'background-color:var(--ou-primary)!important;color:var(--ou-on-primary)!important;' +
+    '-webkit-text-fill-color:var(--ou-on-primary)!important;border:none!important;' +
     'border-radius:var(--ou-radius-pill)!important;' +
     'font-size:16px!important;font-weight:700!important;cursor:pointer!important;' +
     'transition:background var(--ou-motion),transform var(--ou-motion)!important}' +
