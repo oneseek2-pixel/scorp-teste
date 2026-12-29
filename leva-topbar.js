@@ -698,6 +698,19 @@
             encodeURIComponent(el.dataset.ltProfile);
         });
       });
+    /* Card inteiro abre o perfil (QA 14:48: clicar no corpo/bio
+       do Quem seguir nao fazia nada; so foto/nome/@ abriam).
+       Seguir continua so no botao. */
+    sec.querySelectorAll('.lt-who-card').forEach(function (card) {
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', function (e) {
+        if (e.target.closest('[data-lt-follow],[data-lt-profile]'))
+          return;
+        var el = card.querySelector('[data-lt-profile]');
+        if (el) location.hash = '#profile/' +
+          encodeURIComponent(el.dataset.ltProfile);
+      });
+    });
     sec.querySelectorAll('[data-lt-follow]').forEach(
       function (b) {
         b.addEventListener('click', async function () {
@@ -726,9 +739,15 @@
     anchor.parentNode.insertBefore(sec, anchor.nextSibling);
   }
   function enhanceAdsPage() {
-    if (!/^#scorp-ads/.test(location.hash || '')) return;
-    var host = document.querySelector(
-      '#scorp-funcoes-page, main');
+    if (!/^#scorp-ads/.test(location.hash || '')) {
+      /* formulario nao vaza p/ outra pagina (fantasma no
+         Explorar apos sair do Ads) */
+      document.querySelectorAll('.lt-ad-form').forEach(
+        function (f) { var w = f.parentNode; if (w) w.remove(); });
+      return;
+    }
+    var host = document.querySelector('#scorp-funcoes-page');
+    if (!host) return;
     if (!host || host.querySelector('.lt-ad-form')) return;
     var me = meUser() || {};
     var wrap = document.createElement('div');

@@ -47,10 +47,16 @@ function run(){
    var prova=PROVA.test(t)||/Post de prova da varredura|prova apk .*\(apagar\)/i.test(t);
    a.classList.toggle('d1356-hide',prova);
   });
-  document.querySelectorAll('.lt-who,.lt-who-card').forEach(function(c){
-   var rows=c.querySelectorAll('.lt-who-row');
-   var visible=0;rows.forEach(function(r){if(!PROVA.test(r.textContent||''))visible++;else r.classList.add('d1356-hide');});
-   c.classList.toggle('d1356-hide',visible===0);
+  /* Quem seguir: card de prova sai; card real NUNCA (antes o
+     card era avaliado como secao: sem .lt-who-row dentro,
+     visible=0 e todo card sumia, sobrando so o titulo).
+     Secao some so se nenhum card real sobrar. */
+  document.querySelectorAll('.lt-who-card').forEach(function(c){
+   c.classList.toggle('d1356-hide',PROVA.test(c.textContent||''));
+  });
+  document.querySelectorAll('.lt-who').forEach(function(sec){
+   var cards=sec.querySelectorAll('.lt-who-card:not(.d1356-hide)');
+   sec.classList.toggle('d1356-hide',cards.length===0);
   });
   document.querySelectorAll('button,a,div,span').forEach(function(el){
    if(el.children.length===0&&(el.textContent||'').trim()==='Mostrar este fio'){

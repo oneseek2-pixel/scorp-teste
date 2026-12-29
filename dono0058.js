@@ -383,13 +383,12 @@
     return hero('premium', 'Ilustração original Scorp do Premium') +
       '<h2 class="d58-h">' + (prem ? 'Premium ativo' : 'Plano gratuito') + '</h2>' +
       '<p class="d58-lead">' + (prem
-        ? 'Selo azul, monetização e exclusivo de assinantes liberados nesta conta' +
+        ? 'Selo azul e exclusivo de assinantes liberados nesta conta' +
           (u.premiumExpiresAt ? ' até ' + esc(new Date(u.premiumExpiresAt).toLocaleDateString('pt-BR')) + '.' : '.')
         : 'O Premium não se compra com dinheiro: é código de acesso de 1 mês ou fila gratuita de 30 dias. ' +
           'Nenhuma cobrança real acontece aqui.') + '</p>' +
       '<button type="button" class="d58-btn d58-btn-primary" data-d58-go="#premium">' +
       (prem ? 'Ver benefícios do Premium' : 'Atualizar para Premium') + '</button>' +
-      row(I.wallet, 'Carteira', 'Saldo em R$, extratos e saque solicitado', 'data-d58-go="#carteira"') +
       row(I.chart, 'Estúdio do Criador', 'Programas, recompensas e análises', 'data-d58-go="#para-criadores"');
   }
   function subTimeline() {
@@ -527,13 +526,20 @@
     var prem = isPremium(u);
     return hero('premium', 'Ilustração original Scorp do Premium') +
       '<h2 class="d58-h">Scorp Premium ' + verifiedSvg(24) + '</h2>' +
-       '<p class="d58-lead">Selo azul, monetização e exclusivo de assinantes. Código de 1 mês ou fila gratuita — sem cartão.</p>' +
-      (prem ? '<div class="d58-card"><h3>Premium ativo nesta conta</h3><p>Selo, monetização e ' +
+       '<p class="d58-lead">Selo azul e exclusivo de assinantes. Código de 1 mês ou fila gratuita — sem cartão.</p>' +
+      '<div class="d58-seg" role="tablist" aria-label="Planos Premium">' +
+      '<button type="button" class="d58-seg-btn is-on" data-d58-scroll="ativar">Código · 1 mês</button>' +
+      '<button type="button" class="d58-seg-btn" data-d58-scroll="ativar">Fila gratuita</button></div>' +
+      '<div class="d58-plans">' +
+      '<div class="d58-plan"><b>Premium</b><span class="d58-plan-price">Grátis</span>' +
+      '<small>1 mês com código de acesso, selo azul e exclusivo</small></div>' +
+      '<div class="d58-plan"><b>Fila gratuita</b><span class="d58-plan-price">Grátis</span>' +
+      '<small>Liberação gratuita por fila, sem cartão</small></div></div>' +
+      (prem ? '<div class="d58-card"><h3>Premium ativo nesta conta</h3><p>Selo e ' +
         'exclusivo de assinantes liberados' +
         (u.premiumExpiresAt ? ' até ' + esc(new Date(u.premiumExpiresAt).toLocaleDateString('pt-BR')) : '') + '.</p></div>'
         : '<button type="button" class="d58-btn d58-btn-primary" data-d58-scroll="ativar">Atualizar</button>') +
       section('Benefícios') +
-      row(I.check, 'Publicar e monetizar', 'R$ 0,54 por publicação aprovada, na Carteira', 'data-d58-go="#programa-criadores"') +
       row(I.users, 'Exclusivo para assinantes', 'Posts só para quem assina você, filtrado no servidor', 'data-d58-go="#para-criadores"') +
       row(I.chart, 'Análises avançadas', 'Números post a post no Estúdio do Criador', 'data-d58-go="#analytics"') +
       row(I.gem, 'Selo azul', 'Um modelo só de selo, ao lado do nome, em todo lugar', 'disabled') +
@@ -561,15 +567,12 @@
     var w = walletBalance(u);
     return hero('criador', 'Ilustração original Scorp do Estúdio do Criador') +
       '<h2 class="d58-h">Estúdio do Criador</h2>' +
-       '<p class="d58-lead">Recompensas, carteira e análises dos seus posts.</p>' +
+       '<p class="d58-lead">Artigos, vídeos curtos e análises dos seus posts.</p>' +
       '<div class="d58-stats">' +
       '<div class="d58-stat"><b data-d58-stat="posts">–</b><span>Posts</span></div>' +
       '<div class="d58-stat"><b data-d58-stat="likes">–</b><span>Curtidas</span></div>' +
-      '<div class="d58-stat"><b>' + (w ? brl(w.balance) : 'R$ 0,00') + '</b><span>Carteira</span></div></div>' +
-      section('Programas e recompensas') +
-      row(I.gem, 'Programa de Criadores', 'R$ 0,54 por publicação aprovada · só Premium', 'data-d58-go="#programa-criadores"') +
-      row(I.wallet, 'Carteira', (w ? w.approved + ' publicação(ões) aprovada(s) · ' : '') + 'saldo, extratos e saque solicitado', 'data-d58-go="#carteira"') +
-      row(I.heart, 'Gorjetas', 'Recebidas e enviadas, registradas no servidor', 'data-d58-action="tips"') +
+      '<div class="d58-stat"><b>Premium</b><span>Exclusivo</span></div></div>' +
+      section('Criar') +
       section('Assinaturas') +
       row(I.users, 'Exclusivo para assinantes', isPremium(u) ? 'Liberado: poste só para assinantes' : 'Recurso Premium', 'data-d58-go="#premium"') +
       note('Sem cobrança real ainda — nada de Pix fingido.') +
@@ -701,7 +704,7 @@
     if (h === 'settings' || h === 'configuracoes') return { key: 'settings', title: 'Configurações', sub: 'Sua conta e o app' };
     var m = /^settings\/([a-z-]+)/.exec(h);
     if (m && SUBS[m[1]]) return { key: 'settings/' + m[1], title: SUBS[m[1]][0], sub: 'Configurações', subSlug: m[1] };
-    if (h === 'premium') return { key: 'premium', title: 'Premium', sub: 'Selo e monetização' };
+    if (h === 'premium') return { key: 'premium', title: 'Premium', sub: 'Selo azul e exclusivo' };
     if (h === 'para-criadores' || h === 'criadores' || h === 'creators' || h === 'estudio')
       return { key: 'estudio', title: 'Estúdio do Criador', sub: 'Programas e recompensas' };
     if (h === 'analytics' || h === 'analises') return { key: 'analises', title: 'Análises', sub: 'Estúdio do Criador' };

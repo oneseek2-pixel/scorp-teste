@@ -282,7 +282,15 @@
         logged = !!(snap && (snap.user || snap.authToken));
       }
     } catch (e) {}
-    if (!logged && /^#(profile|carteira)/.test(location.hash)) {
+    /* Perfil PUBLICO (#profile/<handle>) e do visitante: so o
+       perfil proprio sem handle/@visitante e a carteira pedem
+       login. Antes qualquer #profile* caia na home e busca/
+       Quem seguir/autor nao abriam perfil deslogado (QA 14:48),
+       apesar do dialogo dizer que visitante pode ver perfis
+       publicos. */
+    if (!logged && (/^#profile\/?$/.test(location.hash) ||
+        /^#profile\/visitante(\/|$)/.test(location.hash) ||
+        /^#carteira/.test(location.hash))) {
       location.hash = '#home';
     }
   }

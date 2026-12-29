@@ -660,23 +660,21 @@
   }
   var BUSINESS_PLANS = [
     { id: 'acesso-total', name: 'Acesso total', popular: true,
-      monthly: 'R$ 5.300', annualMonthly: 'R$ 4.450',
-      monthlyNote: 'Cobrado mensalmente',
-      annualNote: 'R$ 53.400 cobrado anualmente',
+      monthly: 'Sem cobrança agora', annualMonthly: 'Sem cobrança agora',
+      monthlyNote: 'Registro sem pagamento', annualNote: 'Registro sem pagamento',
       includes: 'Tudo do Básico, mais:',
       feats: ['Afilie seus funcionários',
-        'R$ 1.000/mês em crédito de anúncio (R$ 12.000/ano)*',
+        'Crédito de anúncio da campanha',
         'Identificadores de prioridade de acesso',
         'Defesa contra conta falsa e roubo de identidade',
         'Estatísticas avançadas', 'Suporte VIP', 'Radar Pro'],
-      note: 'R$ 50 por conta afiliada adicional.' },
+      note: '' },
     { id: 'basico', name: 'Básico',
-      monthly: 'R$ 990', annualMonthly: 'R$ 830',
-      monthlyNote: 'Cobrado mensalmente',
-      annualNote: 'R$ 9.960 cobrado anualmente',
+      monthly: 'Sem cobrança agora', annualMonthly: 'Sem cobrança agora',
+      monthlyNote: 'Registro sem pagamento', annualNote: 'Registro sem pagamento',
       includes: 'Para começar:',
-      feats: ['Selo dourado', 'Premium e Oscix',
-        'R$ 200/mês em crédito de anúncio*',
+      feats: ['Selo dourado', 'Premium',
+        'Crédito de anúncio da campanha',
         'Estatísticas padrão', 'Suporte prioritário', 'Radar Básico'],
       note: '' },
     { id: 'grande-porte', name: 'Empresa de grande porte',
@@ -689,8 +687,8 @@
       note: '', cta: 'Saiba mais' }];
   var BUSINESS_ROWS = [
     ['Selo dourado', '✓', '✓', '✓'],
-    ['Premium e Oscix', '✓', '✓', '✓'],
-    ['Crédito anual para anúncios*', 'R$ 2.500', 'R$ 12.000', '✓'],
+    ['Premium', '✓', '✓', '✓'],
+    ['Crédito para anúncios', '✓', '✓', '✓'],
     ['Estatísticas', 'Padrão', 'Avançado', 'Avançado'],
     ['Radar', 'Básico', 'Pro', 'Pro'],
     ['Suporte', 'Prioridade', 'VIP', 'Equipe dedicada'],
@@ -1646,7 +1644,7 @@
       var drafts = [];
       try { drafts = JSON.parse(localStorage.getItem('scorp_ad_drafts_v1') || '[]'); } catch (e) {}
       body = '<div class="scorp-subpage-section"><strong>SCORP Ads</strong>' +
-        '<span>Anúncios na Scorp ainda não estão abertos para publicar: hoje só @italo e @scorp podem publicar campanha.</span>' +
+        '<span>Publique seu anúncio abaixo: ele aparece na Pesquisa, abaixo da barra Explorar/Assuntos e acima dos assuntos, com selo Anúncio amarelo. @italoy tem crédito infinito; sem crédito, não dá para postar ainda.</span>' +
         '<span>' + drafts.length + ' rascunho(s) de anúncio neste aparelho.</span></div>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#empresas">Empresas</button>' +
         '<button type="button" class="x-btn x-btn-md x-btn-outline" data-go="#premium">Premium</button>';
@@ -1691,7 +1689,7 @@
           (plan.popular ? '<span class="fn-emp-popular">Mais popular</span>' : '') + '</div>' +
           '<div class="fn-emp-price"><span data-emp-price="' + esc(plan.id) + '">' +
           esc(plan.monthly) + '</span>' +
-          (plan.monthly === 'Personalizado' ? '' : '<small>/mês</small>') + '</div>' +
+          '' + '</div>' +
           '<div class="fn-emp-billing" data-emp-billing="' + esc(plan.id) + '">' +
           esc(plan.monthlyNote) + '</div>' +
           '<button type="button" class="x-btn x-btn-md x-btn-primary" ' +
@@ -1727,12 +1725,6 @@
           '. Sem cobrança real neste ambiente de teste.</div>' : '') +
         '<h2 id="fn-emp-plans">Crie credibilidade e impulsione o crescimento<br>' +
         '<span class="fn-emp-dim">Escolha o plano que se adapta ao seu negócio</span></h2>' +
-        '<div class="fn-emp-toggle" role="group" aria-label="Período de cobrança">' +
-        '<button type="button" class="is-active" data-emp-period="mensal" ' +
-        'aria-pressed="true">Mensalmente</button>' +
-        '<button type="button" data-emp-period="anual" aria-pressed="false">Anualmente' +
-        '<span class="fn-emp-save">ECONOMIZE 16%</span></button></div>' +
-        '<div class="fn-emp-plans">' + BUSINESS_PLANS.map(planCard).join('') + '</div>' +
         '<p class="fn-emp-note">Todos os planos estão sujeitos a impostos e taxas aplicáveis. ' +
         '* Crédito de anúncio sujeito às condições da campanha. Neste ambiente de teste, ' +
         'inscrever-se só registra o pedido: nenhum cartão, Pix ou dinheiro real é cobrado.</p>' +
@@ -1774,17 +1766,17 @@
       var premTools = [
         ['radar', 'Selo que aparece em todo lugar',
           'Um modelo só de selo, ao lado do nome, em todas as paginas.'],
-        ['estatisticas', 'Ganhe pelo que publica',
-          'Revisao automatica por IA, credito na carteira e saque via Pix.'],
+        ['estatisticas', 'Exclusivo para assinantes',
+          'Posts exclusivos para assinantes e analises avancadas no Estudio.'],
         ['afiliados', 'Feito para criadores pequenos',
           'Premium não se compra: entra na fila gratuita ou ativa com código.'],
         ['defesa', 'Conta protegida',
           'Defesa contra conta falsa e roubo de identidade para quem e Premium.']];
       var premRows = [
         ['Selo azul ao lado do nome', '—', '✓'],
-        ['Monetização de criadores', '—', '✓'],
-        ['Carteira e saque via Pix', '—', '✓'],
-        ['Oscix e agentes de pesquisa', 'Básico', 'Completo'],
+        ['Exclusivo para assinantes', '—', '✓'],
+        ['Análises avançadas', '—', '✓'],
+        ['Artigos e vídeos curtos', '✓', '✓'],
         ['Creator Studio', '—', '✓'],
         ['Artigos e vídeos curtos', '✓', '✓'],
         ['Spaces ao vivo', '✓', '✓']];
@@ -1792,7 +1784,7 @@
          ilustracao la em cima; titulo direto. */
       body = '<div class="fn-emp fn-prem">' +
         '<h2>Seu perfil com selo azul<br>' +
-        '<span class="fn-emp-dim">e monetização de criador</span></h2>' +
+        '<span class="fn-emp-dim">e exclusivo de assinantes</span></h2>' +
         '<p class="fn-emp-lead">O Premium da Scorp não se compra com dinheiro: ' +
         'você entra na fila de liberação gratuita ou ativa 1 mês na hora ' +
         'com um código de acesso de uso único.</p>' +
@@ -1816,8 +1808,8 @@
         '<p id="fn-prem-note" role="status"></p>' +
         '<div class="fn-emp-includes">Inclui:</div>' +
         '<ul class="fn-emp-feats">' +
-        ['Selo azul por 1 mês', 'Monetização de criadores liberada',
-         'Carteira com saque via Pix', 'Creator Studio completo']
+        ['Selo azul por 1 mês', 'Exclusivo para assinantes',
+         'Análises avançadas', 'Creator Studio completo']
           .map(function (f, i) {
             return '<li>' + empIcon(EMP_FEAT_ICONS[i % EMP_FEAT_ICONS.length]) +
               '<span>' + esc(f) + '</span></li>'; }).join('') + '</ul>' +
@@ -2615,8 +2607,7 @@
           var modal = openModal('Informações da organização',
             '<p style="margin:0;opacity:.75;line-height:1.45">Plano <strong>' +
             esc(plan.name) + '</strong> · ' +
-            esc(empPeriod === 'anual' ? plan.annualMonthly + '/mês no anual'
-              : plan.monthly + (plan.monthly === 'Personalizado' ? '' : '/mês')) +
+            esc('sem cobrança agora') +
             '. Registrar não cobra nada neste teste.</p>' +
             '<label class="fn-emp-field">Nome da organização' +
             '<input class="x-input" id="fn-emp-company" type="text" maxlength="80" ' +

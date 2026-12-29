@@ -95,7 +95,7 @@
     H + ':is(.scorp-follow-btn,.fn-cta-follow-btn)[data-following="true"],' +
     H + '.x-btn-following{background:transparent!important;color:var(--d240-text)!important;' +
     'border:1px solid var(--d240-muted)!important}',
-    H + ':is(.d31-edit,.scorp-edit-profile-btn,[data-edit-profile]){height:36px!important;min-height:36px!important;' +
+    H + ':is(.scorp-edit-profile-btn,button[data-edit-profile]){height:36px!important;min-height:36px!important;' +
     'padding:0 16px!important;border-radius:999px!important;font-size:15px!important;font-weight:700!important;' +
     'background:transparent!important;color:var(--d240-text)!important;border:1px solid var(--d240-muted)!important}',
     H + '.lt-who-row button,' + H + '.lt-who-card button{height:32px!important;min-height:32px!important;' +

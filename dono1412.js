@@ -112,7 +112,9 @@
     var logged = false;
     try { logged = !!localStorage.getItem('scorp_auth_token_v1'); }
     catch (e) {}
-    if (!logged && /^#(profile|wallet|carteira)/.test(lastHash) &&
+    if (!logged && (/^#profile\/?$/.test(lastHash) ||
+        /^#profile\/visitante(\/|$)/.test(lastHash) ||
+        /^#(wallet|carteira)/.test(lastHash)) &&
         /^#home/.test(cur)) {
       var toast = document.createElement('div');
       toast.textContent = 'Entre para continuar — esta área é da sua conta.';
