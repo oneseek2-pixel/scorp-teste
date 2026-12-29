@@ -63,6 +63,7 @@ export function actionsHtml(post) {
     <button class="action" data-action="reply" data-post="${esc(post.id)}" aria-label="Comentar">${icon('comment', 18)}<span>${replies ? fmt(replies) : ''}</span></button>
     <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(post.id)}" aria-label="Repostar">${icon('repost', 18)}<span>${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
     <button class="action ${post.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(post.id)}" aria-label="Curtir">${icon('heart', 18)}<span>${post.likesCount ? fmt(post.likesCount) : ''}</span></button>
+    <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}</button>
     <button class="action" data-action="share" data-post="${esc(post.id)}" aria-label="Compartilhar">${icon('share', 18)}</button>
   </div>`;
 }
@@ -202,6 +203,8 @@ export function postMenu(post, anchor) {
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u && !mine ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
     <button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('users', 20)} ${(S.followEdges[S.me?.id] || []).includes(u.id) ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>` : ''}
+    ${u && !mine && S.me ? `<button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds||[]).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+    <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds||[]).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
     <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 20)} Denunciar post</button>`;
   if(anchor) openDropdown(menu,anchor); else openSheet(menu);
 }

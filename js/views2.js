@@ -5,6 +5,7 @@ import { S, userById, userByHandle } from './store.js';
 import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
+import { roomRow } from './views3.js';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -25,17 +26,20 @@ export function premiumView() {
     </div>
     <div class="card">
       <div class="segmented" role="tablist">
-        <button class="active" data-action="premium-plan" data-plan="mensal">Mensal</button>
-        <button data-action="premium-plan" data-plan="anual">Anual</button>
+        <button data-action="premium-plan" data-plan="basico">Básico</button>
+        <button class="active" data-action="premium-plan" data-plan="premium">Premium</button>
+        <button data-action="premium-plan" data-plan="premium-plus">Premium+</button>
+        <button data-action="premium-plan" data-plan="empresas">Empresas</button>
       </div>
+      <div class="muted small" id="premium-plan-note" style="margin-top:10px">Premium: selo de verificação e recursos extras.</div>
       <div style="margin-top:12px">${benefits.map(b =>
         `<div class="benefit">${icon('check', 19)}<span>${esc(b)}</span></div>`).join('')}</div>
     </div>
     <div class="price-row">
-      <button class="price-card selected" data-action="premium-plan" data-plan="mensal">
-        <div class="price">30 dias</div><div class="per">com código de ativação</div></button>
-      <button class="price-card" data-action="premium-plan" data-plan="anual">
-        <div class="price">Anual</div><div class="per">em breve</div></button>
+      <button class="price-card selected" data-action="premium-period" data-period="mensal">
+        <div class="price">Mensal</div><div class="per">30 dias com código de ativação</div></button>
+      <button class="price-card" data-action="premium-period" data-period="anual">
+        <div class="price">Anual</div><div class="per">em breve — sem cobrança hoje</div></button>
     </div>
     ${S.me ? `<form id="redeem-form">
       <div class="field"><label for="redeem-code">Código Premium</label>
@@ -66,75 +70,102 @@ export function empresasView() {
   return `<div class="col">
     ${backBar('Empresas')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="big-title">Anuncie na Scorp</div>
+      <div class="big-title">Campanhas</div>
       <p class="muted" style="margin:0">Seu anúncio aparece na Pesquisa, abaixo das abas
       Explorar/Assuntos, com o selo amarelo de anúncio. ${esc(creditText)}</p>
     </div>
-    ${S.ads?.ads?.[0] ? `<h2 class="section-title">Como aparece</h2>${adHtml(S.ads.ads[0])}` : ''}
-    ${S.me ? `<h2 class="section-title">Novo anúncio</h2>
-    <form id="ad-form">
-      <div class="field"><label for="ad-title">Título</label>
-        <input id="ad-title" maxlength="80" placeholder="Nome do produto ou campanha"></div>
-      <div class="field"><label for="ad-text">Texto</label>
-        <textarea id="ad-text" maxlength="280" placeholder="Uma frase que chama para clicar"></textarea></div>
-      <div class="field"><label for="ad-advertiser">Anunciante</label>
-        <input id="ad-advertiser" maxlength="60" placeholder="${esc(S.me.name || S.me.username)}"></div>
-      <div class="field"><label for="ad-url">Link de destino (https)</label>
-        <input id="ad-url" type="url" placeholder="https://…"></div>
-      <div class="field"><label for="ad-image">Imagem (link https ou enviar arquivo)</label>
-        <input id="ad-image" type="url" placeholder="https://…">
-        <input type="file" id="ad-file" accept="image/*" style="margin-top:10px;border:0;padding:0"></div>
-      <div class="form-error" id="ad-error"></div>
-      <div class="page-pad" style="padding-top:0">
-        <button class="btn btn-primary btn-block" type="submit">Publicar anúncio</button></div>
-    </form>
+    <div class="metric-row">
+      <div class="metric"><span>Crédito</span><b>${credit?.infinite ? 'Ilimitado' : credit ? credit.balance : '…'}</b></div>
+      <div class="metric"><span>Seus anúncios</span><b>${mine.length}</b></div>
+      <div class="metric"><span>Onde aparece</span><b>Pesquisa</b></div>
+    </div>
+    ${S.me ? `<div class="page-pad" style="padding-top:0">
+      <a class="btn btn-primary btn-block" href="#/empresas/criar?passo=1">Criar campanha</a></div>`
+    : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para anunciar</a></div>`}
+    ${S.ads?.ads?.[0] ? `<h2 class="section-title">Como aparece na Pesquisa</h2>${adHtml(S.ads.ads[0])}` : ''}
     ${mine.length ? `<h2 class="section-title">Seus anúncios</h2>` + mine.map(ad => `
       ${adHtml(ad)}
       <div class="page-pad" style="padding-top:6px">
         <button class="btn btn-outline btn-sm" data-action="ad-delete" data-ad="${esc(ad.id)}">${icon('trash', 16)} Excluir anúncio</button>
-      </div>`).join('') : ''}`
-    : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para anunciar</a></div>`}
+      </div>`).join('') : S.me ? `<div class="empty"><h2>Sem campanhas ainda</h2><p>Crie a primeira em 4 passos.</p></div>` : ''}
   </div>`;
 }
 
-/* ---------------- Configurações (página) ---------------- */
-export function settingsView() {
+/* ---------------- Configurações (página + subpáginas) ---------------- */
+export function settingsView(page = '') {
   const me = S.me;
-  const themeRow = (id, label, ic) => `
-    <button class="settings-item" data-action="theme" data-theme="${id}">${icon(ic, 21)}
-      <span class="grow">${label}</span>
-      ${S.theme === id ? icon('check', 19) : ''}</button>`;
-  return `<div class="col">
-    ${backBar('Configurações')}
-    ${me ? `<a class="settings-item" href="#/perfil/${esc(me.username)}">${avatar(me)}
-      <span class="grow"><b>${nameHtml(me)}</b><span class="sub">@${esc(me.username)}${me.email ? ' · ' + esc(me.email) : ''}</span></span>
-      <span class="chev">${icon('chevR', 18)}</span></a>
-    <a class="settings-item" href="#/editar-perfil">${icon('user', 21)}
-      <span class="grow">Editar perfil</span><span class="chev">${icon('chevR', 18)}</span></a>` : ''}
-    <h2 class="section-title">Aparência</h2>
-    ${themeRow('preto', 'Preto', 'moon')}
-    ${themeRow('branco', 'Branco', 'sun')}
-    <h2 class="section-title">Conta</h2>
-    <a class="settings-item" href="#/premium">${icon('crown', 21)}
-      <span class="grow">Premium<span class="sub">${me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Verificação e recursos extras'}</span></span>
-      <span class="chev">${icon('chevR', 18)}</span></a>
-    <a class="settings-item" href="#/empresas">${icon('megaphone', 21)}
-      <span class="grow">Empresas e anúncios</span><span class="chev">${icon('chevR', 18)}</span></a>
-    <a class="settings-item" href="#/salvos">${icon('bookmark', 21)}
-      <span class="grow">Itens salvos</span><span class="chev">${icon('chevR', 18)}</span></a>
-    ${me ? `<h2 class="section-title">Segurança</h2>
+  if (page === 'conta') return `<div class="col">${backBar('Conta')}
+    ${me ? `<div class="settings-item">${avatar(me)}<span class="grow"><b>${nameHtml(me)}</b>
+      <span class="sub">@${esc(me.username)}${me.email ? ' · ' + esc(me.email) : ''}</span></span></div>
+    <form id="username-form"><div class="field"><label for="set-username">Usuário (@)</label>
+      <input id="set-username" maxlength="30" autocapitalize="none" value="${esc(me.username)}"></div>
+      <div class="form-error" id="username-error"></div>
+      <div class="page-pad" style="padding-top:0"><button class="btn btn-outline" type="submit">Trocar @</button></div></form>
+    <h2 class="section-title">Senha</h2>
     <form id="password-form">
-      <div class="field"><label for="pw-current">Senha atual</label>
-        <input id="pw-current" type="password" autocomplete="current-password"></div>
-      <div class="field"><label for="pw-new">Nova senha</label>
-        <input id="pw-new" type="password" autocomplete="new-password"></div>
+      <div class="field"><label for="pw-current">Senha atual</label><input id="pw-current" type="password" autocomplete="current-password"></div>
+      <div class="field"><label for="pw-new">Nova senha</label><input id="pw-new" type="password" autocomplete="new-password"></div>
       <div class="form-error" id="pw-error"></div>
-      <div class="page-pad" style="padding-top:0">
-        <button class="btn btn-outline" type="submit">Trocar senha</button></div>
+      <div class="page-pad" style="padding-top:0"><button class="btn btn-outline" type="submit">Trocar senha</button></div>
     </form>
     <button class="settings-item" data-action="logout" style="color:var(--danger)">${icon('logout', 21)}
       <span class="grow">Sair de @${esc(me.username)}</span></button>`
-    : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
+    : `<div class="empty"><h2>Entre primeiro</h2><p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`}
+  </div>`;
+  if (page === 'aparencia') {
+    const themeRow = (id, label, ic) => `<button class="settings-item" data-action="theme" data-theme="${id}">${icon(ic, 21)}
+      <span class="grow">${label}</span>${S.theme === id ? icon('check', 19) : ''}</button>`;
+    return `<div class="col">${backBar('Aparência')}
+      <p class="legal" style="padding-top:14px">A Scorp tem só dois temas: Preto e Branco.</p>
+      ${themeRow('preto', 'Preto', 'moon')}${themeRow('branco', 'Branco', 'sun')}</div>`;
+  }
+  if (page === 'privacidade') {
+    const listOf = (ids, action, label) => (ids || []).length
+      ? ids.map(id => { const u = userById(id); return u
+          ? `<div class="user-row">${avatar(u)}<div class="grow"><b>${nameHtml(u)}</b><div class="muted">@${esc(u.username)}</div></div>
+             <button class="btn btn-outline btn-sm" data-action="${action}" data-user="${esc(u.id)}">${label}</button></div>` : ''; }).join('')
+      : '<p class="muted" style="padding:0 16px">Ninguém aqui.</p>';
+    return `<div class="col">${backBar('Privacidade e segurança')}
+      ${me ? `<h2 class="section-title">Silenciados</h2>${listOf(S.mutedUserIds, 'mute-user', 'Desilenciar')}
+      <h2 class="section-title">Bloqueados</h2>${listOf(S.blockedUserIds, 'block-user', 'Desbloquear')}
+      <h2 class="section-title">Amigos próximos</h2>
+      <p class="legal">Quem está aqui pode ver seus posts só para amigos próximos.</p>
+      ${S.users.filter(u => u.id !== me.id).slice(0, 30).map(u => `<div class="user-row">${avatar(u)}
+        <div class="grow"><b>${nameHtml(u)}</b><div class="muted">@${esc(u.username)}</div></div>
+        <button class="toggle ${(S.closeFriendIds || []).includes(u.id) ? 'on' : ''}" data-action="close-friend" data-user="${esc(u.id)}" aria-label="Amigo próximo"></button></div>`).join('')}`
+      : '<div class="empty"><h2>Entre primeiro</h2></div>'}
+    </div>`;
+  }
+  if (page === 'notificacoes') {
+    const prefs = S.userPreferences || {};
+    const row = (key, label, sub) => `<div class="settings-item">${icon('bell', 21)}
+      <span class="grow">${label}<span class="sub">${sub}</span></span>
+      <button class="toggle ${prefs[key] === false ? '' : 'on'}" data-action="notif-pref" data-key="${key}" aria-label="${label}"></button></div>`;
+    return `<div class="col">${backBar('Notificações')}
+      ${row('notifLikes', 'Curtidas', 'Quando curtirem seus posts')}
+      ${row('notifReplies', 'Respostas e menções', 'Quando responderem ou mencionarem você')}
+      ${row('notifFollows', 'Novos seguidores', 'Quando alguém seguir você')}
+      ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
+      <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
+  }
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${icon(ic, 21)}
+    <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
+    <span class="chev">${icon('chevR', 18)}</span></a>`;
+  return `<div class="col">${backBar('Configurações')}
+    ${me ? `<a class="settings-item" href="#/perfil/${esc(me.username)}">${avatar(me)}
+      <span class="grow"><b>${nameHtml(me)}</b><span class="sub">@${esc(me.username)}${me.email ? ' · ' + esc(me.email) : ''}</span></span>
+      <span class="chev">${icon('chevR', 18)}</span></a>` : ''}
+    ${item('#/editar-perfil', 'user', 'Editar perfil')}
+    ${item('#/configuracoes/conta', 'lock', 'Conta', 'Usuário, senha e sair')}
+    ${item('#/configuracoes/privacidade', 'shield', 'Privacidade e segurança', 'Silenciados, bloqueados, amigos próximos')}
+    ${item('#/configuracoes/notificacoes', 'bell', 'Notificações')}
+    ${item('#/configuracoes/aparencia', 'moon', 'Aparência', S.theme === 'preto' ? 'Preto' : 'Branco')}
+    ${item('#/premium', 'crown', 'Premium', me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Verificação e recursos extras')}
+    ${item('#/empresas', 'megaphone', 'Empresas e anúncios')}
+    ${item('#/salvos', 'bookmark', 'Itens salvos')}
+    ${item('#/spaces', 'radio', 'Spaces')}
+    ${item('#/comunidades', 'users', 'Comunidades')}
+    ${!me ? `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>` : ''}
     <p class="legal">Scorp — só Preto e Branco. Seus dados ficam no servidor da Scorp;
     esta página não guarda posts no aparelho.</p>
   </div>`;
@@ -173,49 +204,68 @@ export function editProfileView() {
   </div>`;
 }
 
-/* ---------------- Auth ---------------- */
+/* ---------------- Auth (criar conta em 6 páginas) ---------------- */
 export function authView(params) {
   const mode = params.get('modo') === 'criar' ? 'criar' : 'entrar';
-  return `<div class="col no-bar"><div class="auth">
-    <div class="logo-big">Scorp</div>
-    <h1>${mode === 'criar' ? 'Criar sua conta' : 'Entrar na Scorp'}</h1>
-    <p class="sub">Para maiores de 18 anos.</p>
-    <div class="segmented" style="margin:18px 16px 4px">
-      <button class="${mode === 'entrar' ? 'active' : ''}" data-action="auth-mode" data-mode="entrar">Entrar</button>
-      <button class="${mode === 'criar' ? 'active' : ''}" data-action="auth-mode" data-mode="criar">Criar conta</button>
-    </div>
-    ${mode === 'entrar' ? `<form id="login-form">
+  if (mode === 'entrar') return `<div class="col no-bar"><div class="auth">
+    <div class="logo-big">Scorp</div><h1>Entrar na Scorp</h1><p class="sub">Para maiores de 18 anos.</p>
+    <form id="login-form">
       <div class="field"><label for="login-id">Usuário ou e-mail</label>
         <input id="login-id" autocomplete="username" autocapitalize="none"></div>
       <div class="field"><label for="login-pw">Senha</label>
         <input id="login-pw" type="password" autocomplete="current-password"></div>
       <div class="form-error" id="auth-error"></div>
       <div class="page-pad" style="padding-top:0"><button class="btn btn-primary btn-block" type="submit">Entrar</button></div>
-    </form>` : `<form id="register-form">
-      <div class="field"><label for="reg-name">Nome</label>
-        <input id="reg-name" maxlength="80" autocomplete="name"></div>
-      <div class="field"><label for="reg-username">Usuário (@)</label>
-        <input id="reg-username" maxlength="30" autocapitalize="none" autocomplete="username">
-        <div class="hint" id="reg-username-hint"></div></div>
-      <div class="field"><label for="reg-email">E-mail</label>
-        <input id="reg-email" type="email" autocomplete="email"></div>
-      <div class="field"><label for="reg-birth">Data de nascimento</label>
-        <input id="reg-birth" type="date"></div>
-      <div class="field"><label for="reg-pw">Senha</label>
-        <input id="reg-pw" type="password" autocomplete="new-password"></div>
+    </form>
+    <div class="center"><a class="muted small" href="#/entrar?modo=criar">Criar conta</a>
+      <span class="muted small"> · </span><a class="muted small" href="#/">Voltar para o feed</a></div>
+  </div></div>`;
+  const step = Math.min(6, Math.max(1, Number(params.get('passo')) || 1));
+  const titles = ['Como você se chama?', 'Seu e-mail', 'Sua data de nascimento',
+    'Escolha seu @', 'Crie uma senha', 'Confira e crie sua conta'];
+  const fields = [
+    `<div class="field"><label for="reg-name">Nome</label><input id="reg-name" maxlength="80" autocomplete="name"></div>`,
+    `<div class="field"><label for="reg-email">E-mail</label><input id="reg-email" type="email" autocomplete="email"></div>`,
+    `<div class="field"><label for="reg-birth">Data de nascimento</label><input id="reg-birth" type="date">
+       <div class="hint" style="text-align:left">Só maiores de 18 anos. Guardamos só o ano.</div></div>`,
+    `<div class="field"><label for="reg-username">Usuário (@)</label>
+       <input id="reg-username" maxlength="30" autocapitalize="none" autocomplete="username">
+       <div class="hint" id="reg-username-hint" style="text-align:left"></div></div>`,
+    `<div class="field"><label for="reg-pw">Senha</label><input id="reg-pw" type="password" autocomplete="new-password">
+       <div class="hint" style="text-align:left">Pelo menos 6 caracteres.</div></div>`,
+    `<div id="reg-review" class="card" style="margin:16px"></div>`,
+  ];
+  return `<div class="col no-bar"><div class="auth">
+    <div class="topbar-row" style="padding:0 16px">
+      <a class="icon-btn" href="${step > 1 ? `#/entrar?modo=criar&passo=${step - 1}` : '#/entrar'}" aria-label="Voltar">${icon('back', 20)}</a>
+      <span class="spacer"></span><span class="muted small">Passo ${step} de 6</span><span class="spacer"></span><span style="width:36px"></span>
+    </div>
+    <div class="steps-bar">${[1,2,3,4,5,6].map(i => `<span class="${i <= step ? 'done' : ''}"></span>`).join('')}</div>
+    <div class="logo-big" style="margin-top:18px">Scorp</div>
+    <h1>${titles[step - 1]}</h1>
+    <form id="register-form" data-step="${step}">${fields[step - 1]}
       <div class="form-error" id="auth-error"></div>
-      <div class="page-pad" style="padding-top:0"><button class="btn btn-primary btn-block" type="submit">Criar conta</button></div>
-    </form>`}
-    <div class="center"><a class="muted small" href="#/">Voltar para o feed</a></div>
+      <div class="page-pad" style="padding-top:0">
+        <button class="btn btn-primary btn-block" type="submit">${step === 6 ? 'Criar conta' : 'Próximo'}</button></div>
+    </form>
+    <div class="center"><a class="muted small" href="#/entrar">Já tenho conta</a></div>
   </div></div>`;
 }
 
 /* ---------------- Notificações ---------------- */
-export function notificationsView() {
-  const list = [...S.notifications].sort((a, b) =>
-    Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+export function notificationsView(params = new URLSearchParams()) {
+  const aba = params.get('aba') || 'todas';
+  const isMention = (n) => /men|mention|respondeu|reply/i.test(String(n.type || '') + ' ' + (n.text || n.message || '')) ||
+    (S.me && String(n.text || n.message || '').includes('@' + S.me.username));
+  const list = [...S.notifications]
+    .filter(n => aba !== 'mencoes' || isMention(n))
+    .sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
   return `<div class="col">
     ${backBar('Notificações')}
+    <nav class="tabs">
+      <a class="tab ${aba === 'todas' ? 'active' : ''}" href="#/notificacoes">Todas</a>
+      <a class="tab ${aba === 'mencoes' ? 'active' : ''}" href="#/notificacoes?aba=mencoes">Menções</a>
+    </nav>
     ${!S.me ? `<div class="empty"><h2>Entre para ver</h2><p>Suas notificações aparecem aqui.</p><p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`
       : list.length ? list.map(n => {
         const actor = userById(n.actorId || n.senderId || n.fromUserId);
@@ -230,34 +280,72 @@ export function notificationsView() {
   </div>`;
 }
 
-/* ---------------- Mensagens ---------------- */
+/* ---------------- Bate-papo: DM + grupos + canais ---------------- */
 const convOther = (c) => userById((c.participantIds || []).find(id => id !== S.me?.id));
-export function messagesView() {
-  const list = [...S.conversations].sort((a, b) => {
-    const last = (c) => Date.parse(c.messages?.[c.messages.length - 1]?.createdAt || c.createdAt || 0);
-    return last(b) - last(a);
-  });
+export function messagesView(params = new URLSearchParams()) {
+  const aba = params.get('aba') || 'todas';
+  const requests = S.conversations.filter(c => c.isRequest && c.requestForUserId === S.me?.id);
+  const convs = S.conversations.filter(c => !(c.isRequest && c.requestForUserId === S.me?.id));
+  const rooms = S.rooms || [];
+  const groups = rooms.filter(r => r.kind === 'group');
+  const channels = rooms.filter(r => r.kind === 'channel');
+  const convRow = (c) => {
+    const other = convOther(c);
+    const lastMsg = c.messages?.[c.messages.length - 1];
+    if (!other) return '';
+    return `<a class="conv-row" href="#/mensagens/${esc(c.id)}">${avatar(other)}
+      <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · ${timeAgo(lastMsg?.createdAt)}</span>
+      <div class="last">${esc(lastMsg?.text || lastMsg?.content || (lastMsg?.imageUrl ? 'Foto' : ''))}</div></div></a>`;
+  };
+  let body = '';
+  if (!S.me) body = `<div class="empty"><h2>Entre para conversar</h2><p>Suas mensagens, grupos e canais aparecem aqui.</p>
+    <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`;
+  else if (aba === 'grupos') body = (groups.length ? groups.map(roomRow).join('')
+    : '<div class="empty"><h2>Sem grupos</h2><p>Crie um grupo ou entre num grupo público.</p></div>')
+    + '<div class="page-pad"><a class="btn btn-primary btn-block" href="#/mensagens/criar-sala?tipo=grupo">Criar grupo</a></div>';
+  else if (aba === 'canais') body = (channels.length ? channels.map(roomRow).join('')
+    : '<div class="empty"><h2>Sem canais</h2><p>Crie um canal ou siga um canal público.</p></div>')
+    + '<div class="page-pad"><a class="btn btn-primary btn-block" href="#/mensagens/criar-sala?tipo=canal">Criar canal</a></div>';
+  else if (aba === 'solicitacoes') body = requests.length ? requests.map(c => {
+      const other = convOther(c);
+      const lastMsg = c.messages?.[c.messages.length - 1];
+      return other ? `<div class="conv-row">${avatar(other)}
+        <div class="grow"><b>${nameHtml(other)}</b><div class="muted">@${esc(other.username)}</div>
+        <div class="last">${esc(lastMsg?.text || '')}</div></div>
+        <button class="btn btn-primary btn-sm" data-action="dm-accept" data-conv="${esc(c.id)}">Aceitar</button>
+        <button class="btn btn-outline btn-sm" data-action="dm-decline" data-conv="${esc(c.id)}">Recusar</button></div>` : '';
+    }).join('') : '<div class="empty"><h2>Sem solicitações</h2><p>Mensagens de quem você não segue aparecem aqui.</p></div>';
+  else {
+    const items = [
+      ...convs.map(c => ({ at: Date.parse(c.messages?.[c.messages.length - 1]?.createdAt || c.createdAt || 0), html: convRow(c) })),
+      ...rooms.filter(r => r.joined).map(r => ({ at: Date.parse(r.updatedAt || 0), html: roomRow(r) })),
+    ].sort((a, b) => b.at - a.at);
+    body = (requests.length ? `<a class="conv-row" href="#/mensagens?aba=solicitacoes">
+        <span class="avatar-fallback">${icon('mail', 19)}</span>
+        <div class="grow"><b>Solicitações</b><div class="last">${requests.length} aguardando</div></div>${icon('chevR', 18)}</a>` : '')
+      + (S.rooms === null ? '<div class="skeleton"></div>' : '')
+      + (items.length ? items.map(i => i.html).join('')
+        : '<div class="empty"><h2>Sem conversas</h2><p>Comece uma conversa, grupo ou canal no botão acima.</p></div>');
+  }
   return `<div class="col">
-    ${backBar('Mensagens', `<a class="icon-btn" href="#/mensagens/nova" aria-label="Nova mensagem">${icon('compose', 20)}</a>`)}
-    ${!S.me ? `<div class="empty"><h2>Entre para conversar</h2><p>Suas mensagens aparecem aqui.</p><p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`
-      : list.length ? list.map(c => {
-        const other = convOther(c);
-        const lastMsg = c.messages?.[c.messages.length - 1];
-        if (!other) return '';
-        return `<a class="conv-row" href="#/mensagens/${esc(c.id)}">${avatar(other)}
-          <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · ${timeAgo(lastMsg?.createdAt)}</span>
-          <div class="last">${esc(lastMsg?.text || lastMsg?.content || '')}</div></div></a>`;
-      }).join('')
-      : `<div class="empty"><h2>Sem conversas</h2><p>Comece uma conversa pelo perfil de alguém ou no botão acima.</p></div>`}
-  </div>`;
+    ${backBar('Bate-papo', `<a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>`)}
+    <nav class="tabs">
+      ${[['todas','Todas'],['grupos','Grupos'],['canais','Canais'],['solicitacoes','Solicitações']]
+        .map(([id, l]) => `<a class="tab ${aba === id ? 'active' : ''}" href="#/mensagens${id === 'todas' ? '' : '?aba=' + id}">${l}</a>`).join('')}
+    </nav>${body}</div>`;
 }
 export function newMessageView() {
   const users = S.users.filter(u => !S.me || u.id !== S.me.id);
-  return `<div class="col">${backBar('Nova mensagem')}
-    ${users.length ? users.map(u =>
-      `<a class="conv-row" href="#/mensagens/nova/${esc(u.username)}">${avatar(u)}
+  return `<div class="col">${backBar('Nova conversa')}
+    <div class="searchbar">${icon('search', 18)}<input id="dm-search" type="search" placeholder="Buscar pessoas" autocomplete="off"></div>
+    <a class="conv-row" href="#/mensagens/criar-sala?tipo=grupo"><span class="avatar-fallback">${icon('users', 19)}</span>
+      <div class="grow"><b>Novo grupo</b></div>${icon('chevR', 18)}</a>
+    <a class="conv-row" href="#/mensagens/criar-sala?tipo=canal"><span class="avatar-fallback">${icon('megaphone', 19)}</span>
+      <div class="grow"><b>Novo canal</b></div>${icon('chevR', 18)}</a>
+    <div id="dm-people">${users.length ? users.map(u =>
+      `<a class="conv-row" data-name="${esc((u.name + ' ' + u.username).toLowerCase())}" href="#/mensagens/nova/${esc(u.username)}">${avatar(u)}
        <div class="grow"><b>${nameHtml(u)}</b><div class="muted">@${esc(u.username)}</div></div></a>`).join('')
-      : `<div class="empty"><h2>Ninguém por aqui ainda</h2></div>`}
+      : `<div class="empty"><h2>Ninguém por aqui ainda</h2></div>`}</div>
   </div>`;
 }
 export function chatView(convId, handle) {
@@ -266,16 +354,27 @@ export function chatView(convId, handle) {
   if (!other) return `<div class="col">${backBar('Mensagem')}
     <div class="empty"><h2>Conversa não encontrada</h2></div></div>`;
   const msgs = conv?.messages || [];
+  const isRequest = conv?.isRequest && conv?.requestForUserId === S.me?.id;
   return `<div class="col has-reply-bar">
     ${backBar(other.name || other.username,
-      `<a class="icon-btn" href="#/perfil/${esc(other.username)}" aria-label="Perfil">${icon('user', 20)}</a>`)}
+      `${conv ? `<button class="icon-btn" data-action="call-start" data-room="dm:${esc(conv.id)}" data-title="${esc(other.name || other.username)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
+       <a class="icon-btn" href="#/perfil/${esc(other.username)}" aria-label="Perfil">${icon('user', 20)}</a>`)}
+    ${isRequest ? `<div class="pinned"><div class="grow"><b>Solicitação de mensagem</b>
+      <div class="muted">Aceite para conversar com @${esc(other.username)}.</div></div>
+      <button class="btn btn-primary btn-sm" data-action="dm-accept" data-conv="${esc(conv.id)}">Aceitar</button>
+      <button class="btn btn-outline btn-sm" data-action="dm-decline" data-conv="${esc(conv.id)}">Recusar</button></div>` : ''}
     <div class="chat">
       ${msgs.length ? msgs.map(m => {
         const mine = (m.senderId || m.authorId) === S.me?.id;
-        return `<div class="bubble ${mine ? 'me' : ''}">${esc(m.text || m.content || '')}</div>`;
+        return `<div class="bubble ${mine ? 'me' : ''}">
+          ${m.imageUrl ? `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">` : ''}
+          ${m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
+          <div class="msg-meta">${timeAgo(m.createdAt)}</div></div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}
     </div>
     <form class="reply-bar" id="chat-form" data-conv="${esc(conv?.id || '')}" data-other="${esc(other.id)}">
+      <label class="icon-btn" aria-label="Enviar foto" style="cursor:pointer">${icon('image', 20)}
+        <input type="file" id="chat-file" accept="image/*" hidden></label>
       <input id="chat-input" placeholder="Mensagem" autocomplete="off" maxlength="1000">
       <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button>
     </form>

@@ -2,16 +2,20 @@
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
 import { icon } from './icons.js';
 import { api, setToken, uploadFile } from './api.js';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, refresh, postById, userById } from './store.js';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
-  esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, confirmModal, toast,
-  requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu,
+  esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
+  requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo,
 } from './ui.js';
 import { feedView, exploreView, profileView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView,
 } from './views2.js';
+import {
+  createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
+  communitiesView, createCommunityView, communityView, adsWizardView,
+} from './views3.js';
 
 const app = document.getElementById('app');
 window.__solidBlue=(img,hide=false)=>{try{
@@ -30,7 +34,7 @@ function parseRoute() {
   const [path, qs] = raw.split('?');
   return { parts: path.split('/').filter(Boolean), params: new URLSearchParams(qs || '') };
 }
-const NO_DOCK = new Set(['postar', 'curtos', 'foto', 'entrar', 'editar-perfil']);
+const NO_DOCK = new Set(['postar', 'curtos', 'foto', 'entrar', 'editar-perfil', 'sala', 'space']);
 function dockHtml(active) {
   const unread = S.notifications.filter(n => !n.read).length;
   const item = (route, ic, label, badge = 0) =>
@@ -60,21 +64,27 @@ function render({ keepScroll = false } = {}) {
     case 'curtos': html = shortsView(); break;
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
-    case 'empresas': html = empresasView(); break;
-    case 'configuracoes': html = settingsView(); break;
+    case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
+    case 'configuracoes': html = settingsView(arg || ''); break;
+    case 'spaces': html = arg === 'criar' ? requireAuthView(createSpaceView()) : spacesView(params); break;
+    case 'space': html = spaceView(arg || ''); break;
+    case 'comunidades': html = arg === 'criar' ? requireAuthView(createCommunityView()) : communitiesView(); break;
+    case 'comunidade': html = communityView(arg || ''); break;
+    case 'sala': html = roomView(arg || ''); break;
     case 'editar-perfil': html = editProfileView(); break;
     case 'entrar': html = authView(params); break;
-    case 'notificacoes': html = notificationsView(); break;
+    case 'notificacoes': html = notificationsView(params); break;
     case 'salvos': html = savedView(); break;
     case 'mensagens':
       html = arg === 'nova' ? (arg2 ? chatView('', arg2) : newMessageView())
-        : arg ? chatView(arg) : messagesView();
+        : arg === 'criar-sala' ? requireAuthView(createRoomView(params))
+        : arg ? chatView(arg) : messagesView(params);
       break;
     default: html = feedView();
   }
   // Detalhe e conversa: sem dock/FAB — a barra de responder é o rodapé.
-  const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg);
-  app.innerHTML = html + (hideDock ? '' : dockHtml(head));
+  const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg) || (head==='empresas' && arg==='criar');
+  app.innerHTML = railLeft() + html + railRight() + (hideDock ? '' : dockHtml(head));
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
     if (el && el.type !== 'file' && !el.value) el.value = v;
@@ -87,6 +97,10 @@ function render({ keepScroll = false } = {}) {
   }
   if ((head === 'explorar' || head === 'empresas') && !S.ads)
     loadAds().then(() => render({ keepScroll: true })).catch(() => {});
+  if (head === 'mensagens' && !arg && S.me && S.rooms === null)
+    loadRooms().then(() => render({ keepScroll: true })).catch(() => { S.rooms = []; });
+  if (head === 'sala' && arg && S.me) ensureRoom(arg);
+  syncPolling(head, arg);
   if (focusReply) {
     focusReply = false;
     const input = document.getElementById('reply-input');
@@ -111,6 +125,13 @@ function bindShorts() {
   videos.forEach(v => {
     shortsObserver.observe(v);
     v.addEventListener('click', () => { v.muted = !v.muted; if (v.paused) v.play().catch(() => {}); });
+    v.addEventListener('timeupdate', () => {
+      const sec = v.closest('.short');
+      const bar = sec?.querySelector('[data-short-progress]');
+      const time = sec?.querySelector('[data-short-time]');
+      if (bar && v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
+      if (time && v.duration) time.textContent = '-' + Math.max(0, Math.ceil(v.duration - v.currentTime)) + 's';
+    });
   });
 }
 function drawerHtml() {
@@ -125,6 +146,8 @@ function drawerHtml() {
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
+    ${item('#/spaces', 'radio', 'Spaces')}
+    ${item('#/comunidades', 'users', 'Comunidades')}
     ${item('#/premium', 'crown', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}
@@ -132,6 +155,267 @@ function drawerHtml() {
     <button class="drawer-item" data-action="theme-toggle">${icon(S.theme === 'preto' ? 'sun' : 'moon', 24)}
       Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</button>
     ${me ? `<button class="drawer-item" data-action="logout">${icon('logout', 24)} Sair</button>` : ''}`;
+}
+
+
+// ---------- trilhos desktop ----------
+function railLeft() {
+  const me = S.me;
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${icon(ic, 26)} ${label}</a>`;
+  return `<aside class="rail rail-left"><div class="logo">Scorp</div>
+    ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
+    ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
+    ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
+    ${item('#/comunidades', 'users', 'Comunidades')}
+    ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
+    ${item('#/premium', 'crown', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
+    ${item('#/salvos', 'bookmark', 'Itens salvos')}${item('#/configuracoes', 'settings', 'Configurações')}
+    <button class="btn btn-primary fab-static" data-action="compose">Postar</button>
+    ${me ? `<div class="user-row" style="padding:18px 10px">${avatar(me)}
+      <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div></div>`
+      : `<div style="padding:18px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
+  </aside>`;
+}
+function railRight() {
+  const tags = new Map();
+  for (const post of S.posts)
+    for (const m of String(post.content || '').matchAll(/#([\p{L}\p{N}_]+)/gu))
+      tags.set(m[1], (tags.get(m[1]) || 0) + 1);
+  const trends = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const live = S.spaces.filter(spaceLive).slice(0, 3);
+  const sugg = S.users.filter(u => !S.me || u.id !== S.me.id).slice(0, 3);
+  return `<aside class="rail rail-right">
+    <form id="rail-search"><div class="searchbar" style="margin:0 0 16px">${icon('search', 18)}
+      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off"></div></form>
+    ${live.length ? `<h2 class="section-title" style="padding-left:0">Spaces ao vivo</h2>` +
+      live.map(sp => `<a class="live-strip" style="padding-left:0" href="#/space/${esc(sp.id)}">
+        <span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title || 'Space')}</b></span></a>`).join('') : ''}
+    ${trends.length ? `<h2 class="section-title" style="padding-left:0">Assuntos do momento</h2>` +
+      trends.map(([t, n]) => `<a class="trend" style="padding-left:0;display:block" href="#/explorar?q=%23${encodeURIComponent(t)}">
+        <div class="tag">#${esc(t)}</div><div class="cat">${fmt(n)} posts</div></a>`).join('') : ''}
+    ${sugg.length ? `<h2 class="section-title" style="padding-left:0">Quem seguir</h2>` +
+      sugg.map(u => userRow(u, '')).join('') : ''}
+  </aside>`;
+}
+
+// ---------- sala (grupo/canal) ----------
+const roomLoading = new Set();
+async function ensureRoom(id, force = false) {
+  if (roomLoading.has(id)) return;
+  if (S.roomCache[id] && !force) return;
+  roomLoading.add(id);
+  try {
+    const { data } = await api('/api/rooms/' + encodeURIComponent(id));
+    const sig = JSON.stringify([data.room?.updatedAt, data.messages?.length,
+      data.messages?.[data.messages.length - 1]?.id, data.room?.memberCount, data.room?.joined]);
+    const changed = S.roomCache[id]?._sig !== sig;
+    S.roomCache[id] = { ...data, _sig: sig };
+    if (changed && parseRoute().parts[0] === 'sala') {
+      render({ keepScroll: true });
+      const chat = document.getElementById('room-chat');
+      if (chat) window.scrollTo(0, document.body.scrollHeight);
+    }
+  } catch (e) {
+    if (!S.roomCache[id]) { S.roomCache[id] = { error: e.message }; render({ keepScroll: true }); }
+  } finally { roomLoading.delete(id); }
+}
+
+// ---------- polling leve (sala/space/conversa/feed) ----------
+let pollTimer = 0, pollKey = '';
+function syncPolling(head, arg) {
+  const key = head === 'sala' ? 'sala:' + arg
+    : head === 'space' ? 'space:' + arg
+    : head === 'mensagens' && arg && arg !== 'nova' ? 'dm:' + arg
+    : !head ? 'feed' : '';
+  if (key === pollKey) return;
+  pollKey = key;
+  clearInterval(pollTimer);
+  if (!key) { stopSpaceAudio(); return; }
+  if (head !== 'space') stopSpaceAudio();
+  pollTimer = setInterval(async () => {
+    try {
+      if (key.startsWith('sala:')) await ensureRoom(arg, true);
+      else if (key.startsWith('space:')) {
+        const before = JSON.stringify(S.spaces.find(x => x.id === arg)?.chatMessages?.length) +
+          (S.spaces.find(x => x.id === arg)?.participants?.length || 0) +
+          (S.spaces.find(x => x.id === arg)?.status || '');
+        await loadState();
+        const sp = S.spaces.find(x => x.id === arg);
+        const after = JSON.stringify(sp?.chatMessages?.length) + (sp?.participants?.length || 0) + (sp?.status || '');
+        if (before !== after) render({ keepScroll: true });
+        pollSpaceAudio(arg);
+      } else if (key.startsWith('dm:')) {
+        const n = S.conversations.find(c => c.id === arg)?.messages?.length || 0;
+        await loadState();
+        if ((S.conversations.find(c => c.id === arg)?.messages?.length || 0) !== n)
+          render({ keepScroll: true });
+      } else if (key === 'feed') {
+        const known = new Set(S.posts.map(p => p.id));
+        const { data } = await api('/api/state');
+        const fresh = (data.posts || []).filter(p => !p.replyToId && !known.has(p.id)).length;
+        if (fresh && fresh !== S.newPosts) { S.newPosts = fresh; render({ keepScroll: true }); }
+      }
+    } catch {}
+  }, key === 'feed' ? 30000 : 4000);
+}
+
+// ---------- áudio do Space (chunks reais do Worker) ----------
+let spaceAudio = null;
+function stopSpaceAudio() {
+  if (!spaceAudio) return;
+  try { spaceAudio.recorder?.stop(); } catch {}
+  spaceAudio.stream?.getTracks().forEach(t => t.stop());
+  spaceAudio = null;
+}
+async function toggleSpaceMic(spaceId, btn) {
+  const sp = S.spaces.find(x => x.id === spaceId);
+  const role = spaceRole(sp, S.me?.id);
+  if (!['host', 'cohost', 'speaker'].includes(role)) { toast('Peça a palavra ao anfitrião para falar.'); return; }
+  if (spaceAudio?.spaceId === spaceId) {
+    const muted = !spaceAudio.muted;
+    spaceAudio.muted = muted;
+    spaceAudio.stream?.getAudioTracks().forEach(t => { t.enabled = !muted; });
+    btn.innerHTML = `${icon(muted ? 'micOff' : 'mic', 19)} ${muted ? 'Microfone mudo' : 'Microfone ligado'}`;
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const recorder = new MediaRecorder(stream);
+    spaceAudio = { spaceId, stream, recorder, muted: false, after: 0, queue: [], playing: false };
+    recorder.ondataavailable = async (e) => {
+      if (!e.data?.size || spaceAudio?.muted) return;
+      const buf = await e.data.arrayBuffer();
+      let bin = ''; const bytes = new Uint8Array(buf);
+      for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      api(`/api/spaces/${encodeURIComponent(spaceId)}/audio`, { method: 'POST',
+        body: { data: btoa(bin), mimeType: e.data.type || 'audio/webm', durationMs: 2000 } }).catch(() => {});
+    };
+    recorder.start(2000);
+    btn.innerHTML = `${icon('mic', 19)} Microfone ligado`;
+    toast('Você está falando no Space.');
+  } catch { toast('Sem acesso ao microfone neste aparelho.'); }
+}
+async function pollSpaceAudio(spaceId) {
+  if (!S.me) return;
+  if (!spaceAudio || spaceAudio.spaceId !== spaceId)
+    spaceAudio = { spaceId, after: 0, queue: [], playing: false, listenOnly: true };
+  try {
+    const { data } = await api(`/api/spaces/${encodeURIComponent(spaceId)}/audio?after=${spaceAudio.after}`);
+    for (const c of data.chunks || []) {
+      spaceAudio.after = Math.max(spaceAudio.after, c.seq);
+      if (c.data) spaceAudio.queue.push(c);
+    }
+    if (data.latestSeq && !data.chunks?.length) spaceAudio.after = Math.max(spaceAudio.after, data.latestSeq);
+    playSpaceQueue();
+  } catch {}
+}
+function playSpaceQueue() {
+  if (!spaceAudio || spaceAudio.playing || !spaceAudio.queue.length) return;
+  const c = spaceAudio.queue.shift();
+  spaceAudio.playing = true;
+  try {
+    const bin = atob(c.data); const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type: c.mimeType || 'audio/webm' }));
+    const audio = new Audio(url);
+    audio.onended = audio.onerror = () => { URL.revokeObjectURL(url); if (spaceAudio) spaceAudio.playing = false; playSpaceQueue(); };
+    audio.play().catch(() => { if (spaceAudio) spaceAudio.playing = false; });
+  } catch { spaceAudio.playing = false; }
+}
+
+// ---------- Reunião (WebRTC via /api/call/signal) ----------
+let call = null;
+async function startCall(room, title) {
+  if (!requireAuth()) return;
+  closeOverlay();
+  document.getElementById('overlay').innerHTML = `<div class="call-screen" role="dialog" aria-label="Reunião">
+    <div class="call-head"><h2>${esc(title || 'Reunião')}</h2><p id="call-status">Entrando na reunião…</p></div>
+    <div class="call-videos"><video class="remote" id="call-remote" autoplay playsinline></video>
+      <video class="local" id="call-local" autoplay playsinline muted></video></div>
+    <div class="call-controls">
+      <button class="call-btn" id="call-mic" aria-label="Microfone">${icon('mic', 24)}</button>
+      <button class="call-btn" id="call-cam" aria-label="Câmera">${icon('video', 24)}</button>
+      <button class="call-btn hangup" id="call-hangup" aria-label="Sair">${icon('phone', 24)}</button>
+    </div></div>`;
+  document.body.style.overflow = 'hidden';
+  const status = (t) => { const el = document.getElementById('call-status'); if (el) el.textContent = t; };
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: true });
+    document.getElementById('call-local').srcObject = stream;
+    call = { room, stream, peers: new Map(), after: 0, timer: 0 };
+    const signal = (type, to, payload) => api('/api/call/signal',
+      { method: 'POST', body: { room, type, to: to || '', payload: payload || {} } }).catch(() => {});
+    call.signal = signal;
+    const makePeer = (peerId, initiator) => {
+      if (call.peers.has(peerId)) return call.peers.get(peerId);
+      const pc = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      stream.getTracks().forEach(t => pc.addTrack(t, stream));
+      pc.ontrack = (e) => {
+        const remote = document.getElementById('call-remote');
+        if (remote && e.streams[0]) { remote.srcObject = e.streams[0]; status('Na reunião'); }
+      };
+      pc.onicecandidate = (e) => { if (e.candidate) signal('ice', peerId, { candidate: e.candidate }); };
+      call.peers.set(peerId, pc);
+      if (initiator) pc.createOffer().then(async (offer) => {
+        await pc.setLocalDescription(offer);
+        signal('offer', peerId, { sdp: pc.localDescription });
+      }).catch(() => {});
+      return pc;
+    };
+    await signal('join', '', {});
+    status('Aguardando a outra pessoa entrar…');
+    call.timer = setInterval(async () => {
+      if (!call) return;
+      try {
+        const { data } = await api(`/api/call/signal?room=${encodeURIComponent(room)}&after=${call.after}`);
+        for (const item of data.items || []) {
+          call.after = Math.max(call.after, item.seq);
+          if (item.type === 'join') { status((item.fromName || 'Alguém') + ' entrou'); makePeer(item.from, true); }
+          else if (item.type === 'offer') {
+            const pc = makePeer(item.from, false);
+            await pc.setRemoteDescription(item.payload.sdp);
+            const answer = await pc.createAnswer();
+            await pc.setLocalDescription(answer);
+            signal('answer', item.from, { sdp: pc.localDescription });
+          } else if (item.type === 'answer') {
+            await call.peers.get(item.from)?.setRemoteDescription(item.payload.sdp).catch(() => {});
+          } else if (item.type === 'ice') {
+            await call.peers.get(item.from)?.addIceCandidate(item.payload.candidate).catch(() => {});
+          } else if (item.type === 'leave') {
+            call.peers.get(item.from)?.close(); call.peers.delete(item.from);
+            status('A outra pessoa saiu da reunião.');
+          }
+        }
+      } catch {}
+    }, 1200);
+    document.getElementById('call-mic').onclick = (e) => {
+      const t = stream.getAudioTracks()[0]; if (!t) return;
+      t.enabled = !t.enabled;
+      e.currentTarget.classList.toggle('off', !t.enabled);
+      e.currentTarget.innerHTML = icon(t.enabled ? 'mic' : 'micOff', 24);
+    };
+    document.getElementById('call-cam').onclick = (e) => {
+      const t = stream.getVideoTracks()[0]; if (!t) return;
+      t.enabled = !t.enabled;
+      e.currentTarget.classList.toggle('off', !t.enabled);
+      e.currentTarget.innerHTML = icon(t.enabled ? 'video' : 'videoOff', 24);
+    };
+    document.getElementById('call-hangup').onclick = endCall;
+  } catch {
+    status('Sem acesso à câmera/microfone neste aparelho.');
+    const hang = document.getElementById('call-hangup');
+    if (hang) hang.onclick = endCall;
+  }
+}
+function endCall() {
+  if (call) {
+    call.signal?.('leave', '', {});
+    clearInterval(call.timer);
+    call.peers?.forEach(pc => pc.close());
+    call.stream?.getTracks().forEach(t => t.stop());
+    call = null;
+  }
+  closeOverlay();
 }
 
 // ---------- ações globais (delegação única) ----------
@@ -231,11 +515,225 @@ document.addEventListener('click', async (e) => {
       case 'premium-plan': {
         document.querySelectorAll('[data-action="premium-plan"]').forEach(b =>
           b.classList.toggle('active', b.dataset.plan === el.dataset.plan && b.closest('.segmented')));
-        document.querySelectorAll('.price-card').forEach(b =>
-          b.classList.toggle('selected', b.dataset.plan === el.dataset.plan));
-        if (el.dataset.plan === 'anual') toast('Plano anual em breve. Por ora, código de 30 dias.');
+
+        const notes = { basico: 'Básico: conta comum, sem selo.', premium: 'Premium: selo de verificação e recursos extras.',
+          'premium-plus': 'Premium+: tudo do Premium, em breve.', empresas: 'Empresas: selo de empresa e anúncios na Pesquisa.' };
+        const note = document.getElementById('premium-plan-note');
+        if (note) note.textContent = notes[el.dataset.plan] || '';
+        if (el.dataset.plan === 'empresas') location.hash = '#/empresas';
         break; }
       case 'go-login': e.preventDefault(); location.hash = '#/entrar'; break;
+
+      case 'show-new': S.newPosts = 0; await loadState(); render(); break;
+      case 'profile-share': {
+        const url = location.origin + location.pathname + '#/perfil/' + el.dataset.user;
+        if (navigator.share) await navigator.share({ url }).catch(() => {});
+        else { await navigator.clipboard.writeText(url).catch(() => {}); toast('Link do perfil copiado.'); }
+        break; }
+      case 'profile-menu': {
+        const u = userById(el.dataset.user); if (!u) break;
+        const mine = S.me && S.me.id === u.id;
+        openDropdown(`
+          ${mine ? `<a class="sheet-item" href="#/editar-perfil">${icon('compose', 20)} Editar perfil</a>` : ''}
+          <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar perfil</button>
+          ${!mine && S.me ? `<button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+          <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
+        `, el);
+        break; }
+      case 'mute-user': case 'block-user': {
+        if (!requireAuth()) break;
+        const key = a === 'mute-user' ? 'mutedUserIds' : 'blockedUserIds';
+        const cur = new Set(S[key] || []);
+        if (cur.has(el.dataset.user)) cur.delete(el.dataset.user); else cur.add(el.dataset.user);
+        S[key] = [...cur];
+        await api('/api/sync', { method: 'POST', body: { [key]: S[key] } });
+        closeOverlay(); toast(a === 'mute-user' ? 'Silêncio atualizado.' : 'Bloqueio atualizado.');
+        render({ keepScroll: true });
+        break; }
+      case 'close-friend': {
+        const cur = new Set(S.closeFriendIds || []);
+        if (cur.has(el.dataset.user)) cur.delete(el.dataset.user); else cur.add(el.dataset.user);
+        const { data } = await api('/api/close-friends', { method: 'PUT', body: { friendIds: [...cur] } });
+        S.closeFriendIds = data.friendIds || [...cur];
+        el.classList.toggle('on', S.closeFriendIds.includes(el.dataset.user));
+        break; }
+      case 'notif-pref': {
+        const key = el.dataset.key;
+        const next = !(S.userPreferences?.[key] !== false);
+        S.userPreferences = { ...(S.userPreferences || {}), [key]: next };
+        el.classList.toggle('on', next);
+        await api('/api/sync', { method: 'POST', body: { userPreferences: S.userPreferences } });
+        break; }
+      case 'premium-period':
+        document.querySelectorAll('.price-card').forEach(b =>
+          b.classList.toggle('selected', b.dataset.period === el.dataset.period));
+        if (el.dataset.period === 'anual') toast('Plano anual em breve. Por ora, código de 30 dias.');
+        break;
+      case 'short-play': {
+        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
+        if (v.paused) v.play().catch(() => {}); else v.pause();
+        el.innerHTML = icon(v.paused ? 'play' : 'pause', 20);
+        break; }
+      case 'short-mute': {
+        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
+        v.muted = !v.muted;
+        el.innerHTML = icon(v.muted ? 'volumeX' : 'radio', 20);
+        break; }
+      case 'short-pip': {
+        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
+        try {
+          if (document.pictureInPictureElement) await document.exitPictureInPicture();
+          else await v.requestPictureInPicture();
+        } catch { toast('Picture in picture não disponível neste aparelho.'); }
+        break; }
+      case 'short-full': {
+        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
+        try { await (v.requestFullscreen?.() || v.webkitEnterFullscreen?.()); }
+        catch { toast('Tela cheia não disponível neste aparelho.'); }
+        break; }
+      case 'dm-accept': case 'dm-decline': {
+        await api('/api/dm/request-action', { method: 'POST', body: {
+          conversationId: el.dataset.conv, action: a === 'dm-accept' ? 'accept' : 'decline' } });
+        await loadState();
+        toast(a === 'dm-accept' ? 'Solicitação aceita.' : 'Solicitação recusada.');
+        if (a === 'dm-accept') location.hash = '#/mensagens/' + el.dataset.conv;
+        else render({ keepScroll: true });
+        break; }
+      case 'call-start': await startCall(el.dataset.room, el.dataset.title); break;
+      case 'room-join': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/join`, { method: 'POST', body: {} });
+        delete S.roomCache[el.dataset.room]; S.rooms = null;
+        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        toast('Você entrou.');
+        break; }
+      case 'room-leave': {
+        confirmModal({ title: 'Sair?', body: 'Você deixa de ver as mensagens desta conversa.',
+          actionLabel: 'Sair', danger: true, onConfirm: async () => {
+            await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/leave`, { method: 'POST', body: {} });
+            delete S.roomCache[el.dataset.room]; S.rooms = null;
+            location.hash = '#/mensagens';
+          } });
+        break; }
+      case 'room-delete': {
+        confirmModal({ title: 'Apagar?', body: 'Isso apaga a conversa para todo mundo e não pode ser desfeito.',
+          actionLabel: 'Apagar', danger: true, onConfirm: async () => {
+            await api('/api/rooms/' + encodeURIComponent(el.dataset.room), { method: 'DELETE' });
+            delete S.roomCache[el.dataset.room]; S.rooms = null;
+            location.hash = '#/mensagens';
+          } });
+        break; }
+      case 'room-info': {
+        const d = S.roomCache[el.dataset.room];
+        if (d?.room) openSheet(roomInfoHtml(d), { head: 'Detalhes' });
+        break; }
+      case 'room-invite': {
+        const d = S.roomCache[el.dataset.room];
+        let code = d?.room?.inviteCode;
+        if (!code) {
+          const { data } = await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/invite`, { method: 'POST', body: {} });
+          code = data.inviteCode;
+          if (d?.room) d.room.inviteCode = code;
+        }
+        const link = location.origin + location.pathname + '#/sala/' + el.dataset.room + '?convite=' + code;
+        await navigator.clipboard.writeText(link).catch(() => {});
+        toast('Link de convite copiado.');
+        break; }
+      case 'room-role': {
+        const roles = ['member', 'moderator', 'admin'];
+        const next = roles[(roles.indexOf(el.dataset.role) + 1) % roles.length];
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/members/${encodeURIComponent(el.dataset.user)}/role`,
+          { method: 'PATCH', body: { role: next } });
+        toast('Cargo agora: ' + { member: 'membro', moderator: 'moderador', admin: 'admin' }[next]);
+        await ensureRoom(el.dataset.room, true);
+        const d = S.roomCache[el.dataset.room];
+        if (d?.room) openSheet(roomInfoHtml(d), { head: 'Detalhes' });
+        break; }
+      case 'room-react-menu': {
+        openDropdown(['❤️', '👍', '🔥', '😂', '😮', '😢'].map(e =>
+          `<button class="sheet-item" data-action="room-react" data-room="${esc(el.dataset.room)}" data-msg="${esc(el.dataset.msg)}" data-emoji="${e}"><span style="font-size:20px">${e}</span></button>`).join(''), el);
+        break; }
+      case 'room-react': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/messages/${encodeURIComponent(el.dataset.msg)}/react`,
+          { method: 'POST', body: { emoji: el.dataset.emoji } });
+        closeOverlay(); await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        break; }
+      case 'room-vote': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/messages/${encodeURIComponent(el.dataset.msg)}/vote`,
+          { method: 'POST', body: { optionIds: [el.dataset.opt] } });
+        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        break; }
+      case 'room-reply': {
+        const chip = document.getElementById('room-reply-chip');
+        const input = document.getElementById('room-input');
+        if (chip) {
+          chip.hidden = false; chip.dataset.replyTo = el.dataset.msg;
+          chip.innerHTML = `<span class="who-chip">Respondendo a ${esc(el.dataset.name)}
+            <button type="button" id="room-reply-x" aria-label="Cancelar">${icon('x', 13)}</button></span>`;
+          document.getElementById('room-reply-x').onclick = () => { chip.hidden = true; chip.dataset.replyTo = ''; };
+        }
+        input?.focus();
+        break; }
+      case 'room-msg-delete': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/messages/${encodeURIComponent(el.dataset.msg)}`,
+          { method: 'DELETE' });
+        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        break; }
+      case 'room-pin': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/pin`,
+          { method: 'POST', body: { messageId: el.dataset.msg } });
+        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        toast('Mensagem fixada.');
+        break; }
+      case 'room-unpin': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/pin`, { method: 'DELETE' });
+        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        break; }
+      case 'space-join': case 'space-leave': case 'space-hand':
+      case 'space-promote': case 'space-demote': case 'space-end': {
+        if (!requireAuth()) break;
+        const sp = S.spaces.find(x => x.id === el.dataset.space);
+        if (!sp) break;
+        const next = JSON.parse(JSON.stringify(sp));
+        next.participants = next.participants || [];
+        if (a === 'space-join' && !next.participants.some(p => (p.userId || p.id) === S.me.id))
+          next.participants.push({ userId: S.me.id, id: S.me.id, name: S.me.name, username: S.me.username, role: 'listener' });
+        if (a === 'space-leave') { next.participants = next.participants.filter(p => (p.userId || p.id) !== S.me.id); stopSpaceAudio(); }
+        if (a === 'space-hand') next.participants = next.participants.map(p =>
+          (p.userId || p.id) === S.me.id ? { ...p, handRaised: !p.handRaised } : p);
+        if (a === 'space-promote') next.participants = next.participants.map(p =>
+          (p.userId || p.id) === el.dataset.user ? { ...p, role: 'speaker', handRaised: false } : p);
+        if (a === 'space-demote') next.participants = next.participants.map(p =>
+          (p.userId || p.id) === el.dataset.user ? { ...p, role: 'listener' } : p);
+        if (a === 'space-end') { next.status = 'ended'; next.endedAt = new Date().toISOString(); stopSpaceAudio(); }
+        await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
+        await loadState(); render({ keepScroll: true });
+        break; }
+      case 'community-join': case 'community-leave': {
+        if (!requireAuth()) break;
+        const c = S.communities.find(x => x.id === el.dataset.community);
+        if (!c) break;
+        const next = JSON.parse(JSON.stringify(c));
+        const members = new Set(next.memberIds || []);
+        if (a === 'community-join') members.add(S.me.id); else members.delete(S.me.id);
+        next.memberIds = [...members]; next.membersCount = members.size;
+        await api('/api/sync', { method: 'POST', body: { communities: [next] } });
+        await loadState(); render({ keepScroll: true });
+        toast(a === 'community-join' ? 'Você entrou na comunidade.' : 'Você saiu da comunidade.');
+        break; }
+      case 'ad-objective': {
+        const draft = JSON.parse(sessionStorage.getItem('scorp_ad_draft') || '{}');
+        draft.objective = el.dataset.objective;
+        sessionStorage.setItem('scorp_ad_draft', JSON.stringify(draft));
+        render({ keepScroll: true });
+        break; }
+      case 'ad-step': {
+        const draft = JSON.parse(sessionStorage.getItem('scorp_ad_draft') || '{}');
+        const grab = (id, key) => { const n = document.getElementById(id); if (n) draft[key] = n.value.trim(); };
+        grab('adw-name', 'name'); grab('adw-title', 'title'); grab('adw-text', 'text');
+        grab('adw-advertiser', 'advertiser'); grab('adw-url', 'url'); grab('adw-image', 'imageUrl');
+        sessionStorage.setItem('scorp_ad_draft', JSON.stringify(draft));
+        location.hash = '#/empresas/criar?passo=' + el.dataset.step;
+        break; }
       case 'logout':
         confirmModal({
           title: 'Sair da Scorp?', body: 'Você pode entrar de novo quando quiser.',
@@ -253,6 +751,8 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('input',(e)=>{
   if(e.target.id==='share-search'){const q=e.target.value.toLowerCase();
     document.querySelectorAll('#share-people [data-name]').forEach(b=>b.style.display=b.dataset.name.includes(q)?'':'none');}
+  if(e.target.id==='dm-search'){const q=e.target.value.toLowerCase();
+    document.querySelectorAll('#dm-people [data-name]').forEach(b=>b.style.display=b.dataset.name.includes(q)?'':'none');}
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && overlayOpen()) closeOverlay();
@@ -286,12 +786,14 @@ function bindForms() {
   const postBtn = document.getElementById('composer-post');
   const fileInput = document.getElementById('composer-file');
   let composerFile = null;
+  const isArtigo = parseRoute().params.get('artigo') === '1';
   const syncComposer = () => {
     if (!text) return;
-    const left = 280 - text.value.length;
+    const left = (isArtigo ? 10000 : 280) - text.value.length;
     const count = document.getElementById('composer-count');
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
-    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile) || left < 0;
+    const titleOk = !isArtigo || document.getElementById('article-title')?.value.trim();
+    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile) || left < 0 || !titleOk;
   };
   const draftKey='scorp_clean_draft';
   if(text && !text.value) text.value=localStorage.getItem(draftKey)||'';
@@ -312,6 +814,52 @@ function bindForms() {
       const opts=box.querySelectorAll('.poll-opt'); if(opts.length>=4)return;
       const i=document.createElement('input');i.className='poll-opt';i.maxLength=40;i.placeholder='Opção '+(opts.length+1);
       ev.target.before(i); if(opts.length+1>=4)ev.target.remove();
+    });
+  });
+  document.getElementById('article-title')?.addEventListener('input', syncComposer);
+  let replyPolicy = 'todos';
+  document.getElementById('composer-who')?.addEventListener('click', (e) => {
+    const opts = [['todos', 'Todos podem responder'], ['seguidores', 'Quem você segue'],
+      ['verificados', 'Contas verificadas'], ['mencionados', 'Só quem você mencionar']];
+    openDropdown(opts.map(([id, label]) =>
+      `<button class="sheet-item" data-policy-opt="${id}">${icon(id === 'todos' ? 'globe' : id === 'seguidores' ? 'users' : id === 'verificados' ? 'shield' : 'user', 19)} ${label}
+       ${replyPolicy === id ? icon('check', 17) : ''}</button>`).join(''), e.currentTarget);
+    document.querySelectorAll('[data-policy-opt]').forEach(b => b.onclick = () => {
+      replyPolicy = b.dataset.policyOpt;
+      const chip = document.getElementById('composer-who');
+      if (chip) chip.querySelector('span').textContent = opts.find(o => o[0] === replyPolicy)[1];
+      closeOverlay();
+    });
+  });
+  const extra = document.getElementById('composer-extra');
+  document.getElementById('composer-emoji-btn')?.addEventListener('click', () => {
+    if (!extra) return;
+    extra.innerHTML = extra.innerHTML ? '' : `<div class="emoji-grid">${['😀','😂','😍','🔥','👏','🙏','😮','😢','😡','👍','❤️','🎉','👀','💯','🤔','😴','🥳','⚽','🎮','🎵'].map(e =>
+      `<button type="button" data-emoji="${e}">${e}</button>`).join('')}</div>`;
+    extra.querySelectorAll('[data-emoji]').forEach(b => b.onclick = () => {
+      text.value += b.dataset.emoji; text.dispatchEvent(new Event('input')); text.focus();
+    });
+  });
+  let gifUrl = '';
+  document.getElementById('composer-gif-btn')?.addEventListener('click', () => {
+    if (!extra) return;
+    extra.innerHTML = `<div class="field"><label for="composer-gif">Link do GIF (https)</label>
+      <input id="composer-gif" type="url" placeholder="https://…/animacao.gif">
+      <div class="hint" style="text-align:left">Cole o link de um GIF; ele entra como mídia do post.</div></div>`;
+    document.getElementById('composer-gif').addEventListener('input', (e) => {
+      gifUrl = e.target.value.trim(); syncComposer();
+    });
+  });
+  let scheduledAt = '';
+  document.getElementById('composer-schedule-btn')?.addEventListener('click', () => {
+    if (!extra) return;
+    extra.innerHTML = `<div class="field"><label for="composer-when">Programar para</label>
+      <input id="composer-when" type="datetime-local">
+      <div class="hint" style="text-align:left">O post sai no horário escolhido quando você abrir a Scorp.</div></div>`;
+    document.getElementById('composer-when').addEventListener('change', (e) => {
+      scheduledAt = e.target.value;
+      if (postBtn) postBtn.textContent = scheduledAt ? 'Programar' : 'Postar';
+      syncComposer();
     });
   });
   syncComposer();
@@ -338,11 +886,27 @@ function bindForms() {
         const url = await uploadFile(composerFile);
         media.push({ type: composerFile.type.startsWith('video/') ? 'video' : 'image', url });
       }
+      if (gifUrl && /^https:\/\//.test(gifUrl)) media.push({ type: 'image', url: gifUrl });
       const replyId = parseRoute().params.get('responder');
+      const comunidade = parseRoute().params.get('comunidade');
+      const title = document.getElementById('article-title')?.value.trim();
+      const content = (()=>{const opts=[...document.querySelectorAll('.poll-opt')].map(i=>i.value.trim()).filter(Boolean);
+        return (title ? title + '\n\n' : '') + text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'');})();
+      if (scheduledAt) {
+        const when = new Date(scheduledAt).toISOString();
+        await api('/api/sync', { method: 'POST', body: { scheduledPosts: [{
+          id: 'sp_' + Date.now().toString(36), userId: S.me.id, content, media,
+          scheduledAt: when, replyPolicy, ...(comunidade ? { communityId: comunidade } : {}),
+        }] } });
+        localStorage.removeItem(draftKey);
+        toast('Post programado para ' + new Date(when).toLocaleString('pt-BR') + '.');
+        location.hash = '#/';
+        return;
+      }
       const post = {
         id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-        authorId: S.me.id, content: (()=>{const opts=[...document.querySelectorAll('.poll-opt')].map(i=>i.value.trim()).filter(Boolean);
-        return text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'');})(), media,
+        authorId: S.me.id, content, media, replyPolicy,
+        ...(comunidade ? { communityId: comunidade } : {}),
         createdAt: new Date().toISOString(),
         ...(replyId ? { replyToId: replyId } : {}),
         likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
@@ -352,7 +916,7 @@ function bindForms() {
       localStorage.removeItem(draftKey);
       await loadState();
       toast(replyId ? 'Resposta publicada.' : 'Post publicado.');
-      location.hash = replyId ? '#/post/' + replyId : '#/post/' + post.id;
+      location.hash = comunidade ? '#/comunidade/' + comunidade : replyId ? '#/post/' + replyId : '#/post/' + post.id;
     } catch (e2) {
       toast(e2.message); postBtn.disabled = false;
       postBtn.textContent = parseRoute().params.get('responder') ? 'Responder' : 'Postar';
@@ -385,7 +949,8 @@ function bindForms() {
     if (!requireAuth()) return;
     const input = document.getElementById('chat-input');
     const content = input.value.trim();
-    if (!content) return;
+    const chatFile = document.getElementById('chat-file')?.files?.[0];
+    if (!content && !chatFile) return;
     const otherId = e.target.dataset.other;
     let conv = S.conversations.find(c => c.id === e.target.dataset.conv) ||
       S.conversations.find(c => (c.participantIds || []).includes(otherId) &&
@@ -398,6 +963,7 @@ function bindForms() {
       id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       senderId: S.me.id, text: content, createdAt: new Date().toISOString(),
     };
+    if (chatFile) msg.imageUrl = await uploadFile(chatFile);
     try {
       await api('/api/sync', { method: 'POST', body: {
         conversations: [{ ...conv, messages: [...(conv.messages || []), msg] }],
@@ -436,16 +1002,48 @@ function bindForms() {
       } catch {}
     }, 350);
   });
+  const regDraft = () => { try { return JSON.parse(sessionStorage.getItem('scorp_reg') || '{}'); } catch { return {}; } };
+  {
+    const d = regDraft();
+    const fill = (id, v) => { const n = document.getElementById(id); if (n && v) n.value = v; };
+    fill('reg-name', d.name); fill('reg-email', d.email); fill('reg-birth', d.birthDate);
+    fill('reg-username', d.username);
+    const review = document.getElementById('reg-review');
+    if (review) review.innerHTML = `<b>${esc(d.name || '')}</b><div class="muted">@${esc(d.username || '')}</div>
+      <div class="muted">${esc(d.email || '')}</div>
+      <p class="muted" style="margin:10px 0 0">Ao criar a conta você confirma que tem 18 anos ou mais.</p>`;
+  }
   on('register-form', 'submit', async (e) => {
     e.preventDefault(); err('auth-error', '');
+    const step = Number(e.target.dataset.step) || 1;
+    const d = regDraft();
+    const grab = (id, key) => { const n = document.getElementById(id); if (n) d[key] = n.value.trim(); };
+    grab('reg-name', 'name'); grab('reg-email', 'email'); grab('reg-birth', 'birthDate');
+    grab('reg-username', 'username');
+    const pw = document.getElementById('reg-pw')?.value || '';
+    if (step < 6) {
+      const need = { 1: ['name', 'Digite seu nome.'], 2: ['email', 'Digite seu e-mail.'],
+        3: ['birthDate', 'Digite sua data de nascimento.'], 4: ['username', 'Escolha seu @.'] }[step];
+      if (need && !d[need[0]]) { err('auth-error', need[1]); return; }
+      if (step === 3) {
+        const age = (Date.now() - Date.parse(d.birthDate)) / (365.25 * 864e5);
+        if (!(age >= 18)) { err('auth-error', 'A Scorp é só para maiores de 18 anos.'); return; }
+      }
+      if (step === 5) {
+        if (pw.length < 6) { err('auth-error', 'A senha deve ter pelo menos 6 caracteres.'); return; }
+        sessionStorage.setItem('scorp_reg_pw', pw);
+      }
+      sessionStorage.setItem('scorp_reg', JSON.stringify(d));
+      location.hash = '#/entrar?modo=criar&passo=' + (step + 1);
+      return;
+    }
     try {
       const { data } = await api('/api/auth/register', { method: 'POST', body: {
-        name: document.getElementById('reg-name').value.trim(),
-        username: document.getElementById('reg-username').value.trim().replace(/^@/, ''),
-        email: document.getElementById('reg-email').value.trim(),
-        birthDate: document.getElementById('reg-birth').value,
-        password: document.getElementById('reg-pw').value,
+        name: d.name, username: String(d.username || '').replace(/^@/, ''),
+        email: d.email, birthDate: d.birthDate,
+        password: sessionStorage.getItem('scorp_reg_pw') || '',
       } });
+      sessionStorage.removeItem('scorp_reg'); sessionStorage.removeItem('scorp_reg_pw');
       setToken(data.token); S.me = data.user;
       await loadState();
       toast('Conta criada. Bem-vindo à Scorp, @' + data.user.username + '.');
@@ -538,6 +1136,149 @@ function bindForms() {
   };
   on('edit-form', 'submit', (e) => { e.preventDefault(); saveEdit(); });
   on('edit-save', 'click', saveEdit);
+
+  on('rail-search', 'submit', (e) => {
+    e.preventDefault();
+    const q = document.getElementById('rail-search-input').value.trim();
+    location.hash = '#/explorar' + (q ? '?q=' + encodeURIComponent(q) : '');
+  });
+
+  on('username-form', 'submit', async (e) => {
+    e.preventDefault(); err('username-error', '');
+    try {
+      const u = document.getElementById('set-username').value.trim().replace(/^@/, '');
+      await api('/api/auth/username', { method: 'PATCH', body: { username: u } });
+      await refresh(); toast('Agora você é @' + u + '.'); render({ keepScroll: true });
+    } catch (e2) { err('username-error', e2.message); }
+  });
+
+  // segmented generico (visibilidade)
+  document.querySelectorAll('#room-vis button, #space-vis button, #comm-vis button')
+    .forEach(b => b.addEventListener('click', () => {
+      b.parentElement.querySelectorAll('button').forEach(x => x.classList.toggle('active', x === b));
+    }));
+  const visOf = (id) => document.querySelector('#' + id + ' button.active')?.dataset.vis || 'public';
+
+  on('room-form', 'submit', async (e) => {
+    e.preventDefault(); err('room-error', '');
+    try {
+      const { data } = await api('/api/rooms', { method: 'POST', body: {
+        kind: e.target.dataset.kind,
+        name: document.getElementById('room-name').value.trim(),
+        handle: document.getElementById('room-handle').value.trim() || undefined,
+        description: document.getElementById('room-desc').value.trim(),
+        visibility: visOf('room-vis'),
+      } });
+      S.rooms = null;
+      location.hash = '#/sala/' + data.room.id;
+    } catch (e2) { err('room-error', e2.message); }
+  });
+
+  let roomPoll = null;
+  document.getElementById('room-poll-btn')?.addEventListener('click', () => {
+    const q = prompt('Pergunta da enquete');
+    if (!q) return;
+    const o1 = prompt('Opção 1'); if (!o1) return;
+    const o2 = prompt('Opção 2'); if (!o2) return;
+    roomPoll = { question: q, options: [o1, o2] };
+    toast('Enquete pronta: toque em enviar.');
+  });
+  on('room-form-msg', 'submit', async (e) => {
+    e.preventDefault();
+    const roomId = e.target.dataset.room;
+    const input = document.getElementById('room-input');
+    const text = input.value.trim();
+    const file = document.getElementById('room-file')?.files?.[0];
+    const chip = document.getElementById('room-reply-chip');
+    const replyToId = chip && !chip.hidden ? chip.dataset.replyTo : '';
+    if (!text && !file && !roomPoll) return;
+    try {
+      const body = { text };
+      if (replyToId) body.replyToId = replyToId;
+      if (roomPoll) { body.kind = 'poll'; body.poll = roomPoll; }
+      else if (file) {
+        const url = await uploadFile(file);
+        const pathOnly = url.replace(/^https?:\/\/[^/]+/, '');
+        if (file.type.startsWith('image/')) body.imageUrl = pathOnly;
+        else {
+          body.kind = file.type.startsWith('video/') ? 'video' : 'audio';
+          body.attachmentUrl = pathOnly; body.attachmentName = file.name;
+        }
+      }
+      await api(`/api/rooms/${encodeURIComponent(roomId)}/messages`, { method: 'POST', body });
+      input.value = ''; roomPoll = null;
+      if (chip) { chip.hidden = true; chip.dataset.replyTo = ''; }
+      await ensureRoom(roomId, true); render({ keepScroll: true });
+      window.scrollTo(0, document.body.scrollHeight);
+    } catch (e2) { toast(e2.message); }
+  });
+
+  on('space-form', 'submit', async (e) => {
+    e.preventDefault(); err('space-error', '');
+    const title = document.getElementById('space-title').value.trim();
+    if (!title) { err('space-error', 'Dê um título ao Space.'); return; }
+    const sp = {
+      id: 'space_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      title, hostId: S.me.id, status: 'live', visibility: visOf('space-vis'),
+      isPrivate: visOf('space-vis') === 'private', isRecorded: true,
+      participants: [{ userId: S.me.id, id: S.me.id, name: S.me.name, username: S.me.username, role: 'host' }],
+      chatMessages: [], createdAt: new Date().toISOString(),
+    };
+    try {
+      await api('/api/sync', { method: 'POST', body: { spaces: [sp] } });
+      await loadState();
+      location.hash = '#/space/' + sp.id;
+    } catch (e2) { err('space-error', e2.message); }
+  });
+  document.getElementById('space-mic')?.addEventListener('click', (e) =>
+    toggleSpaceMic(e.currentTarget.dataset.space, e.currentTarget));
+  on('space-chat-form', 'submit', async (e) => {
+    e.preventDefault();
+    const input = document.getElementById('space-chat-input');
+    const text = input.value.trim(); if (!text) return;
+    try {
+      await api(`/api/spaces/${encodeURIComponent(e.target.dataset.space)}/chat`,
+        { method: 'POST', body: { text } });
+      input.value = '';
+      await loadState(); render({ keepScroll: true });
+    } catch (e2) { toast(e2.message); }
+  });
+
+  on('community-form', 'submit', async (e) => {
+    e.preventDefault(); err('comm-error', '');
+    const name = document.getElementById('comm-name').value.trim();
+    if (!name) { err('comm-error', 'Dê um nome à comunidade.'); return; }
+    const c = {
+      id: 'comm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      name, description: document.getElementById('comm-desc').value.trim(),
+      ownerId: S.me.id, memberIds: [S.me.id], membersCount: 1,
+      visibility: visOf('comm-vis'), isPrivate: visOf('comm-vis') === 'private',
+      createdAt: new Date().toISOString(),
+    };
+    try {
+      await api('/api/sync', { method: 'POST', body: { communities: [c] } });
+      await loadState();
+      location.hash = '#/comunidade/' + c.id;
+    } catch (e2) { err('comm-error', e2.message); }
+  });
+
+  document.getElementById('adw-publish')?.addEventListener('click', async (e) => {
+    err('adw-error', '');
+    const draft = JSON.parse(sessionStorage.getItem('scorp_ad_draft') || '{}');
+    e.currentTarget.disabled = true;
+    try {
+      const { data } = await api('/api/ads', { method: 'POST', body: {
+        placement: 'search', title: draft.title || '', text: draft.text || '',
+        advertiser: draft.advertiser || '', url: draft.url || '',
+        imageUrl: draft.imageUrl || '',
+      } });
+      if (S.ads) S.ads.credit = data.credit;
+      sessionStorage.removeItem('scorp_ad_draft');
+      await loadAds();
+      toast('Campanha publicada na Pesquisa.');
+      location.hash = '#/empresas';
+    } catch (e2) { err('adw-error', e2.message); e.currentTarget.disabled = false; }
+  });
 }
 
 // ---------- boot ----------
@@ -556,6 +1297,26 @@ window.addEventListener('hashchange', () => render());
     return;
   }
   render({ keepScroll: true });
+  publishDueScheduled().catch(() => {});
 })();
+async function publishDueScheduled() {
+  if (!S.me) return;
+  const { data } = await api('/api/state');
+  const due = (data.scheduledPosts || []).filter(x =>
+    (x.userId === S.me.id) && Date.parse(x.scheduledAt || 0) <= Date.now() && !x.publishedAt);
+  for (const item of due) {
+    await api('/api/posts', { method: 'POST', body: { posts: [{
+      id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      authorId: S.me.id, content: item.content || '', media: item.media || [],
+      replyPolicy: item.replyPolicy || 'todos',
+      ...(item.communityId ? { communityId: item.communityId } : {}),
+      createdAt: new Date().toISOString(),
+      likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
+      likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [], viewedByUserIds: [],
+    }] } });
+    await api('/api/sync', { method: 'POST', body: { scheduledPosts: [{ ...item, publishedAt: new Date().toISOString() }] } });
+  }
+  if (due.length) { await loadState(); render({ keepScroll: true }); toast('Post programado publicado.'); }
+}
 // Acesso p/ prova automatizada local (screenshots/testes de clique).
 window.__scorp = { S, render, loadState, loadAds };

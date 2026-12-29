@@ -5,8 +5,10 @@ import { api, getToken, setToken } from './api.js';
 export const S = {
   ready: false, error: '', me: null,
   users: [], posts: [], notifications: [], conversations: [],
+  spaces: [], communities: [], mutedUserIds: [], blockedUserIds: [],
+  closeFriendIds: [], userPreferences: {}, rooms: null, roomCache: {},
   followEdges: {}, followingIds: [], trends: [], updatedAt: '',
-  ads: null, // {ads, credit, mine}
+  ads: null, newPosts: 0, // {ads, credit, mine}
   feedTab: localStorage.getItem('scorp_clean_feedtab') || 'para-voce',
   theme: localStorage.getItem('scorp_clean_theme') || 'preto',
 };
@@ -38,6 +40,12 @@ export async function loadState() {
   S.followEdges = data.followEdges || {};
   S.followingIds = data.followingIds || [];
   S.trends = Array.isArray(data.trends) ? data.trends : [];
+  S.spaces = Array.isArray(data.spaces) ? data.spaces : [];
+  S.communities = Array.isArray(data.communities) ? data.communities : [];
+  S.mutedUserIds = data.mutedUserIds || [];
+  S.blockedUserIds = data.blockedUserIds || [];
+  S.closeFriendIds = data.closeFriendIds || [];
+  S.userPreferences = data.userPreferences || {};
   S.updatedAt = headers.get('x-state-updated-at') || '';
   S.ready = true; S.error = '';
   if (data.currentUserId) {
@@ -59,3 +67,21 @@ export async function loadAds() {
   return data;
 }
 export async function refresh() { await loadMe(); await loadState(); }
+
+export async function loadRooms() {
+  const { data } = await api('/api/rooms');
+  S.rooms = Array.isArray(data.rooms) ? data.rooms : [];
+  return S.rooms;
+}
+export const spaceLive = (sp) => !!sp && (sp.status === 'live' || (sp.status === undefined && !sp.endedAt));
+export const spaceEnded = (sp) => !!sp && (sp.status === 'ended' || !!sp.endedAt);
+export function spaceRole(sp, uid) {
+  if (!sp || !uid) return null;
+  if (sp.hostId === uid) return 'host';
+  const p = (sp.participants || []).find(x => x && (x.userId === uid || x.id === uid));
+  if (p && ['host','cohost','speaker','listener'].includes(p.role)) return p.role;
+  if ((sp.speakerIds || []).includes(uid)) return 'speaker';
+  if ((sp.cohostIds || []).includes(uid)) return 'cohost';
+  if (p || (sp.listenerIds || []).includes(uid)) return 'listener';
+  return null;
+}

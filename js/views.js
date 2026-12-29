@@ -2,7 +2,7 @@
 // o roteador substitui #app inteiro (nunca página sobre página).
 import { icon, seal } from './icons.js';
 import { mediaUrl } from './api.js';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf } from './store.js';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
@@ -19,7 +19,8 @@ export const followBtn = (u, cls = 'btn-sm') => {
 /* ---------------- Feed ---------------- */
 export function feedView() {
   const tab = S.me ? S.feedTab : 'para-voce';
-  const topLevel = S.posts.filter(p => !p.replyToId);
+  const hidden = new Set([...(S.mutedUserIds||[]), ...(S.blockedUserIds||[])]);
+  const topLevel = S.posts.filter(p => !p.replyToId && !hidden.has(p.authorId));
   let list = [];
   if (tab === 'seguindo' && S.me) {
     const following = new Set([...(S.followEdges[S.me.id] || []), S.me.id]);
@@ -32,7 +33,7 @@ export function feedView() {
   const me = S.me;
   return `<div class="col">
     ${topbar(`<div class="topbar-row">
-      <button data-action="drawer" aria-label="Menu">${me ? avatar(me) : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
+      <button data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
       <span class="spacer"></span><span class="logo">Scorp</span><span class="spacer"></span>
       ${me ? `<a class="icon-btn" href="#/premium" aria-label="Premium">${icon('crown', 21)}</a>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
@@ -41,6 +42,8 @@ export function feedView() {
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
     </nav>`)}
+    ${S.newPosts ? `<button class="show-new" data-action="show-new">${icon('arrowUp',14)} Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
+    ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>`<a class="live-strip" href="#/space/${esc(sp.id)}"><span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title||'Space')}</b><span class="sub-line">${fmt((sp.participants||[]).length)} participando</span></span>${icon('chevR',18)}</a>`).join('')}
     ${!S.ready ? '<div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>'
       : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy })).join('')
       : tab === 'seguindo'
@@ -50,8 +53,8 @@ export function feedView() {
         : `<div class="empty"><h2>Sem posts ainda</h2><p>Quando alguém postar, aparece aqui.</p></div>`}
   </div>`;
 }
-export function whoToFollow(limit = 5, title = 'Quem seguir') {
-  const candidates = S.users.filter(u => !S.me || (u.id !== S.me.id && !isFollowing(u.id))).slice(0, limit);
+export function whoToFollow(limit = 5, title = 'Quem seguir', excludeId = '') {
+  const candidates = S.users.filter(u => u.id !== excludeId && (!S.me || (u.id !== S.me.id && !isFollowing(u.id)))).slice(0, limit);
   if (!candidates.length) return '';
   return (title?`<h2 class="section-title">${title}</h2>`:'') +
     candidates.map(u => userRow(u, followBtn(u))).join('');
@@ -63,7 +66,7 @@ export function adHtml(ad) {
   const img = mediaUrl(ad.imageUrl);
   return `<div class="ad-wrap">
     <div class="ad-card" data-action="ad-open" data-url="${esc(ad.url || '')}" role="link" tabindex="0">
-      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">` : ''}
+      <img src="${esc(img || './assets/ads-clash-royale.jpg')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='./assets/ads-clash-royale.jpg'">
       <div class="ad-body"><div class="ad-title">${esc(ad.title)}</div>
       <div class="ad-text">${esc(ad.text)}</div>
       ${ad.advertiser ? `<div class="ad-text">${esc(ad.advertiser)}</div>` : ''}</div>
@@ -161,18 +164,29 @@ export function profileView(handle, params) {
   const tabLink = (id, label) =>
     `<a class="tab ${aba === id ? 'active' : ''}" href="#/perfil/${esc(u.username)}${id === 'posts' ? '' : '?aba=' + id}">${label}</a>`;
   return `<div class="col">
-    ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : '<div class="profile-banner-empty"></div>'}
+    <div class="profile-banner-wrap">
+      ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : '<div class="profile-banner-empty"></div>'}
+      <div class="profile-banner-head">
+        <button class="banner-btn" data-action="back" aria-label="Voltar">${icon('back', 19)}</button>
+        <div class="grow-left banner-name"><b>${nameHtml(u)}</b><span>${fmt(own.length)} posts</span></div>
+        <a class="banner-btn" href="#/explorar?q=${encodeURIComponent('@'+u.username)}" aria-label="Buscar">${icon('search', 19)}</a>
+      </div>
+    </div>
     <div class="profile-head">
       <div class="profile-top">
         ${mediaUrl(u.avatar)
           ? `<img class="profile-avatar" src="${esc(mediaUrl(u.avatar))}" alt="">`
           : `<span class="avatar-fallback profile-avatar-fallback">${esc((u.name || u.username || '?').charAt(0))}</span>`}
         <div class="profile-actions">
-          ${mine ? `<a class="btn btn-outline" href="#/editar-perfil">Editar perfil</a>`
-            : S.me ? `<a class="btn btn-outline" href="#/mensagens/nova/${esc(u.username)}" aria-label="Mensagem">${icon('mail', 19)}</a>${followBtn(u, '')}`
-            : `<a class="btn btn-primary" href="#/entrar">Seguir</a>`}
+          <button class="btn btn-outline btn-round" data-action="profile-menu" data-user="${esc(u.id)}" aria-label="Mais opções">${icon('dots', 19)}</button>
+          <button class="btn btn-outline btn-round" data-action="profile-share" data-user="${esc(u.username)}" aria-label="Compartilhar perfil">${icon('share', 18)}</button>
+          ${mine ? `<a class="btn btn-outline" href="#/editar-perfil">Editar perfil</a>` : ''}
         </div>
       </div>
+      ${!mine ? `<div class="profile-cta-row">
+        ${S.me ? `<a class="btn btn-outline" href="#/mensagens/nova/${esc(u.username)}">Mensagem</a>${followBtn(u, '')}`
+          : `<a class="btn btn-outline" href="#/entrar">Mensagem</a><a class="btn btn-primary" href="#/entrar">Seguir</a>`}
+      </div>` : ''}
       <div class="profile-name">${nameHtml(u)}</div>
       <div class="profile-handle">@${esc(u.username)}</div>
       ${u.bio ? `<div class="profile-bio">${richText(u.bio)}</div>` : ''}
@@ -196,7 +210,7 @@ export function profileView(handle, params) {
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
-    ${!mine ? `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'') || '<div class="empty"><p>Sem sugestões agora.</p></div>'}` : ''}
+    ${!mine ? `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'',u.id) || '<div class="empty"><p>Sem sugestões agora.</p></div>'}` : ''}
   </div>`;
 }
 
@@ -207,7 +221,7 @@ export function postDetailView(id) {
     <div class="empty"><h2>Post não encontrado</h2><p>Ele pode ter sido excluído.</p></div></div>`;
   const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
   const replies = S.posts.filter(x => x.replyToId === p.id)
-    .sort((a, b) => Date.parse(a.createdAt) - Date.parse(b.createdAt));
+    .sort((a, b) => (b.likesCount||0) - (a.likesCount||0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const parent = p.replyToId ? postById(p.replyToId) : null;
   return `<div class="col has-reply-bar">
     ${backBar('Post')}
@@ -227,8 +241,18 @@ export function postDetailView(id) {
       <div class="detail-meta">${fullDate(p.createdAt)}${p.viewsCount ? ` · <b style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
       <div class="detail-actions">${actionsHtml(p).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
-    ${replies.length ? replies.map(r => postHtml(r)).join('')
+    ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Ver comentários</span></div>` + replies.map(r => postHtml(r)).join('')
       : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}
+    ${(() => {
+      const pol = p.replyPolicy || 'todos';
+      if (!S.me || pol === 'todos' || S.me.id === p.authorId) return '';
+      const ok = pol === 'seguidores' ? isFollowing(p.authorId) || (S.followEdges[p.authorId] || []).includes(S.me.id)
+        : pol === 'verificados' ? (S.me.verified && S.me.verified !== 'none') || S.me.premiumTier === 'premium'
+        : pol === 'mencionados' ? String(p.content || '').includes('@' + S.me.username) : true;
+      return ok ? '' : `<div class="pinned">${icon('lock', 16)}<div class="grow">
+        ${{ seguidores: 'Só quem o autor segue pode responder.', verificados: 'Só contas verificadas podem responder.',
+            mencionados: 'Só quem foi mencionado pode responder.' }[pol] || ''}</div></div>`;
+    })()}
     <form class="reply-bar" id="reply-form" data-post="${esc(p.id)}">
       ${S.me ? avatar(S.me) : ''}
       <input id="reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="280" ${S.me ? '' : 'readonly'}>
@@ -239,6 +263,8 @@ export function postDetailView(id) {
 
 /* ---------------- Composer (rota própria) ---------------- */
 export function composerView(params) {
+  const artigo = params.get('artigo') === '1';
+  const comunidade = params.get('comunidade');
   const replyId = params.get('responder');
   const parent = replyId ? postById(replyId) : null;
   const parentUser = parent ? userById(parent.authorId) : null;
@@ -246,22 +272,33 @@ export function composerView(params) {
     ${topbar(`<div class="topbar-row">
       <button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
       <span class="spacer"></span><button class="drafts-btn" id="composer-drafts">Rascunhos</button>
-      <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : 'Postar'}</button>
+      <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
     </div>`)}
     ${parent ? `<div style="padding:12px 16px 0" class="muted">Respondendo a <b style="color:var(--fg)">@${esc(parentUser?.username || '')}</b>
       ${parent.content ? `<div class="quote" style="margin-top:10px">${richText(parent.content)}</div>` : ''}</div>` : ''}
+    ${comunidade ? `<p class="legal" style="padding-top:12px">Postando na comunidade — o post aparece lá e no seu perfil.</p>` : ''}
+    ${artigo ? `<div class="field" style="margin-top:16px"><label for="article-title">Título do artigo</label>
+      <input id="article-title" maxlength="120" placeholder="Título"></div>` : ''}
     <div class="composer">
       ${avatar(S.me)}
-      <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : 'O que está acontecendo?'}" maxlength="1000"></textarea>
+      <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : artigo ? 'Escreva seu artigo…' : 'O que está acontecendo?'}" maxlength="${artigo ? 10000 : 1000}"></textarea>
+    </div>
+    <div class="composer-who">
+      <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
     </div>
     <div id="composer-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
         <input type="file" id="composer-file" accept="image/*,video/*" hidden></label>
       <button class="icon-btn" id="composer-poll-btn" aria-label="Enquete">${icon('poll',20)}</button>
+      <button class="icon-btn" id="composer-gif-btn" aria-label="GIF"><span class="gif-label">GIF</span></button>
+      <button class="icon-btn" id="composer-emoji-btn" aria-label="Emoji">${icon('smile',20)}</button>
+      <a class="icon-btn" href="#/postar?artigo=1" aria-label="Artigo">${icon('article',20)}</a>
+      <button class="icon-btn" id="composer-schedule-btn" aria-label="Programar">${icon('calendar',20)}</button>
       <span class="spacer"></span>
       <span class="char-count" id="composer-count">280</span>
     </div>
+    <div id="composer-extra"></div>
     <p class="legal">Só vídeos curtos. A mídia sobe para o servidor da Scorp ao postar.</p>
   </div>`;
 }
@@ -285,6 +322,15 @@ export function shortsView() {
       <div class="short-shade"></div>
       <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
         <span class="title">Curtos</span></div>
+      <div class="short-controls">
+        <button data-action="short-play" aria-label="Pausar ou tocar">${icon('pause',20)}</button>
+        <span class="short-time" data-short-time></span>
+        <span class="spacer"></span>
+        <button data-action="short-mute" aria-label="Som">${icon('volumeX',20)}</button>
+        <button data-action="short-pip" aria-label="Picture in picture">${icon('pip',20)}</button>
+        <button data-action="short-full" aria-label="Tela cheia">${icon('expand',20)}</button>
+      </div>
+      <div class="short-progress"><span data-short-progress></span></div>
       <div class="short-info">
         <div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
           <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${followBtn(u)}</div>
