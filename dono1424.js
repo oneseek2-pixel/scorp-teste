@@ -24,13 +24,14 @@ H+'.x-post-media~.x-post-actions{position:static!important;display:flex!importan
 /* responder: barra sobe com teclado (visualViewport via JS var) */
 H+':is(.x-reply-bar,.x-comment-bar,.x-composer-bar){bottom:var(--d1424-kb,0px)!important;transition:bottom .18s ease!important}',
 /* Ads pesquisa */
-H+'.d1424-ad{margin:12px 16px;border-radius:16px;overflow:hidden;background:var(--d240-surface,#16181c);color:var(--d240-text,#e7e9ea)}',
-H+'.d1424-ad img{width:100%;display:block;aspect-ratio:16/9;object-fit:cover}',
+H+'.d1424-ad{margin:12px 16px;color:var(--d240-text,#e7e9ea)}',
+H+'.d1424-ad-card{display:flex;border-radius:16px;overflow:hidden;background:var(--d240-surface,#16181c)}',
+H+'.d1424-ad img{width:42%;display:block;aspect-ratio:4/3;object-fit:cover}',
 H+'.d1424-ad-body{padding:12px 16px 16px}',
 H+'.d1424-ad-tag{display:inline-block;background:#ffd400;color:#000;font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;margin-bottom:8px}',
 H+'.d1424-ad h3{margin:0 0 4px;font-size:17px}',
 H+'.d1424-ad p{margin:0 0 12px;font-size:14px;opacity:.75}',
-H+'.d1424-ad a{display:inline-block;background:#fff;color:#000;font-weight:700;padding:9px 18px;border-radius:999px;text-decoration:none}',
+H+'.d1424-ad a{display:block;text-align:center;margin-top:10px;background:#fff;color:#000;font-weight:700;padding:11px 18px;border-radius:999px;text-decoration:none}',
 'html[data-theme="light"] .d1424-ad a{background:#0f1419;color:#fff}'
 ].join('\n');
 var st=document.createElement('style');st.id='dono1424';st.textContent=css;document.head.appendChild(st);
@@ -46,8 +47,9 @@ function scan(){
  if(/#(explore|search|pesquisa)/.test(h)&&!document.querySelector('.d1424-ad')){
   var host=document.querySelector('main')||document.body;
   var ad=document.createElement('section');ad.className='d1424-ad';
-  ad.innerHTML='<img src="./assets/ads-clash-royale.jpg" alt="Clash Royale"><div class="d1424-ad-body"><span class="d1424-ad-tag">Anúncio</span><h3>Clash Royale</h3><p>Monte seu deck e entre na arena.</p><a href="https://supercell.com/en/games/clashroyale/" target="_blank" rel="noopener sponsored">Saiba mais</a></div>';
-  host.insertBefore(ad,host.firstChild);
+  ad.innerHTML='<div class="d1424-ad-card"><img src="./assets/ads-clash-royale.jpg" alt="Clash Royale"><div class="d1424-ad-body"><span class="d1424-ad-tag">Anúncio</span><h3>Clash Royale</h3><p>Monte seu deck e entre na arena.</p></div></div><a href="https://supercell.com/en/games/clashroyale/" target="_blank" rel="noopener sponsored">Saiba mais</a>';
+  var bar=document.querySelector('.x-explore-tabs,.x-search-tabs,[role="tablist"]');
+  if(bar&&bar.parentNode)bar.parentNode.insertBefore(ad,bar);else host.insertBefore(ad,host.firstChild);
  }
  if(!/#(explore|search|pesquisa)/.test(h)){var a=document.querySelector('.d1424-ad');if(a)a.remove();}
 }
