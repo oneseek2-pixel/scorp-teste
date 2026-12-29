@@ -225,6 +225,152 @@
     throw lastErr || new Error('Servidor de teste indisponível.');
   }
 
+  /* ===== Anti-oscilacao like/seguir (video do dono 28/12 23:53:
+     Curtidas 1->2->1, coracao some/volta, Seguir->Deixar->
+     Seguindo). Causa: o merge do polling no bundle atualiza
+     contadores mas NAO likedByMe/follow local; aba/sessao que
+     nao adotou o like/follow novo reenviava o estado inteiro
+     velho no sync seguinte e revertia o servidor, e a aba
+     fresca re-adicionava. Correcao aqui, sem tocar no bundle:
+     1. Snapshot CONFIRMADO (ultimo state autoritativo visto,
+        com X-State-Updated-At) guardado e persistido.
+     2. Sync serializado e carimbado com __baseUpdatedAt
+        (servidor v35 recusa desfazer aresta mais nova que a
+        base).
+     3. Sync de saida: aresta que diverge do confirmado sem
+        ter convergido antes (local velho que nunca adotou o
+        confirmado) e corrigida p/ o confirmado antes de sair;
+        divergencia apos convergencia e intencao do usuario e
+        passa. Primeiro sync apos abrir so passa divergindo se
+        houve toque recente (toggle de verdade segue o toque).
+     4. Polling/state velho (updatedAt menor que o confirmado)
+        nao reverte like/follow na resposta entregue ao bundle. */
+  var CONF_KEY = 'scorp_confirmed_edges_v1';
+  var confirmed = null; // {updatedAt, myId, following:[], edges:{postId:[like,dislike,repost,bookmark]}}
+  try {
+    var savedConf = JSON.parse(localStorage.getItem(CONF_KEY) || 'null');
+    if (savedConf && savedConf.myId && savedConf.updatedAt)
+      confirmed = savedConf;
+  } catch (e) {}
+  var lastOutgoing = {}; // edgeKey -> bool (ultimo valor que o local mandou)
+  var lastGestureAt = 0;
+  try {
+    document.addEventListener('pointerdown', function () {
+      lastGestureAt = Date.now();
+    }, true);
+  } catch (e) {}
+  var EDGE_FIELDS = [['likedByUserIds', 'likesCount', 'likedByMe'],
+    ['dislikedByUserIds', 'dislikesCount', 'dislikedByMe'],
+    ['repostedByUserIds', 'repostsCount', 'repostedByMe'],
+    ['bookmarkedByUserIds', 'bookmarksCount', 'bookmarkedByMe']];
+  function saveConfirmed() {
+    try {
+      if (confirmed) localStorage.setItem(CONF_KEY,
+        JSON.stringify(confirmed));
+    } catch (e) {}
+  }
+  function noteConfirmedState(root, updatedAt) {
+    if (!root || !root.currentUserId || !updatedAt) return;
+    if (confirmed && confirmed.myId === root.currentUserId &&
+        Date.parse(updatedAt) < Date.parse(confirmed.updatedAt))
+      return; // state velho nao substitui o confirmado
+    var myId = root.currentUserId;
+    var edges = {};
+    (root.posts || []).forEach(function (p) {
+      if (!p || !p.id) return;
+      edges[p.id] = EDGE_FIELDS.map(function (f) {
+        return Array.isArray(p[f[0]]) && p[f[0]].indexOf(myId) >= 0;
+      });
+    });
+    var following = Array.isArray(root.followingIds)
+      ? root.followingIds.slice()
+      : ((root.followEdges && root.followEdges[myId]) || []).slice();
+    confirmed = { updatedAt: updatedAt, myId: myId,
+      following: following, edges: edges };
+    saveConfirmed();
+  }
+  /* Decide se divergencia local-vs-confirmado e intencao. */
+  function edgeIntent(key, outgoing, confVal) {
+    var prev = lastOutgoing[key];
+    lastOutgoing[key] = outgoing;
+    if (outgoing === confVal) return true;
+    if (prev === confVal) return true; // convergiu, agora mudou: toque
+    if (prev === undefined && Date.now() - lastGestureAt < 2500)
+      return true; // 1o sync apos abrir, logo apos toque
+    return false; // local velho que nunca adotou o confirmado
+  }
+  function guardOutgoingSync(body) {
+    if (!body || typeof body !== 'object') return body;
+    if (confirmed && confirmed.updatedAt)
+      body.__baseUpdatedAt = confirmed.updatedAt;
+    if (!confirmed) return body;
+    var myId = body.actorUserId || body.currentUserId || confirmed.myId;
+    if (myId !== confirmed.myId) return body;
+    if (Array.isArray(body.posts)) {
+      body.posts.forEach(function (p) {
+        if (!p || !p.id || !confirmed.edges[p.id]) return;
+        EDGE_FIELDS.forEach(function (f, i) {
+          if (!Array.isArray(p[f[0]])) return;
+          var outgoing = p[f[0]].indexOf(myId) >= 0;
+          var confVal = !!confirmed.edges[p.id][i];
+          if (!edgeIntent('post:' + p.id + ':' + i, outgoing, confVal)) {
+            p[f[0]] = p[f[0]].filter(function (id) { return id !== myId; });
+            if (confVal) p[f[0]].push(myId);
+            p[f[1]] = p[f[0]].length;
+            p[f[2]] = confVal;
+          }
+        });
+      });
+    }
+    if (body.followEdges && Array.isArray(body.followEdges[myId])) {
+      var desired = body.followEdges[myId].slice();
+      var confSet = {};
+      confirmed.following.forEach(function (id) { confSet[id] = 1; });
+      var targets = {};
+      desired.forEach(function (id) { targets[id] = 1; });
+      confirmed.following.forEach(function (id) { targets[id] = 1; });
+      Object.keys(targets).forEach(function (target) {
+        var outgoing = desired.indexOf(target) >= 0;
+        var confVal = !!confSet[target];
+        if (!edgeIntent('follow:' + target, outgoing, confVal)) {
+          desired = desired.filter(function (id) { return id !== target; });
+          if (confVal) desired.push(target);
+        }
+      });
+      body.followEdges[myId] = desired;
+      if (Array.isArray(body.followingIds))
+        body.followingIds = desired.slice();
+    }
+    return body;
+  }
+  /* State velho chegando: restaura like/follow confirmados. */
+  function guardIncomingState(root, updatedAt) {
+    if (!root || !updatedAt) return;
+    if (!confirmed || root.currentUserId !== confirmed.myId) {
+      noteConfirmedState(root, updatedAt);
+      return;
+    }
+    if (Date.parse(updatedAt) >= Date.parse(confirmed.updatedAt)) {
+      noteConfirmedState(root, updatedAt);
+      return;
+    }
+    var myId = confirmed.myId;
+    (root.posts || []).forEach(function (p) {
+      if (!p || !p.id || !confirmed.edges[p.id]) return;
+      EDGE_FIELDS.forEach(function (f, i) {
+        if (!Array.isArray(p[f[0]])) return;
+        var confVal = !!confirmed.edges[p.id][i];
+        p[f[0]] = p[f[0]].filter(function (id) { return id !== myId; });
+        if (confVal) p[f[0]].push(myId);
+        p[f[1]] = p[f[0]].length;
+        p[f[2]] = confVal;
+      });
+    });
+    root.followingIds = confirmed.following.slice();
+    if (root.followEdges && typeof root.followEdges === 'object')
+      root.followEdges[myId] = confirmed.following.slice();
+  }
+  var syncChain = Promise.resolve();
   function jsonLike(res, obj) {
     var headers = { 'Content-Type': 'application/json' };
     ['x-state-updated-at', 'etag', 'x-db-epoch'].forEach(function (name) {
@@ -234,7 +380,7 @@
     return new Response(JSON.stringify(obj),
       { status: res.status, headers: headers });
   }
-  window.fetch = async function (input, init) {
+  async function shimFetch(input, init) {
     var urlStr = typeof input === 'string' ? input : (input && input.url) || '';
     var u;
     try { u = new URL(urlStr, location.href); } catch (e) { return origFetch(input, init); }
@@ -269,6 +415,10 @@
       try {
         var st = await res.clone().json();
         var root = st && st.state ? st.state : st;
+        /* Polling velho nao reverte like/follow confirmado;
+           state fresco vira o novo confirmado. */
+        try { guardIncomingState(root,
+          res.headers.get('x-state-updated-at')); } catch (e) {}
         /* Tema do aparelho sobrevive ao zero: settings do servidor
            vem vazio p/ visitante e apagava o tema local no sync. */
         try {
@@ -428,6 +578,72 @@
       } catch (e) {}
     }
     return res;
+  };
+
+  /* Wrapper anti-oscilacao: serializa sync (um de cada vez, na
+     ordem), corrige aresta velha antes de sair, carimba a base
+     e aprende o confirmado da resposta autoritativa. */
+  window.fetch = function (input, init) {
+    var urlStr = typeof input === 'string' ? input
+      : (input && input.url) || '';
+    var method = String((init && init.method) ||
+      (input && input.method) || 'GET').toUpperCase();
+    var pathname = '';
+    try { pathname = new URL(urlStr, location.href).pathname; }
+    catch (e) {}
+    var isSyncWrite = (pathname === '/api/sync' && method === 'POST') ||
+      (pathname === '/api/state' && method === 'PUT');
+    var isEdgeWrite = method === 'POST' &&
+      (pathname === '/api/follow' ||
+       /^\/api\/posts\/.+\/interact$/.test(pathname));
+    if (!isSyncWrite && !isEdgeWrite) return shimFetch(input, init);
+    var run = function () {
+      var nextInit = init;
+      if (isSyncWrite && init && typeof init.body === 'string') {
+        try {
+          var parsed = JSON.parse(init.body);
+          guardOutgoingSync(parsed);
+          nextInit = Object.assign({}, init,
+            { body: JSON.stringify(parsed) });
+        } catch (e) {}
+      }
+      return shimFetch(input, nextInit).then(function (res) {
+        if (res.ok) {
+          try {
+            res.clone().json().then(function (data) {
+              var updatedAt = res.headers.get('x-state-updated-at') ||
+                (data && data.updatedAt);
+              if (isSyncWrite && data && data.state)
+                noteConfirmedState(data.state, updatedAt);
+              else if (isEdgeWrite && confirmed && data) {
+                if (pathname === '/api/follow' && data.userId) {
+                  confirmed.following = confirmed.following.filter(
+                    function (id) { return id !== data.userId; });
+                  if (data.following)
+                    confirmed.following.push(data.userId);
+                } else if (data.postId && data.kind) {
+                  var idx = { like: 0, dislike: 1, repost: 2,
+                    bookmark: 3 }[data.kind];
+                  if (idx !== undefined) {
+                    confirmed.edges[data.postId] =
+                      confirmed.edges[data.postId] ||
+                      [false, false, false, false];
+                    confirmed.edges[data.postId][idx] = !!data.active;
+                  }
+                }
+                if (updatedAt) confirmed.updatedAt = updatedAt;
+                saveConfirmed();
+              }
+            }).catch(function () {});
+          } catch (e) {}
+        }
+        return res;
+      });
+    };
+    if (!isSyncWrite) return run();
+    var queued = syncChain.then(run, run);
+    syncChain = queued.then(function () {}, function () {});
+    return queued;
   };
 
   // Imagens de upload salvas com o prefixo do GitHub Pages
