@@ -72,12 +72,16 @@ export const nameHtml = (u) => `${esc(u?.name || u?.username || 'Scorp')}${sealF
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
+  // Vídeo de post: tocar abre direto os Curtos (fullscreen, ações
+  // embaixo); a prévia no feed é mais quadrada (raio 10, via classe).
   const item = (m, i) => m.type === 'video'
-    ? videoPlayerHtml(mediaUrl(m.url))
+    ? videoPlayerHtml(mediaUrl(m.url), { openPost: post.id })
     : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
+  const hasVideo = media.some(m => m.type === 'video');
+  const cls = `post-media${hasVideo ? ' post-media--video' : ''}`;
   if (media.length >= 2 && !detail)
-    return `<div class="post-media grid2">${media.slice(0, 2).map(item).join('')}</div>`;
-  return `<div class="post-media">${item(media[0], 0)}</div>`;
+    return `<div class="${cls} grid2">${media.slice(0, 2).map(item).join('')}</div>`;
+  return `<div class="${cls}">${item(media[0], 0)}</div>`;
 }
 export function actionsHtml(post) {
   const replies = S.posts.filter(p => p.replyToId === post.id).length;

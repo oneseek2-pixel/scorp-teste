@@ -1,8 +1,10 @@
-// Player próprio da Scorp (reutilizável: feed, detalhe, foto/vídeo, chat,
-// prévia do composer). Sem controles nativos: o <video> nunca leva
-// `controls`, toca inline (playsinline) e a tela cheia é do nosso
-// invólucro — no iPhone, onde só o vídeo teria tela cheia nativa, entra
-// a tela cheia própria (fixa), nunca o player do aparelho.
+// Player próprio da Scorp (reutilizável: chat, prévia do composer e,
+// como prévia que abre os Curtos, feed/detalhe). Sem controles nativos:
+// o <video> nunca leva `controls`, toca inline (playsinline) e a tela
+// cheia é do nosso invólucro — no iPhone, onde só o vídeo teria tela
+// cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
+// Com `openPost`, tocar no vídeo de um post abre direto a versão
+// vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
 import { icon } from './icons.js';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
@@ -15,17 +17,19 @@ export const fmtTime = (s) => {
   return (h ? h + ':' : '') + mm + ':' + String(r).padStart(2, '0');
 };
 
-function playerHtml(src, { cls = '', audio = false } = {}) {
+function playerHtml(src, { cls = '', audio = false, openPost = '' } = {}) {
   const media = audio
     ? `<audio src="${escAttr(src)}" preload="metadata"></audio>`
     : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
-  return `<div class="vplayer${audio ? ' is-audio' : ''} ${cls}" data-vplayer tabindex="0"
-      aria-label="${audio ? 'Áudio' : 'Vídeo'}">
+  const open = !audio && openPost;
+  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''} ${cls}" data-vplayer tabindex="0"
+      ${open ? `data-open-short="${escAttr(openPost)}" role="button"` : ''}
+      aria-label="${audio ? 'Áudio' : open ? 'Abrir vídeo nos Curtos' : 'Vídeo'}">
     ${media}
-    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="Tocar vídeo">${icon('playFill', 30)}</button>
+    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${open ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 30)}</button>
     <div class="vp-spin" aria-hidden="true"></div>
     <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>`}
-    <div class="vp-bar">
+    ${open ? '' : `<div class="vp-bar">
       <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
       <span class="vp-time">0:00 / 0:00</span>
       <span class="vp-spacer"></span>
@@ -36,7 +40,7 @@ function playerHtml(src, { cls = '', audio = false } = {}) {
       aria-label="Progresso ${audio ? 'do áudio' : 'do vídeo'}"
       aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <span class="vp-fill"></span><span class="vp-knob"></span>
-    </div>
+    </div>`}
   </div>`;
 }
 export const videoPlayerHtml = (src, opts) => playerHtml(src, opts);
@@ -91,6 +95,8 @@ function bindOne(wrap) {
   const fill = wrap.querySelector('.vp-fill');
   const knob = wrap.querySelector('.vp-knob');
   const errorEl = wrap.querySelector('.vp-error');
+  const openPost = wrap.dataset.openShort || '';
+  const openShort = () => { location.hash = '#/curtos/' + encodeURIComponent(openPost); };
   let hideTimer = 0, raf = 0, seeking = false;
 
   const showControls = (temp = false) => {
@@ -103,6 +109,7 @@ function bindOne(wrap) {
       }, 2600);
   };
   const paint = () => {
+    if (!progress) return; // prévia que abre os Curtos: sem barra
     const d = media.duration || 0, t = media.currentTime || 0;
     const pct = d ? Math.min(100, t / d * 100) : 0;
     fill.style.width = pct + '%';
@@ -120,8 +127,8 @@ function bindOne(wrap) {
       barToggle.innerHTML = icon(paused ? 'playFill' : 'pauseFill', 19);
       barToggle.setAttribute('aria-label', paused ? 'Tocar' : 'Pausar');
     }
-    if (center) center.setAttribute('aria-label',
-      media.ended ? 'Tocar de novo' : paused ? 'Tocar vídeo' : 'Pausar vídeo');
+    if (center) center.setAttribute('aria-label', openPost ? 'Abrir vídeo nos Curtos'
+      : media.ended ? 'Tocar de novo' : paused ? 'Tocar vídeo' : 'Pausar vídeo');
     if (paused) { showControls(); cancelAnimationFrame(raf); }
     else {
       showControls(true);
@@ -132,6 +139,7 @@ function bindOne(wrap) {
     paint();
   };
   const syncMute = () => {
+    if (!muteBtn) return;
     const muted = media.muted || media.volume === 0;
     muteBtn.innerHTML = icon(muted ? 'volumeX' : 'volume', 20);
     muteBtn.setAttribute('aria-label', muted ? 'Ativar som' : 'Silenciar');
@@ -163,6 +171,7 @@ function bindOne(wrap) {
 
   wrap.addEventListener('click', (e) => {
     e.stopPropagation(); // toque no vídeo nunca abre o post por baixo
+    if (openPost) { e.preventDefault(); openShort(); return; }
     const btn = e.target.closest('[data-vp]');
     if (btn?.dataset.vp === 'seek') return; // progresso trata no pointer
     if (btn?.dataset.vp === 'mute') { media.muted = !media.muted; if (!media.muted && media.volume === 0) media.volume = 1; showControls(true); return; }
@@ -173,13 +182,17 @@ function bindOne(wrap) {
   wrap.addEventListener('contextmenu', (e) => e.preventDefault());
   wrap.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') showControls(true); });
   wrap.addEventListener('keydown', (e) => {
+    if (openPost && (e.key === 'Enter' || e.key === ' ')) {
+      e.preventDefault(); openShort(); return;
+    }
     if (e.target.closest('button')) return;
     if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(); }
     else if (e.key.toLowerCase() === 'm') { media.muted = !media.muted; }
     else if (e.key.toLowerCase() === 'f' && !isAudio) toggleFull(wrap);
   });
 
-  // Barra fina buscável: toque/clique e arrastar.
+  // Barra fina buscável: toque/clique e arrastar (só onde há barra).
+  if (progress) {
   const seekTo = (clientX) => {
     const r = progress.getBoundingClientRect();
     if (!r.width || !media.duration) return;
@@ -206,6 +219,7 @@ function bindOne(wrap) {
     else if (e.key === 'Home') { e.preventDefault(); media.currentTime = 0; paint(); }
     else if (e.key === 'End') { e.preventDefault(); media.currentTime = media.duration; paint(); }
   });
+  }
 
   toggles.forEach(b => b.type = 'button');
   syncPlay();

@@ -1,7 +1,7 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
 import { icon, logo, seal } from './icons.js';
-import { api, setToken, uploadFile } from './api.js';
+import { api, setToken, uploadFile, mediaUrl } from './api.js';
 import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
@@ -29,6 +29,8 @@ window.__solidBlue=(img,hide=false)=>{try{
 }catch{}};
 let focusReply = false;
 let shortsObserver = null;
+let lastHash = '';
+let composeOpenHandled = '';
 
 function parseRoute() {
   const raw = location.hash.replace(/^#/, '') || '/';
@@ -44,7 +46,7 @@ function dockHtml(active) {
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações', unread)}
     ${item('#/mensagens', 'mail', 'Mensagens')}</nav>
-    ${(!active||active==='explorar')?`<button class="fab" data-action="compose" aria-label="Postar">${icon('feather', 22)}</button>`:''}`;
+    ${(!active||active==='explorar')?`<button class="fab" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}</button>`:''}`;
 }
 function render({ keepScroll = false } = {}) {
   const scrollY = window.scrollY;
@@ -53,8 +55,25 @@ function render({ keepScroll = false } = {}) {
   closeOverlay();
   if (shortsObserver) { shortsObserver.disconnect(); shortsObserver = null; }
   app.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
+  // Re-render dentro dos Curtos (curtir etc.): mantém o curto atual.
+  const prevShorts = app.querySelector('.shorts');
+  const shortsRestore = prevShorts && location.hash === lastHash
+    ? prevShorts.scrollTop : null;
+  lastHash = location.hash;
   const { parts, params } = parseRoute();
-  const [head, arg, arg2] = parts;
+  let [head, arg, arg2] = parts;
+  // Link antigo de vídeo (#/foto/<post>/<i>): abre nos Curtos, já nele.
+  if (head === 'foto' && arg) {
+    const p = postById(arg);
+    const media = (p?.media || []).filter(m => m && mediaUrl(m.url));
+    const m = media[Number(arg2) || 0] || media[0];
+    if (m?.type === 'video') {
+      history.replaceState(null, '', '#/curtos/' + encodeURIComponent(arg));
+      lastHash = location.hash;
+      head = 'curtos'; arg2 = undefined;
+    }
+  }
+  if (head !== 'postar') composeOpenHandled = '';
   let html;
   switch (head) {
     case undefined: html = feedView(); break;
@@ -63,7 +82,7 @@ function render({ keepScroll = false } = {}) {
         ? followListView(arg || '', arg2) : profileView(arg || '', params); break;
     case 'post': html = postDetailView(arg || ''); break;
     case 'postar': html = requireAuthView(composerView(params)); break;
-    case 'curtos': html = shortsView(); break;
+    case 'curtos': html = shortsView(arg || ''); break;
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
     case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
@@ -93,7 +112,7 @@ function render({ keepScroll = false } = {}) {
   }
   bindForms();
   bindPlayers(app);
-  if (head === 'curtos') bindShorts();
+  if (head === 'curtos') bindShorts(arg || '', shortsRestore);
   if (head === 'notificacoes' && S.me && S.notifications.some(n => !n.read)) {
     api('/api/notifications/read-all', { method: 'POST', body: {} })
       .then(() => { S.notifications.forEach(n => { n.read = true; }); }).catch(() => {});
@@ -117,31 +136,67 @@ function requireAuthView(html) {
     <h2>Entre para postar</h2><p>Você precisa de uma conta para publicar na Scorp.</p>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div></div>`;
 }
-function bindShorts() {
+function bindShorts(startId = '', restoreScroll = null) {
+  const box = app.querySelector('.shorts');
   const videos = app.querySelectorAll('[data-short-video]');
+  // Abriu um vídeo: já cai nele (sem animação); re-render mantém a posição.
+  if (box && restoreScroll !== null) box.scrollTop = restoreScroll;
+  else if (box && startId) {
+    const sec = box.querySelector(`.short[data-post="${CSS.escape(startId)}"]`);
+    if (sec) box.scrollTop = sec.offsetTop;
+  }
   shortsObserver = new IntersectionObserver(entries => {
     for (const e of entries) {
       if (e.isIntersecting) e.target.play().catch(() => {});
       else e.target.pause();
     }
-  }, { threshold: 0.6 });
+  }, { root: box || null, threshold: 0.6 });
   videos.forEach(v => {
     shortsObserver.observe(v);
+    const sec = v.closest('.short');
     const syncBtn = () => {
-      const b = v.closest('.short')?.querySelector('[data-action="short-play"]');
+      const b = sec?.querySelector('[data-action="short-play"]');
       if (b) b.innerHTML = icon(v.paused ? 'playFill' : 'pauseFill', 20);
     };
     v.addEventListener('play', syncBtn);
     v.addEventListener('pause', syncBtn);
     // Toque no curto: play/pause (som é no botão de mudo, embaixo).
     v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
-    v.addEventListener('timeupdate', () => {
-      const sec = v.closest('.short');
+    const paint = () => {
       const bar = sec?.querySelector('[data-short-progress]');
+      const seek = sec?.querySelector('[data-short-seek]');
       const time = sec?.querySelector('[data-short-time]');
       if (bar && v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
+      if (seek && v.duration) seek.setAttribute('aria-valuenow',
+        String(Math.round(v.currentTime / v.duration * 100)));
       if (time && v.duration) time.textContent = '-' + Math.max(0, Math.ceil(v.duration - v.currentTime)) + 's';
-    });
+    };
+    v.addEventListener('timeupdate', paint);
+    v.addEventListener('loadedmetadata', paint);
+    // Progresso do player próprio: tocar/arrastar busca, sem nativo.
+    const seek = sec?.querySelector('[data-short-seek]');
+    if (seek) {
+      let seeking = false;
+      const seekTo = (clientX) => {
+        const r = seek.getBoundingClientRect();
+        if (!r.width || !v.duration) return;
+        v.currentTime = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * v.duration;
+        paint();
+      };
+      seek.addEventListener('pointerdown', (e) => {
+        e.preventDefault(); e.stopPropagation(); seeking = true;
+        seek.setPointerCapture?.(e.pointerId); seekTo(e.clientX);
+      });
+      seek.addEventListener('pointermove', (e) => { if (seeking) seekTo(e.clientX); });
+      const end = () => { seeking = false; };
+      seek.addEventListener('pointerup', end);
+      seek.addEventListener('pointercancel', end);
+      seek.addEventListener('keydown', (e) => {
+        if (!v.duration) return;
+        const step = { ArrowRight: 5, ArrowLeft: -5 }[e.key];
+        if (step) { e.preventDefault(); v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + step)); paint(); }
+      });
+    }
   });
 }
 function drawerHtml() {
@@ -180,7 +235,7 @@ function railLeft() {
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
     ${item('#/premium', 'seal', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}${item('#/configuracoes', 'settings', 'Configurações')}
-    <button class="btn btn-primary fab-static" data-action="compose">Postar</button>
+    <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">Postar</button>
     ${me ? `<div class="user-row" style="padding:18px 10px">${avatar(me)}
       <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div></div>`
       : `<div style="padding:18px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
@@ -448,6 +503,53 @@ function animateLike(btn) {
   setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 650);
 }
 
+// FAB publicar: toque abre o composer; apertar e segurar abre o menu
+// com tudo que o composer faz (post, GIF, rascunhos, enquete, artigo,
+// foto/vídeo, programar). Cada escolha abre o composer já naquilo.
+function openComposeMenu() {
+  const draft = (localStorage.getItem('scorp_clean_draft') || '').trim();
+  const item = (choice, ic, label, sub) =>
+    `<button class="sheet-item compose-menu-item" data-action="compose-choice" data-choice="${choice}">
+       <span class="compose-menu-ic">${ic}</span>
+       <span>${label}<span class="sub">${esc(sub)}</span></span></button>`;
+  openSheet(
+    item('post', icon('feather', 20), 'Post', 'Escrever um post') +
+    item('gif', '<span class="gif-label">GIF</span>', 'GIF', 'Postar com um GIF') +
+    item('rascunhos', icon('bookmark', 20), 'Rascunhos',
+      draft ? 'Continuar: “' + draft.slice(0, 42) + (draft.length > 42 ? '…' : '') + '”'
+            : 'Sem rascunho salvo neste aparelho') +
+    item('enquete', icon('poll', 20), 'Enquete', 'Post com opções para votar') +
+    item('artigo', icon('article', 20), 'Artigo', 'Texto longo com título') +
+    item('midia', icon('image', 20), 'Foto ou vídeo', 'Da galeria — só vídeos curtos') +
+    item('programar', icon('calendar', 20), 'Programar', 'Post sai no horário escolhido'),
+    { head: 'Publicar' });
+}
+let fabTimer = 0, fabStart = null, suppressComposeClickAt = 0;
+const fabOf = (e) => e.target.closest?.('[data-action="compose"]');
+document.addEventListener('pointerdown', (e) => {
+  const fab = fabOf(e);
+  if (!fab || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  fabStart = { x: e.clientX, y: e.clientY };
+  clearTimeout(fabTimer);
+  fabTimer = setTimeout(() => {
+    suppressComposeClickAt = Date.now();
+    navigator.vibrate?.(10);
+    openComposeMenu();
+  }, 450);
+});
+const fabCancel = () => { clearTimeout(fabTimer); fabStart = null; };
+document.addEventListener('pointermove', (e) => {
+  if (fabStart && Math.hypot(e.clientX - fabStart.x, e.clientY - fabStart.y) > 12) fabCancel();
+});
+document.addEventListener('pointerup', fabCancel);
+document.addEventListener('pointercancel', fabCancel);
+document.addEventListener('contextmenu', (e) => {
+  if (!fabOf(e)) return;
+  e.preventDefault(); // segurar não abre menu do aparelho/navegador
+  fabCancel();
+  if (!overlayOpen()) { suppressComposeClickAt = Date.now(); openComposeMenu(); }
+});
+
 // ---------- ações globais (delegação única) ----------
 document.addEventListener('click', async (e) => {
   const stopEl = e.target.closest('[data-stop]');
@@ -459,11 +561,24 @@ document.addEventListener('click', async (e) => {
   try {
     switch (a) {
       case 'nav': location.hash = el.dataset.route; break;
-      case 'compose': if (requireAuth()) location.hash = '#/postar'; break;
+      case 'compose':
+        if (Date.now() - suppressComposeClickAt < 800) break; // soltou do segurar
+        if (requireAuth()) location.hash = '#/postar'; break;
+      case 'compose-choice': {
+        suppressComposeClickAt = 0;
+        closeOverlay();
+        if (!requireAuth()) break;
+        location.hash = {
+          post: '#/postar', gif: '#/postar?abrir=gif',
+          rascunhos: '#/postar?abrir=rascunhos', enquete: '#/postar?abrir=enquete',
+          artigo: '#/postar?artigo=1', midia: '#/postar?abrir=midia',
+          programar: '#/postar?abrir=programar',
+        }[el.dataset.choice] || '#/postar';
+        break; }
       case 'back': if (history.length > 1) history.back(); else location.hash = '#/'; break;
       case 'drawer': openDrawer(drawerHtml()); break;
-      case 'close-overlay': closeOverlay(); break;
-      case 'scrim': if (e.target === el) closeOverlay(); break;
+      case 'close-overlay': suppressComposeClickAt = 0; closeOverlay(); break;
+      case 'scrim': if (e.target === el) { suppressComposeClickAt = 0; closeOverlay(); } break;
       case 'feed-tab':
         S.feedTab = el.dataset.tab;
         localStorage.setItem('scorp_clean_feedtab', S.feedTab);
@@ -473,6 +588,8 @@ document.addEventListener('click', async (e) => {
         if (e.target.closest('a,button,video,.vplayer')) break;
         location.hash = '#/post/' + el.dataset.post; break;
       case 'photo': e.stopPropagation(); location.hash = `#/foto/${el.dataset.post}/${el.dataset.idx || 0}`; break;
+      case 'open-short': e.stopPropagation();
+        location.hash = '#/curtos/' + encodeURIComponent(el.dataset.post); break;
       case 'reply':
         if (!requireAuth()) break;
         focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
@@ -995,6 +1112,18 @@ function bindForms() {
       postBtn.textContent = parseRoute().params.get('responder') ? 'Responder' : 'Postar';
     }
   });
+
+  // Veio do menu longo do FAB (?abrir=…): já abre a ferramenta escolhida.
+  const abrir = text ? parseRoute().params.get('abrir') : '';
+  if (abrir && composeOpenHandled !== location.hash) {
+    composeOpenHandled = location.hash;
+    const focus = (sel) => setTimeout(() => document.querySelector(sel)?.focus(), 60);
+    if (abrir === 'gif') { document.getElementById('composer-gif-btn')?.click(); focus('#composer-gif'); }
+    else if (abrir === 'enquete') { document.getElementById('composer-poll-btn')?.click(); focus('.poll-opt'); }
+    else if (abrir === 'programar') { document.getElementById('composer-schedule-btn')?.click(); focus('#composer-when'); }
+    else if (abrir === 'rascunhos') document.getElementById('composer-drafts')?.click();
+    else if (abrir === 'midia') setTimeout(() => fileInput?.click(), 60);
+  }
 
   on('reply-form', 'submit', async (e) => {
     e.preventDefault();

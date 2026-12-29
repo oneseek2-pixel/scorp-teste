@@ -131,6 +131,10 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .post-media img,.post-media video{width:100%;max-height:510px;object-fit:cover}
 .post-media.grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px;border:0}
 .post-media.grid2 img{height:100%;aspect-ratio:1;border-radius:16px}
+/* vídeo no feed: mais quadrado, borda pouco arredondada (Ítalo) */
+.post-media--video{border-radius:10px}
+.post-media.post-media--video.grid2 .vplayer,
+.post-media.post-media--video.grid2 img{border-radius:10px}
 
 /* ---------- player próprio (sem controles nativos, inline) ---------- */
 .vplayer{position:relative;background:#000;color:#fff;overflow:hidden;white-space:normal;
@@ -238,6 +242,10 @@ body.vp-lock{overflow:hidden}
   display:flex;align-items:center;justify-content:center;box-shadow:var(--shadow)}
 .fab svg{width:22px;height:22px}
 .fab:active{transform:scale(.94)}
+/* segurar o FAB abre o menu Publicar: sem callout/seleção do aparelho */
+.fab,.fab-static{touch-action:none;-webkit-touch-callout:none;
+  -webkit-user-select:none;user-select:none}
+.compose-menu-ic{width:24px;flex:none;display:inline-flex;align-items:center;justify-content:center}
 
 /* ---------- overlay único: sheet/modal/drawer ---------- */
 #overlay:empty{display:none}
@@ -548,8 +556,11 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
   display:flex;align-items:center;gap:14px;padding:0 16px;color:#fff}
 .short-controls .spacer{flex:1}
 .short-time{font-size:13px;font-weight:600;text-shadow:0 1px 4px rgba(0,0,0,.7)}
-.short-progress{position:absolute;left:0;right:0;bottom:calc(8px + var(--safe-b));height:3px;background:rgba(255,255,255,.3);z-index:3}
-.short-progress span{display:block;height:100%;width:0;background:#fff}
+.short-progress{position:absolute;left:0;right:0;bottom:var(--safe-b);height:16px;z-index:3;
+  cursor:pointer;touch-action:none}
+.short-progress::before{content:"";position:absolute;left:0;right:0;bottom:6px;height:3px;
+  background:rgba(255,255,255,.3)}
+.short-progress span{position:absolute;left:0;bottom:6px;display:block;height:3px;width:0;background:#fff}
 .seg-link{flex:1;height:38px;border-radius:999px;font-size:14px;color:var(--muted);display:flex;align-items:center;justify-content:center}
 .seg-link.active{background:var(--disabled);color:#fff;font-weight:700}
 html[data-theme="branco"] .seg-link.active{background:#000}

@@ -4,7 +4,6 @@ import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
 import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow } from './ui.js';
-import { videoPlayerHtml } from './player.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -154,7 +153,7 @@ export function profileView(handle, params) {
       .map((m, i) => ({ p, m, i })).filter(x => mediaUrl(x.m.url)));
     tabBody = items.length ? `<div class="media-grid">${items.map(({ p, m, i }) =>
       m.type === 'video'
-        ? `<button class="media-thumb" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}" aria-label="Abrir vídeo"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="metadata"></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
+        ? `<button class="media-thumb" data-action="open-short" data-post="${esc(p.id)}" aria-label="Abrir vídeo nos Curtos"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="metadata" disableremoteplayback></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
         : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}">`).join('')}</div>`
       : `<div class="empty"><h2>Sem mídia</h2><p>Fotos e vídeos de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else {
@@ -326,8 +325,10 @@ export function composerView(params) {
   </div>`;
 }
 
-/* ---------------- Curtos (embaixo: curtir/comentar/repost/compartilhar) ---------------- */
-export function shortsView() {
+/* ---------------- Curtos (fullscreen; embaixo: curtir/comentar/repost/compartilhar) ---------------- */
+// Abrir um vídeo em qualquer lugar cai aqui, já neste post (startId);
+// rolar continua nos outros curtos na ordem do feed.
+export function shortsView(startId = '') {
   const shorts = S.posts.filter(p => Array.isArray(p.media) &&
     p.media.some(m => m.type === 'video' && mediaUrl(m.url)));
   if (!shorts.length) return `<div class="col no-bar" style="background:#000;color:#fff">
@@ -336,12 +337,12 @@ export function shortsView() {
     <div class="empty"><h2>Sem vídeos curtos ainda</h2>
     <p>Quando alguém postar um vídeo, ele aparece aqui em tela cheia.</p>
     <p style="margin-top:18px"><a class="btn" href="#/postar" style="background:#fff;color:#000">Postar vídeo</a></p></div></div>`;
-  return `<div class="shorts" id="shorts">${shorts.map(p => {
+  return `<div class="shorts" id="shorts" data-start="${esc(startId)}">${shorts.map(p => {
     const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
     const v = p.media.find(m => m.type === 'video');
     const replies = S.posts.filter(x => x.replyToId === p.id).length;
     return `<section class="short" data-post="${esc(p.id)}">
-      <video src="${esc(mediaUrl(v.url))}" loop playsinline muted preload="metadata" data-short-video></video>
+      <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="metadata" disableremoteplayback data-short-video></video>
       <div class="short-shade"></div>
       <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
         <span class="title">Curtos</span></div>
@@ -353,7 +354,7 @@ export function shortsView() {
         <button data-action="short-pip" aria-label="Picture in picture">${icon('pip',20)}</button>
         <button data-action="short-full" aria-label="Tela cheia">${icon('expand',20)}</button>
       </div>
-      <div class="short-progress"><span data-short-progress></span></div>
+      <div class="short-progress" data-short-seek role="slider" tabindex="0" aria-label="Progresso do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-short-progress></span></div>
       <div class="short-info">
         <div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
           <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${followBtn(u)}</div>
@@ -376,6 +377,8 @@ export function photoView(postId, idx) {
   const m = media[Number(idx) || 0] || media[0];
   if (!p || !m) return `<div class="col">${backBar('Foto')}
     <div class="empty"><h2>Foto não encontrada</h2></div></div>`;
+  // Vídeo nunca abre na tela de foto: abre na versão Curtos.
+  if (m.type === 'video') return shortsView(p.id);
   const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
   const replies = S.posts.filter(x => x.replyToId === p.id).length;
   return `<div class="photo-view">
@@ -384,9 +387,7 @@ export function photoView(postId, idx) {
       <a href="#/perfil/${esc(u.username)}" style="display:flex;gap:10px;align-items:center">
         ${avatar(u)}<span><b>${nameHtml(u)}</b><br><span style="color:#a8a8a8">@${esc(u.username)}</span></span></a>
     </div>
-    <div class="ph-img">${m.type === 'video'
-      ? videoPlayerHtml(mediaUrl(m.url))
-      : `<img src="${esc(mediaUrl(m.url))}" alt="">`}</div>
+    <div class="ph-img"><img src="${esc(mediaUrl(m.url))}" alt=""></div>
     ${p.content ? `<div style="padding:12px 16px 0">${richText(p.content)}</div>` : ''}
     <div class="photo-actions">
       <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
