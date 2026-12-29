@@ -359,7 +359,7 @@
         var wiz = document.getElementById('scorp-cadastro');
         if (wiz) wiz.style.display = 'none';
         document.querySelectorAll('.scorp-guest-web-bar,.scorp-guest-bar')
-          .forEach(function (el) { el.remove(); });
+          .forEach(function (el) { el.classList.add('d53-hide'); });
       }
     }).catch(function () {});
   }
@@ -411,42 +411,14 @@
 
   /* ---------- duplicados e fantasmas ------------------------ */
   function dedupe() {
-    document.querySelectorAll(
-      '.scorp-stack-snapshot,.scorp-stack-snapshot-host,' +
-      '.scorp-nav-veil,.scorp-stack-scrim')
-      .forEach(function (el) { el.remove(); });
-    /* uma pagina visivel por vez */
-    var views = [].slice.call(document.querySelectorAll(
-      '.delta-route-view')).filter(function (el) {
-        return el.getClientRects().length;
-      });
-    if (views.length > 1) {
-      var keepView = views.reduce(function (a, b) {
-        return (b.textContent || '').length >
-          (a.textContent || '').length ? b : a;
-      });
-      views.forEach(function (el) {
-        if (el !== keepView) el.classList.add('d53-hide');
-        else el.classList.remove('d53-hide');
-      });
-    }
-    /* Quem seguir uma vez */
-    var whos = document.querySelectorAll('.lt-who');
-    for (var i = 1; i < whos.length; i++) whos[i].remove();
-    /* estado vazio uma vez */
-    var seenEmpty = false;
-    document.querySelectorAll('h1,h2,h3,div,p').forEach(function (el) {
-      if (el.children.length) return;
-      if ((el.textContent || '').trim() === 'Ainda não há posts') {
-        if (seenEmpty) {
-          el.classList.add('d53-hide');
-          var sib = el.nextElementSibling;
-          if (sib && /publicar|aparecer/i.test(sib.textContent || ''))
-            sib.classList.add('d53-hide');
-        } else seenEmpty = true;
-      }
-    });
-    /* um modal/folha por vez: fica o ultimo */
+    /* RAIZ tela preta (29/12): esta funcao removia nos do React
+       (veil/snapshot/backdrop/item) e escondia a pagina nova pela
+       heuristica de maior textContent. O React depois chamava
+       removeChild num no ja removido, a arvore quebrava e a tela
+       ficava preta ate recarregar (reproduzido: PAGEERROR
+       removeChild apos login, navegacao some). Agora e somente
+       leitura: veil/snapshot somem por CSS (display:none acima),
+       nenhuma pagina e escondida e nenhum no e removido. */
     var backs = [].slice.call(document.querySelectorAll(
       '.scorp-options-backdrop,.x-modal-backdrop,' +
       '.scorp-sheet-backdrop,.x-reply-sheet-backdrop'))
@@ -455,23 +427,7 @@
       !!document.querySelector('#scorp-funcoes-modal .x-modal');
     document.documentElement.classList.toggle(
       'd53-modal-open', modalOpen);
-    if (backs.length > 1)
-      backs.slice(0, -1).forEach(function (el) { el.remove(); });
-    /* itens duplicados dentro da folha ao rolar */
-    document.querySelectorAll('.scorp-options-list').forEach(
-      function (list) {
-        var seen = {};
-        list.querySelectorAll('.scorp-options-item,button')
-          .forEach(function (item) {
-            var key = (item.textContent || '').trim()
-              .replace(/\s+/g, ' ');
-            if (!key) return;
-            if (seen[key]) item.remove();
-            else seen[key] = 1;
-          });
-      });
   }
-
   /* ---------- Quem seguir / feed publico sem prova ---------- */
   function followingIds() {
     var set = {};
@@ -503,7 +459,7 @@
     document.querySelectorAll('.lt-who-card').forEach(function (card) {
       var m = /@([\w.]+)/.exec(card.textContent || '');
       if (m && TEST_HANDLE.test(m[1]) && !PUBLIC_OK[m[1].toLowerCase()])
-        card.remove();
+        card.classList.add('d53-hide');
     });
     var following = followingIds();
     document.querySelectorAll(
@@ -511,7 +467,6 @@
         var handle = b.getAttribute('data-lt-follow') || '';
         if (following['@' + handle] &&
             b.textContent.trim() !== 'Seguindo') {
-          b.textContent = 'Seguindo';
           b.classList.add('on');
         }
       });
@@ -543,13 +498,7 @@
           });
         if ((!body || !body.textContent.trim()) && !hasMedia &&
             !card.classList.contains('fn-ctx-preview'))
-          card.remove();
-        /* "Mostrar este fio" com nome */
-        card.querySelectorAll('button,a').forEach(function (b) {
-          if ((b.textContent || '').trim() === 'Mostrar este fio' &&
-              handle)
-            b.textContent = 'Mostrar fio de @' + handle;
-        });
+          card.classList.add('d53-hide');
       });
   }
 
@@ -576,18 +525,6 @@
             b.classList.add('d53-hide');
         });
     }
-    /* rotulo visivel discreto nas abas de icone */
-    document.querySelectorAll(
-      '.x-m4a-profile-tabs .x-tab').forEach(function (tab) {
-        if (tab.querySelector('.d53-tab-label')) return;
-        var label = tab.getAttribute('aria-label') ||
-          tab.getAttribute('title') || '';
-        if (!label || tab.textContent.trim()) return;
-        var s = document.createElement('span');
-        s.className = 'd53-tab-label';
-        s.textContent = label;
-        tab.appendChild(s);
-      });
     /* "Voces tem conexao" sem bolinha solta */
     document.querySelectorAll('span').forEach(function (el) {
       if (el.children.length) return;
@@ -600,15 +537,9 @@
 
   /* ---------- FAB: icone unico + ---------------------------- */
   function fixFab() {
-    var fab = document.getElementById('fn-fab');
-    if (fab && !fab.querySelector('.d53-plus')) {
-      fab.innerHTML = '<svg class="d53-plus" width="26" height="26" ' +
-        'viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
-        'stroke-width="2.2" stroke-linecap="round" aria-hidden="true">' +
-        '<path d="M12 5v14M5 12h14"/></svg>';
-    }
+    /* innerHTML no FAB do React quebrava a arvore (removeChild).
+       Icone fica o do app; estilo do FAB e so CSS acima. */
   }
-
   /* ---------- busca -> perfil (QA 00:03) -------------------- */
   document.addEventListener('click', function (e) {
     var row = e.target.closest &&
@@ -644,26 +575,17 @@
   /* ---------- ciclo ----------------------------------------- */
   var scheduled = false, last = 0;
   function run() {
+    /* Ciclo leve: rota + estado de modal + sessao. Varreduras
+       cosmeticas (azul/avatar/perfil/quem-seguir) fora do observer:
+       getComputedStyle em todos os botoes a cada mutacao travava
+       a navegacao e mutava nos do React. Azul/avatar rodam uma
+       vez no boot e na troca de rota (hashchange), nao por mutacao. */
     route();
     dedupe();
-    filterTestAccounts();
-    fixProfile();
-    fixFab();
-    var whoEl = document.querySelector('.lt-who');
-    if (whoEl) {
-      var wr = whoEl.getBoundingClientRect();
-      document.documentElement.classList.toggle('d53-who-visible',
-        wr.top < innerHeight && wr.bottom > 0);
-    } else document.documentElement.classList.remove(
-      'd53-who-visible');
-    document.querySelectorAll('button,[role="button"]').forEach(
-      function (b) {
-        if ((b.textContent || '').trim() === 'Cinza escuro')
-          b.classList.add('d53-hide');
-      });
-    fixAvatars();
-    sweepBlue(document);
     checkSession();
+  }
+  function sweepOnce() {
+    try { sweepBlue(document); fixAvatars(); } catch (e) {}
   }
   function tick() {
     if (scheduled) return;
@@ -689,11 +611,6 @@
   new MutationObserver(tick).observe(document.documentElement, {
     childList: true, subtree: true
   });
-  window.addEventListener('hashchange', tick);
-  tick();
-  var bootTicks = 0;
-  var bootTimer = setInterval(function () {
-    tick();
-    if (++bootTicks > 10) clearInterval(bootTimer);
-  }, 1500);
+  window.addEventListener('hashchange', function () { tick(); sweepOnce(); });
+  tick(); sweepOnce();
 })();

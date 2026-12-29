@@ -121,7 +121,7 @@
           'scorp-explore-videos-btn') return;
       var t = (b.textContent || '').trim();
       var aria = b.getAttribute('aria-label') || '';
-      if (t === 'Vídeos' || aria === 'Abrir página de Vídeos') b.remove();
+      if (t === 'Vídeos' || aria === 'Abrir página de Vídeos') b.style.display = 'none'; /* remover no React = tela preta */
     });
   }
 

@@ -663,6 +663,62 @@
     });
   }
 
+
+  /* ---------- Busca avancada + Assuntos (padrao 01:37, real) -- */
+  function pageBusca() {
+    var f = function (id, label, ph) {
+      return '<div class="d58-field"><label for="' + id + '">' + label +
+        '</label><input id="' + id + '" placeholder="' + ph +
+        '" autocomplete="off"></div>';
+    };
+    return section('Palavras') +
+      f('d58-q-all', 'Todas estas palavras', 'ex.: futebol brasil') +
+      f('d58-q-phrase', 'Esta frase exata', 'ex.: bom dia') +
+      f('d58-q-any', 'Qualquer uma destas', 'ex.: gol OR vitória') +
+      f('d58-q-none', 'Nenhuma destas', 'ex.: spoiler') +
+      section('Pessoas') +
+      f('d58-q-from', 'De', '@usuário') +
+      '<button type="button" class="d58-btn d58-btn-primary" ' +
+      'data-d58-action="adv-search">Buscar</button>' + toastEl();
+  }
+  function pageAssuntos() {
+    return '<div data-d58-assuntos><p class="d58-empty">Carregando assuntos…</p></div>' +
+      section('Explorar') +
+      row(I.compass, 'Explorar', 'Principais, recentes, pessoas e mídia', 'data-d58-go="#explore"') +
+      row(I.search, 'Busca avançada', 'Palavras, frase e pessoas', 'data-d58-go="#settings/busca"');
+  }
+  function fillAssuntos(page) {
+    var host = page.querySelector('[data-d58-assuntos]');
+    if (!host) return;
+    api('/api/state?compact=1').then(function (d) {
+      var posts = (d && d.state && d.state.posts) || (d && d.posts) || [];
+      var count = {};
+      posts.forEach(function (p) {
+        var txt = String((p && (p.text || p.content)) || '');
+        (txt.match(/#[\wÀ-ÿ]+/g) || []).forEach(function (t) {
+          var k = t.slice(1).toLowerCase();
+          count[k] = (count[k] || 0) + 1;
+        });
+      });
+      var top = Object.keys(count).sort(function (a, b) {
+        return count[b] - count[a];
+      }).slice(0, 20);
+      if (!top.length) {
+        host.innerHTML = '<p class="d58-empty">Nenhum assunto em alta agora. ' +
+          'Poste com #assunto e ele aparece aqui.</p>';
+        return;
+      }
+      host.innerHTML = top.map(function (t, i) {
+        return row(I.chart, '#' + t,
+          'Assunto na Scorp · ' + count[t] +
+          (count[t] === 1 ? ' post' : ' posts'),
+          'data-d58-go="#explore/' + encodeURIComponent(t) + '"');
+      }).join('');
+    }).catch(function () {
+      host.innerHTML = '<p class="d58-empty">Servidor não respondeu agora.</p>';
+    });
+  }
+
   /* ---------- roteador de pagina ---------- */
   var SUBS = {
     conta: ['Conta', subConta], seguranca: ['Segurança', subSeguranca],
@@ -671,7 +727,8 @@
     explorar: ['Explorar', subExplorar], notificacoes: ['Notificações', subNotificacoes],
     espacos: ['Espaços', subEspacos], acessibilidade: ['Acessibilidade', subAcessibilidade],
     aparencia: ['Aparência', subAparencia], idiomas: ['Idiomas', subIdiomas],
-    armazenamento: ['Armazenamento', subArmazenamento]
+    armazenamento: ['Armazenamento', subArmazenamento],
+    busca: ['Busca avançada', pageBusca], assuntos: ['Assuntos do Momento', pageAssuntos]
   };
   var pageEl = null, currentKey = '', prevHash = '#home';
   function parseRoute() {
@@ -683,6 +740,10 @@
     if (h === 'para-criadores' || h === 'criadores' || h === 'creators' || h === 'estudio')
       return { key: 'estudio', title: 'Estúdio do Criador', sub: 'Programas e recompensas' };
     if (h === 'analytics' || h === 'analises') return { key: 'analises', title: 'Análises', sub: 'Estúdio do Criador' };
+    /* busca/assuntos moram em #settings/*: rota desconhecida o
+       bundle reverte p/ #home e o overlay ficava orfao por cima */
+    if (h === 'busca-avancada') { location.hash = '#settings/busca'; return null; }
+    if (h === 'assuntos') { location.hash = '#settings/assuntos'; return null; }
     return null;
   }
   function bodyFor(route, u) {
@@ -691,6 +752,8 @@
     if (route.key === 'premium') return pagePremium(u);
     if (route.key === 'estudio') return pageEstudio(u);
     if (route.key === 'analises') return pageAnalises(u);
+    if (route.key === 'busca') return pageBusca();
+    if (route.key === 'assuntos') return pageAssuntos();
     return '';
   }
   function render(route) {
@@ -702,15 +765,21 @@
       document.body.appendChild(pageEl);
     }
     document.documentElement.classList.add('d58-open');
+    var bodyHtml;
+    try { bodyHtml = bodyFor(route, u); }
+    catch (e) { closePage(); location.hash = '#home'; return; }
     pageEl.innerHTML = '<div class="d58-wrap">' +
       '<header class="d58-head"><button type="button" class="d58-back" data-d58-back aria-label="Voltar">' +
       ico(I.back, 26) + '</button><div><div class="d58-title">' + esc(route.title) + '</div>' +
       (route.sub ? '<div class="d58-subtitle">' + esc(route.sub) + '</div>' : '') + '</div></header>' +
-      bodyFor(route, u) + '</div>';
+      bodyHtml + '</div>';
     pageEl.scrollTop = 0;
     currentKey = route.key;
-    wire(route);
+    try { wire(route); }
+    catch (e) { closePage(); location.hash = '#home'; return; }
+    if (!pageEl.textContent.trim()) { closePage(); location.hash = '#home'; return; }
     if (route.key === 'estudio' || route.key === 'analises') fillStats(pageEl, u);
+    if (route.subSlug === 'assuntos') fillAssuntos(pageEl);
     var st = pageEl.querySelector('[data-d58-storage]');
     if (st) storageEstimate(st);
     var health = pageEl.querySelector('[data-d58-health]');
@@ -746,13 +815,22 @@
     sync();
   });
   window.addEventListener('popstate', sync);
-  setInterval(sync, 900);
+  /* RAIZ tela preta: pagina fixa z750 ficava por cima quando a
+     navegacao do app mudava sem hashchange (barra/menu). Clique
+     fora da pagina em botao/link fecha o overlay na hora e a
+     navegacao do app prossegue; hashchange reabre se for rota d58. */
+  document.addEventListener('click', function (e) {
+    if (!pageEl) return;
+    if (e.target.closest && e.target.closest('#d58-page')) return;
+    if (e.target.closest && e.target.closest('button,a,[role="button"],[role="tab"]'))
+      closePage();
+  }, true);
 
   /* ---------- interacoes ---------- */
   function wire(route) {
     var page = pageEl;
     page.querySelector('[data-d58-back]').addEventListener('click', function () {
-      if (route.subSlug) { history.pushState({ d58: 'settings' }, '', '#settings'); render(parseRoute()); }
+      if (route.subSlug) { location.hash = '#settings'; }
       else if (route.key === 'analises') { location.hash = '#para-criadores'; }
       else { location.hash = (prevHash && !/^#(settings|premium|para-criadores|analytics)/.test(prevHash)) ? prevHash : '#home'; }
     });
@@ -794,8 +872,8 @@
     page.onclick = function (e) {
       var sub = e.target.closest('[data-d58-sub]');
       if (sub) {
-        history.pushState({ d58: sub.dataset.d58Sub }, '', '#settings/' + sub.dataset.d58Sub);
-        render(parseRoute()); return;
+        location.hash = '#settings/' + sub.dataset.d58Sub;
+        return;
       }
       var go = e.target.closest('[data-d58-go]');
       if (go) { location.hash = go.dataset.d58Go; return; }
@@ -961,6 +1039,24 @@
         done('Gorjetas recebidas: ' + brl(d.receivedBrl) + ' · enviadas: ' + brl(d.sentBrl) +
           '. Ambiente de teste: nenhum dinheiro real se move.');
       }).catch(function (err) { done(err.message); });
+    } else if (action === 'adv-search') {
+      var val = function (id) {
+        var el = page.querySelector('#' + id);
+        return el ? el.value.trim() : '';
+      };
+      var parts = [];
+      if (val('d58-q-all')) parts.push(val('d58-q-all'));
+      if (val('d58-q-phrase')) parts.push('"' + val('d58-q-phrase') + '"');
+      if (val('d58-q-any'))
+        parts.push(val('d58-q-any').split(/\s+/).join(' OR '));
+      if (val('d58-q-none'))
+        val('d58-q-none').split(/\s+/).forEach(function (w) {
+          if (w) parts.push('-' + w);
+        });
+      if (val('d58-q-from'))
+        parts.push('from:' + val('d58-q-from').replace(/^@/, ''));
+      if (!parts.length) { showToast(page, 'Preencha pelo menos um campo.'); return; }
+      location.hash = '#explore/' + encodeURIComponent(parts.join(' '));
     } else if (action === 'reload') {
       location.reload();
     }

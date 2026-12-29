@@ -172,7 +172,7 @@
 
   /* --- busca: sem botao Videos, foco no 1o toque, placeholder --- */
   function fixSearch() {
-    qa('button[aria-label="Abrir página de Vídeos"]').forEach(function (b) { b.remove(); });
+    qa('button[aria-label="Abrir página de Vídeos"]').forEach(function (b) { b.style.display = 'none'; }); /* remover no React = tela preta */
     qa('input[placeholder*="Buscar pessoas"]').forEach(function (i) {
       i.placeholder = 'Buscar pessoas e assuntos';
     });

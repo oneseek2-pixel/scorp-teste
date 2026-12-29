@@ -193,8 +193,15 @@
     if (r) r.remove();
   });
   function clearSkeletons() {
-    document.querySelectorAll('.fn-skel,.scorp-skeleton-list')
+    /* RAIZ tela preta (29/12, reproduzido): remover o skeleton do
+       bundle (.scorp-skeleton-list sem .fn-skel) fazia o React
+       chamar removeChild num no ja removido apos o login, a arvore
+       quebrava e a tela ficava preta ate recarregar. So removemos
+       o skeleton nosso (.fn-skel); o do bundle apenas esconde. */
+    document.querySelectorAll('.fn-skel')
       .forEach(function (el) { el.remove(); });
+    document.querySelectorAll('.scorp-skeleton-list:not(.fn-skel)')
+      .forEach(function (el) { el.style.display = 'none'; });
     document.querySelectorAll('.fn-skel-on').forEach(function (el) {
       el.classList.remove('fn-skel-on');
     });
