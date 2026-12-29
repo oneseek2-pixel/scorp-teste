@@ -2,16 +2,17 @@
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
 import { icon, logo, seal } from './icons.js';
 import { api, setToken, uploadFile, mediaUrl } from './api.js';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive } from './store.js';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
-  toastAction, folderSheet, folders, repliesSheet,
+  toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
+  listsView, listView,
 } from './views2.js';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
@@ -99,6 +100,8 @@ function render({ keepScroll = false } = {}) {
     case 'salvos': html = savedView(params); break;
     case 'artigos': html = articlesView(); break;
     case 'historia': html = historyView(); break;
+    case 'listas': html = listsView(); break;
+    case 'lista': html = listView(arg || ''); break;
     case 'mensagens':
       html = arg === 'nova' ? (arg2 ? chatView('', arg2) : newMessageView())
         : arg === 'criar-sala' ? requireAuthView(createRoomView(params))
@@ -168,6 +171,15 @@ function bindShorts(startId = '', restoreScroll = null) {
     };
     v.addEventListener('play', syncBtn);
     v.addEventListener('pause', syncBtn);
+    // PiP (frame 4:04 A): placeholder no lugar do vídeo.
+    v.addEventListener('enterpictureinpicture', () => {
+      const note = sec?.querySelector('[data-pip-note]'); if (note) note.hidden = false;
+    });
+    v.addEventListener('leavepictureinpicture', () => {
+      const note = sec?.querySelector('[data-pip-note]'); if (note) note.hidden = true;
+    });
+    if (localStorage.getItem('scorp_clean_captions') === '1')
+      for (const t of v.textTracks) t.mode = 'showing';
     // Toque no curto: play/pause (som é no botão de mudo, embaixo).
     v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
     const paint = () => {
@@ -214,7 +226,11 @@ function drawerHtml() {
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
-      <div class="muted">@${esc(me.username)}</div></div></div>`
+      <div class="muted">@${esc(me.username)}</div>
+      <div class="counters" style="margin-top:10px">
+        <a href="#/perfil/${esc(me.username)}/seguindo"><b>${fmt(followingOf(me.id))}</b> <span>Seguindo</span></a>
+        <a href="#/perfil/${esc(me.username)}/seguidores"><b>${fmt(followersOf(me.id))}</b> <span>Seguidores</span></a>
+      </div></div></div>`
     : `<div class="drawer-user"><div class="logo logo-row">${logo(34)}<span>Scorp</span></div>
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
@@ -224,7 +240,8 @@ function drawerHtml() {
     ${item('#/premium', 'seal', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/artigos', 'article', 'Artigos')}
-    ${item('#/salvos', 'bookmark', 'Listas')}
+    ${item('#/listas', 'list', 'Listas')}
+    ${item('#/salvos', 'bookmark', 'Itens salvos')}
     ${item('#/historia', 'chart', 'História')}
     ${item('#/empresas', 'megaphone', 'Ads')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
@@ -245,7 +262,8 @@ function railLeft() {
     ${item('#/comunidades', 'users', 'Comunidades')}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
     ${item('#/premium', 'seal', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
-    ${item('#/salvos', 'bookmark', 'Itens salvos')}${item('#/configuracoes', 'settings', 'Configurações')}
+    ${item('#/listas', 'list', 'Listas')}${item('#/salvos', 'bookmark', 'Itens salvos')}
+    ${item('#/configuracoes', 'settings', 'Configurações')}
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">Postar</button>
     ${me ? `<div class="user-row" style="padding:18px 10px">${avatar(me)}
       <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div></div>`
@@ -610,6 +628,92 @@ document.addEventListener('click', async (e) => {
         focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
       case 'replies': if (post) repliesSheet(post); break;
       case 'replies-sort': if (post) repliesSheet(post, el.dataset.sort); break;
+      case 'repost-menu': e.stopPropagation(); if (post) repostMenu(post, el); break;
+      case 'quote-post':
+        if (!requireAuth()) break;
+        closeOverlay(); location.hash = '#/postar?citar=' + encodeURIComponent(el.dataset.post); break;
+      case 'lists-open': {
+        const u = userById(el.dataset.user);
+        if (u) listsSheet(u);
+        break; }
+      case 'list-toggle-member': {
+        const ls = lists();
+        const l = ls.find(x => x.id === el.dataset.list);
+        const u = userById(el.dataset.user);
+        if (!l || !u) break;
+        const on = (l.memberIds || []).includes(u.id);
+        l.memberIds = on ? l.memberIds.filter(id => id !== u.id)
+          : [...(l.memberIds || []), u.id];
+        saveLists(ls);
+        toast(on ? `@${u.username} saiu da lista ${l.name}.` : `@${u.username} entrou na lista ${l.name}.`);
+        if (el.dataset.stay) render({ keepScroll: true }); else listsSheet(u);
+        break; }
+      case 'list-delete': {
+        const l = lists().find(x => x.id === el.dataset.list);
+        if (!l) break;
+        confirmModal({ title: `Excluir a lista ${l.name}?`,
+          body: 'Ela sai deste aparelho. As pessoas não são avisadas.',
+          actionLabel: 'Excluir lista', danger: true,
+          onConfirm: async () => {
+            saveLists(lists().filter(x => x.id !== l.id));
+            toast('Lista excluída.'); location.hash = '#/listas';
+          } });
+        break; }
+      case 'not-interested': {
+        if (!post) break;
+        setHiddenPost(post.id, true);
+        closeOverlay(); render({ keepScroll: true });
+        toastAction('Post ocultado neste aparelho.', 'Desfazer', () => {
+          setHiddenPost(post.id, false); render({ keepScroll: true });
+        });
+        break; }
+      case 'post-activity': if (post) activitySheet(post); break;
+      case 'dismiss-suggested': {
+        let off = []; try { off = JSON.parse(localStorage.getItem('scorp_clean_suggested_off') || '[]'); } catch {}
+        localStorage.setItem('scorp_clean_suggested_off',
+          JSON.stringify([...new Set([...off, el.dataset.user])]));
+        render({ keepScroll: true });
+        break; }
+      case 'short-menu': {
+        if (!post) break;
+        const v = el.closest('.short')?.querySelector('video');
+        videoConfigSheet(post, { speed: v?.playbackRate || 1,
+          captions: localStorage.getItem('scorp_clean_captions') === '1' });
+        break; }
+      case 'speed-menu': {
+        if (!post) break;
+        const sec = document.querySelector(`.short[data-post="${CSS.escape(post.id)}"]`);
+        const v = sec?.querySelector('video');
+        const cur = v?.playbackRate || 1;
+        openSheet([0.5, 0.75, 1, 1.25, 1.5, 2].map(r =>
+          `<button class="sheet-item" data-action="speed-set" data-post="${esc(post.id)}" data-rate="${r}">
+            ${icon('gauge', 19)} ${String(r).replace('.', ',')}x${r === 1 ? ' <span class="muted">(normal)</span>' : ''}
+            ${cur === r ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</button>`).join(''),
+          { head: 'Velocidade de reprodução' });
+        break; }
+      case 'speed-set': {
+        const rate = Number(el.dataset.rate) || 1;
+        const sec = document.querySelector(`.short[data-post="${CSS.escape(el.dataset.post)}"]`);
+        const v = sec?.querySelector('video');
+        if (v) v.playbackRate = rate;
+        const btn = sec?.querySelector('.short-speed');
+        if (btn) btn.textContent = String(rate).replace('.', ',') + 'x';
+        closeOverlay();
+        break; }
+      case 'quality-note':
+        toast('Automático: o servidor entrega uma única qualidade deste vídeo.');
+        break;
+      case 'captions-toggle': {
+        const on = localStorage.getItem('scorp_clean_captions') !== '1';
+        localStorage.setItem('scorp_clean_captions', on ? '1' : '0');
+        el.classList.toggle('on', on);
+        const sec = document.querySelector(`.short[data-post="${CSS.escape(el.dataset.post)}"]`);
+        const v = sec?.querySelector('video');
+        let tracks = 0;
+        if (v) for (const t of v.textTracks) { t.mode = on ? 'showing' : 'hidden'; tracks++; }
+        toast(on ? (tracks ? 'Legendas ligadas.' : 'Legendas ligadas — este vídeo não tem legenda.')
+                 : 'Legendas desligadas.');
+        break; }
       case 'expand-text': {
         e.stopPropagation();
         const box = el.previousElementSibling;
@@ -737,6 +841,8 @@ document.addEventListener('click', async (e) => {
           ${!mine && S.me ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar via Bate-papo</a>` : ''}
           <button class="sheet-item" data-action="profile-copy" data-user="${esc(u.username)}">${icon('link', 20)} Copiar link para o perfil</button>
           <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar perfil</button>
+          ${!mine && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
+          <a class="sheet-item" href="#/listas">${icon('eye', 20)} Visualizar Listas</a>` : ''}
           ${!mine && S.me ? `<button class="sheet-item" data-action="mute-replies" data-user="${esc(u.id)}">${icon('eyeOff', 20)} ${(() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]').includes(u.id); } catch { return false; } })() ? 'Ativar respostas' : 'Desativar respostas'} de @${esc(u.username)}</button>
           <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
           <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
@@ -991,6 +1097,15 @@ document.addEventListener('input',(e)=>{
 });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && overlayOpen()) closeOverlay();
+  const ph = document.querySelector('.photo-view');
+  if (ph && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
+    const total = Number(ph.dataset.photoTotal) || 1;
+    if (total > 1) {
+      const at = Number(ph.dataset.photoIdx) || 0;
+      const next = (at + (e.key === 'ArrowRight' ? 1 : -1) + total) % total;
+      location.hash = `#/foto/${ph.dataset.photoPost}/${next}`;
+    }
+  }
   if (e.key === 'Enter' && e.target.matches?.('.post')) {
     location.hash = '#/post/' + e.target.dataset.post;
   }
@@ -1010,6 +1125,7 @@ function bindForms() {
   const on = (id, ev, fn) => { const el = document.getElementById(id); if (el) el.addEventListener(ev, fn); };
   const err = (id, msg) => { const el = document.getElementById(id); if (el) el.textContent = msg || ''; };
 
+  on('list-page-private', 'click', (e) => e.currentTarget.classList.toggle('on'));
   on('search-form', 'submit', (e) => {
     e.preventDefault();
     const q = document.getElementById('search-input').value.trim();
@@ -1039,8 +1155,10 @@ function bindForms() {
     if(d&&text){text.value=d;syncComposer();text.focus();}
   });
   let pollOn=false;
+  const defaultPlaceholder = text?.placeholder || '';
   document.getElementById('composer-poll-btn')?.addEventListener('click',()=>{
     pollOn=!pollOn; const box=document.getElementById('composer-poll'); if(!box)return;
+    if (text) text.placeholder = pollOn ? 'Fazer uma pergunta' : defaultPlaceholder;
     box.innerHTML=pollOn?`<div class="poll-box">
       <input class="poll-opt" maxlength="40" placeholder="Opção 1"><input class="poll-opt" maxlength="40" placeholder="Opção 2">
       <button type="button" class="poll-add" id="poll-add">Adicionar opção +</button>
@@ -1056,9 +1174,9 @@ function bindForms() {
   document.getElementById('composer-who')?.addEventListener('click', (e) => {
     const opts = [['todos', 'Todos podem responder'], ['seguidores', 'Quem você segue'],
       ['verificados', 'Contas verificadas'], ['mencionados', 'Só quem você mencionar']];
-    openDropdown(opts.map(([id, label]) =>
+    openDropdown(`<div class="dropdown-title">Quem pode responder?</div>` + opts.map(([id, label]) =>
       `<button class="sheet-item" data-policy-opt="${id}">${icon(id === 'todos' ? 'globe' : id === 'seguidores' ? 'users' : id === 'verificados' ? 'shield' : 'user', 19)} ${label}
-       ${replyPolicy === id ? icon('check', 17) : ''}</button>`).join(''), e.currentTarget);
+       ${replyPolicy === id ? `<span class="check-right">${icon('check', 17)}</span>` : ''}</button>`).join(''), e.currentTarget);
     document.querySelectorAll('[data-policy-opt]').forEach(b => b.onclick = () => {
       replyPolicy = b.dataset.policyOpt;
       const chip = document.getElementById('composer-who');
@@ -1070,12 +1188,14 @@ function bindForms() {
   const paintDisclosure = () => {
     const box = document.getElementById('composer-disclosure'); if (!box) return;
     box.innerHTML = disclosure.size ? `<div class="disclosure-chips">${[...disclosure].map(d =>
-      `<span class="disclosure-chip">${esc(d)}<button type="button" data-disc="${esc(d)}" aria-label="Remover ${esc(d)}">${icon('x', 13)}</button></span>`).join('')}</div>` : '';
+      d === 'Parceria paga'
+        ? `<span class="disclosure-chip parceria">${icon('megaphone', 14)}<strong>Parceria paga</strong><button type="button" data-disc="${esc(d)}" aria-label="Remover ${esc(d)}">${icon('x', 13)}</button></span>`
+        : `<span class="disclosure-chip">${esc(d)}<button type="button" data-disc="${esc(d)}" aria-label="Remover ${esc(d)}">${icon('x', 13)}</button></span>`).join('')}</div>` : '';
     box.querySelectorAll('[data-disc]').forEach(b => b.onclick = () => { disclosure.delete(b.dataset.disc); paintDisclosure(); });
   };
   document.getElementById('composer-more-btn')?.addEventListener('click', (e) => {
     const opts = ['Parceria paga', 'Feito com IA'];
-    openDropdown(opts.map(o => `<button class="sheet-item" data-disc-opt="${o}">${icon(o === 'Parceria paga' ? 'megaphone' : 'zap', 19)} ${o}${disclosure.has(o) ? ' ' + icon('check', 17) : ''}</button>`).join(''), e.currentTarget);
+    openDropdown(opts.map(o => `<button class="sheet-item" data-disc-opt="${o}">${icon(o === 'Parceria paga' ? 'megaphone' : 'zap', 19)} ${o === 'Parceria paga' ? '<span class="disc-parceria">Parceria paga</span>' : o}${disclosure.has(o) ? ' ' + icon('check', 17) : ''}</button>`).join(''), e.currentTarget);
     document.querySelectorAll('[data-disc-opt]').forEach(b => b.onclick = () => {
       disclosure.has(b.dataset.discOpt) ? disclosure.delete(b.dataset.discOpt) : disclosure.add(b.dataset.discOpt);
       paintDisclosure(); closeOverlay();
@@ -1142,6 +1262,7 @@ function bindForms() {
       if (gifUrl && /^https:\/\//.test(gifUrl)) media.push({ type: 'image', url: gifUrl });
       const replyId = parseRoute().params.get('responder');
       const comunidade = parseRoute().params.get('comunidade');
+      const quotedPostId = parseRoute().params.get('citar') || '';
       const title = document.getElementById('article-title')?.value.trim();
       const content = (()=>{const opts=[...document.querySelectorAll('.poll-opt')].map(i=>i.value.trim()).filter(Boolean);
         return (title ? title + '\n\n' : '') + text.value.trim()+(opts.length>=2?'\n\n'+opts.map(o=>'○ '+o).join('\n'):'')+(disclosure.size?'\n\n'+[...disclosure].join(' · '):'');})();
@@ -1150,6 +1271,7 @@ function bindForms() {
         await api('/api/sync', { method: 'POST', body: { scheduledPosts: [{
           id: 'sp_' + Date.now().toString(36), userId: S.me.id, content, media,
           scheduledAt: when, replyPolicy, ...(comunidade ? { communityId: comunidade } : {}),
+          ...(quotedPostId ? { quotedPostId } : {}),
         }] } });
         localStorage.removeItem(draftKey);
         toast('Post programado para ' + new Date(when).toLocaleString('pt-BR') + '.');
@@ -1160,6 +1282,7 @@ function bindForms() {
         id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
         authorId: S.me.id, content, media, replyPolicy,
         ...(comunidade ? { communityId: comunidade } : {}),
+        ...(quotedPostId ? { quotedPostId } : {}),
         createdAt: new Date().toISOString(),
         ...(replyId ? { replyToId: replyId } : {}),
         likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
@@ -1616,6 +1739,32 @@ document.addEventListener('submit', async (e) => {
     localStorage.setItem('scorp_clean_folders', JSON.stringify(fs));
     closeOverlay(); toast(`Adicionado à pasta ${name}.`);
   }
+  if (e.target.id === 'list-create-form') {
+    e.preventDefault();
+    const name = document.getElementById('list-name')?.value.trim();
+    if (!name) return;
+    const ls = lists();
+    const l = { id: 'l_' + Date.now().toString(36), name, desc: '', private: false,
+      memberIds: e.target.dataset.user ? [e.target.dataset.user] : [],
+      createdAt: new Date().toISOString() };
+    ls.unshift(l); saveLists(ls);
+    const u = userById(e.target.dataset.user);
+    toast(`Lista ${name} criada.`);
+    if (u) listsSheet(u); else closeOverlay();
+  }
+  if (e.target.id === 'list-page-form') {
+    e.preventDefault();
+    const name = document.getElementById('list-page-name')?.value.trim();
+    if (!name) { toast('Dê um nome para a lista.'); return; }
+    const ls = lists();
+    const l = { id: 'l_' + Date.now().toString(36), name,
+      desc: document.getElementById('list-page-desc')?.value.trim() || '',
+      private: document.getElementById('list-page-private')?.classList.contains('on') || false,
+      memberIds: [], createdAt: new Date().toISOString() };
+    ls.unshift(l); saveLists(ls);
+    toast(`Lista ${name} criada.`);
+    location.hash = '#/lista/' + l.id;
+  }
   if (e.target.id === 'sheet-reply-form') {
     e.preventDefault();
     if (!requireAuth()) return;
@@ -1662,6 +1811,7 @@ async function publishDueScheduled() {
       authorId: S.me.id, content: item.content || '', media: item.media || [],
       replyPolicy: item.replyPolicy || 'todos',
       ...(item.communityId ? { communityId: item.communityId } : {}),
+      ...(item.quotedPostId ? { quotedPostId: item.quotedPostId } : {}),
       createdAt: new Date().toISOString(),
       likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
       likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [], viewedByUserIds: [],

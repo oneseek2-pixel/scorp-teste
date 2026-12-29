@@ -65,6 +65,10 @@ const P = {
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
   'at-sign': '<circle cx="12" cy="12" r="4"/><path d="M16 8v5a3 3 0 0 0 6 0v-1a10 10 0 1 0-4 8"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>',
+  captions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10.5 10.2a2.4 2.4 0 1 0 0 3.6M17.5 10.2a2.4 2.4 0 1 0 0 3.6"/>',
+  gauge: '<path d="m12 14 4-4"/><path d="M4 15a8 8 0 1 1 16 0"/><path d="M4 19h16"/>',
+  quote: '<path d="M8 7H5a2 2 0 0 0-2 2v6h6v-6H6c0-1 .8-2 2-2Z"/><path d="M20 7h-3a2 2 0 0 0-2 2v6h6v-6h-3c0-1 .8-2 2-2Z"/>',
 };
 // Logo Scorp: S diagonal enviado pelo Ítalo (vermelho original vira branco;
 // no tema Branco, preto pra enxergar — cor via CSS .logo-mark).

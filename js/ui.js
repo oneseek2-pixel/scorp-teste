@@ -2,7 +2,7 @@
 import { icon, seal } from './icons.js';
 import { videoPlayerHtml } from './player.js';
 import { mediaUrl, api } from './api.js';
-import { S, userById, loadState } from './store.js';
+import { S, userById, postById, loadState, lists } from './store.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,6 +30,8 @@ export const fullDate = (iso) => {
 // Texto do post: escapa tudo, depois linkifica @menção e #tag (sem azul).
 export function richText(text) {
   return esc(text)
+    // Selo de divulgação: "Parceria paga" bem negrito, como escrito (Ítalo).
+    .replace(/(^|\n)Parceria paga(?=$|\n| ·)/g, '$1<strong class="parceria-selo">Parceria paga</strong>')
     .replace(/(^|\s)@([A-Za-z0-9_.-]{3,30})/g, '$1<a href="#/perfil/$2">@$2</a>')
     .replace(/(^|\s)#([\p{L}\p{N}_]+)/gu, '$1<a href="#/explorar?q=%23$2">#$2</a>');
 }
@@ -74,22 +76,48 @@ export function mediaHtml(post, { detail = false } = {}) {
   if (!media.length) return '';
   // Vídeo de post: tocar abre direto os Curtos (fullscreen, ações
   // embaixo); a prévia no feed é mais quadrada (raio 10, via classe).
-  const item = (m, i) => m.type === 'video'
-    ? videoPlayerHtml(mediaUrl(m.url), { openPost: post.id })
-    : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
+  // Grade dos frames: 2 lado a lado, 3 = grande à esquerda + 2 à
+  // direita, 4 = 2x2. GIF leva selo "GIF" no canto (frame 0:36 A).
+  const item = (m, i) => {
+    if (m.type === 'video') return videoPlayerHtml(mediaUrl(m.url), { openPost: post.id });
+    const img = `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
+    return /\.gif(\?|$)/i.test(m.url || '')
+      ? `<span class="media-wrap">${img}<span class="gif-badge">GIF</span></span>` : img;
+  };
   const hasVideo = media.some(m => m.type === 'video');
   const cls = `post-media${hasVideo ? ' post-media--video' : ''}`;
-  if (media.length >= 2 && !detail)
-    return `<div class="${cls} grid2">${media.slice(0, 2).map(item).join('')}</div>`;
+  const n = Math.min(media.length, 4);
+  if (n >= 2)
+    return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
   return `<div class="${cls}">${item(media[0], 0)}</div>`;
 }
-export function actionsHtml(post) {
+// Cartão de post citado (frames 0:24/3:20 A): autor, texto e miniatura
+// à direita, clicável para o post original. Sem o original no estado,
+// cartão honesto de indisponível (nada inventado).
+export function quoteCardHtml(post) {
+  const qid = post?.quotedPostId || post?.quotePostId || '';
+  if (!qid) return '';
+  const q = postById(qid);
+  if (!q) return `<div class="quote-card quote-card--gone">Post citado indisponível.</div>`;
+  const u = userById(q.authorId) || { name: 'Scorp', username: 'scorp' };
+  const m = (q.media || []).find(x => x && mediaUrl(x.url));
+  const thumb = m ? (m.type === 'video'
+    ? `<span class="quote-thumb"><video src="${esc(mediaUrl(m.url))}" muted playsinline preload="metadata"></video><span class="thumb-play">${icon('playFill', 13)}</span></span>`
+    : `<img class="quote-thumb" src="${esc(mediaUrl(m.url))}" alt="" loading="lazy">`) : '';
+  return `<a class="quote-card" href="#/post/${esc(q.id)}" data-stop>
+    <span class="quote-main">
+      <span class="quote-head">${avatar(u, 'avatar-20')}<b>${nameHtml(u)}</b>
+        <span class="muted">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></span>
+      ${q.content ? `<span class="quote-text">${richText(q.content)}</span>` : ''}
+    </span>${thumb}</a>`;
+}
+export function actionsHtml(post, { directRepost = false, bookmarkCount = false } = {}) {
   const replies = S.posts.filter(p => p.replyToId === post.id).length;
   return `<div class="actions">
     <button class="action" data-action="reply" data-post="${esc(post.id)}" aria-label="Comentar">${icon('comment', 18)}<span>${replies ? fmt(replies) : ''}</span></button>
-    <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(post.id)}" aria-label="Repostar">${icon('repost', 18)}<span>${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
+    <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="${directRepost ? 'repost' : 'repost-menu'}" data-post="${esc(post.id)}" aria-label="Repostar ou citar">${icon('repost', 18)}<span>${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
     <button class="action ${post.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(post.id)}" aria-label="Curtir">${icon('heart', 18)}<span>${post.likesCount ? fmt(post.likesCount) : ''}</span></button>
-    <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}</button>
+    <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}${bookmarkCount && post.bookmarksCount ? `<span>${fmt(post.bookmarksCount)}</span>` : ''}</button>
     <button class="action" data-action="share" data-post="${esc(post.id)}" aria-label="Compartilhar">${icon('share', 18)}</button>
   </div>`;
 }
@@ -110,6 +138,7 @@ export function postHtml(post, { repostedBy = null } = {}) {
       ${post.content ? clampText(post.content) : ''}
       ${articleHtml(post)}
       ${mediaHtml(post)}
+      ${quoteCardHtml(post)}
       ${actionsHtml(post)}
     </div>
   </article>`;
@@ -141,9 +170,15 @@ function mount(html) { // substitui: um modal por vez, sempre
   overlayEl().innerHTML = html;
   document.body.style.overflow = 'hidden';
 }
-export function openSheet(inner, { head = '' } = {}) {
+export function openSheet(inner, { head = '', centerHead = false } = {}) {
+  // Compartilhar dos frames (0:36 B): voltar à esquerda, título centrado.
+  const headHtml = !head ? '' : centerHead
+    ? `<div class="sheet-head sheet-head--center">
+        <button class="icon-btn" data-action="close-overlay" aria-label="Voltar">${icon('back', 20)}</button>
+        <h2>${head}</h2><span class="sheet-head-spacer"></span></div>`
+    : `<div class="sheet-head"><h2>${head}</h2><button class="icon-btn" data-action="close-overlay" aria-label="Fechar">${icon('x', 20)}</button></div>`;
   mount(`<div class="scrim" data-action="scrim"><div class="sheet" role="dialog" aria-modal="true">
-    ${head ? `<div class="sheet-head"><h2>${head}</h2><button class="icon-btn" data-action="close-overlay" aria-label="Fechar">${icon('x', 20)}</button></div>` : ''}
+    ${headHtml}
     ${inner}</div></div>`);
 }
 export function openModal(inner) {
@@ -155,7 +190,17 @@ export function openDrawer(inner) {
 export function openDropdown(inner,anchor){
   mount(`<div class="scrim plain" data-action="scrim"><div class="dropdown" role="menu">${inner}</div></div>`);
   const d=overlayEl().querySelector('.dropdown'); const r=anchor?.getBoundingClientRect();
-  if(r&&d){d.style.top=Math.min(r.bottom+6,innerHeight-d.offsetHeight-12)+'px';d.style.right=Math.max(8,innerWidth-r.right)+'px';}
+  if(r&&d){
+    // Nasce do botão: botão na metade esquerda ancora à esquerda
+    // (quem-pode-responder, 1:20 A), na direita ancora à direita.
+    d.style.top=Math.max(8,Math.min(r.bottom+6,innerHeight-d.offsetHeight-12))+'px';
+    if(r.left+r.width/2<innerWidth/2){
+      d.style.left=Math.max(8,Math.min(r.left,innerWidth-d.offsetWidth-8))+'px';
+      d.style.transformOrigin='top left';
+    } else {
+      d.style.right=Math.max(8,innerWidth-r.right)+'px';
+    }
+  }
 }
 export function confirmModal({ title, body, actionLabel, danger = false, onConfirm }) {
   openModal(`<h2>${esc(title)}</h2><p>${esc(body)}</p>
@@ -249,7 +294,7 @@ export function shareSheet(post) {
     <button class="sheet-item" data-action="share-native" data-url="${esc(url)}" data-text="${esc(post.content || '')}">${icon('share', 20)} Compartilhar…</button>
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar mensagem para @${esc(u.username)}</a>` : ''}
-  `, { head: 'Compartilhar' });
+  `, { head: 'Compartilhar', centerHead: true });
 }
 export function postMenu(post, anchor) {
   const mine = S.me && post.authorId === S.me.id;
@@ -259,8 +304,11 @@ export function postMenu(post, anchor) {
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u && !mine ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
     <button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('users', 20)} ${(S.followEdges[S.me?.id] || []).includes(u.id) ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>` : ''}
-    ${u && !mine && S.me ? `<button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds||[]).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+    ${u && !mine && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
+    <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds||[]).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
     <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds||[]).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
+    <button class="sheet-item" data-action="post-activity" data-post="${esc(post.id)}">${icon('chart', 20)} Ver atividade do post</button>
+    ${!mine ? `<button class="sheet-item" data-action="not-interested" data-post="${esc(post.id)}">${icon('eyeOff', 20)} Esse post não me interessa</button>` : ''}
     <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 20)} Denunciar post</button>`;
   if(anchor) openDropdown(menu,anchor); else openSheet(menu);
 }
@@ -280,9 +328,10 @@ export function repliesSheet(post, sort = 'relevante') {
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
       </div>
       ${post.content ? `<div class="post-body" style="margin-top:10px">${richText(post.content)}</div>` : ''}
+      ${quoteCardHtml(post)}
       <div class="detail-meta">${fullDate(post.createdAt)}${post.viewsCount ? ` · <b style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
-      ${actionsHtml(post)}
     </div>
+    <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
     <div class="relevant-row">
       <button type="button" class="sort-btn ${sort === 'relevante' ? 'on' : ''}" data-action="replies-sort" data-post="${esc(post.id)}" data-sort="relevante">Relevante</button>
       <button type="button" class="sort-btn ${sort === 'recentes' ? 'on' : ''}" data-action="replies-sort" data-post="${esc(post.id)}" data-sort="recentes">Ver comentários</button>
@@ -295,5 +344,64 @@ export function repliesSheet(post, sort = 'relevante') {
       <button class="btn btn-primary btn-sm" type="submit" ${S.me ? '' : 'data-action="go-login"'}>Responder</button>
     </form>
   </div>`, { head: 'Respostas' });
+}
+// Menu do repost: repostar/desfazer ou citar (cartão do post original).
+export function repostMenu(post, anchor) {
+  openDropdown(`
+    <button class="sheet-item" data-action="repost" data-post="${esc(post.id)}">${icon('repost', 19)} ${post.repostedByMe ? 'Desfazer repost' : 'Repostar'}</button>
+    <button class="sheet-item" data-action="quote-post" data-post="${esc(post.id)}">${icon('quote', 19)} Citar post</button>
+  `, anchor);
+}
+// Adicionar/remover das Listas (menu do perfil 0:30 B / vídeo 4:12 A).
+export function listsSheet(user) {
+  const ls = lists();
+  openSheet(`
+    ${ls.length ? ls.map(l => {
+      const on = (l.memberIds || []).includes(user.id);
+      return `<button class="sheet-item" data-action="list-toggle-member" data-list="${esc(l.id)}" data-user="${esc(user.id)}">
+        ${icon('list', 20)} <span>${esc(l.name)}<span class="sub">${(l.memberIds || []).length} pessoa(s)${l.private ? ' · privada' : ''}</span></span>
+        ${on ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</button>`;
+    }).join('') : '<p class="sheet-sub muted">Você ainda não tem listas. Crie a primeira abaixo — ela fica neste aparelho.</p>'}
+    <form id="list-create-form" data-user="${esc(user.id)}" class="folder-form">
+      <input id="list-name" maxlength="60" placeholder="Nova lista" autocomplete="off">
+      <button class="btn btn-primary btn-sm" type="submit">Criar</button>
+    </form>
+    <a class="sheet-item" href="#/listas">${icon('eye', 20)} Visualizar Listas</a>
+  `, { head: 'Adicionar/remover das Listas' });
+}
+// Atividade do post (config do vídeo): só números reais do estado.
+export function activitySheet(post) {
+  const replies = S.posts.filter(p => p.replyToId === post.id).length;
+  const cell = (label, n) => `<div class="metric"><span>${label}</span><b>${fmt(n || 0)}</b></div>`;
+  openSheet(`<div class="metric-row" style="flex-wrap:wrap">
+      ${cell('Visualizações', post.viewsCount)}${cell('Curtidas', post.likesCount)}
+      ${cell('Reposts', post.repostsCount)}${cell('Respostas', replies)}
+      ${cell('Salvos', post.bookmarksCount)}
+    </div>
+    <p class="legal">Números do servidor da Scorp para este post.</p>`,
+    { head: 'Atividade do post' });
+}
+// Configurações do vídeo (4:12 A): folha cinza com os itens dos frames.
+// Velocidade/legendas agem no vídeo atual; qualidade é a única fonte
+// que o servidor entrega (Automático, sem inventar resolução).
+export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
+  const u = userById(post.authorId);
+  const mine = S.me && post.authorId === S.me.id;
+  const following = u && S.me && (S.followEdges[S.me.id] || []).includes(u.id);
+  const val = (v) => `<span class="sheet-value">${v} ${icon('chevR', 15)}</span>`;
+  openSheet(`
+    <a class="sheet-item" href="#/post/${esc(post.id)}">${icon('arrowUp', 19)} Ir para o post</a>
+    <button class="sheet-item" data-action="post-activity" data-post="${esc(post.id)}">${icon('chart', 19)} Ver atividade do post</button>
+    ${!mine ? `<button class="sheet-item" data-action="not-interested" data-post="${esc(post.id)}">${icon('eyeOff', 19)} Esse post não me interessa</button>` : ''}
+    ${u && !mine && S.me ? `<button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('user', 19)} ${following ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>
+    <button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 19)} Adicionar/remover das Listas</button>
+    <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 19)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+    <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 19)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
+    <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 19)} Denunciar post</button>
+    <button class="sheet-item" data-action="speed-menu" data-post="${esc(post.id)}">${icon('gauge', 19)} Velocidade de reprodução ${val(String(speed).replace('.', ',') + 'x')}</button>
+    <button class="sheet-item" data-action="quality-note">${icon('settings', 19)} Qualidade ${val('Automático')}</button>
+    <div class="sheet-item" role="presentation">${icon('captions', 19)} <span class="grow">Legendas</span>
+      <button class="toggle ${captions ? 'on' : ''}" data-action="captions-toggle" data-post="${esc(post.id)}" aria-label="Legendas"></button></div>
+  `, { head: 'Configurações' });
 }
 export { loadState };

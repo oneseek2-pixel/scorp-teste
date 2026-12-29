@@ -28,7 +28,9 @@ function playerHtml(src, { cls = '', audio = false, openPost = '' } = {}) {
     ${media}
     ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${open ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 30)}</button>
     <div class="vp-spin" aria-hidden="true"></div>
-    <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>`}
+    <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>
+    ${open ? `<span class="vp-dur" data-vp-dur hidden></span>
+    <span class="vp-open-ic" aria-hidden="true">${icon('expand', 15)}</span>` : ''}`}
     ${open ? '' : `<div class="vp-bar">
       <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
       <span class="vp-time">0:00 / 0:00</span>
@@ -157,7 +159,11 @@ function bindOne(wrap) {
   media.addEventListener('play', syncPlay);
   media.addEventListener('pause', syncPlay);
   media.addEventListener('ended', syncPlay);
-  media.addEventListener('loadedmetadata', paint);
+  media.addEventListener('loadedmetadata', () => {
+    paint();
+    const dur = wrap.querySelector('[data-vp-dur]');
+    if (dur && media.duration) { dur.textContent = fmtTime(media.duration); dur.hidden = false; }
+  });
   media.addEventListener('durationchange', paint);
   media.addEventListener('timeupdate', paint);
   media.addEventListener('volumechange', syncMute);

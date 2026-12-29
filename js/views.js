@@ -2,8 +2,8 @@
 // o roteador substitui #app inteiro (nunca página sobre página).
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow, clampText } from './ui.js';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml } from './ui.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -20,11 +20,13 @@ export const followBtn = (u, cls = 'btn-sm') => {
 export function feedView() {
   const tab = S.me ? S.feedTab : 'para-voce';
   const hidden = new Set([...(S.mutedUserIds||[]), ...(S.blockedUserIds||[])]);
-  const topLevel = S.posts.filter(p => !p.replyToId && !hidden.has(p.authorId));
+  const hiddenPosts = new Set(hiddenPostIds());
+  const topLevel = S.posts.filter(p => !p.replyToId && !hidden.has(p.authorId) && !hiddenPosts.has(p.id));
   let list = [];
   if (tab === 'seguindo' && S.me) {
     const following = new Set([...(S.followEdges[S.me.id] || []), S.me.id]);
     for (const p of S.posts) {
+      if (hiddenPosts.has(p.id)) continue;
       if (!p.replyToId && following.has(p.authorId)) list.push({ p });
       const reposters = (p.repostedByUserIds || []).filter(id => following.has(id) && id !== p.authorId);
       for (const rid of reposters) list.push({ p, repostedBy: userById(rid) });
@@ -212,7 +214,12 @@ export function profileView(handle, params) {
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
-    ${mine ? whoToFollow(3, 'Quem seguir', u.id) : `<h2 class="section-title">Sugeridos</h2>${whoToFollow(3,'',u.id) || '<div class="empty"><p>Sem sugestões agora.</p></div>'}`}
+    ${mine ? whoToFollow(3, 'Quem seguir', u.id)
+      : (() => { let off = []; try { off = JSON.parse(localStorage.getItem('scorp_clean_suggested_off') || '[]'); } catch {}
+          if (off.includes(u.username)) return '';
+          const rows = whoToFollow(3, '', u.id);
+          return rows ? `<div class="suggested-head"><h2 class="section-title">Sugeridos</h2>
+            <button class="icon-btn" data-action="dismiss-suggested" data-user="${esc(u.username)}" aria-label="Ocultar sugeridos">${icon('x', 18)}</button></div>${rows}` : ''; })()}
   </div>`;
 }
 
@@ -263,8 +270,9 @@ export function postDetailView(id) {
       </div>
       ${p.content ? `<div class="post-body">${richText(p.content)}</div>` : ''}
       ${mediaHtml(p, { detail: true })}
+      ${quoteCardHtml(p)}
       <div class="detail-meta">${fullDate(p.createdAt)}${p.viewsCount ? ` · <b style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
-      <div class="detail-actions">${actionsHtml(p).replace('class="actions"', 'style="display:contents"')}</div>
+      <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
     ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Ver comentários</span></div>` + replies.map(r => postHtml(r)).join('')
       : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}
@@ -293,11 +301,11 @@ export function composerView(params) {
   const replyId = params.get('responder');
   const parent = replyId ? postById(replyId) : null;
   const parentUser = parent ? userById(parent.authorId) : null;
+  const quoted = params.get('citar') ? postById(params.get('citar')) : null;
   return `<div class="col no-bar">
     ${topbar(`<div class="topbar-row">
       <button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
       <span class="spacer"></span><button class="drafts-btn" id="composer-drafts">Rascunhos</button>
-      <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
     </div>`)}
     ${parent ? `<div style="padding:12px 16px 0" class="muted">Respondendo a <b style="color:var(--fg)">@${esc(parentUser?.username || '')}</b>
       ${parent.content ? `<div class="quote" style="margin-top:10px">${richText(parent.content)}</div>` : ''}</div>` : ''}
@@ -311,6 +319,7 @@ export function composerView(params) {
     <div class="composer-who">
       <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
     </div>
+    ${quoted ? `<div class="composer-quote">${quoteCardHtml({ quotedPostId: quoted.id })}</div>` : ''}
     <div id="composer-disclosure"></div><div id="composer-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
@@ -323,6 +332,7 @@ export function composerView(params) {
       <button class="icon-btn" id="composer-more-btn" aria-label="Mais opções de divulgação">${icon('dots',20)}</button>
       <span class="spacer"></span>
       <span class="char-count" id="composer-count">280</span>
+      <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
     </div>
     <div id="composer-extra"></div>
     <p class="legal">Só vídeos curtos. A mídia sobe para o servidor da Scorp ao postar.</p>
@@ -333,7 +343,10 @@ export function composerView(params) {
 // Abrir um vídeo em qualquer lugar cai aqui, já neste post (startId);
 // rolar continua nos outros curtos na ordem do feed.
 export function shortsView(startId = '') {
+  const hiddenPosts = new Set(hiddenPostIds());
+  const hiddenUsers = new Set([...(S.mutedUserIds || []), ...(S.blockedUserIds || [])]);
   const shorts = S.posts.filter(p => Array.isArray(p.media) &&
+    !hiddenPosts.has(p.id) && !hiddenUsers.has(p.authorId) &&
     p.media.some(m => m.type === 'video' && mediaUrl(m.url)));
   if (!shorts.length) return `<div class="col no-bar" style="background:#000;color:#fff">
     <div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
@@ -347,13 +360,17 @@ export function shortsView(startId = '') {
     const replies = S.posts.filter(x => x.replyToId === p.id).length;
     return `<section class="short" data-post="${esc(p.id)}">
       <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="metadata" disableremoteplayback data-short-video></video>
+      <div class="short-pip-note" data-pip-note hidden>${icon('pip', 54)}
+        <p>Este vídeo está tocando em picture in picture.</p></div>
       <div class="short-shade"></div>
       <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
-        <span class="title">Curtos</span></div>
+        <span class="title">Curtos</span><span class="spacer" style="flex:1"></span>
+        <button class="icon-btn" data-action="short-menu" data-post="${esc(p.id)}" aria-label="Configurações do vídeo">${icon('dots', 20)}</button></div>
       <div class="short-controls">
         <button data-action="short-play" aria-label="Pausar ou tocar">${icon('pauseFill',20)}</button>
         <span class="short-time" data-short-time></span>
         <span class="spacer"></span>
+        <button class="short-speed" data-action="speed-menu" data-post="${esc(p.id)}" aria-label="Velocidade de reprodução">1x</button>
         <button data-action="short-mute" aria-label="Som">${icon('volumeX',20)}</button>
         <button data-action="short-pip" aria-label="Picture in picture">${icon('pip',20)}</button>
         <button data-action="short-full" aria-label="Tela cheia">${icon('expand',20)}</button>
@@ -385,18 +402,31 @@ export function photoView(postId, idx) {
   if (m.type === 'video') return shortsView(p.id);
   const u = userById(p.authorId) || { name: 'Scorp', username: 'scorp' };
   const replies = S.posts.filter(x => x.replyToId === p.id).length;
-  return `<div class="photo-view">
+  const at = Math.min(Math.max(Number(idx) || 0, 0), media.length - 1);
+  const nav = (dir, label, ic) => media.length > 1
+    ? `<a class="ph-nav ph-nav--${dir < 0 ? 'prev' : 'next'}" href="#/foto/${esc(p.id)}/${(at + dir + media.length) % media.length}" aria-label="${label}">${icon(ic, 22)}</a>` : '';
+  // Foto cheia dos frames (0:08 A): X à esquerda, ... à direita,
+  // ações embaixo com visualizações; várias fotos: contador + setas.
+  return `<div class="photo-view" data-photo-post="${esc(p.id)}" data-photo-idx="${at}" data-photo-total="${media.length}">
     <div class="ph-top">
-      <button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
-      <a href="#/perfil/${esc(u.username)}" style="display:flex;gap:10px;align-items:center">
-        ${avatar(u)}<span><b>${nameHtml(u)}</b><br><span style="color:#a8a8a8">@${esc(u.username)}</span></span></a>
+      <button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
+      <a href="#/perfil/${esc(u.username)}" class="ph-author">${avatar(u, 'avatar-32')}
+        <span><b>${nameHtml(u)}</b><span class="ph-handle">@${esc(u.username)}</span></span></a>
+      <span style="flex:1"></span>
+      ${media.length > 1 ? `<span class="ph-count">${at + 1}/${media.length}</span>` : ''}
+      <button class="icon-btn" data-action="post-menu" data-post="${esc(p.id)}" aria-label="Mais opções">${icon('dots', 20)}</button>
     </div>
-    <div class="ph-img"><img src="${esc(mediaUrl(m.url))}" alt=""></div>
+    <div class="ph-img">${nav(-1, 'Foto anterior', 'back')}<img src="${esc(mediaUrl(m.url))}" alt="">${nav(1, 'Próxima foto', 'chevR')}
+      ${/\.gif(\?|$)/i.test(m.url || '') ? '<span class="gif-badge">GIF</span>' : ''}</div>
+    ${media.length > 1 ? `<div class="ph-dots">${media.map((_, i) =>
+      `<a href="#/foto/${esc(p.id)}/${i}" class="${i === at ? 'on' : ''}" aria-label="Foto ${i + 1}"></a>`).join('')}</div>` : ''}
     ${p.content ? `<div style="padding:12px 16px 0">${richText(p.content)}</div>` : ''}
     <div class="photo-actions">
-      <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
       <button class="action" data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 21)}<span>${replies ? fmt(replies) : ''}</span></button>
       <button class="action ${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 21)}<span>${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
+      <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span>${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
+      ${p.viewsCount ? `<span class="action" aria-label="Visualizações">${icon('chart', 21)}<span>${fmt(p.viewsCount)}</span></span>` : ''}
+      <button class="action ${p.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(p.id)}" aria-label="Salvar">${icon('bookmark', 21)}</button>
       <button class="action" data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 21)}</button>
     </div>
   </div>`;

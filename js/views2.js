@@ -1,7 +1,7 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
 import { icon, logo, loadingLogo, seal } from './icons.js';
-import { S, userById, userByHandle } from './store.js';
+import { S, userById, userByHandle, lists, listById } from './store.js';
 import { mediaUrl } from './api.js';
 import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, folders } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
@@ -413,6 +413,63 @@ export function historyView() {
   return `<div class="col">${backBar('História', list.length ? '<button class="drafts-btn" data-action="history-clear">Limpar</button>' : '')}
     ${list.length ? list.map(p => postHtml(p)).join('')
       : `<div class="empty"><h2>Nada por aqui</h2><p>Posts que você abrir aparecem nesta lista, só neste aparelho.</p></div>`}
+  </div>`;
+}
+/* ---------------- Listas (drawer/menu dos frames; neste aparelho) ---------------- */
+export function listsView() {
+  const ls = lists();
+  return `<div class="col">${backBar('Listas')}
+    <p class="legal" style="padding-top:12px">Suas listas ficam neste aparelho.
+    Adicione pessoas pelo menu do perfil ou do vídeo.</p>
+    <form id="list-page-form">
+      <div class="field"><label for="list-page-name">Nome da lista</label>
+        <input id="list-page-name" maxlength="60" placeholder="Ex.: Criadores pequenos"></div>
+      <div class="field"><label for="list-page-desc">Descrição (opcional)</label>
+        <input id="list-page-desc" maxlength="160"></div>
+      <div class="settings-item">${icon('lock', 21)}<span class="grow">Lista privada
+        <span class="sub">Só você vê esta lista neste aparelho</span></span>
+        <button type="button" class="toggle" id="list-page-private" aria-label="Lista privada"></button></div>
+      <div class="page-pad" style="padding-top:4px">
+        <button class="btn btn-primary btn-block" type="submit">Criar lista</button></div>
+    </form>
+    ${ls.length ? `<h2 class="section-title">Suas listas</h2>` + ls.map(l => `
+      <a class="conv-row" href="#/lista/${esc(l.id)}">
+        <span class="avatar-fallback">${icon('list', 19)}</span>
+        <div class="grow"><b>${esc(l.name)}</b>${l.private ? ' <span class="muted small">· privada</span>' : ''}
+        <div class="last">${esc(l.desc || '')}</div>
+        <div class="muted small">${(l.memberIds || []).length} pessoa(s)</div></div>
+        ${icon('chevR', 18)}</a>`).join('')
+      : `<div class="empty"><h2>Sem listas ainda</h2><p>Crie uma lista para acompanhar só quem você escolher.</p></div>`}
+  </div>`;
+}
+export function listView(id) {
+  const l = listById(id);
+  if (!l) return `<div class="col">${backBar('Lista')}
+    <div class="empty"><h2>Lista não encontrada</h2><p>Ela pode ter sido excluída neste aparelho.</p></div></div>`;
+  const members = (l.memberIds || []).map(userById).filter(Boolean);
+  const memberIds = new Set(l.memberIds || []);
+  const posts = S.posts.filter(p => !p.replyToId && memberIds.has(p.authorId));
+  const others = S.users.filter(u => !S.me || u.id !== S.me.id);
+  return `<div class="col">${backBar(l.name,
+      `<button class="icon-btn" data-action="list-delete" data-list="${esc(l.id)}" aria-label="Excluir lista">${icon('trash', 19)}</button>`)}
+    <div class="page-pad" style="padding-bottom:0">
+      <div class="big-title">${esc(l.name)}</div>
+      ${l.desc ? `<p class="muted" style="margin:0">${esc(l.desc)}</p>` : ''}
+      <p class="muted">${members.length} pessoa(s)${l.private ? ' · privada' : ''} · neste aparelho</p>
+    </div>
+    <h2 class="section-title">Posts da lista</h2>
+    ${posts.length ? posts.map(p => postHtml(p)).join('')
+      : `<div class="empty"><h2>Nada por aqui</h2><p>Posts de quem está na lista aparecem aqui.</p></div>`}
+    <h2 class="section-title">Pessoas</h2>
+    ${others.length ? others.map(u => {
+      const on = memberIds.has(u.id);
+      return `<div class="user-row"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
+        <div class="grow"><a href="#/perfil/${esc(u.username)}"><span class="bold">${nameHtml(u)}</span></a>
+        <div class="muted">@${esc(u.username)}</div></div>
+        <button class="btn ${on ? 'btn-outline' : 'btn-primary'} btn-sm"
+          data-action="list-toggle-member" data-list="${esc(l.id)}" data-user="${esc(u.id)}" data-stay="1">
+          ${on ? 'Remover' : 'Adicionar'}</button></div>`;
+    }).join('') : '<p class="muted" style="padding:0 16px">Ninguém para adicionar ainda.</p>'}
   </div>`;
 }
 export { followBtn };

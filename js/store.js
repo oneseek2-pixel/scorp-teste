@@ -75,6 +75,24 @@ export async function loadRooms() {
 }
 export const spaceLive = (sp) => !!sp && (sp.status === 'live' || (sp.status === undefined && !sp.endedAt));
 export const spaceEnded = (sp) => !!sp && (sp.status === 'ended' || !!sp.endedAt);
+// Listas (frames: drawer/menu do perfil/vídeo): ficam neste aparelho,
+// como as pastas de salvos — o servidor ainda não tem endpoint de listas.
+export const lists = () => {
+  try { const v = JSON.parse(localStorage.getItem('scorp_clean_lists') || '[]');
+    return Array.isArray(v) ? v : []; } catch { return []; }
+};
+export const saveLists = (v) => localStorage.setItem('scorp_clean_lists', JSON.stringify(v));
+export const listById = (id) => lists().find(l => l.id === id) || null;
+// "Esse post não me interessa" (config do vídeo): oculta neste aparelho.
+export const hiddenPostIds = () => {
+  try { const v = JSON.parse(localStorage.getItem('scorp_clean_hidden_posts') || '[]');
+    return Array.isArray(v) ? v : []; } catch { return []; }
+};
+export const setHiddenPost = (id, on) => {
+  const cur = new Set(hiddenPostIds());
+  if (on) cur.add(id); else cur.delete(id);
+  localStorage.setItem('scorp_clean_hidden_posts', JSON.stringify([...cur].slice(-500)));
+};
 export function spaceRole(sp, uid) {
   if (!sp || !uid) return null;
   if (sp.hostId === uid) return 'host';
