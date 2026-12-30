@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230linkvideo';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230linkvideo';
-import { mediaUrl } from './api.js?v=20261230linkvideo';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230linkvideo';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230linkvideo';
-import { roomRow } from './views3.js?v=20261230linkvideo';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230poster';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230poster';
+import { mediaUrl } from './api.js?v=20261230poster';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230poster';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230poster';
+import { roomRow } from './views3.js?v=20261230poster';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

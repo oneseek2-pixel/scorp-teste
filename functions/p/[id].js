@@ -13,6 +13,7 @@
 // vai no caminho, a Function busca SO aquele post no
 // servidor (GET /api/share/post/<id>, publico so p/ post que
 // deslogado ja ve) e devolve HTML com og:video/og:image.
+import { POSTER_DIMS } from './posters.js';
 const API = 'https://scorp-teste-api.oneseek2.workers.dev';
 const esc = (v) => String(v ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -27,7 +28,7 @@ export async function onRequestGet({ params, request }) {
   const id = String(params.id || '');
   const origin = new URL(request.url).origin;
   const pageUrl = origin + '/p/' + encodeURIComponent(id);
-  const logo = origin + '/assets/logo.png';
+  const logo = origin + '/assets/og-card.png'; // fundo escuro: logo branca transparente virava branco no branco
   const appUrl = origin + '/#/post/' + encodeURIComponent(id);
   let post = null;
   if (/^[A-Za-z0-9_-]+$/.test(id)) {
@@ -40,7 +41,10 @@ export async function onRequestGet({ params, request }) {
   const media = Array.isArray(post?.media) ? post.media : [];
   const video = media.find(m => m && m.type === 'video' && m.url);
   const image = media.find(m => m && m.type === 'image' && m.url);
-  const poster = video?.poster || image?.url || logo;
+  const dims = POSTER_DIMS[id] || null;
+  const poster = video?.poster ||
+    (video && dims ? origin + '/assets/posters/' + id + '.jpg' : null) ||
+    image?.url || logo;
   const author = post?.author;
   const title = oneLine(post?.content, 90) ||
     (author ? `${author.name} (@${author.username}) na Scorp`
@@ -48,8 +52,10 @@ export async function onRequestGet({ params, request }) {
   const desc = oneLine(post?.content, 200) ||
     (author ? `Post de @${author.username} na Scorp`
       : 'Assista na Scorp');
-  const width = video?.width || 720;
-  const height = video?.height || 1280;
+  const width = video?.width || dims?.[0] || 720;
+  const height = video?.height || dims?.[1] || 1280;
+  const pWidth = poster === logo ? 1200 : Math.min(width, 720);
+  const pHeight = poster === logo ? 630 : Math.round(height * pWidth / width);
   const ogVideo = video ? `
 <meta property="og:type" content="video.other">
 <meta property="og:video" content="${esc(video.url)}">
@@ -82,7 +88,7 @@ export async function onRequestGet({ params, request }) {
     <img src="/assets/logo.png" alt="Scorp" width="44" height="44">
     <span>Scorp</span></a>
   ${video ? `<video class="media" src="${esc(video.url)}"
-    ${video.poster ? `poster="${esc(video.poster)}"` : ''}
+    poster="${esc(poster)}"
     controls autoplay muted loop playsinline preload="metadata"></video>`
     : image ? `<img class="media" src="${esc(image.url)}" alt="">` : ''}
   ${post.content ? `<p class="text">${esc(post.content)}</p>` : ''}
@@ -106,6 +112,11 @@ export async function onRequestGet({ params, request }) {
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${esc(pageUrl)}">
 <meta property="og:image" content="${esc(poster)}">
+<meta property="og:image:secure_url" content="${esc(poster)}">
+<meta property="og:image:type" content="${poster.endsWith('.png') ? 'image/png' : 'image/jpeg'}">
+<meta property="og:image:width" content="${pWidth}">
+<meta property="og:image:height" content="${pHeight}">
+<meta property="og:image:alt" content="${esc(title)}">
 <meta name="twitter:title" content="${esc(title)}">
 <meta name="twitter:description" content="${esc(desc)}">
 <meta name="twitter:image" content="${esc(poster)}">${ogVideo}

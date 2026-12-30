@@ -41,3 +41,32 @@ export async function uploadFile(file) {
   });
   return API + data.url;
 }
+
+// Poster real do video (frame) + dimensoes, p/ preview do
+// link /p/<id> nao ficar em branco no Telegram/WhatsApp.
+export function captureVideoPoster(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.preload = 'metadata';
+    const done = (r) => { URL.revokeObjectURL(url); resolve(r); };
+    v.onerror = () => done(null);
+    v.onloadedmetadata = () => {
+      v.currentTime = Math.min(Math.max((v.duration || 2) * 0.15, 0.5), 5);
+    };
+    v.onseeked = () => {
+      try {
+        const scale = Math.min(1, 720 / (v.videoWidth || 720));
+        const c = document.createElement('canvas');
+        c.width = Math.round((v.videoWidth || 720) * scale);
+        c.height = Math.round((v.videoHeight || 1280) * scale);
+        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+        c.toBlob((b) => done(b ? { file: new File([b],
+          'poster.jpg', { type: 'image/jpeg' }),
+          width: v.videoWidth, height: v.videoHeight } : null),
+          'image/jpeg', 0.82);
+      } catch { done(null); }
+    };
+    v.src = url;
+  });
+}

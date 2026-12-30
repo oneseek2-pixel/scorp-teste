@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230linkvideo';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230linkvideo';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230linkvideo';
+import { icon, logo, seal } from './icons.js?v=20261230poster';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230poster';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230poster';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230linkvideo';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230linkvideo';
+} from './ui.js?v=20261230poster';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230poster';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230linkvideo';
+} from './views2.js?v=20261230poster';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230linkvideo';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230linkvideo';
+} from './views3.js?v=20261230poster';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230poster';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -2782,7 +2782,13 @@ function bindForms() {
       const media = [];
       if (composerFile) {
         const url = await uploadFile(composerFile);
-        media.push({ type: composerFile.type.startsWith('video/') ? 'video' : 'image', url });
+        if (composerFile.type.startsWith('video/')) {
+          const cap = await captureVideoPoster(composerFile).catch(() => null);
+          const poster = cap ? await uploadFile(cap.file).catch(() => '') : '';
+          media.push({ type: 'video', url,
+            ...(poster ? { poster } : {}),
+            ...(cap?.width ? { width: cap.width, height: cap.height } : {}) });
+        } else media.push({ type: 'image', url });
       }
       if (gifUrl && /^https:\/\//.test(gifUrl)) media.push({ type: 'image', url: gifUrl });
       const replyId = parseRoute().params.get('responder');
