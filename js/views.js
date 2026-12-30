@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230categorias';
-import { mediaUrl } from './api.js?v=20261230categorias';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230categorias';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230categorias';
-import { logo as logoMark } from './icons.js?v=20261230categorias';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230citarvideo';
+import { mediaUrl } from './api.js?v=20261230citarvideo';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230citarvideo';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230citarvideo';
+import { logo as logoMark } from './icons.js?v=20261230citarvideo';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -382,7 +382,7 @@ export function composerView(params) {
     <div class="composer-who">
       <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
     </div>
-    ${quoted ? `<div class="composer-quote">${quoteCardHtml({ quotedPostId: quoted.id })}</div>` : ''}
+    ${quoted ? `<div class="composer-quote">${quoteCardHtml({ quotedPostId: quoted.id }, { previewOnly: true })}</div>` : ''}
     <div id="composer-disclosure"></div><div id="composer-preview"></div><div id="composer-video-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}

@@ -5,7 +5,7 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230categorias';
+import { icon } from './icons.js?v=20261230citarvideo';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -17,8 +17,8 @@ export const fmtTime = (s) => {
   return (h ? h + ':' : '') + mm + ':' + String(r).padStart(2, '0');
 };
 
-function playerHtml(src, { cls = '', audio = false, openPost = '' } = {}) {
-  const open = !audio && openPost;
+function playerHtml(src, { cls = '', audio = false, openPost = '', preview = false } = {}) {
+  const open = !audio && (openPost || preview);
   // Prévia do feed: NÃO carrega o arquivo ao renderizar (era isso que
   // pesava/travava o feed: todo vídeo baixando junto). O src fica em
   // data-src e só entra quando a prévia aparece na tela; aí toca muda
@@ -29,13 +29,13 @@ function playerHtml(src, { cls = '', audio = false, openPost = '' } = {}) {
       ? `<video data-src="${escAttr(src)}" muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
       : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
   return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''} ${cls}" data-vplayer tabindex="0"
-      ${open ? `data-open-short="${escAttr(openPost)}" role="button"` : ''}
-      aria-label="${audio ? 'Áudio' : open ? 'Abrir vídeo nos Curtos' : 'Vídeo'}">
+      ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
+      aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
     ${media}
-    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${open ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 30)}</button>
+    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${openPost ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 30)}</button>
     <div class="vp-spin" aria-hidden="true"></div>
     <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>
-    ${open ? `<span class="vp-dur" data-vp-dur hidden></span>
+    ${openPost ? `<span class="vp-dur" data-vp-dur hidden></span>
     <span class="vp-open-ic" aria-hidden="true">${icon('expand', 15)}</span>` : ''}`}
     ${open ? '' : `<div class="vp-bar">
       <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
@@ -105,7 +105,7 @@ function bindOne(wrap) {
   const errorEl = wrap.querySelector('.vp-error');
   const openPost = wrap.dataset.openShort || '';
   const openShort = () => { location.hash = '#/curtos/' + encodeURIComponent(openPost); };
-  if (openPost && !isAudio) {
+  if ((openPost || wrap.dataset.previewOnly) && !isAudio) {
     // Prévia viva do feed, controlada por visibilidade: carrega/toca
     // (muda) só com metade na tela; fora da tela pausa e não baixa.
     media.muted = true;

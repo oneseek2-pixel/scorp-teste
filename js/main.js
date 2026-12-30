@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230categorias';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230categorias';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230categorias';
+import { icon, logo, seal } from './icons.js?v=20261230citarvideo';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230citarvideo';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230citarvideo';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230categorias';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230categorias';
+} from './ui.js?v=20261230citarvideo';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230citarvideo';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230categorias';
+} from './views2.js?v=20261230citarvideo';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230categorias';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230categorias';
+} from './views3.js?v=20261230citarvideo';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230citarvideo';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -2426,7 +2426,7 @@ function bindForms() {
     const count = document.getElementById('composer-count');
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
     const titleOk = !isArtigo || document.getElementById('article-title')?.value.trim();
-    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile) || left < 0 || !titleOk;
+    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile || parseRoute().params.get('citar')) || left < 0 || !titleOk;
   };
   const draftKey='scorp_clean_draft';
   if(text && !text.value) text.value=localStorage.getItem(draftKey)||'';

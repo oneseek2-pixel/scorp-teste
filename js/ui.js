@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230categorias';
-import { videoPlayerHtml } from './player.js?v=20261230categorias';
-import { mediaUrl, api } from './api.js?v=20261230categorias';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230categorias';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230citarvideo';
+import { videoPlayerHtml } from './player.js?v=20261230citarvideo';
+import { mediaUrl, api } from './api.js?v=20261230citarvideo';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230citarvideo';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -476,22 +476,27 @@ export function mediaHtml(post, { detail = false } = {}) {
 // Cartão de post citado (frames 0:24/3:20 A): autor, texto e miniatura
 // à direita, clicável para o post original. Sem o original no estado,
 // cartão honesto de indisponível (nada inventado).
-export function quoteCardHtml(post) {
+export function quoteCardHtml(post, { previewOnly = false } = {}) {
   const qid = post?.quotedPostId || post?.quotePostId || '';
   if (!qid) return '';
   const q = postById(qid);
   if (!q) return `<div class="quote-card quote-card--gone">Post citado indisponível.</div>`;
   const u = userById(q.authorId) || { name: 'Scorp', username: 's' };
+  // Categoria oficial citada: só post/descrição/vídeo, sem foto/@/nome.
+  const hideAuthor = isCategoryPost(q);
   const m = (q.media || []).find(x => x && mediaUrl(x.url));
-  const thumb = m ? (m.type === 'video'
-    ? `<span class="quote-thumb"><video src="${esc(mediaUrl(m.url))}" muted playsinline preload="none"></video><span class="thumb-play">${icon('playFill', 13)}</span></span>`
-    : `<img class="quote-thumb" src="${esc(mediaUrl(m.url))}" alt="" loading="lazy">`) : '';
-  return `<a class="quote-card" href="#/post/${esc(q.id)}" data-stop>
-    <span class="quote-main">
-      <span class="quote-head">${avatar(u, 'avatar-20')}<b>${nameHtml(u)}</b>
-        <span class="muted">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></span>
+  // Citar publicação com vídeo (Ítalo 30/12): o vídeo aparece na
+  // citação e reproduz (prévia viva muda ao aparecer, toque abre
+  // os Curtos no original) — não é miniatura parada.
+  const media = m ? (m.type === 'video'
+    ? `<span class="quote-media">${videoPlayerHtml(mediaUrl(m.url), previewOnly ? { preview: true } : { openPost: q.id })}</span>`
+    : `<img class="quote-media quote-img" src="${esc(mediaUrl(m.url))}" alt="" loading="lazy">`) : '';
+  return `<div class="quote-card" data-quote-post="${esc(q.id)}">
+    <a class="quote-main" href="#/post/${esc(q.id)}" data-stop>
+      ${hideAuthor ? '' : `<span class="quote-head">${avatar(u, 'avatar-20')}<b>${nameHtml(u)}</b>
+        <span class="muted">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></span>`}
       ${q.content ? `<span class="quote-text">${richText(q.content)}</span>` : ''}
-    </span>${thumb}</a>`;
+    </a>${media}</div>`;
 }
 export function actionsHtml(post, { directRepost = false, bookmarkCount = false } = {}) {
   const replies = S.posts.filter(p => p.replyToId === post.id).length;
