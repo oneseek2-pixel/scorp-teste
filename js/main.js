@@ -1,25 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230responsivo';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230responsivo';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230responsivo';
+import { icon, logo, seal } from './icons.js?v=20261230pc3col';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230pc3col';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230pc3col';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
+  msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230responsivo';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230responsivo';
+} from './ui.js?v=20261230pc3col';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230pc3col';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230responsivo';
+} from './views2.js?v=20261230pc3col';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230responsivo';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230responsivo';
+} from './views3.js?v=20261230pc3col';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230pc3col';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -123,7 +124,7 @@ function render({ keepScroll = false } = {}) {
   }
   // Detalhe e conversa: sem dock/FAB — a barra de responder é o rodapé.
   const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg) || (head==='empresas' && arg==='criar');
-  app.innerHTML = railLeft() + html + railRight() + (hideDock ? '' : dockHtml(head));
+  app.innerHTML = railLeft(head) + html + railRight() + (hideDock ? '' : dockHtml(head));
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
     if (el && el.type !== 'file' && !el.value) el.value = v;
@@ -134,6 +135,7 @@ function render({ keepScroll = false } = {}) {
       localStorage.setItem('scorp_clean_history', JSON.stringify(h.slice(0, 50))); } catch {}
   }
   bindForms();
+  syncFloatChat(head);
   bindPlayers(app);
   if (head === 'curtos') bindShorts(arg || '', shortsRestore);
   if (head === 'notificacoes' && S.me && S.notifications.some(n => !n.read)) {
@@ -266,23 +268,32 @@ function drawerHtml() {
 }
 
 
-// ---------- trilhos tablet (ícones) / PC (rótulos) ----------
-function railLeft() {
+// ---------- trilhos: tablet ícones / PC três colunas ----------
+// Esquerda: menu com rótulos + ativo em negrito + Convidar + Postar +
+// conta fixada embaixo. Direita (PC): busca pílula + cards Quem
+// seguir (contas reais, botão Seguir de verdade) e Assuntos.
+function railLeft(head) {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}" aria-label="${label}">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)}<span class="rail-label">${label}</span></a>`;
-  return `<aside class="rail rail-left"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
-    ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
-    ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
-    ${item('#/mensagens', 'mail', 'Bate-papo')}${item('#/spaces', 'radio', 'Spaces')}
-    ${item('#/comunidades', 'users', 'Comunidades')}
-    ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
-    ${item('#/premium', 'seal', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
-    ${item('#/listas', 'list', 'Listas')}${item('#/salvos', 'bookmark', 'Itens salvos')}
-    ${item('#/configuracoes', 'settings', 'Configurações')}
+  const unreadN = S.notifications.filter(n => !n.read).length;
+  const unreadM = floatUnread();
+  const item = (href, ic, label, key, badge = 0) =>
+    `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
+  return `<aside class="rail rail-left"><nav class="rail-nav" aria-label="Menu">
+    <div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
+    ${item('#/', 'home', 'Início', '')}${item('#/explorar', 'search', 'Explorar', 'explorar')}
+    ${item('#/curtos', 'play', 'Curtos', 'curtos')}${item('#/notificacoes', 'bell', 'Notificações', 'notificacoes', unreadN)}
+    ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}${item('#/spaces', 'radio', 'Spaces', 'spaces')}
+    ${item('#/comunidades', 'users', 'Comunidades', 'comunidades')}
+    ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil', 'perfil') : ''}
+    ${item('#/premium', 'seal', 'Premium', 'premium')}${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
+    ${item('#/listas', 'list', 'Listas', 'listas')}${item('#/salvos', 'bookmark', 'Itens salvos', 'salvos')}
+    ${item('#/configuracoes', 'settings', 'Configurações', 'configuracoes')}
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
-    ${me ? `<div class="user-row rail-user" style="padding:18px 10px">${avatar(me)}
-      <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div></div>`
-      : `<div class="rail-user" style="padding:18px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
+    ${me ? `<button class="btn btn-outline rail-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 19)}<span class="rail-label">Convidar</span></button>` : ''}
+    </nav>
+    ${me ? `<a class="user-row rail-user" href="#/perfil/${esc(me.username)}" style="padding:12px 10px">${avatar(me)}
+      <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div>${icon('dots', 19)}</a>`
+      : `<div class="rail-user" style="padding:14px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
   </aside>`;
 }
 function railRight() {
@@ -292,20 +303,192 @@ function railRight() {
       tags.set(m[1], (tags.get(m[1]) || 0) + 1);
   const trends = [...tags.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
   const live = S.spaces.filter(spaceLive).slice(0, 3);
-  const sugg = S.users.filter(u => !S.me || u.id !== S.me.id).slice(0, 3);
+  const following = new Set(S.followEdges[S.me?.id] || []);
+  const sugg = S.users
+    .filter(u => !S.me || u.id !== S.me.id)
+    .sort((a, b) => (following.has(a.id) - following.has(b.id)) ||
+      followersOf(b.id) - followersOf(a.id))
+    .slice(0, 3);
+  const followBtn = (u) => !S.me
+    ? `<a class="btn btn-primary btn-sm" href="#/entrar">Seguir</a>`
+    : `<button class="btn ${following.has(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${following.has(u.id) ? 'Seguindo' : 'Seguir'}</button>`;
+  const card = (title, inner, more = '') => inner
+    ? `<section class="rail-card"><h2 class="rail-card-title">${title}</h2>${inner}${more}</section>` : '';
   return `<aside class="rail rail-right">
-    <form id="rail-search"><div class="searchbar" style="margin:0 0 16px">${icon('search', 18)}
-      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off"></div></form>
-    ${live.length ? `<h2 class="section-title" style="padding-left:0">Spaces ao vivo</h2>` +
-      live.map(sp => `<a class="live-strip" style="padding-left:0" href="#/space/${esc(sp.id)}">
-        <span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title || 'Space')}</b></span></a>`).join('') : ''}
-    ${trends.length ? `<h2 class="section-title" style="padding-left:0">Assuntos do momento</h2>` +
-      trends.map(([t, n]) => `<a class="trend" style="padding-left:0;display:block" href="#/explorar?q=%23${encodeURIComponent(t)}">
-        <div class="tag">#${esc(t)}</div><div class="cat">${fmt(n)} posts</div></a>`).join('') : ''}
-    ${sugg.length ? `<h2 class="section-title" style="padding-left:0">Quem seguir</h2>` +
-      sugg.map(u => userRow(u, '')).join('') : ''}
+    <div class="rail-search-wrap"><form id="rail-search"><div class="searchbar">${icon('search', 18)}
+      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar na Scorp"></div></form></div>
+    ${card('Spaces ao vivo', live.map(sp => `<a class="live-strip" href="#/space/${esc(sp.id)}">
+        <span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title || 'Space')}</b></span></a>`).join(''))}
+    ${card('Assuntos do momento', trends.map(([t, n]) =>
+      `<a class="trend" style="display:block" href="#/explorar?q=%23${encodeURIComponent(t)}">
+        <div class="cat">Assunto na Scorp</div><div class="tag">#${esc(t)}</div>
+        <div class="cat">${fmt(n)} posts</div></a>`).join(''),
+      trends.length ? '<a class="rail-more" href="#/explorar">Mostrar mais</a>' : '')}
+    ${card('Quem seguir', sugg.map(u => userRow(u, followBtn(u))).join(''),
+      sugg.length ? '<a class="rail-more" href="#/explorar">Mostrar mais</a>' : '')}
+    <p class="rail-foot">Scorp — vídeos curtos, selo de humano real.<br>Premium · Empresas · Ads</p>
   </aside>`;
 }
+
+// ---------- chat flutuante do PC (janela no canto inferior direito) ----------
+// Barra "Mensagens" sempre visível no PC; abre a lista do Bate-papo e
+// a conversa DENTRO da janela, sem sair da página. Minimizar volta
+// pra barra; fechar (×) volta pra lista/barra. Fora do PC o CSS
+// esconde (mobile tem dock, tablet tem trilho). Some nas rotas onde
+// a conversa já é a página (mensagens/curtos/foto/entrar).
+const floatChat = { open: false, convId: '', otherId: '', nova: false, q: '' };
+const floatEl = () => document.getElementById('float-chat');
+const convOtherOf = (c) => userById((c.participantIds || []).find(id => id !== S.me?.id));
+function floatUnread() {
+  if (!S.me) return 0;
+  return S.conversations.filter(c => {
+    const last = c.messages?.[c.messages.length - 1];
+    return last && (last.senderId || last.authorId) !== S.me.id &&
+      (c.unreadCount > 0 || last.read === false);
+  }).length;
+}
+function floatConv() {
+  return S.conversations.find(c => c.id === floatChat.convId) ||
+    (floatChat.otherId ? S.conversations.find(c =>
+      (c.participantIds || []).includes(floatChat.otherId) &&
+      (c.participantIds || []).includes(S.me?.id)) : null) || null;
+}
+function syncFloatChat(head) {
+  const el = floatEl();
+  if (!el) return;
+  if (['mensagens', 'curtos', 'foto', 'entrar', 'sala', 'space'].includes(head)) {
+    el.innerHTML = ''; return;
+  }
+  const draft = document.getElementById('fc-input')?.value || '';
+  const q = floatChat.q.toLowerCase();
+  const headBtns = `<button type="button" class="icon-btn" data-action="fc-nova" aria-label="Nova conversa">${icon('compose', 19)}</button>
+    <button type="button" class="icon-btn" data-action="fc-min" aria-label="Minimizar mensagens">${icon('chevD', 20)}</button>`;
+  let html;
+  if (!floatChat.open) {
+    const n = floatUnread();
+    html = `<button type="button" class="fc-bar" data-action="fc-open" aria-label="Abrir mensagens">
+      <span class="fc-bar-title">Mensagens</span>
+      ${n ? `<span class="fc-unread">${n > 99 ? '99+' : n}</span>` : ''}
+      ${icon('compose', 19)}${icon('chevD', 20)}</button>`;
+  } else if (!S.me) {
+    html = `<section class="fc-win" aria-label="Mensagens">
+      <div class="fc-head"><span class="fc-head-title">Mensagens</span>${headBtns}</div>
+      <div class="fc-body"><div class="fc-empty"><h3>Entre para conversar</h3>
+      <p>Suas mensagens aparecem aqui, sem sair da página.</p>
+      <a class="btn btn-primary" href="#/entrar">Entrar</a></div></div></section>`;
+  } else if (floatChat.convId || floatChat.otherId) {
+    const conv = floatConv();
+    const other = conv ? convOtherOf(conv) : userById(floatChat.otherId);
+    if (!other) { floatChat.convId = ''; floatChat.otherId = ''; return syncFloatChat(head); }
+    const msgs = conv?.messages || [];
+    html = `<section class="fc-win" aria-label="Conversa com ${esc(other.name || other.username)}">
+      <div class="fc-head">
+        <button type="button" class="icon-btn" data-action="fc-back" aria-label="Voltar para a lista">${icon('back', 19)}</button>
+        <a class="fc-who" href="#/perfil/${esc(other.username)}">${avatar(other)}<b>${nameHtml(other)}</b></a>
+        <button type="button" class="icon-btn" data-action="fc-min" aria-label="Minimizar conversa">${icon('chevD', 20)}</button>
+        <button type="button" class="icon-btn" data-action="fc-close" aria-label="Fechar conversa">${icon('x', 19)}</button>
+      </div>
+      <div class="fc-body" id="fc-body"><div class="fc-msgs">
+        ${msgs.length ? msgs.map(m => {
+          const mine = (m.senderId || m.authorId) === S.me.id;
+          return `<div class="dm-msg ${mine ? 'me' : ''}">${mine ? '' : avatar(other)}
+            <div class="dm-stack"><div class="bubble ${mine ? 'me' : ''}">${chatMediaHtml(m)}${
+              m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}</div></div></div>`;
+        }).join('') : `<div class="fc-empty"><h3>@${esc(other.username)}</h3><p>Envie a primeira mensagem.</p></div>`}
+      </div></div>
+      <form class="fc-composer" id="fc-form" data-other="${esc(other.id)}" data-conv="${esc(conv?.id || '')}">
+        <input id="fc-input" placeholder="Mensagem" autocomplete="off" maxlength="1000" aria-label="Mensagem para ${esc(other.name || other.username)}">
+        <button class="fc-send" type="submit" aria-label="Enviar">${icon('arrowUp', 19)}</button>
+      </form></section>`;
+  } else {
+    const convs = S.conversations
+      .filter(c => !(c.isRequest && c.requestForUserId === S.me.id))
+      .map(c => ({ c, other: convOtherOf(c), last: c.messages?.[c.messages.length - 1] }))
+      .filter(x => x.other && (!q ||
+        (x.other.name + ' ' + x.other.username).toLowerCase().includes(q)))
+      .sort((a, b) => Date.parse(b.last?.createdAt || b.c.createdAt || 0) -
+        Date.parse(a.last?.createdAt || a.c.createdAt || 0));
+    const people = floatChat.nova || !convs.length
+      ? S.users.filter(u => u.id !== S.me.id &&
+          (!q || (u.name + ' ' + u.username).toLowerCase().includes(q))).slice(0, 12)
+      : [];
+    html = `<section class="fc-win" aria-label="Mensagens">
+      <div class="fc-head"><span class="fc-head-title">Mensagens</span>${headBtns}</div>
+      <div class="fc-body">
+        <div class="searchbar">${icon('search', 18)}
+          <input id="fc-search" type="search" placeholder="Buscar conversas" autocomplete="off"
+            value="${esc(floatChat.q)}" aria-label="Buscar conversas"></div>
+        ${convs.map(({ c, other, last }) => `<button type="button" class="conv-row"
+            data-action="fc-conv" data-conv="${esc(c.id)}" data-other="${esc(other.id)}">${avatar(other)}
+          <div class="grow"><div class="conv-top"><span class="conv-name">${nameHtml(other)}</span>
+            <span class="conv-when num">${esc(timeAgo(last?.createdAt))}</span></div>
+          <div class="last">${esc(msgPreview(last))}</div></div></button>`).join('')}
+        ${people.length ? `<h3 class="fc-section">${floatChat.nova ? 'Nova conversa' : 'Comece uma conversa'}</h3>` +
+          people.map(u => `<button type="button" class="conv-row" data-action="fc-conv"
+              data-conv="" data-other="${esc(u.id)}">${avatar(u)}
+            <div class="grow"><b>${nameHtml(u)}</b><div class="muted">@${esc(u.username)}</div></div></button>`).join('') : ''}
+        ${!convs.length && !people.length
+          ? '<div class="fc-empty"><h3>Sem conversas</h3><p>Toque no lápis para começar uma.</p></div>' : ''}
+      </div></section>`;
+  }
+  el.innerHTML = html;
+  const input = document.getElementById('fc-input');
+  if (input && draft) input.value = draft;
+  const body = document.getElementById('fc-body');
+  if (body) body.scrollTop = body.scrollHeight;
+  const form = document.getElementById('fc-form');
+  if (form) form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const inp = document.getElementById('fc-input');
+    const content = inp.value.trim();
+    if (!content || !requireAuth()) return;
+    inp.value = '';
+    try {
+      const conv = await sendDm(form.dataset.other, form.dataset.conv, content);
+      floatChat.convId = conv.id; floatChat.otherId = form.dataset.other;
+      await loadState();
+      syncFloatChat(parseRoute().parts[0]);
+      document.getElementById('fc-input')?.focus();
+    } catch (err) { inp.value = content; toast(err.message); }
+  });
+  const search = document.getElementById('fc-search');
+  if (search) search.addEventListener('input', () => {
+    floatChat.q = search.value;
+    const pos = search.selectionStart;
+    syncFloatChat(parseRoute().parts[0]);
+    const again = document.getElementById('fc-search');
+    if (again) { again.focus(); again.setSelectionRange(pos, pos); }
+  });
+}
+// Envio de DM num lugar só: página da conversa e chat flutuante.
+async function sendDm(otherId, convId, content, imageUrl = '') {
+  let conv = S.conversations.find(c => c.id === convId) ||
+    S.conversations.find(c => (c.participantIds || []).includes(otherId) &&
+      (c.participantIds || []).includes(S.me.id));
+  if (!conv) conv = {
+    id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    participantIds: [S.me.id, otherId], messages: [], createdAt: new Date().toISOString(),
+  };
+  const msg = {
+    id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    senderId: S.me.id, text: content, createdAt: new Date().toISOString(),
+  };
+  if (imageUrl) msg.imageUrl = imageUrl;
+  await api('/api/sync', { method: 'POST', body: {
+    conversations: [{ ...conv, messages: [...(conv.messages || []), msg] }],
+  } });
+  return conv;
+}
+// Janela aberta recebe mensagem nova sem recarregar a página.
+setInterval(async () => {
+  if (!floatChat.open || !S.me || deviceKind() !== 'pc') return;
+  if (['mensagens', 'curtos', 'foto', 'entrar'].includes(parseRoute().parts[0])) return;
+  const sig = () => S.conversations.map(c =>
+    c.id + ':' + (c.messages?.length || 0)).join('|');
+  const before = sig();
+  try { await loadState(); } catch { return; }
+  if (sig() !== before) syncFloatChat(parseRoute().parts[0]);
+}, 8000);
 
 // ---------- sala (grupo/canal) ----------
 const roomLoading = new Set();
@@ -1034,6 +1217,18 @@ document.addEventListener('click', async (e) => {
   try {
     switch (a) {
       case 'nav': location.hash = el.dataset.route; break;
+      case 'fc-open': floatChat.open = true; syncFloatChat(parseRoute().parts[0]); break;
+      case 'fc-min': floatChat.open = false; syncFloatChat(parseRoute().parts[0]); break;
+      case 'fc-close': floatChat.convId = ''; floatChat.otherId = ''; floatChat.open = false;
+        syncFloatChat(parseRoute().parts[0]); break;
+      case 'fc-back': floatChat.convId = ''; floatChat.otherId = ''; floatChat.nova = false;
+        syncFloatChat(parseRoute().parts[0]); break;
+      case 'fc-nova': floatChat.open = true; floatChat.convId = ''; floatChat.otherId = '';
+        floatChat.nova = true; syncFloatChat(parseRoute().parts[0]); break;
+      case 'fc-conv': floatChat.open = true; floatChat.nova = false;
+        floatChat.convId = el.dataset.conv || ''; floatChat.otherId = el.dataset.other || '';
+        syncFloatChat(parseRoute().parts[0]);
+        document.getElementById('fc-input')?.focus(); break;
       case 'compose':
         if (Date.now() - suppressComposeClickAt < 800) break; // soltou do segurar
         if (requireAuth()) location.hash = '#/postar'; break;
@@ -2392,22 +2587,9 @@ function bindForms() {
     const chatFile = document.getElementById('chat-file')?.files?.[0];
     if (!content && !chatFile) return;
     const otherId = e.target.dataset.other;
-    let conv = S.conversations.find(c => c.id === e.target.dataset.conv) ||
-      S.conversations.find(c => (c.participantIds || []).includes(otherId) &&
-        (c.participantIds || []).includes(S.me.id));
-    if (!conv) conv = {
-      id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      participantIds: [S.me.id, otherId], messages: [], createdAt: new Date().toISOString(),
-    };
-    const msg = {
-      id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      senderId: S.me.id, text: content, createdAt: new Date().toISOString(),
-    };
-    if (chatFile) msg.imageUrl = await uploadFile(chatFile);
     try {
-      await api('/api/sync', { method: 'POST', body: {
-        conversations: [{ ...conv, messages: [...(conv.messages || []), msg] }],
-      } });
+      const conv = await sendDm(otherId, e.target.dataset.conv, content,
+        chatFile ? await uploadFile(chatFile) : '');
       input.value = '';
       await loadState();
       if (parseRoute().parts[1] !== conv.id) location.hash = '#/mensagens/' + conv.id;

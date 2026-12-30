@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230responsivo';
-import { S, userById, userByHandle, lists, listById } from './store.js?v=20261230responsivo';
-import { mediaUrl } from './api.js?v=20261230responsivo';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230responsivo';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230responsivo';
-import { roomRow } from './views3.js?v=20261230responsivo';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230pc3col';
+import { S, userById, userByHandle, lists, listById } from './store.js?v=20261230pc3col';
+import { mediaUrl } from './api.js?v=20261230pc3col';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230pc3col';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230pc3col';
+import { roomRow } from './views3.js?v=20261230pc3col';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

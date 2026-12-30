@@ -741,18 +741,35 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .call-btn.off{background:#fff;color:#000}
 .call-btn.hangup{background:var(--danger)}
 .rail{display:none}
-/* tablet + PC: trilho(s) no lugar do dock/FAB do mobile */
+#float-chat{display:none}
+/* tablet + PC: trilho(s) no lugar do dock/FAB do mobile.
+   PC (prints de referência do Ítalo, padrão de layout na identidade
+   Scorp, sem marca alheia): TRÊS colunas — menu esquerdo com
+   rótulos, coluna central até 600, direita com busca pílula +
+   Quem seguir/Assuntos em cards — e chat flutuante no canto
+   inferior direito. */
 @media(min-width:768px){
   #app{display:grid;align-items:start;justify-content:center}
   .rail{display:block;position:sticky;top:0;height:100dvh;overflow-y:auto;
     scrollbar-width:none;padding:14px 18px}
   .rail::-webkit-scrollbar{display:none}
-  .rail-left{border-right:1px solid var(--border)}
+  .rail-left{border-right:1px solid var(--border);display:flex;
+    flex-direction:column;overflow:hidden}
+  .rail-nav{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+  .rail-nav::-webkit-scrollbar{display:none}
   .rail .logo{font-size:28px;padding:6px 10px 16px}
-  .rail-item{display:flex;align-items:center;gap:18px;padding:11px 10px;
-    font-size:19px;font-weight:600;border-radius:999px;width:100%;text-align:left}
+  .rail-item{display:flex;align-items:center;gap:18px;padding:10px;
+    font-size:19px;font-weight:500;border-radius:999px;width:fit-content;
+    max-width:100%;text-align:left}
+  .rail-item.active{font-weight:800}
   .rail-item:active{background:var(--surface2)}
+  .rail-ic{position:relative;display:inline-flex;flex:none}
+  .rail-badge{position:absolute;top:-6px;right:-9px;min-width:18px;height:18px;
+    padding:0 5px;border-radius:999px;background:var(--blue);color:#fff;
+    font-size:11px;font-weight:700;line-height:18px;text-align:center}
   .rail .fab-static{width:100%;min-height:52px;margin-top:14px;font-size:17px}
+  .rail .rail-invite{width:100%;min-height:44px;margin-top:10px}
+  .rail-user{border-radius:999px}
   .dock,.fab{display:none}
   .col{width:100%;padding-bottom:40px}
   .col.no-bar{padding-bottom:24px}
@@ -769,34 +786,107 @@ html[data-theme="branco"] .seg-link.active{background:#000}
   .rail-right{display:none}
   .rail .logo{justify-content:center;padding:6px 0 16px}
   .rail .logo span,.rail-label,.rail-user{display:none}
-  .rail-item{justify-content:center;padding:13px 0}
+  .rail-item{justify-content:center;padding:13px 0;width:auto}
   .rail .fab-static{width:52px;height:52px;min-height:52px;margin:14px auto 0;padding:0}
+  .rail .rail-invite{width:52px;height:52px;min-height:52px;margin:10px auto 0;padding:0}
   .col{max-width:640px}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
-    width:min(640px,calc(100vw - 76px))}
+    width:min(640px,calc(100% - 76px))}
 }
-/* PC ≥1025: formato PC completo, coluna vertical 600 */
+/* PC ≥1025: três colunas sempre (menu 232 + centro até 600 +
+   direita 320); entre 1025–1151 o centro encolhe, nunca sobrepõe.
+   --col-shift=(232-320)/2=-44 alinha barras fixas no centro. */
 @media(min-width:1025px){
-  :root{--col-shift:130px}
-  #app{grid-template-columns:260px minmax(0,600px)}
-  .rail-right{display:none}
+  :root{--col-shift:-44px}
+  #app{grid-template-columns:232px minmax(0,600px) 320px}
+  .rail-right{display:block;border-left:1px solid var(--border);
+    padding:0 20px 24px}
   .col{max-width:600px}
+  .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
+    width:min(600px,calc(100% - 552px))}
   /* folha vira diálogo centrado no PC, não sheet de celular */
   .scrim{align-items:center;padding:24px}
   .scrim.left{align-items:stretch;padding:0}
   .sheet{margin:0;max-height:calc(100dvh - 48px)}
+  /* direita: busca pílula fixa no topo + cards */
+  .rail-search-wrap{position:sticky;top:0;z-index:5;background:var(--bg);
+    padding:8px 0 12px}
+  .rail-right .searchbar{margin:0;height:44px;background:var(--surface2);
+    border:1px solid transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .rail-right .searchbar:focus-within{border-color:var(--fg);background:var(--bg)}
+  .rail-card{background:var(--surface);border-radius:16px;
+    margin:0 0 16px;padding:6px 0 8px;overflow:hidden}
+  .rail-card-title{font-size:20px;font-weight:800;padding:10px 16px 6px;margin:0}
+  .rail-card .trend{padding:9px 16px}
+  .rail-card .user-row{padding:9px 16px;align-items:center}
+  .rail-card .user-row .bio{display:none}
+  .rail-card .user-row .grow{overflow:hidden}
+  .rail-card .user-row .grow .bold,.rail-card .user-row .grow .muted{
+    display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rail-more{display:block;padding:9px 16px;font-weight:600;color:var(--muted)}
+  .rail-card .live-strip{padding:9px 16px}
+  .rail-foot{color:var(--muted);font-size:13px;line-height:18px;padding:0 4px}
+  /* chat flutuante (canto inferior direito, sem sair da página) */
+  #float-chat{display:block;position:fixed;right:24px;bottom:0;z-index:40;
+    width:min(400px,calc(100vw - 48px))}
+  .fc-bar{width:100%;height:53px;display:flex;align-items:center;gap:6px;
+    padding:0 8px 0 20px;background:var(--bg);color:var(--fg);
+    border:1px solid var(--border);border-bottom:0;
+    border-radius:16px 16px 0 0;box-shadow:var(--shadow);cursor:pointer;
+    text-align:left}
+  .fc-bar-title{flex:1;font-size:20px;font-weight:800}
+  .fc-unread{min-width:20px;height:20px;padding:0 6px;border-radius:999px;
+    background:var(--blue);color:#fff;font-size:12px;font-weight:700;
+    line-height:20px;text-align:center}
+  .fc-win{height:min(560px,calc(100dvh - 72px));display:flex;
+    flex-direction:column;background:var(--bg);color:var(--fg);
+    border:1px solid var(--border);border-bottom:0;
+    border-radius:16px 16px 0 0;box-shadow:var(--shadow);overflow:hidden;
+    animation:fc-up .18s ease-out}
+  @keyframes fc-up{from{transform:translateY(14px);opacity:.4}to{transform:none;opacity:1}}
+  .fc-head{height:53px;flex:none;display:flex;align-items:center;gap:4px;
+    padding:0 8px 0 16px;border-bottom:1px solid var(--border-soft)}
+  .fc-head-title{flex:1;font-size:20px;font-weight:800;min-width:0;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc-who{display:flex;align-items:center;gap:9px;flex:1;min-width:0;
+    text-align:left;padding:4px 0}
+  .fc-who .avatar,.fc-who .avatar-fallback{width:32px;height:32px;font-size:13px}
+  .fc-who b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .fc-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .fc-body .searchbar{margin:10px 12px;height:42px}
+  .fc-body .conv-row{padding:10px 16px;cursor:pointer;background:none;
+    border:0;color:var(--fg);font:inherit}
+  .fc-body .conv-row .avatar,.fc-body .conv-row .avatar-fallback{
+    width:40px;height:40px;font-size:15px}
+  .fc-section{font-size:15px;font-weight:800;padding:14px 16px 4px;margin:0}
+  .fc-empty{padding:36px 28px;text-align:center}
+  .fc-empty h3{margin:0 0 6px;font-size:19px}
+  .fc-empty p{color:var(--muted);margin:0 0 16px}
+  .fc-msgs{display:flex;flex-direction:column;gap:6px;padding:14px 14px 10px}
+  .fc-msgs .dm-msg .avatar,.fc-msgs .dm-msg .avatar-fallback{
+    width:26px;height:26px;font-size:11px}
+  .fc-composer{flex:none;display:flex;align-items:center;gap:8px;
+    padding:10px 12px;border-top:1px solid var(--border-soft)}
+  .fc-composer input{flex:1;min-width:0;height:40px;border-radius:999px;
+    background:var(--surface2);border:0;outline:0;padding:0 16px;font-size:15px}
+  .fc-send{width:40px;height:40px;border-radius:999px;flex:none;
+    display:inline-flex;align-items:center;justify-content:center;
+    background:var(--primary-bg);color:var(--primary-fg)}
+  .fc-send:disabled{background:var(--disabled);color:var(--bg)}
 }
-/* PC largo ≥1240: entra o trilho direito (busca/assuntos/quem seguir);
-   abaixo disso ele sobrepunha a coluna — fora, sem sobreposição */
-@media(min-width:1240px){
-  :root{--col-shift:-40px}
-  #app{grid-template-columns:260px minmax(0,600px) 340px}
-  .rail-right{display:block;border-left:1px solid var(--border)}
+/* PC largo ≥1280 (1365 incluso): menu 274 + centro 600 + direita 350,
+   --col-shift=(274-350)/2=-38 */
+@media(min-width:1280px){
+  :root{--col-shift:-38px}
+  #app{grid-template-columns:274px minmax(0,600px) 350px}
+  .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
+    width:min(600px,calc(100% - 624px))}
 }
 /* mouse (PC/tablet com mouse): hover de verdade */
 @media(hover:hover) and (pointer:fine){
   .rail-item:hover,.tab:hover,.icon-btn:hover,.settings-item:hover,
-  .sheet-item:hover,.trend:hover,.conv-row:hover,.user-row:hover{
+  .sheet-item:hover,.trend:hover,.conv-row:hover,.user-row:hover,
+  .rail-user:hover,.rail-more:hover{
     background:var(--surface2)}
   .post:hover{background:color-mix(in srgb,var(--fg) 3%,transparent)}
   .btn:hover{opacity:.9}
@@ -973,7 +1063,7 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
     --border-soft:#e3e8ec;--sheet:#fff;--surface:#f7f9f9;--surface2:#eff3f4;
     --primary-bg:#000;--primary-fg:#fff}
   html,body{background:#fff!important;color:#0f1419}
-  .topbar,.dock,.rail,.fab,.reply-bar,.quick-video-preview,
+  .topbar,.dock,.rail,.fab,.reply-bar,.quick-video-preview,#float-chat,
   #overlay,#toast,.actions,.detail-actions,.replies-actions,
   .post-dots,.relevant-row,.show-more,.photo-actions,.short-actions,
   .vp-bar,.vp-center,.vp-spin{
