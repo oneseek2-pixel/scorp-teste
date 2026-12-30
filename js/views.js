@@ -38,8 +38,7 @@ export function feedView() {
     ${topbar(`<div class="topbar-row topbar-row--feed">
       <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
       <span class="logo" aria-label="Scorp">${logo(36, S.ready ? '' : 'logo-pulse')}</span>
-      ${me ? `<button class="btn btn-primary btn-sm topbar-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 16)} Convidar</button>`
-           : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
+      ${me ? '<span></span>' : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
