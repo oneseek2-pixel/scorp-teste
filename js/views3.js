@@ -1,11 +1,11 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js?v=20261230dmvidro';
-import { mediaUrl } from './api.js?v=20261230dmvidro';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230dmvidro';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230dmvidro';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230dmvidro';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230dmvidro';
+import { icon, seal, loadingLogo } from './icons.js?v=20261230responsivo';
+import { mediaUrl } from './api.js?v=20261230responsivo';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230responsivo';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230responsivo';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230responsivo';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230responsivo';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();

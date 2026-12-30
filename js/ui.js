@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230dmvidro';
-import { videoPlayerHtml } from './player.js?v=20261230dmvidro';
-import { mediaUrl, api } from './api.js?v=20261230dmvidro';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261230dmvidro';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230responsivo';
+import { videoPlayerHtml } from './player.js?v=20261230responsivo';
+import { mediaUrl, api } from './api.js?v=20261230responsivo';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261230responsivo';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

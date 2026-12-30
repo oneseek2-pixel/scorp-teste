@@ -1,27 +1,37 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230dmvidro';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230dmvidro';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230dmvidro';
+import { icon, logo, seal } from './icons.js?v=20261230responsivo';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230responsivo';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230responsivo';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230dmvidro';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230dmvidro';
+} from './ui.js?v=20261230responsivo';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230responsivo';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230dmvidro';
+} from './views2.js?v=20261230responsivo';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230dmvidro';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230dmvidro';
+} from './views3.js?v=20261230responsivo';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230responsivo';
 
 const app = document.getElementById('app');
+// Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
+// (≤767 / 768–1024 / ≥1025), ao vivo ao redimensionar/girar.
+export function deviceKind() {
+  return innerWidth <= 767 ? 'mobile' : innerWidth <= 1024 ? 'tablet' : 'pc';
+}
+function syncDevice() { document.documentElement.dataset.device = deviceKind(); }
+syncDevice();
+for (const q of ['(max-width:767px)', '(min-width:768px) and (max-width:1024px)', '(min-width:1025px)'])
+  matchMedia(q).addEventListener?.('change', syncDevice);
+addEventListener('resize', syncDevice);
 window.__solidBlue=(img,hide=false)=>{try{
   const c=document.createElement('canvas');c.width=c.height=8;const x=c.getContext('2d');
   x.drawImage(img,0,0,8,8);const d=x.getImageData(0,0,8,8).data;let blue=0,n=0;
@@ -256,10 +266,10 @@ function drawerHtml() {
 }
 
 
-// ---------- trilhos desktop ----------
+// ---------- trilhos tablet (ícones) / PC (rótulos) ----------
 function railLeft() {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)} ${label}</a>`;
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}" aria-label="${label}">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)}<span class="rail-label">${label}</span></a>`;
   return `<aside class="rail rail-left"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
@@ -269,10 +279,10 @@ function railLeft() {
     ${item('#/premium', 'seal', 'Premium')}${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/listas', 'list', 'Listas')}${item('#/salvos', 'bookmark', 'Itens salvos')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
-    <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">Postar</button>
-    ${me ? `<div class="user-row" style="padding:18px 10px">${avatar(me)}
+    <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
+    ${me ? `<div class="user-row rail-user" style="padding:18px 10px">${avatar(me)}
       <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div></div>`
-      : `<div style="padding:18px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
+      : `<div class="rail-user" style="padding:18px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
   </aside>`;
 }
 function railRight() {
