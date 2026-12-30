@@ -1,5 +1,5 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo } from './icons.js';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js';
 import { videoPlayerHtml } from './player.js';
 import { mediaUrl, api } from './api.js';
 import { S, userById, postById, loadState, lists } from './store.js';
@@ -151,10 +151,240 @@ export function videoLinkPreviewHtml(text) {
     <span class="grow-left"><b>Vídeo original de @${esc(author.username)}</b>
     <span class="sub-line">O vídeo entra no seu post ao publicar.</span></span></div>`;
 }
-// Rodapé de marca de cada post: print sai com logo + URL nova.
-// Discreto, sem linha/contorno, cor do tema (logo branca/preta).
-export const postBrandHtml = () =>
-  `<div class="post-brand" aria-hidden="true">${logo(13)}<span>scorpx.pages.dev</span></div>`;
+// Card do post salvo/compartilhado (Ítalo): a marca/selo NÃO fica no
+// rodapé sempre visível — ela vai no card gerado ao salvar, bem feito:
+// autor + @ + selo verificado (se houver) + texto + mídia (se der p/
+// carregar com CORS; sem CORS a mídia sai e o card sai limpo, nunca
+// quebrado) + logo e scorpx.pages.dev no rodapé do card.
+// Celular: folha de compartilhar com o PNG (salvar nas fotos/arquivos);
+// sem share de arquivo: baixa o PNG direto.
+const cardImg = (url) => new Promise((res) => {
+  if (!url) return res(null);
+  const img = new Image(); img.crossOrigin = 'anonymous';
+  const t = setTimeout(() => res(null), 6000);
+  img.onload = () => { clearTimeout(t); res(img); };
+  img.onerror = () => { clearTimeout(t); res(null); };
+  img.src = url;
+});
+const cardVideoFrame = (url) => new Promise((res) => {
+  if (!url) return res(null);
+  const v = document.createElement('video');
+  v.crossOrigin = 'anonymous'; v.muted = true; v.playsInline = true;
+  v.preload = 'auto';
+  const t = setTimeout(() => res(null), 6000);
+  const done = (ok) => { clearTimeout(t); res(ok && v.videoWidth ? v : null); };
+  v.onloadeddata = () => {
+    try { v.currentTime = Math.min(0.1, (v.duration || 1) / 2); }
+    catch { done(true); }
+  };
+  v.onseeked = () => done(true);
+  v.onerror = () => done(false);
+  v.src = url;
+});
+export async function savePostCard(post) {
+  const u = userById(post.authorId) || { name: 'Scorp', username: 's' };
+  const branco = document.documentElement.dataset.theme === 'branco';
+  const C = branco
+    ? { bg: '#fff', fg: '#0f1419', muted: '#536471', line: '#e3e8ec', surface: '#f7f9f9' }
+    : { bg: '#000', fg: '#e7e9ea', muted: '#71767b', line: '#2f3336', surface: '#16181c' };
+  const W = 1080, PAD = 64, CW = W - PAD * 2;
+  const FONT = '-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif';
+  const meas = document.createElement('canvas').getContext('2d');
+  const wrap = (text, font, maxW, maxLines) => {
+    meas.font = font; const lines = [];
+    for (const para of String(text || '').split('\n')) {
+      let line = '';
+      for (let word of para.split(/\s+/).filter(Boolean)) {
+        while (meas.measureText(word).width > maxW && word.length > 1) {
+          let cut = word.length - 1;
+          while (cut > 1 && meas.measureText(word.slice(0, cut)).width > maxW) cut--;
+          if (line) { lines.push(line); line = ''; }
+          lines.push(word.slice(0, cut)); word = word.slice(cut);
+        }
+        const next = line ? line + ' ' + word : word;
+        if (meas.measureText(next).width > maxW && line) { lines.push(line); line = word; }
+        else line = next;
+      }
+      lines.push(line);
+    }
+    const out = lines.filter((l, i) => l || (i > 0 && lines[i - 1]));
+    if (out.length > maxLines) {
+      out.length = maxLines;
+      out[maxLines - 1] = out[maxLines - 1].replace(/\s*\S*$/, '') + '…';
+    }
+    return out;
+  };
+  const text = postDisplayText(post);
+  const textLines = text ? wrap(text, `400 42px ${FONT}`, CW, 14) : [];
+  const quoted = post.quotedPostId || post.quotePostId
+    ? postById(post.quotedPostId || post.quotePostId) : null;
+  const quotedUser = quoted ? userById(quoted.authorId) : null;
+  const quoteLines = quoted?.content
+    ? wrap(postDisplayText(quoted), `400 34px ${FONT}`, CW - 48, 4) : [];
+  const media = (Array.isArray(post.media) ? post.media : [])
+    .filter(m => m && mediaUrl(m.url));
+  const first = media[0];
+  const [avatarImg, mediaEl] = await Promise.all([
+    isLogoAvatar(u) ? null : cardImg(mediaUrl(u.avatar)),
+    !first ? null : first.type === 'video'
+      ? cardVideoFrame(mediaUrl(first.url)) : cardImg(mediaUrl(first.url)),
+  ]);
+  const mediaW = mediaEl ? (mediaEl.videoWidth || mediaEl.naturalWidth) : 0;
+  const mediaH0 = mediaEl ? (mediaEl.videoHeight || mediaEl.naturalHeight) : 0;
+  const mediaH = mediaEl && mediaW
+    ? Math.round(Math.min(900, Math.max(420, CW * mediaH0 / mediaW))) : 0;
+  const replies = S.posts.filter(p => p.replyToId === post.id).length;
+  const stats = [
+    post.likesCount ? `${fmt(post.likesCount)} curtidas` : '',
+    replies ? `${fmt(replies)} respostas` : '',
+    post.repostsCount ? `${fmt(post.repostsCount)} reposts` : '',
+  ].filter(Boolean).join('  ·  ');
+  const quoteH = quoted ? 34 + 44 + quoteLines.length * 44 + 28 : 0;
+  const H = Math.max(560, PAD + 96 + 30
+    + (textLines.length ? textLines.length * 56 + 26 : 0)
+    + (mediaH ? mediaH + 26 : 0)
+    + (quoteH ? quoteH + 26 : 0)
+    + (stats ? 44 + 18 : 0)
+    + 30 + 52 + PAD);
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  const x = canvas.getContext('2d');
+  const rr = (a, b, w, h, r) => {
+    x.beginPath();
+    x.moveTo(a + r, b); x.arcTo(a + w, b, a + w, b + h, r);
+    x.arcTo(a + w, b + h, a, b + h, r); x.arcTo(a, b + h, a, b, r);
+    x.arcTo(a, b, a + w, b, r); x.closePath();
+  };
+  const drawLogo = (a, b, size, color) => {
+    x.save(); x.translate(a, b); x.scale(size / 512, size / 512);
+    x.translate(25, 24); x.scale(0.96, 0.96);
+    x.fillStyle = color; x.fill(new Path2D(LOGO_PATH)); x.restore();
+  };
+  const drawSeal = (a, b, size, kind) => {
+    const color = { gold: '#d4a017', purple: '#9333ea', white: '#fff' }[kind];
+    if (!color) return;
+    x.save(); x.translate(a, b); x.scale(size / 24, size / 24);
+    x.fillStyle = color; x.fill(new Path2D(SEAL_PATH));
+    if (kind === 'white') {
+      x.strokeStyle = '#9aa0a6'; x.lineWidth = 1; x.stroke(new Path2D(SEAL_PATH));
+    }
+    x.strokeStyle = kind === 'white' ? '#000' : C.bg;
+    x.lineWidth = 2.1; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.stroke(new Path2D('m8.6 12.4 2.3 2.3 4.6-4.9')); x.restore();
+  };
+  x.fillStyle = C.bg; x.fillRect(0, 0, W, H);
+  x.strokeStyle = C.line; x.lineWidth = 2; rr(1, 1, W - 2, H - 2, 36); x.stroke();
+  // autor
+  let y = PAD;
+  const kind = sealKind(u);
+  x.save();
+  if (kind === 'gold') rr(PAD, y, 96, 96, 23); else { x.beginPath(); x.arc(PAD + 48, y + 48, 48, 0, 7); }
+  x.clip();
+  if (isLogoAvatar(u)) {
+    x.fillStyle = '#000'; x.fillRect(PAD, y, 96, 96);
+    drawLogo(PAD + 18, y + 18, 60, '#fff');
+  } else if (avatarImg) {
+    const s = Math.max(96 / avatarImg.naturalWidth, 96 / avatarImg.naturalHeight);
+    x.drawImage(avatarImg, PAD + (96 - avatarImg.naturalWidth * s) / 2,
+      y + (96 - avatarImg.naturalHeight * s) / 2,
+      avatarImg.naturalWidth * s, avatarImg.naturalHeight * s);
+  } else {
+    x.fillStyle = C.surface; x.fillRect(PAD, y, 96, 96);
+    x.fillStyle = C.muted; x.font = `700 44px ${FONT}`;
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText((u.name || u.username || '?').trim().charAt(0).toUpperCase(), PAD + 48, y + 50);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  }
+  x.restore();
+  const nameX = PAD + 96 + 24;
+  x.font = `700 40px ${FONT}`; x.fillStyle = C.fg; meas.font = x.font;
+  let name = String(u.name || u.username || 'Scorp');
+  const nameMax = W - PAD - nameX - (kind ? 52 : 0);
+  while (name.length > 1 && meas.measureText(name).width > nameMax)
+    name = name.slice(0, -1);
+  if (name !== String(u.name || u.username || 'Scorp')) name = name.trimEnd() + '…';
+  x.fillText(name, nameX, y + 42);
+  if (kind) drawSeal(nameX + meas.measureText(name).width + 10, y + 10, 36, kind);
+  x.font = `400 32px ${FONT}`; x.fillStyle = C.muted;
+  x.fillText(`@${u.username}${post.createdAt ? ' · ' + fullDate(post.createdAt) : ''}`,
+    nameX, y + 86);
+  y += 96 + 30;
+  // texto
+  if (textLines.length) {
+    x.font = `400 42px ${FONT}`; x.fillStyle = C.fg;
+    for (const line of textLines) { y += 42; x.fillText(line, PAD, y); y += 14; }
+    y += 12;
+  }
+  // mídia (capa, recorte central, cantos arredondados)
+  if (mediaH) {
+    x.save(); rr(PAD, y, CW, mediaH, 28); x.clip();
+    const s = Math.max(CW / mediaW, mediaH / mediaH0);
+    x.drawImage(mediaEl, PAD + (CW - mediaW * s) / 2, y + (mediaH - mediaH0 * s) / 2,
+      mediaW * s, mediaH0 * s);
+    if (first.type === 'video') {
+      x.fillStyle = 'rgba(0,0,0,.55)';
+      x.beginPath(); x.arc(W / 2, y + mediaH / 2, 52, 0, 7); x.fill();
+      x.fillStyle = '#fff';
+      x.beginPath();
+      x.moveTo(W / 2 - 16, y + mediaH / 2 - 26);
+      x.lineTo(W / 2 - 16, y + mediaH / 2 + 26);
+      x.lineTo(W / 2 + 28, y + mediaH / 2);
+      x.closePath(); x.fill();
+    }
+    if (media.length > 1) {
+      x.font = `700 28px ${FONT}`; meas.font = x.font;
+      const label = `+${media.length - 1}`;
+      const lw = meas.measureText(label).width + 36;
+      x.fillStyle = 'rgba(0,0,0,.6)'; rr(W - PAD - lw - 18, y + 18, lw, 48, 24); x.fill();
+      x.fillStyle = '#fff'; x.fillText(label, W - PAD - lw, y + 51);
+    }
+    x.restore();
+    y += mediaH + 26;
+  }
+  // citado
+  if (quoted) {
+    x.strokeStyle = C.line; x.lineWidth = 2; rr(PAD, y, CW, quoteH, 24); x.stroke();
+    x.font = `700 30px ${FONT}`; x.fillStyle = C.fg;
+    x.fillText(quotedUser ? `${quotedUser.name || quotedUser.username}  @${quotedUser.username}` : 'Post citado',
+      PAD + 24, y + 52);
+    x.font = `400 34px ${FONT}`;
+    let qy = y + 52;
+    for (const line of quoteLines) { qy += 44; x.fillText(line, PAD + 24, qy); }
+    y += quoteH + 26;
+  }
+  if (stats) {
+    x.font = `400 30px ${FONT}`; x.fillStyle = C.muted;
+    x.fillText(stats, PAD, y + 30); y += 44 + 18;
+  }
+  // rodapé do card: logo + URL (só aqui e no print, nunca no feed)
+  const fy = H - PAD - 52;
+  x.strokeStyle = C.line; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(PAD, fy - 30); x.lineTo(W - PAD, fy - 30); x.stroke();
+  drawLogo(PAD, fy, 44, branco ? '#000' : '#fff');
+  x.font = `700 34px ${FONT}`; x.fillStyle = C.fg;
+  x.fillText('scorpx.pages.dev', PAD + 44 + 16, fy + 36);
+  x.font = `400 28px ${FONT}`; x.fillStyle = C.muted; x.textAlign = 'right';
+  x.fillText('Scorp', W - PAD, fy + 34); x.textAlign = 'left';
+  const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+  if (!blob) { toast('Não deu para gerar a imagem do post.'); return null; }
+  const fileName = `scorp-post-${String(u.username || 'post').replace(/[^a-z0-9_.-]/gi, '')}.png`;
+  const url = 'https://scorpx.pages.dev/#/post/' + post.id;
+  const file = new File([blob], fileName, { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: 'Post na Scorp', text: url });
+      return blob;
+    } catch (e) {
+      if (e?.name === 'AbortError') return blob; // cancelou: não baixa por cima
+    }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast('Imagem do post salva.');
+  return blob;
+}
 
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
@@ -226,7 +456,6 @@ export function postHtml(post, { repostedBy = null } = {}) {
       ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       ${actionsHtml(post)}
-      ${postBrandHtml()}
     </div>
   </article>`;
 }
@@ -381,6 +610,7 @@ export function shareSheet(post) {
     <div id="share-people">${people.slice(0,8).map(u=>`<button class="sheet-item" data-action="share-dm" data-user="${esc(u.id)}" data-url="${esc(url)}" data-name="${esc((u.name+' '+u.username).toLowerCase())}">${avatar(u)}<span>${esc(u.name)}<span class="sub">@${esc(u.username)}</span></span></button>`).join('')}</div>`:''}
     <button class="sheet-item" data-action="share-copy" data-url="${esc(url)}">${icon('link', 20)} Copiar link</button>
     <button class="sheet-item" data-action="share-native" data-url="${esc(url)}" data-text="${esc(post.content || '')}">${icon('share', 20)} Compartilhar…</button>
+    <button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
     ${u ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar mensagem para @${esc(u.username)}</a>` : ''}
   `, { head: 'Compartilhar', centerHead: true });
@@ -391,6 +621,7 @@ export function postMenu(post, anchor) {
   const menu=`
     ${mine ? `<button class="sheet-item danger" data-action="delete-post" data-post="${esc(post.id)}">${icon('trash', 20)} Excluir</button>` : ''}
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
+    <button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>
     ${u && !mine ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
     <button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('users', 20)} ${(S.followEdges[S.me?.id] || []).includes(u.id) ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>` : ''}
     ${u && !mine && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
@@ -420,7 +651,6 @@ export function repliesSheet(post, sort = 'relevante') {
       ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
-      ${postBrandHtml()}
     </div>
     <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
     <div class="relevant-row">

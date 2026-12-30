@@ -7,6 +7,7 @@
   /* numeros com fonte propria (stack do sistema, sem baixar fonte) */
   --font-num:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Roboto Mono",monospace}
 html[data-theme="preto"]{
+  --strong-line:#fff;
   --bg:#000;--fg:#e7e9ea;--muted:#71767b;--border:#2f3336;--border-soft:#26292e;
   --sheet:#161616;--surface:#16181c;--surface2:#202327;--glass:rgba(10,10,10,.66);
   --glass-border:rgba(255,255,255,.09);--primary-bg:#fff;--primary-fg:#000;
@@ -14,6 +15,7 @@ html[data-theme="preto"]{
   --green-card:#0a2e1f;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
 }
 html[data-theme="branco"]{
+  --strong-line:#000;
   --bg:#fff;--fg:#0f1419;--muted:#536471;--border:#eff3f4;--border-soft:#eff3f4;
   --sheet:#fff;--surface:#f7f9f9;--surface2:#eff3f4;--glass:rgba(255,255,255,.72);
   --glass-border:rgba(0,0,0,.08);--primary-bg:#000;--primary-fg:#fff;
@@ -82,6 +84,9 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .icon-btn:active{background:var(--surface2)}
 .page-title{font-size:17px;font-weight:700}
 .tabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
+/* linha nova abaixo das abas do feed (Para voce/Seguindo): 1px forte,
+   branca no Preto e preta no Branco, de ponta a ponta (Italo) */
+.tabs--feed{border-bottom:1px solid var(--strong-line)}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:1;min-width:max-content;height:48px;padding:0 16px;position:relative;
   color:var(--muted);font-size:15px;display:flex;align-items:center;justify-content:center}
@@ -820,13 +825,34 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .ph-count,.detail-meta b,.metric b,.price-card .price,.price-card .per,
 .dock .badge,.invite-code,.banner-name span,.orig-num{
   font-family:var(--font-num);font-variant-numeric:tabular-nums}
-/* rodape de marca do post (print com logo + URL): discreto, sem linha */
-.post-brand{display:flex;align-items:center;gap:5px;margin-top:8px;
-  color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.02em;
-  opacity:.75;user-select:none}
-.post-brand .logo-mark{color:var(--muted)}
-.detail-post .post-brand{margin-top:10px}
-.quote .post-brand{margin-top:6px}
+/* Marca do post (Italo): NUNCA no rodape sempre visivel. Ela so
+   aparece no print (@media print abaixo, logo + scorpx.pages.dev em
+   cada post impresso) e no card gerado ao salvar/compartilhar
+   (savePostCard no ui.js). Na tela, zero rodape de marca. */
+@media print{
+  /* papel: sempre claro, sem a casca do app */
+  html[data-theme="preto"],html[data-theme="branco"]{
+    --bg:#fff;--fg:#0f1419;--muted:#536471;--border:#d9dee3;
+    --border-soft:#e3e8ec;--sheet:#fff;--surface:#f7f9f9;--surface2:#eff3f4;
+    --primary-bg:#000;--primary-fg:#fff}
+  html,body{background:#fff!important;color:#0f1419}
+  .topbar,.dock,.rail,.fab,.reply-bar,.quick-video-preview,
+  #overlay,#toast,.actions,.detail-actions,.replies-actions,
+  .post-dots,.relevant-row,.show-more,.photo-actions,.short-actions,
+  .vp-bar,.vp-center,.vp-spin{
+    display:none!important}
+  .col{max-width:none;padding-bottom:0;border:0!important}
+  .post,.detail-post,.replies-sheet .quote{break-inside:avoid}
+  .logo-mark{color:#000!important}
+  .seal.white{color:#fff}
+  /* logo + URL no fim de cada post impresso (so no print) */
+  .post-main::after,.detail-post::after,.replies-sheet .quote::after{
+    content:"scorpx.pages.dev";display:block;margin-top:10px;
+    padding-left:21px;min-height:15px;line-height:15px;
+    font-size:11.5px;font-weight:600;letter-spacing:.02em;color:#536471;
+    background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cg%20transform%3D%27translate%2825%2024%29%20scale%280.96%29%27%3E%3Cpath%20fill%3D%27%23000%27%20d%3D%27M475%201%20L468%200%20L165%20264%20L160%20264%20L155%20260%20L153%20256%20L155%20224%20L159%20212%20L166%20201%20L197%20172%20L206%20168%20L228%20163%20L253%20149%20L336%2074%20L337%2070%20L335%2066%20L320%2055%20L304%2047%20L279%2039%20L252%2036%20L210%2039%20L173%2048%20L135%2065%20L107%2085%20L82%20109%20L68%20127%20L53%20152%20L46%20168%20L38%20194%20L33%20230%20L33%20253%20L40%20303%20L40%20356%20L35%20385%20L25%20419%20L0%20474%20L0%20480%20L2%20483%20L10%20484%20L173%20338%20L306%20221%20L313%20221%20L317%20224%20L319%20228%20L319%20240%20L316%20270%20L305%20291%20L276%20318%20L263%20324%20L246%20327%20L236%20331%20L216%20344%20L148%20407%20L148%20416%20L154%20422%20L172%20433%20L207%20446%20L240%20450%20L265%20449%20L300%20443%20L328%20433%20L355%20419%20L371%20408%20L388%20393%20L414%20363%20L422%20350%20L434%20326%20L444%20295%20L449%20259%20L449%20232%20L447%20208%20L439%20161%20L439%20138%20L447%2088%20L463%2041%20L477%2011%20L477%204%20Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left center/15px 15px no-repeat;
+    -webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
 /* chip do video original (link Scorp colado virou video anexado) */
 .orig-chip{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;
   margin-top:10px;padding:6px 12px 6px 7px;border-radius:999px;
@@ -874,24 +900,19 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .dm-bg-color{display:flex;align-items:center;gap:10px;flex:1;font-size:15px;font-weight:600}
 .dm-bg-color input[type="color"]{width:48px;height:36px;border:0;padding:0;background:none;cursor:pointer}
 
-/* ---------- opcoes: linha larga/1px abaixo + padding 30 (Italo) ----
-   Linha centrada quase ate as bordas: calc(100% - 60px), ou seja,
-   respeita os 30px de padding de cada lado sem cortar/sobrepor o
-   outro lado. 1px, branca no tema Preto e preta no Branco
-   (legibilidade). Respiro: 30px nas laterais das opcoes (vertical
-   generoso sem estourar a folha). Vale p/ sheets e dropdowns de
-   opcoes (post/perfil/composer/DM), Configuracoes e menu lateral.
-   Ultima opcao da lista nao leva linha. */
-html[data-theme="preto"]{--option-line:#fff}
-html[data-theme="branco"]{--option-line:#000}
-.sheet-item{position:relative;padding:15px 30px}
+/* ---------- opcoes: padding 30; linha SO fora dos modais (Italo) ----
+   Nova ordem: linhas dos modais retiradas (sheets/dropdowns de
+   opcoes sem linha entre itens). A linha larga 1px (calc(100% - 60px),
+   branca no Preto/preta no Branco) fica so em Configuracoes e no
+   menu lateral, que nao sao modais. Respiro de 30px nas laterais
+   das opcoes mantido em tudo. Ultima opcao nao leva linha. */
+.sheet-item{padding:15px 30px}
 .dropdown .sheet-item{padding:13px 30px}
 .dropdown{min-width:272px}
 .settings-item{position:relative;padding:18px 30px}
 .drawer-item{position:relative;padding:15px 30px}
-.sheet-item::after,.settings-item::after,.drawer-item::after{
+.settings-item::after,.drawer-item::after{
   content:"";position:absolute;left:50%;transform:translateX(-50%);
-  bottom:0;width:calc(100% - 60px);height:1px;background:var(--option-line);
+  bottom:0;width:calc(100% - 60px);height:1px;background:var(--strong-line);
   pointer-events:none}
-.sheet-item:last-child::after,.settings-item:last-child::after,
-.drawer-item:last-child::after{display:none}
+.settings-item:last-child::after,.drawer-item:last-child::after{display:none}

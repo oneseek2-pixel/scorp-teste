@@ -7,7 +7,7 @@ import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
-  videoLinkPreviewHtml, dmBgSheet, setDmBackground,
+  videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
@@ -875,6 +875,7 @@ document.addEventListener('click', async (e) => {
         } else if (liking) el.classList.remove('liked');
         break; }
       case 'share': if (post) shareSheet(post); break;
+      case 'save-card': closeOverlay(); if (post) await savePostCard(post); break;
       case 'post-menu': e.stopPropagation(); if (post) postMenu(post, el); break;
       case 'delete-post':
         if (post) confirmModal({

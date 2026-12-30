@@ -3,7 +3,7 @@
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, postBrandHtml } from './ui.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml } from './ui.js';
 import { logo as logoMark } from './icons.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
@@ -41,7 +41,7 @@ export function feedView() {
       ${me ? `<button class="btn btn-primary btn-sm topbar-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 16)} Convidar</button>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
-    <nav class="tabs" role="tablist">
+    <nav class="tabs tabs--feed" role="tablist">
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
     </nav>`)}
@@ -282,7 +282,6 @@ export function postDetailView(id) {
       ${quoteCardHtml(p)}
       <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span>${p.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
-      ${postBrandHtml()}
     </article>
     ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Premium primeiro</span></div>` + [...replies].sort((x, y) =>
         (userById(y.authorId)?.premiumTier === 'premium') -
