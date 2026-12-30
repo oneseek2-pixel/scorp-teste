@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230cliquevideo';
+import { api, getToken, setToken } from './api.js?v=20261230proximos';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -264,6 +264,43 @@ const hash01 = (str) => {
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
   return ((h >>> 0) % 100000) / 100000;
 };
+/* Recarregar / sair e voltar NÃO mostra os mesmos vídeos: cada
+   entrada (carregamento da página, voltar ao feed/Curtos, puxar
+   p/ atualizar) é uma sessão de entrega nova — a exploração
+   reembaralha E o topo entregue na vez anterior é rebaixado,
+   então o algoritmo entrega outros vídeos primeiro. Os de antes
+   continuam na lista (rolagem), só não abrem a entrega de novo.
+   Dentro da mesma entrada a ordem é estável (curtir/comentar/
+   re-render não embaralha debaixo da pessoa). */
+let deliverySession = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const readIdList = (key) => {
+  try { const v = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; }
+  catch { return []; }
+};
+// Topo entregue na entrada anterior (persistido): rebaixado agora.
+let prevDelivered = readIdList('scorp_clean_delivered');
+let prevDeliveredRank = new Map(prevDelivered.map((id, i) => [id, i]));
+let sessionDelivered = [];
+export function rotateDelivery() {
+  if (sessionDelivered.length) {
+    prevDelivered = sessionDelivered;
+    prevDeliveredRank = new Map(prevDelivered.map((id, i) => [id, i]));
+  }
+  sessionDelivered = [];
+  deliverySession = Math.random().toString(36).slice(2) + Date.now().toString(36);
+}
+function noteDelivered(out) {
+  // Registra o topo desta entrega p/ a próxima entrada entregar
+  // outros primeiro. União na ordem vista, teto de 24.
+  for (const item of out.slice(0, 15)) {
+    const id = item?.p?.id;
+    if (id && !sessionDelivered.includes(id)) sessionDelivered.push(id);
+  }
+  sessionDelivered = sessionDelivered.slice(0, 24);
+  try { localStorage.setItem('scorp_clean_delivered',
+    JSON.stringify(sessionDelivered)); } catch {}
+}
 // Vistos neste aparelho: quem já assistiu não recebe de novo no topo.
 const seenMap = () => {
   try { const v = JSON.parse(localStorage.getItem('scorp_clean_seen') || '{}');
@@ -309,8 +346,10 @@ export function deliveryScore(post, cur = interests(), now = Date.now(), cycle =
   const seed = deliverySeed();
   const day = Math.floor(now / 86400e3);
   // Exploração por pessoa: embaralha ordem/subconjunto desde o
-  // primeiro uso; roda a cada dia p/ a entrega não congelar.
-  const jitter = hash01(seed + '|' + post.id + '|' + day + '|ciclo' + cycle) * 18;
+  // primeiro uso; roda a cada entrada (sessão) e a cada dia, p/
+  // recarregar/sair e voltar entregar outros vídeos.
+  const jitter = hash01(seed + '|' + post.id + '|' + day +
+    '|sessao' + deliverySession + '|ciclo' + cycle) * 18;
   const t = Date.parse(post.createdAt || 0);
   const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3600e3) : 999;
   // Curva de idade sem pico no nascimento: sobe nas primeiras
@@ -323,7 +362,13 @@ export function deliveryScore(post, cur = interests(), now = Date.now(), cycle =
   // Pulo rapido conta contra, sem enterrar o tipo para sempre.
   const raw = affinityScore(post, cur);
   const affinity = Math.max(-10, raw / (1 + Math.abs(raw) / 25));
-  return affinity + jitter + ageScore - seen * 30;
+  // Topo da entrada anterior rebaixado (mais forte p/ quem abriu
+  // a entrega): recarregou/voltou, vêm outros primeiro; estes
+  // seguem alcançáveis rolando, nunca somem.
+  const prevRank = prevDeliveredRank.get(post.id);
+  const repeatPenalty = prevRank === undefined ? 0
+    : Math.max(12, 34 - prevRank);
+  return affinity + jitter + ageScore - seen * 30 - repeatPenalty;
 }
 // Brasil com mais peso: dentro dos slots de categoria, Brasil
 // entra 2 p/ cada 1 de outro pais/tema (cada lista ranqueada pela
@@ -380,7 +425,8 @@ function diversifyCats(sorted, cur, cycle) {
         const aff = cur.topics[q.topic] || 0;
         if (aff < -8) val -= 60;
         else val += Math.max(0, 18 - Math.max(0, aff)) +
-          hash01(seed + '|explora|' + q.topic + '|' + day + '|c' + cycle) * 10;
+          hash01(seed + '|explora|' + q.topic + '|' + day +
+            '|sessao' + deliverySession + '|c' + cycle) * 10;
       }
       if (val > bestVal) { bestVal = val; bestIdx = idx; }
     });
@@ -419,8 +465,11 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
   const real = rankedReal(items);
   let cats = rankedCats(items);
   if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true });
-  if (!cats.length) return real;
-  if (!real.length) return cats.slice(0, loggedOut ? 24 : 12);
+  if (!cats.length) { noteDelivered(real); return real; }
+  if (!real.length) {
+    const only = cats.slice(0, loggedOut ? 24 : 12);
+    noteDelivered(only); return only;
+  }
   const every = loggedOut ? 2 : 3;
   const slots = Math.min(cats.length, Math.ceil(real.length / every));
   const out = []; let ci = 0;
@@ -429,6 +478,25 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
     if ((idx + 1) % every === 0 && ci < slots) out.push(cats[ci++]);
   });
   while (ci < slots) out.push(cats[ci++]);
+  noteDelivered(out);
+  return out;
+}
+// Nenhum igual na entrega: mesmo post (repost/duplicado) e mesmo
+// vídeo (mesma mídia em posts diferentes) entram uma vez só.
+const videoKeyOf = (p) => {
+  const v = (p?.media || []).find(m => m?.type === 'video' && m.url);
+  return v ? 'v:' + String(v.url).split('?')[0] : '';
+};
+function dedupeItems(items, { byVideo = false } = {}) {
+  const seenIds = new Set(); const seenVideos = new Set(); const out = [];
+  for (const item of items) {
+    const id = item?.p?.id;
+    if (!id || seenIds.has(id)) continue;
+    const vk = byVideo ? videoKeyOf(item.p) : '';
+    if (vk && seenVideos.has(vk)) continue;
+    seenIds.add(id); if (vk) seenVideos.add(vk);
+    out.push(item);
+  }
   return out;
 }
 // Curtos: ordem da entrega desta pessoa (real, real, categoria;
@@ -438,7 +506,12 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
 // caía em outro vídeo (snap + altura da tela mudando no celular
 // deslocam o encaixe). Primeiro = abre nele, sem rolar; o resto
 // segue na ordem da entrega, sem repetir o clicado.
-export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0, avoidFirstId = '' } = {}) {
+export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0, avoidFirstId = '', avoidIds = [] } = {}) {
+  // Próximos pré-escolhidos pelo algoritmo, nenhum igual: dedupe
+  // por post e por vídeo (clicado tem prioridade p/ sobreviver).
+  items = dedupeItems(startId
+    ? [...items].sort((a, b) => (b.p.id === startId) - (a.p.id === startId))
+    : items, { byVideo: true });
   const real = rankedReal(items, cycle);
   // Ciclo seguinte da rolagem infinita: quem ja rolou ate aqui
   // recebe tambem o recem-publicado ainda segurado p/ ela.
@@ -468,6 +541,14 @@ export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0,
   // fechou o anterior (se houver outro), p/ nunca parecer repetido.
   if (cycle > 0 && avoidFirstId && out.length > 1 && out[0].p.id === avoidFirstId)
     out.push(out.shift());
+  // E os próximos pré-escolhidos não repetem os últimos vistos:
+  // quem acabou de passar vai pro fim da fila deste ciclo.
+  if (cycle > 0 && avoidIds.length && out.length > avoidIds.length) {
+    const avoid = new Set(avoidIds);
+    out = [...out.filter(i => !avoid.has(i.p.id)),
+           ...out.filter(i => avoid.has(i.p.id))];
+  }
+  if (cycle === 0) noteDelivered(out);
   return out;
 }
 

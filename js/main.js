@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230cliquevideo';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230cliquevideo';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230cliquevideo';
+import { icon, logo, seal } from './icons.js?v=20261230proximos';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230proximos';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230proximos';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230cliquevideo';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230cliquevideo';
+} from './ui.js?v=20261230proximos';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230proximos';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230cliquevideo';
+} from './views2.js?v=20261230proximos';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230cliquevideo';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230cliquevideo';
+} from './views3.js?v=20261230proximos';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230proximos';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -44,6 +44,7 @@ window.__solidBlue=(img,hide=false)=>{try{
 let focusReply = false;
 let shortsObserver = null;
 let lastHash = '';
+let lastHead = null;
 let composeOpenHandled = '';
 
 function parseRoute() {
@@ -102,6 +103,13 @@ function render({ keepScroll = false } = {}) {
     }
   }
   if (head !== 'postar') composeOpenHandled = '';
+  // Saiu e voltou ao feed/Curtos: entrega nova, outros vídeos
+  // primeiro (recarregar a página já nasce em sessão nova no
+  // store). Re-render na mesma tela não gira.
+  const headKey = head || 'feed';
+  if (lastHead !== null && lastHead !== headKey &&
+      (headKey === 'feed' || headKey === 'curtos')) rotateDelivery();
+  lastHead = headKey;
   let html;
   switch (head) {
     case undefined: html = feedView(); break;
@@ -203,10 +211,31 @@ function bindShorts(startId = '', restore = null) {
   } else if (startId) {
     goTo(box.querySelector(`.short[data-post="${CSS.escape(startId)}"]`));
   }
+  // Próximos pré-escolhidos pelo algoritmo já pré-carregados:
+  // atual + 2 seguintes com preload auto; o resto espera, p/
+  // rolar cair no vídeo pronto sem pesar a rede do celular.
+  const preloadAround = (sec) => {
+    if (!sec) return;
+    const secs = [...box.querySelectorAll('.short')];
+    const idx = secs.indexOf(sec);
+    if (idx < 0) return;
+    secs.forEach((s, i) => {
+      const v = s.querySelector('[data-short-video]');
+      if (!v) return;
+      const want = i >= idx && i <= idx + 2 ? 'auto'
+        : i === idx - 1 ? 'metadata' : 'none';
+      if (v.preload !== want) {
+        v.preload = want;
+        if (want === 'auto' && v.readyState === 0) { try { v.load(); } catch {} }
+      }
+    });
+  };
   shortsObserver = new IntersectionObserver(entries => {
     for (const e of entries) {
-      if (e.isIntersecting) e.target.play().catch(() => {});
-      else e.target.pause();
+      if (e.isIntersecting) {
+        preloadAround(e.target.closest('.short'));
+        e.target.play().catch(() => {});
+      } else e.target.pause();
     }
   }, { root: box || null, threshold: 0.6 });
   const bindVideo = (v) => {
@@ -288,6 +317,7 @@ function bindShorts(startId = '', restore = null) {
     }
   };
   box.querySelectorAll('[data-short-video]').forEach(bindVideo);
+  preloadAround(box.querySelector('.short'));
   /* Rolagem infinita nos Curtos (ordem Italo 30/12): nunca acaba.
      Perto do fim entra outro ciclo — todos os videos de novo, em
      outra ordem da entrega desta pessoa, ja buscando posts novos
@@ -301,8 +331,12 @@ function bindShorts(startId = '', restore = null) {
       try { await loadState(); } catch {}
       if (!box.isConnected) return;
       const cycle = Math.max(1, Number(box.dataset.cycles) || 1);
-      const last = box.querySelector('.short:last-of-type');
-      const part = shortsCycleHtml(startId, cycle, last?.dataset.post || '');
+      const secsBefore = [...box.querySelectorAll('.short')];
+      const last = secsBefore[secsBefore.length - 1];
+      // Nenhum igual nos próximos: últimos 8 vistos vão pro fim
+      // da fila do ciclo novo.
+      const avoidIds = secsBefore.slice(-8).map(s => s.dataset.post).filter(Boolean);
+      const part = shortsCycleHtml(startId, cycle, last?.dataset.post || '', avoidIds);
       if (!part.count) return;
       const before = box.querySelectorAll('.short').length;
       box.insertAdjacentHTML('beforeend', part.html);
@@ -1363,6 +1397,8 @@ document.addEventListener('click', async (e) => {
         S.feedTab = el.dataset.tab;
         localStorage.setItem('scorp_clean_feedtab', S.feedTab);
         if (S.feedTab === 'seguindo' && !S.me) { location.hash = '#/entrar'; break; }
+        // Voltou pro Para você: entrega nova, outros vídeos.
+        if (S.feedTab === 'para-voce') rotateDelivery();
         render({ keepScroll: true }); break;
       case 'open-post':
         if (e.target.closest('a,button,video,.vplayer')) break;
@@ -1625,7 +1661,7 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'go-login': e.preventDefault(); location.hash = '#/entrar'; break;
 
-      case 'show-new': S.newPosts = 0; S.newPostAuthors = []; await loadState(); render(); break;
+      case 'show-new': S.newPosts = 0; S.newPostAuthors = []; await loadState(); rotateDelivery(); render(); break;
       case 'profile-share': {
         const url = location.origin + location.pathname + '#/perfil/' + el.dataset.user;
         if (navigator.share) await navigator.share({ url }).catch(() => {});
@@ -3092,6 +3128,7 @@ async function pullRefresh() {
   try {
     await refresh();
     S.newPosts = 0;
+    rotateDelivery();
     render({ keepScroll: true });
   } catch (e) { toast('Não deu pra atualizar: ' + e.message); }
   document.body.classList.remove('refreshing');
