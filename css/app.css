@@ -507,21 +507,25 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 .article-kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .article-title{font-size:17px;font-weight:800;line-height:22px;margin-top:4px}
 .article-body{color:var(--muted);font-size:14px;line-height:19px;margin-top:6px;word-break:break-word}
-/* curtir Ano Novo (imagem do Ítalo): coração rosa com pop e explosão
-   de estrelas e círculos coloridos, uma vez só, bem fluida */
+/* curtir Ano Novo (imagem do Ítalo): a explosão de estrelas e círculos
+   coloridos NASCE do meio do coração, explode pra fora e aí o coração
+   rosa aparece no pop — uma vez só, bem fluida */
 [data-action="like"]{position:relative}
-[data-action="like"].pop svg{animation:like-pop .5s cubic-bezier(.2,2.2,.4,1)}
-@keyframes like-pop{0%{transform:scale(.55)}35%{transform:scale(1.45)}60%{transform:scale(.9)}
-  80%{transform:scale(1.12)}100%{transform:scale(1)}}
+[data-action="like"].pop svg{transform-origin:center;
+  animation:like-pop .62s cubic-bezier(.2,2.2,.4,1) both}
+@keyframes like-pop{0%,18%{transform:scale(0);opacity:0}
+  45%{transform:scale(1.45);opacity:1}65%{transform:scale(.9)}
+  82%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
 .like-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:3}
 .like-burst i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);
   background:var(--c);opacity:0;will-change:transform,opacity;
-  animation:like-explode .8s cubic-bezier(.16,.84,.3,1) var(--d) forwards}
+  animation:like-explode .85s cubic-bezier(.16,.84,.3,1) var(--d) forwards}
 .like-burst i.dot{border-radius:999px}
 .like-burst i.star{clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
 @keyframes like-explode{
-  0%{transform:translate(-50%,-50%) scale(.3) rotate(0deg);opacity:0}
-  18%{opacity:1}
+  0%{transform:translate(-50%,-50%) scale(.2) rotate(0deg);opacity:0}
+  8%{opacity:1}
+  35%{transform:translate(calc(-50% + var(--dx)*.6),calc(-50% + var(--dy)*.6)) scale(1) rotate(calc(var(--r)*.5));opacity:1}
   70%{opacity:1}
   100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.55) rotate(var(--r));opacity:0}}
 @media(prefers-reduced-motion:reduce){[data-action="like"].pop svg,.like-burst i{animation:none}}

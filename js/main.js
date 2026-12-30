@@ -516,13 +516,19 @@ function endCall() {
   closeOverlay();
 }
 
-// Curtir (Ano Novo, imagem do Ítalo): coração rosa com pop e explosão
-// de estrelas e círculos coloridos ao redor, fluida. UMA vez só, no
-// clique: o handler atualiza os botões no lugar, sem re-render, então
-// a animação não repete nem morre na troca do DOM.
+// Curtir (Ano Novo, imagem do Ítalo): a explosão de estrelas e círculos
+// coloridos começa do MEIO do coração, explode pra fora e o coração rosa
+// aparece no pop logo depois, fluida. UMA vez só, no clique: o handler
+// atualiza os botões no lugar, sem re-render, então a animação não
+// repete nem morre na troca do DOM.
 const BURST_COLORS = ['#f43f8e', '#ff9f2e', '#35d3e8', '#b8e62e', '#ffd93b'];
 function animateLike(btn) {
   if (!btn) return;
+  // Mede o centro exato do coração ANTES do pop (sem transform), pra
+  // explosão nascer do meio dele.
+  const svg = btn.querySelector('svg');
+  const b = btn.getBoundingClientRect();
+  const s = svg?.getBoundingClientRect();
   btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
   btn.querySelector('.like-burst')?.remove();
   const burst = document.createElement('span');
@@ -539,16 +545,14 @@ function animateLike(btn) {
     const star = i % 2 === 0;
     return `<i class="${star ? 'star' : 'dot'}" style="--dx:${dx}px;--dy:${dy}px;` +
       `--c:${BURST_COLORS[i % BURST_COLORS.length]};--s:${(star ? 8 : 5) + rnd() * 5}px;` +
-      `--d:${Math.round(rnd() * 70)}ms;--r:${Math.round((rnd() - .5) * 260)}deg"></i>`;
+      `--d:${Math.round(rnd() * 40)}ms;--r:${Math.round((rnd() - .5) * 260)}deg"></i>`;
   }).join('');
-  const svg = btn.querySelector('svg');
-  if (svg) {
-    const b = btn.getBoundingClientRect(), s = svg.getBoundingClientRect();
+  if (s) {
     burst.style.left = (s.left - b.left + s.width / 2) + 'px';
     burst.style.top = (s.top - b.top + s.height / 2) + 'px';
   }
   btn.appendChild(burst);
-  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 950);
+  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 1000);
 }
 
 // FAB publicar: toque abre o composer; apertar e segurar abre o menu
