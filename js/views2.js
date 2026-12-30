@@ -13,7 +13,7 @@ export function premiumView() {
   const isPremium = S.me?.premiumTier === 'premium';
   // Só o que o servidor realmente entrega hoje (premiumTier/verificação).
   const benefits = [
-    'Selo roxo de verificação no perfil e nos posts',
+    'Selo azul de verificação no perfil e nos posts',
     'Posts de até 1000 caracteres',
     'Sem anúncio na Pesquisa',
     'Respostas Premium primeiro nos comentários',
@@ -25,7 +25,7 @@ export function premiumView() {
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="premium-head">${seal('purple', 40, 'Premium')}<div class="big-title">Premium</div></div>
+      <div class="premium-head">${seal('blue', 40, 'Premium')}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
       ${isPremium ? 'Sua conta já é Premium.' : 'Ganhe de graça convidando: um ativa o código do outro e os dois ganham 30 dias.'}</p>
     </div>
@@ -158,7 +158,7 @@ export function settingsView(page = '') {
       ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
       <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
   }
-  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('purple', 21, 'Premium') : icon(ic, 21)}
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('blue', 21, 'Premium') : icon(ic, 21)}
     <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     <span class="chev">${icon('chevR', 18)}</span></a>`;
   return `<div class="col">${backBar('Configurações')}

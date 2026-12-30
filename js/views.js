@@ -237,7 +237,7 @@ export function profileView(handle, params) {
       </div>
     </div>
     ${mine && !isPremium ? `<div class="verify-card">
-        <span class="vicon">${seal('purple', 18, 'Premium')}</span>
+        <span class="vicon">${seal('blue', 18, 'Premium')}</span>
         <div><h3>Seja premium</h3>
         <p>Obtenha o selo de verificação com o Premium e mostre que sua conta é sua.</p>
         <a class="btn btn-sm" href="#/premium">Seja premium</a></div>

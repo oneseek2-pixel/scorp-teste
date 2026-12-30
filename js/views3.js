@@ -15,7 +15,7 @@ export const roomAvatar = (r, cls = '') => {
 };
 export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa verificada')
   : r.verified === 'white' ? seal('white', 18, 'Político verificado')
-  : r.verified ? seal('purple', 18, 'Premium verificado') : '';
+  : r.verified ? seal('blue', 18, 'Premium verificado') : '';
 
 export function roomRow(r) {
   const when = timeAgo(r.lastMessage?.at || r.updatedAt);

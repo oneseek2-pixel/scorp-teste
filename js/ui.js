@@ -72,7 +72,7 @@ export function affiliationHtml(u) {
   const h = affiliatedHandle(u);
   return h ? `<a class="affiliation-chip" href="#/perfil/${esc(h)}">Afiliado a <b>@${esc(h)}</b></a>` : '';
 }
-// Selos (Ítalo): dourado = empresa, branco = político, roxo = Premium.
+// Selos (Ítalo): dourado = empresa, branco = político, azul = Premium.
 // Servidor manda verified gold/white/blue/none (v38: @empresas gold
 // gravado na conta). Oficiais da Scorp tambem douradas mesmo com
 // estado antigo em cache; foto levemente quadrada via avatar-gold.
@@ -93,11 +93,11 @@ export function sealKind(u) {
     'public_official', 'autoridade'])) return 'white';
   if (u.premiumTier === 'premium' || has(['blue', 'azul', 'purple', 'roxo', 'premium',
     'verified', 'verificado', 'true']) ||
-    (u.verified && norm(u.verified) !== 'none')) return 'purple';
+    (u.verified && norm(u.verified) !== 'none')) return 'blue';
   return '';
 }
 export const SEAL_LABEL = { gold: 'Empresa verificada', white: 'Político verificado',
-  purple: 'Premium verificado' };
+  blue: 'Premium verificado' };
 export function sealFor(u) {
   const kind = sealKind(u);
   return kind ? seal(kind, 18, SEAL_LABEL[kind]) : '';
@@ -162,15 +162,15 @@ export function sealSheet(u) {
   const kind = sealKind(u);
   if (!kind) return;
   const label = { gold: 'Empresa verificada', white: 'Político verificado',
-    purple: 'Premium verificado' }[kind];
+    blue: 'Premium verificado' }[kind];
   const desc = { gold: 'Esta conta é uma empresa verificada na Scorp.',
     white: 'Esta conta é de um político verificado na Scorp.',
-    purple: 'Esta conta é verificada com o Premium da Scorp.' }[kind];
+    blue: 'Esta conta é verificada com o Premium da Scorp.' }[kind];
   openSheet(`<div class="seal-sheet">
     <h2>Conta verificada</h2>
     <p>${seal(kind, 20, label)} ${desc}</p>
     ${u.verifiedSince ? `<p class="muted">Verificado desde ${esc(u.verifiedSince)}.</p>` : ''}
-    ${kind === 'purple' && S.me?.premiumTier !== 'premium'
+    ${kind === 'blue' && S.me?.premiumTier !== 'premium'
       ? '<a class="btn btn-primary btn-block" href="#/premium">Fazer upgrade para ganhar verificação</a>' : ''}
   </div>`);
 }
@@ -313,7 +313,7 @@ export async function savePostCard(post) {
     x.fillStyle = color; x.fill(new Path2D(LOGO_PATH)); x.restore();
   };
   const drawSeal = (a, b, size, kind) => {
-    const color = { gold: '#d4a017', purple: '#9333ea', white: '#fff' }[kind];
+    const color = { gold: '#d4a017', blue: '#1d9bf0', white: '#fff' }[kind];
     if (!color) return;
     x.save(); x.translate(a, b); x.scale(size / 24, size / 24);
     x.fillStyle = color; x.fill(new Path2D(SEAL_PATH));

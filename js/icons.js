@@ -94,7 +94,7 @@ export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: medalha ondulada de 12 lobos, simétrica e centrada
 // no viewBox (1.6..22.4 nos dois eixos). Cores: dourado=empresa,
-// branco=político, roxo=Premium (classes .gold/.white/.purple no CSS).
+// branco=político, azul=Premium (classes .gold/.white/.blue no CSS).
 export const SEAL_PATH = 'M12 1.6C12.79 1.6 13.5 2.93 14.37 3.16C15.23 3.39 16.52 2.6 17.2 2.99C17.88 3.39 17.84 4.9 18.47 5.53C19.1 6.16 20.61 6.12 21.01 6.8C21.4 7.48 20.61 8.77 20.84 9.63C21.07 10.5 22.4 11.21 22.4 12C22.4 12.79 21.07 13.5 20.84 14.37C20.61 15.23 21.4 16.52 21.01 17.2C20.61 17.88 19.1 17.84 18.47 18.47C17.84 19.1 17.88 20.61 17.2 21.01C16.52 21.4 15.23 20.61 14.37 20.84C13.5 21.07 12.79 22.4 12 22.4C11.21 22.4 10.5 21.07 9.63 20.84C8.77 20.61 7.48 21.4 6.8 21.01C6.12 20.61 6.16 19.1 5.53 18.47C4.9 17.84 3.39 17.88 2.99 17.2C2.6 16.52 3.39 15.23 3.16 14.37C2.93 13.5 1.6 12.79 1.6 12C1.6 11.21 2.93 10.5 3.16 9.63C3.39 8.77 2.6 7.48 2.99 6.8C3.39 6.12 4.9 6.16 5.53 5.53C6.16 4.9 6.12 3.39 6.8 2.99C7.48 2.6 8.77 3.39 9.63 3.16C10.5 2.93 11.21 1.6 12 1.6Z';
 export const seal = (cls = '', size = 18, label = 'verificado') =>
   `<svg class="seal ${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" role="img" aria-label="${label}"><path fill="currentColor" d="${SEAL_PATH}"/><path d="m8.6 12.4 2.3 2.3 4.6-4.9" fill="none" stroke="var(--bg)" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></svg>`;

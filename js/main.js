@@ -226,7 +226,7 @@ function bindShorts(startId = '', restoreScroll = null) {
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('purple', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('blue', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
@@ -258,7 +258,7 @@ function drawerHtml() {
 // ---------- trilhos desktop ----------
 function railLeft() {
   const me = S.me;
-  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('purple', 26, 'Premium') : icon(ic, 26)} ${label}</a>`;
+  const item = (href, ic, label) => `<a class="rail-item" href="${href}">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)} ${label}</a>`;
   return `<aside class="rail rail-left"><div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início')}${item('#/explorar', 'search', 'Explorar')}
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações')}
@@ -1168,8 +1168,8 @@ document.addEventListener('click', async (e) => {
           ${row('shield', verified ? SEAL_LABEL[kind] : 'Sem selo de verificação',
             verified ? 'Esta conta tem o selo ' +
               ({ gold: 'dourado de empresa.', white: 'branco de político.',
-                 purple: 'roxo do Premium.' }[kind])
-              : 'O selo roxo vem com o Premium.')}
+                 blue: 'azul do Premium.' }[kind])
+              : 'O selo azul vem com o Premium.')}
           <a class="about-row" href="#/perfil/${esc(u.username)}/seguidores">${icon('users', 20)}<div><b>${fmt(seguidores)} seguidores</b><span class="sub-line">Toque para ver quem segue</span></div></a>
           <a class="about-row" href="#/perfil/${esc(u.username)}/seguindo">${icon('user', 20)}<div><b>${fmt(seguindo)} seguindo</b><span class="sub-line">Toque para ver quem a conta segue</span></div></a>
           ${u.location ? row('pin', 'Localização', esc(u.location)) : ''}

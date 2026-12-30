@@ -3,7 +3,7 @@
    barra pill vidro 360x56 só ícones sem destaque; FAB branco45;
    perfil banner158 avatar92; sheet #161616 raio28 margem8 sem linha branca. */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bar-h:56px;--safe-b:env(safe-area-inset-bottom,0px);--pink:#f91880;--gold:#d4a017;--purple:#9333ea}
+:root{--bar-h:56px;--safe-b:env(safe-area-inset-bottom,0px);--pink:#f91880;--gold:#d4a017;--purple:#9333ea;--blue:#1d9bf0}
 html[data-theme="preto"]{
   /* Fundo geral #111214 (ordem do Italo 2026-12-29 22:45): paginas,
      topbar, dock e barras saem daqui; folha/superficie um degrau
@@ -126,9 +126,9 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
 .affiliation-chip b{color:var(--fg);font-weight:700}
 .affiliation-chip:active{opacity:.65}
 .seal{display:inline-flex;vertical-align:-3px;margin-left:3px;color:var(--fg)}
-/* selos: dourado empresa, branco político, roxo Premium */
+/* selos: dourado empresa, branco político, azul Premium */
 .seal.gold{color:var(--gold)}
-.seal.purple{color:var(--purple)}
+.seal.blue{color:var(--blue)}
 .seal.white{color:#fff}
 .seal.white path:first-child{stroke:#9aa0a6;stroke-width:1}
 .seal.white path:last-child{stroke:#000}
