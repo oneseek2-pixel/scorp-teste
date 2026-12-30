@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261229gifdm';
-import { videoPlayerHtml } from './player.js?v=20261229gifdm';
-import { mediaUrl, api } from './api.js?v=20261229gifdm';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261229gifdm';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230dmvidro';
+import { videoPlayerHtml } from './player.js?v=20261230dmvidro';
+import { mediaUrl, api } from './api.js?v=20261230dmvidro';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261230dmvidro';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,6 +27,17 @@ export const fullDate = (iso) => {
   return d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) + ' · ' +
     d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
 };
+// Pílula de dia/hora no meio da conversa (vídeo DM: "Hoje 22:35"
+// em pílula de vidro centrada, só quando o dia muda).
+export function chatDayPill(prevIso, iso) {
+  const t = Date.parse(iso || ''); if (!t) return '';
+  const d = new Date(t), prev = Date.parse(prevIso || '');
+  if (prev && new Date(prev).toDateString() === d.toDateString()) return '';
+  const hm = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  const label = d.toDateString() === new Date().toDateString() ? 'Hoje ' + hm
+    : d.toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) + ' ' + hm;
+  return `<div class="dm-day num">${label}</div>`;
+}
 // Texto do post: escapa tudo, depois linkifica @menção e #tag (sem azul).
 export function richText(text) {
   return esc(text)

@@ -1,25 +1,25 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261229gifdm';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261229gifdm';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261229gifdm';
+import { icon, logo, seal } from './icons.js?v=20261230dmvidro';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230dmvidro';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230dmvidro';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261229gifdm';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261229gifdm';
+} from './ui.js?v=20261230dmvidro';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230dmvidro';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261229gifdm';
+} from './views2.js?v=20261230dmvidro';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261229gifdm';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261229gifdm';
+} from './views3.js?v=20261230dmvidro';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230dmvidro';
 
 const app = document.getElementById('app');
 window.__solidBlue=(img,hide=false)=>{try{
@@ -866,14 +866,22 @@ async function toggleVoiceRecord(btn) {
   recorder.start();
 }
 
-// ---------- composer do Bate-papo: + abre Emoji/GIF/Carregar ----------
-// Vídeo do Ítalo (DM estilo X): painel único ACIMA do composer (nunca
-// empilha com overlay), GIF busca pill + grade 3 colunas com skeleton
-// e tocar envia na hora. Mesmo picker na DM e na sala (grupo/canal).
+// ---------- composer do Bate-papo: + abre Reunião/Emoji/GIF/Carregar --
+// Vídeo do Ítalo frame a frame: menu de vidro bem arredondado acima
+// do composer (Reunião no topo, como no vídeo), emoji com busca
+// pílula + "Emoticons e pessoas", GIF busca pílula + grade 3 colunas
+// com skeleton e tocar envia na hora. Um painel só, nunca overlay.
 const CHAT_EMOJIS = ['😀','😁','😂','🤣','😊','😍','😘','😎','🤩','🥳','😴','🤔','🙄','😬','😱','😭',
   '😡','🥺','🙏','👏','👍','👎','👌','✌️','🤞','🫶','❤️','🔥','✨','🎉','👀','💯',
   '⚽','🎮','🎵','🍕','☕','🚀','🌙','⭐','💡','📌','✅','❌','⚠️','💬','📸','🎁',
   '🏆','💪','🤝','😅','😇','🙃','😉','🥰','😋','🤯','🥱','🫡'];
+const EMOJI_KEYS = { '😂':'risada rindo', '🤣':'risada', '😍':'amor apaixonado',
+  '❤️':'coracao amor', '🔥':'fogo', '🎉':'festa parabens', '👍':'joinha bom',
+  '👎':'ruim', '🙏':'por favor obrigado', '👏':'palmas', '😭':'choro triste',
+  '😡':'raiva bravo', '😎':'oculos legal', '🥳':'festa aniversario',
+  '⚽':'futebol bola', '🎮':'jogo game', '🎵':'musica', '🍕':'pizza comida',
+  '☕':'cafe', '🚀':'foguete', '🌙':'lua noite', '⭐':'estrela', '💯':'cem',
+  '👀':'olhos olhando', '😴':'sono dormindo', '🤔':'pensando duvida' };
 let panelCtx = null, gifReq = 0, gifTimer = 0;
 function closeComposerPanel() {
   document.getElementById('composer-panel')?.remove();
@@ -896,9 +904,12 @@ function openComposerPanel(ctx, mode = 'menu') {
   const closeBtn = `<button type="button" class="icon-btn" data-action="composer-panel-close" aria-label="Fechar">${icon('x', 18)}</button>`;
   if (mode === 'emoji') {
     el.innerHTML = `<div class="composer-panel-card" role="dialog" aria-label="Emoji">
-      <div class="composer-panel-head"><b>Emoji</b>${closeBtn}</div>
+      <div class="gif-search-row"><div class="gif-search">${icon('search', 18)}
+        <input id="emoji-search" type="search" placeholder="Buscar" autocomplete="off"></div>${closeBtn}</div>
+      <div class="emoji-label">Emoticons e pessoas</div>
       <div class="emoji-grid">${CHAT_EMOJIS.map(e =>
-        `<button type="button" data-action="emoji-insert" data-emoji="${e}" aria-label="Inserir ${e}">${e}</button>`).join('')}</div></div>`;
+        `<button type="button" data-action="emoji-insert" data-emoji="${e}"
+          data-keys="${esc(EMOJI_KEYS[e] || '')}" aria-label="Inserir ${e}">${e}</button>`).join('')}</div></div>`;
   } else if (mode === 'gif') {
     el.innerHTML = `<div class="composer-panel-card" role="dialog" aria-label="GIF">
       <div class="gif-search-row"><div class="gif-search">${icon('search', 18)}
@@ -906,15 +917,15 @@ function openComposerPanel(ctx, mode = 'menu') {
       <div class="gif-grid" id="gif-grid" aria-live="polite"></div></div>`;
     loadGifs('');
   } else {
-    const item = (m, ic, label, sub) => `<button type="button" class="composer-menu-item"
+    const item = (m, ic, label) => `<button type="button" class="composer-menu-item"
       data-action="composer-menu" data-mode="${m}" role="menuitem">
-      <span class="composer-menu-ic">${ic}</span>
-      <span class="grow-left"><b>${label}</b><span class="sub-line">${sub}</span></span></button>`;
+      <span class="composer-menu-ic">${ic}</span><span>${label}</span></button>`;
     el.innerHTML = `<div class="composer-panel-card composer-menu" role="menu">
-      ${item('emoji', icon('smile', 21), 'Emoji', 'Inserir na mensagem')}
-      ${item('gif', '<span class="gif-label">GIF</span>', 'GIF', 'Buscar e enviar na hora')}
-      ${item('upload', icon('image', 21), 'Carregar',
-        ctx.kind === 'room' ? 'Foto, vídeo ou arquivo' : 'Foto')}
+      ${ctx.convId || ctx.roomId ? item('call', icon('calendar', 20), 'Reunião') : ''}
+      ${item('emoji', icon('smile', 20), 'Emoji')}
+      ${item('gif', icon('image', 20), 'GIF')}
+      ${item('upload', icon('link', 20), 'Carregar')}
+      ${ctx.kind === 'room' ? item('poll', icon('poll', 20), 'Enquete') : ''}
     </div>`;
   }
 }
@@ -1400,6 +1411,22 @@ document.addEventListener('click', async (e) => {
             } catch (err) { toast(err.message || 'Não deu para apagar a mensagem.'); }
           } });
         break; }
+      case 'dm-info': {
+        const u = userById(el.dataset.user);
+        if (!u) break;
+        const convId = el.dataset.conv;
+        openSheet(`<div class="room-info-head">${avatar(u, 'avatar-lg')}
+            <h2>${nameHtml(u)}</h2><div class="muted">@${esc(u.username)}</div>
+            ${u.bio ? `<p>${esc(u.bio)}</p>` : ''}</div>
+          <div class="info-circles">
+            <a class="info-circle" href="#/perfil/${esc(u.username)}"><span>${icon('user', 21)}</span>Perfil</a>
+            ${convId ? `<button type="button" class="info-circle" data-action="call-start"
+              data-room="dm:${esc(convId)}" data-title="${esc(u.name || u.username)}">
+              <span>${icon('video', 21)}</span>Reunião</button>
+            <button type="button" class="info-circle" data-action="dm-bg-open"
+              data-conv="${esc(convId)}"><span>${icon('palette', 21)}</span>Tema</button>` : ''}
+          </div>`, { head: 'Detalhes' });
+        break; }
       case 'dm-bg-open': {
         const convId = el.dataset.conv;
         dmBgSheet(convId);
@@ -1584,14 +1611,22 @@ document.addEventListener('click', async (e) => {
         if (!requireAuth()) break;
         const form = el.closest('form');
         const ctx = { kind: el.dataset.kind, convId: form?.dataset.conv || '',
-          otherId: form?.dataset.other || '', roomId: form?.dataset.room || '' };
+          otherId: form?.dataset.other || '', roomId: form?.dataset.room || '',
+          title: form?.dataset.title || '' };
         if (document.getElementById('composer-panel') && panelCtx?.kind === ctx.kind)
           closeComposerPanel();
         else openComposerPanel(ctx, 'menu');
         break; }
       case 'composer-menu': {
         if (!panelCtx) break;
-        if (el.dataset.mode === 'upload') {
+        if (el.dataset.mode === 'call') {
+          const ctx = panelCtx; closeComposerPanel();
+          await startCall(ctx.kind === 'room' ? 'room:' + ctx.roomId
+            : 'dm:' + ctx.convId, ctx.title);
+        } else if (el.dataset.mode === 'poll') {
+          closeComposerPanel();
+          document.getElementById('room-poll-btn')?.click();
+        } else if (el.dataset.mode === 'upload') {
           const f = document.getElementById(
             panelCtx.kind === 'room' ? 'room-file' : 'chat-file');
           closeComposerPanel();
@@ -2061,10 +2096,18 @@ document.addEventListener('input',(e)=>{
     document.querySelectorAll('#chat-list .conv-row[data-name]').forEach(row =>
       row.style.display = !q || row.dataset.name.includes(q) ? '' : 'none');
   }
-  if (e.target.id === 'chat-input')
-    sendTyping(e.target.closest('form')?.dataset.conv);
-  if (e.target.id === 'room-input')
-    sendTyping(e.target.closest('form')?.dataset.room);
+  if (e.target.id === 'emoji-search') {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('[data-action="emoji-insert"]').forEach(b =>
+      b.style.display = !q || b.dataset.emoji.includes(q) ||
+        (b.dataset.keys || '').includes(q) ? '' : 'none');
+  }
+  if (e.target.id === 'chat-input' || e.target.id === 'room-input') {
+    // pílula do vídeo: digitou, mic sai e entra o enviar azul dentro
+    e.target.closest('form')?.classList.toggle('has-text', !!e.target.value.trim());
+    sendTyping(e.target.closest('form')?.dataset.conv ||
+      e.target.closest('form')?.dataset.room);
+  }
   if(e.target.id==='sheet-reply-input'){const box=document.getElementById('sheet-reply-preview');
     if(box){const html=videoLinkPreviewHtml(e.target.value);
       if(box.innerHTML!==html)box.innerHTML=html;}}

@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261229gifdm';
-import { S, userById, userByHandle, lists, listById } from './store.js?v=20261229gifdm';
-import { mediaUrl } from './api.js?v=20261229gifdm';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview } from './ui.js?v=20261229gifdm';
-import { backBar, followBtn, adHtml } from './views.js?v=20261229gifdm';
-import { roomRow } from './views3.js?v=20261229gifdm';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230dmvidro';
+import { S, userById, userByHandle, lists, listById } from './store.js?v=20261230dmvidro';
+import { mediaUrl } from './api.js?v=20261230dmvidro';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230dmvidro';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230dmvidro';
+import { roomRow } from './views3.js?v=20261230dmvidro';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -311,7 +311,7 @@ export function messagesView(params = new URLSearchParams()) {
     if (!other) return '';
     return `<a class="conv-row" data-name="${esc((other.name + ' ' + other.username).toLowerCase())}"
         href="#/mensagens/${esc(c.id)}">${avatar(other)}
-      <div class="grow"><div class="conv-top"><span class="conv-name"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)}</span></span>
+      <div class="grow"><div class="conv-top"><span class="conv-name">${nameHtml(other)}</span>
         <span class="conv-when num">${when(lastMsg?.createdAt)}</span></div>
       <div class="last" data-typing-slot="${esc(c.id)}">${esc(msgPreview(lastMsg))}</div></div>
       ${unreadOf(c) ? '<span class="unread-dot" aria-label="Não lida"></span>' : ''}</a>`;
@@ -354,18 +354,18 @@ export function messagesView(params = new URLSearchParams()) {
   }
   const filterLabel = { todas: 'Tudo', 'nao-lidas': 'Não lidas',
     grupos: 'Grupos', canais: 'Canais', solicitacoes: 'Solicitações' }[aba] || 'Tudo';
-  // Vídeo do Ítalo (DM estilo X): título centrado, filtro Tudo▾ à
-  // direita no topo, busca pill logo abaixo, linhas avatar/nome/@/
-  // hora à direita/prévia. Nova conversa fica à esquerda.
+  // Vídeo do Ítalo frame a frame (f045): título centrado, círculo à
+  // esquerda, Tudo▾ à direita, busca pílula "Buscar", linhas foto
+  // 48/nome+selo/hora à direita/prévia (sem @ na lista).
   return `<div class="col">
-    <header class="topbar"><div class="topbar-row chat-head">
+    <header class="topbar chat-topbar"><div class="topbar-row chat-head">
       <a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>
       <span class="page-title">Bate-papo</span>
       ${S.me ? `<button type="button" class="chat-filter" data-action="msg-filter"
         aria-haspopup="menu">${filterLabel} ${icon('chevD', 15)}</button>` : '<span></span>'}
     </div></header>
     ${S.me ? `<div class="searchbar">${icon('search', 18)}
-      <input id="chat-list-search" type="search" placeholder="Buscar conversas" autocomplete="off"></div>` : ''}
+      <input id="chat-list-search" type="search" placeholder="Buscar" autocomplete="off"></div>` : ''}
     <div id="chat-list">${body}</div></div>`;
 }
 export function newMessageView() {
@@ -390,35 +390,49 @@ export function chatView(convId, handle) {
   const msgs = conv?.messages || [];
   const isRequest = conv?.isRequest && conv?.requestForUserId === S.me?.id;
   const bgStyle = conv ? dmBackgroundStyle(conv.id) : '';
-  return `<div class="col has-reply-bar">
-    ${backBar(other.name || other.username,
-      `${conv ? `<button class="btn btn-outline btn-sm dm-bg-btn" data-action="dm-bg-open" data-conv="${esc(conv.id)}" aria-label="Tema da conversa">Tema</button>
-       <button class="icon-btn" data-action="call-start" data-room="dm:${esc(conv.id)}" data-title="${esc(other.name || other.username)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
-       <a class="icon-btn" href="#/perfil/${esc(other.username)}" aria-label="Perfil">${icon('user', 20)}</a>`)}
+  // Vídeo frame a frame: sem barra sólida — voltar em círculo de
+  // vidro à esquerda, foto+nome no centro (nome em pílula de vidro
+  // sob a foto, toque abre detalhes), fundo da conversa atrás de
+  // tudo e mensagens passando por baixo do topo/composer.
+  return `<div class="col has-reply-bar dm-col${bgStyle ? ' has-bg' : ''}"${bgStyle ? ` style="${esc(bgStyle)}"` : ''}>
+    <header class="dm-top">
+      <button type="button" class="dm-back" data-action="back" aria-label="Voltar">${icon('chevR', 22)}</button>
+      <button type="button" class="dm-who" data-action="dm-info"
+        data-user="${esc(other.id)}" data-conv="${esc(conv?.id || '')}"
+        aria-label="Detalhes de ${esc(other.name || other.username)}">
+        ${avatar(other)}<span class="dm-who-name">${nameHtml(other)}</span></button>
+      <span class="dm-top-spacer"></span>
+    </header>
     ${isRequest ? `<div class="pinned"><div class="grow"><b>Solicitação de mensagem</b>
       <div class="muted">Aceite para conversar com @${esc(other.username)}.</div></div>
       <button class="btn btn-primary btn-sm" data-action="dm-accept" data-conv="${esc(conv.id)}">Aceitar</button>
       <button class="btn btn-outline btn-sm" data-action="dm-decline" data-conv="${esc(conv.id)}">Recusar</button></div>` : ''}
-    <div class="chat${bgStyle ? ' has-bg' : ''}"${bgStyle ? ` style="${esc(bgStyle)}"` : ''} data-conv="${esc(conv?.id || '')}">
-      ${msgs.length ? msgs.map(m => {
+    <div class="chat" data-conv="${esc(conv?.id || '')}">
+      ${msgs.length ? msgs.map((m, i) => {
         const mine = (m.senderId || m.authorId) === S.me?.id;
-        return `<div class="bubble ${mine ? 'me' : ''}" data-msg="${esc(m.id || '')}">
+        return chatDayPill(msgs[i - 1]?.createdAt, m.createdAt) +
+        `<div class="dm-msg ${mine ? 'me' : ''}" data-msg="${esc(m.id || '')}">
+          ${mine ? '' : avatar(other)}
+          <div class="dm-stack"><div class="bubble ${mine ? 'me' : ''}">
           ${chatMediaHtml(m)}
           ${m.kind === 'audio' && m.attachment?.url
             ? voiceHtml(mediaUrl(m.attachment.url), m.attachment.durationSec)
             : m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
-          <div class="msg-meta"><span class="num">${timeAgo(m.createdAt)}</span>${mine && conv && m.id
-            ? `<button type="button" class="msg-delete" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Apagar mensagem">${icon('trash', 13)} Apagar</button>` : ''}</div></div>`;
+          ${mine && conv && m.id
+            ? `<div class="msg-meta"><button type="button" class="msg-delete" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Apagar mensagem">${icon('trash', 13)} Apagar</button></div>` : ''}
+          </div></div></div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}
     </div>
     <div class="typing-line" data-typing-slot="${esc(conv?.id || '')}" hidden></div>
-    <form class="reply-bar" id="chat-form" data-conv="${esc(conv?.id || '')}" data-other="${esc(other.id)}">
+    <form class="reply-bar chat-composer" id="chat-form" data-conv="${esc(conv?.id || '')}" data-other="${esc(other.id)}" data-title="${esc(other.name || other.username)}">
       <button type="button" class="icon-btn composer-plus" data-action="composer-plus" data-kind="dm"
-        aria-label="Emoji, GIF ou carregar foto" aria-haspopup="menu" aria-expanded="false">${icon('plus', 21)}</button>
+        aria-label="Reunião, emoji, GIF ou carregar foto" aria-haspopup="menu" aria-expanded="false">${icon('plus', 22)}</button>
       <input type="file" id="chat-file" accept="image/*" hidden>
-      <input id="chat-input" placeholder="Mensagem" autocomplete="off" maxlength="1000">
-      ${conv ? `<button type="button" class="icon-btn" data-action="voice-record" data-conv="${esc(conv.id)}" data-other="${esc(other.id)}" aria-label="Gravar mensagem de voz">${icon('mic', 20)}</button>` : ''}
-      <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button>
+      <div class="chat-pill">
+        <input id="chat-input" placeholder="Mensagem" autocomplete="off" maxlength="1000">
+        ${conv ? `<button type="button" class="icon-btn chat-mic" data-action="voice-record" data-conv="${esc(conv.id)}" data-other="${esc(other.id)}" aria-label="Gravar mensagem de voz">${icon('mic', 20)}</button>` : ''}
+        <button class="chat-send" type="submit" aria-label="Enviar">${icon('arrowUp', 19)}</button>
+      </div>
     </form>
   </div>`;
 }
