@@ -4,10 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#111214">
+<meta name="description" content="Scorp — vídeos curtos, posts e salas ao vivo.">
 <title>Scorp</title>
+<!-- Preview ao colar o link em qualquer lugar (Telegram/WhatsApp):
+     icone/logo da Scorp. Post compartilhado usa /p/<id>, que
+     devolve og:video do proprio video (functions/p/[id].js). -->
+<meta property="og:site_name" content="Scorp">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Scorp">
+<meta property="og:description" content="Vídeos curtos, posts e salas ao vivo.">
+<meta property="og:url" content="https://scorpx.pages.dev/">
+<meta property="og:image" content="https://scorpx.pages.dev/assets/logo.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Scorp">
+<meta name="twitter:description" content="Vídeos curtos, posts e salas ao vivo.">
+<meta name="twitter:image" content="https://scorpx.pages.dev/assets/logo.png">
 <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 <link rel="apple-touch-icon" href="./assets/favicon.png">
-<link rel="stylesheet" href="./css/app.css?v=20261230dmpontinhos">
+<link rel="stylesheet" href="./css/app.css?v=20261230linkvideo">
 </head>
 <body>
 <!-- Base limpa: UMA rota renderizada em #app (substituída, nunca empilhada)
@@ -17,6 +32,6 @@
 <!-- chat flutuante do PC (janela canto inferior direito; CSS esconde fora do PC) -->
 <div id="float-chat"></div>
 <div id="toast" role="status"></div>
-<script type="module" src="./js/main.js?v=20261230dmpontinhos"></script>
+<script type="module" src="./js/main.js?v=20261230linkvideo"></script>
 </body>
 </html>

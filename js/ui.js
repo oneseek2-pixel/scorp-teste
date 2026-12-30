@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230dmpontinhos';
-import { videoPlayerHtml } from './player.js?v=20261230dmpontinhos';
-import { mediaUrl, api } from './api.js?v=20261230dmpontinhos';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230dmpontinhos';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230linkvideo';
+import { videoPlayerHtml } from './player.js?v=20261230linkvideo';
+import { mediaUrl, api } from './api.js?v=20261230linkvideo';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230linkvideo';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,11 +120,11 @@ export const nameHtml = (u) => `${esc(u?.name || u?.username || 'Scorp')}${sealF
 // anexa o vídeo original ao post novo (media + originalPostId +
 // originalAuthorId, content mantido). O cliente só detecta p/ prévia e
 // esconde a URL crua na exibição quando o original veio anexado.
-const SCORP_VIDEO_LINK = /(?:https?:\/\/)?(?:www\.)?(?:scorpx|scorp-teste)\.pages\.dev(?:\/[^\s#]*)?#\/(?:curtos|post)\/([A-Za-z0-9_-]+)/gi;
+const SCORP_VIDEO_LINK = /(?:https?:\/\/)?(?:www\.)?(?:scorpx|scorp-teste)\.pages\.dev(?:\/p\/([A-Za-z0-9_-]+)|(?:\/[^\s#]*)?#\/(?:curtos|post)\/([A-Za-z0-9_-]+))/gi;
 export function scorpVideoLinkPostId(text) {
   SCORP_VIDEO_LINK.lastIndex = 0;
   const m = SCORP_VIDEO_LINK.exec(String(text || ''));
-  return m ? m[1] : '';
+  return m ? (m[1] || m[2]) : '';
 }
 export const stripScorpVideoLinks = (text) => String(text || '')
   .replace(SCORP_VIDEO_LINK, '').replace(/[ \t]+\n/g, '\n')
@@ -431,7 +431,7 @@ export async function savePostCard(post) {
   const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
   if (!blob) { toast('Não deu para gerar a imagem do post.'); return null; }
   const fileName = `scorp-post-${String(u.username || 'post').replace(/[^a-z0-9_.-]/gi, '')}.png`;
-  const url = 'https://scorpx.pages.dev/#/post/' + post.id;
+  const url = 'https://scorpx.pages.dev/p/' + post.id;
   const file = new File([blob], fileName, { type: 'image/png' });
   if (navigator.canShare?.({ files: [file] })) {
     try {
@@ -700,7 +700,7 @@ export async function deletePost(post) {
 }
 export function shareSheet(post) {
   const u = userById(post.authorId);
-  const url = 'https://scorpx.pages.dev/#/post/' + post.id;
+  const url = 'https://scorpx.pages.dev/p/' + post.id;
   const people=S.me?S.users.filter(u=>u.id!==S.me.id&&!isOfficialCategoryAccount(u)):[];
   openSheet(`
     ${people.length?`<div class="share-search">${icon('search',18)}<input id="share-search" placeholder="Buscar pessoas" autocomplete="off"></div>
