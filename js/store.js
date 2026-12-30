@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230proximos';
+import { api, getToken, setToken } from './api.js?v=20261230javistos';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -224,6 +224,8 @@ export const interests = () => {
 export function recordInterest(post, kind) {
   if (!post) return;
   const w = { like: 3, comment: 4, open: 1 }[kind] || 1;
+  // Abriu o video/post = ja viu: nao volta nos proximos do algoritmo.
+  if (kind === 'open') markSeenPost(post);
   applyInterest(post, w);
 }
 export function affinityScore(post, cur = interests()) {
@@ -301,11 +303,48 @@ function noteDelivered(out) {
   try { localStorage.setItem('scorp_clean_delivered',
     JSON.stringify(sessionDelivered)); } catch {}
 }
-// Vistos neste aparelho: quem já assistiu não recebe de novo no topo.
+// Vistos neste aparelho: quem ja viu NAO volta nos proximos.
+// Historico persistido (mais antigo -> mais recente, teto 1000)
+// por post E por video (mesma midia em outro post tambem e visto).
+// Marca ao aparecer na tela/tocar/abrir, nao so depois de metade
+// do video (era a causa de repetir o que ele ja tinha visto).
 const seenMap = () => {
   try { const v = JSON.parse(localStorage.getItem('scorp_clean_seen') || '{}');
     return v && typeof v === 'object' ? v : {}; } catch { return {}; }
 };
+const videoKeyOfPost = (post) => {
+  const v = (post?.media || []).find(m => m?.type === 'video' && m.url);
+  return v ? 'v:' + String(v.url).split('?')[0] : '';
+};
+function seenHistory() {
+  let hist = readIdList('scorp_clean_seen_history');
+  if (!hist.length) {
+    // Migra o que ja existia neste aparelho: assistidos (>=metade)
+    // e posts abertos (Historico) ja contam como vistos.
+    hist = [...Object.keys(seenMap()),
+      ...readIdList('scorp_clean_history').slice().reverse()];
+    hist = [...new Set(hist)];
+    if (hist.length) try { localStorage.setItem(
+      'scorp_clean_seen_history', JSON.stringify(hist.slice(-1000))); } catch {}
+  }
+  return hist;
+}
+const seenVideoKeys = () => readIdList('scorp_clean_seen_videos');
+export function markSeenPost(post) {
+  const id = typeof post === 'string' ? post : post?.id;
+  if (!id) return;
+  const hist = seenHistory().filter(x => x !== id);
+  hist.push(id);
+  try { localStorage.setItem('scorp_clean_seen_history',
+    JSON.stringify(hist.slice(-1000))); } catch {}
+  const vk = typeof post === 'object' ? videoKeyOfPost(post) : '';
+  if (vk) {
+    const vids = seenVideoKeys().filter(x => x !== vk);
+    vids.push(vk);
+    try { localStorage.setItem('scorp_clean_seen_videos',
+      JSON.stringify(vids.slice(-1000))); } catch {}
+  }
+}
 const markSeen = (postId, ratio) => {
   if (!postId) return;
   const map = seenMap();
@@ -314,6 +353,33 @@ const markSeen = (postId, ratio) => {
   if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete map[k];
   try { localStorage.setItem('scorp_clean_seen', JSON.stringify(map)); } catch {}
 };
+// Particao dura da entrega: nao vistos primeiro (na ordem do
+// algoritmo); vistos so depois de acabar os nao vistos, do visto
+// ha mais tempo p/ o mais recente. avoidIds (fila ja na tela nos
+// Curtos, em ordem) conta como visto nesta ordem. Excecao: post
+// proprio e o video clicado (tratado fora, na frente).
+function unseenFirst(items, { avoidIds = [], keepOwn = false } = {}) {
+  const hist = seenHistory();
+  const rank = new Map(hist.map((id, i) => [id, i]));
+  const vids = new Set(seenVideoKeys());
+  const avoidRank = new Map(avoidIds.map((id, i) => [id, i]));
+  const seenRankOf = (item) => {
+    const id = item?.p?.id;
+    if (keepOwn && S.me && item?.p?.authorId === S.me.id) return -1;
+    if (avoidRank.has(id)) return hist.length + avoidRank.get(id);
+    if (rank.has(id)) return rank.get(id);
+    const vk = videoKeyOfPost(item?.p);
+    if (vk && vids.has(vk)) return hist.length + avoidIds.length;
+    return -1;
+  };
+  const unseen = [], seen = [];
+  for (const item of items) {
+    const r = seenRankOf(item);
+    (r < 0 ? unseen : seen).push({ item, r });
+  }
+  seen.sort((a, b) => a.r - b.r);
+  return [...unseen.map(x => x.item), ...seen.map(x => x.item)];
+}
 // Tempo assistido é o sinal mais forte: assistiu metade ou mais
 // (ou 15s+) soma até 5; pulou em menos de 2s e menos de 10%
 // subtrai 1. Uma vez por post por sessão (loop não infla), com
@@ -321,6 +387,9 @@ const markSeen = (postId, ratio) => {
 const watchSession = new Map();
 export function recordWatch(post, seconds, duration) {
   if (!post?.id || !(seconds > 0)) return;
+  // Tocou/assistiu qualquer trecho = ja viu (mesmo pulando rapido):
+  // nao volta nos proximos. Antes so marcava com metade/15s+.
+  if (seconds >= 0.5) markSeenPost(post);
   const ratio = duration > 0 ? Math.min(1, seconds / duration) : 0;
   const prev = watchSession.get(post.id) || 0;
   const level = ratio >= 0.5 || seconds >= 15 ? 3
@@ -465,9 +534,10 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
   const real = rankedReal(items);
   let cats = rankedCats(items);
   if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true });
-  if (!cats.length) { noteDelivered(real); return real; }
+  if (!cats.length) { const out = unseenFirst(real, { keepOwn: true });
+    noteDelivered(out); return out; }
   if (!real.length) {
-    const only = cats.slice(0, loggedOut ? 24 : 12);
+    const only = unseenFirst(cats).slice(0, loggedOut ? 24 : 12);
     noteDelivered(only); return only;
   }
   const every = loggedOut ? 2 : 3;
@@ -478,8 +548,11 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
     if ((idx + 1) % every === 0 && ci < slots) out.push(cats[ci++]);
   });
   while (ci < slots) out.push(cats[ci++]);
-  noteDelivered(out);
-  return out;
+  // Ja vistos nao abrem o Para voce: vao p/ depois dos nao vistos
+  // (continuam alcancaveis rolando, nunca somem).
+  const delivered = unseenFirst(out, { keepOwn: true });
+  noteDelivered(delivered);
+  return delivered;
 }
 // Nenhum igual na entrega: mesmo post (repost/duplicado) e mesmo
 // vídeo (mesma mídia em posts diferentes) entram uma vez só.
@@ -537,17 +610,16 @@ export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0,
       : items.find(i => i.p.id === startId);
     if (start) out.unshift(start);
   }
-  // Rolagem infinita: o ciclo novo nao abre com o mesmo video que
-  // fechou o anterior (se houver outro), p/ nunca parecer repetido.
-  if (cycle > 0 && avoidFirstId && out.length > 1 && out[0].p.id === avoidFirstId)
-    out.push(out.shift());
-  // E os próximos pré-escolhidos não repetem os últimos vistos:
-  // quem acabou de passar vai pro fim da fila deste ciclo.
-  if (cycle > 0 && avoidIds.length && out.length > avoidIds.length) {
-    const avoid = new Set(avoidIds);
-    out = [...out.filter(i => !avoid.has(i.p.id)),
-           ...out.filter(i => avoid.has(i.p.id))];
-  }
+  // Proximos NAO mostram o que ja foi visto: nao vistos primeiro;
+  // vistos (historico deste aparelho + fila ja na tela em avoidIds)
+  // so entram depois que acabam os nao vistos, do mais antigo p/
+  // o mais recente — rolagem infinita nunca acaba, mas repete o
+  // mais antigo, nunca o que acabou de passar. O clicado (startId)
+  // e excecao e ja esta na frente.
+  const startItem = startId && out[0]?.p.id === startId ? out.shift() : null;
+  out = unseenFirst(out, { avoidIds: [...avoidIds,
+    ...(avoidFirstId ? [avoidFirstId] : [])] });
+  if (startItem) out.unshift(startItem);
   if (cycle === 0) noteDelivered(out);
   return out;
 }

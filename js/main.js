@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230proximos';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230proximos';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230proximos';
+import { icon, logo, seal } from './icons.js?v=20261230javistos';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230javistos';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230javistos';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230proximos';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230proximos';
+} from './ui.js?v=20261230javistos';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230javistos';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230proximos';
+} from './views2.js?v=20261230javistos';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230proximos';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230proximos';
+} from './views3.js?v=20261230javistos';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230javistos';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -234,6 +234,10 @@ function bindShorts(startId = '', restore = null) {
     for (const e of entries) {
       if (e.isIntersecting) {
         preloadAround(e.target.closest('.short'));
+        // Video atual na tela = ja visto: nao volta nos proximos,
+        // mesmo se pular rapido sem assistir metade.
+        const curPost = postById(e.target.closest('.short')?.dataset.post || '');
+        if (curPost) markSeenPost(curPost);
         e.target.play().catch(() => {});
       } else e.target.pause();
     }
@@ -333,9 +337,10 @@ function bindShorts(startId = '', restore = null) {
       const cycle = Math.max(1, Number(box.dataset.cycles) || 1);
       const secsBefore = [...box.querySelectorAll('.short')];
       const last = secsBefore[secsBefore.length - 1];
-      // Nenhum igual nos próximos: últimos 8 vistos vão pro fim
-      // da fila do ciclo novo.
-      const avoidIds = secsBefore.slice(-8).map(s => s.dataset.post).filter(Boolean);
+      // Proximos nao repetem o que ja foi visto: TODA a fila ja na
+      // tela (em ordem) conta como vista p/ o ciclo novo — ele abre
+      // com nao visto/novo e so repete o mais antigo no fim.
+      const avoidIds = [...new Set(secsBefore.map(s => s.dataset.post).filter(Boolean))];
       const part = shortsCycleHtml(startId, cycle, last?.dataset.post || '', avoidIds);
       if (!part.count) return;
       const before = box.querySelectorAll('.short').length;
