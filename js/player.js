@@ -5,7 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230citarvideo';
+import { icon } from './icons.js?v=20261230algoritmo';
+import { postById, recordWatch } from './store.js?v=20261230algoritmo';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -180,6 +181,25 @@ function bindOne(wrap) {
     } else media.pause();
   };
 
+  // Tempo assistido alimenta o algoritmo desta pessoa (store):
+  // soma só reprodução de verdade (pulo de seek não conta).
+  const watchPostId = openPost || wrap.closest('[data-post]')?.dataset.post || '';
+  let watchedSec = 0, lastT = null;
+  const flushWatch = () => {
+    if (watchPostId && watchedSec > 0)
+      recordWatch(postById(watchPostId), watchedSec, media.duration || 0);
+  };
+  media.addEventListener('timeupdate', () => {
+    const t = media.currentTime || 0;
+    if (lastT !== null && !media.paused) {
+      const d = t - lastT;
+      if (d > 0 && d < 2) watchedSec += d;
+    }
+    lastT = t;
+    if (watchedSec >= 6) flushWatch();
+  });
+  media.addEventListener('pause', flushWatch);
+  media.addEventListener('ended', flushWatch);
   media.addEventListener('play', syncPlay);
   media.addEventListener('pause', syncPlay);
   media.addEventListener('ended', syncPlay);

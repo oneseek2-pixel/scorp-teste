@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230citarvideo';
+import { api, getToken, setToken } from './api.js?v=20261230algoritmo';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -144,7 +144,7 @@ export function setBannerDisabled(userId, on) {
 }
 
 /* ---------- algoritmo de interesses (só neste aparelho) ----------
-   Curtir/comentar/abrir registra afinidade por categoria do post e
+   Tempo assistido/curtir/comentar/abrir registra afinidade por categoria do post e
    por palavras-chave/temas do texto (geopolítica/guerra/Trump/Cuba,
    games, design...). Nada é perguntado ao usuário e nada sai do
    aparelho. O feed usa isso p/ ranquear e intercalar os posts de
@@ -205,46 +205,148 @@ export const interests = () => {
 export function recordInterest(post, kind) {
   if (!post) return;
   const w = { like: 3, comment: 4, open: 1 }[kind] || 1;
-  const { topics, keywords } = postTopics(post);
-  if (!topics.length && !keywords.length) return;
-  const cur = interests();
-  for (const t of topics) cur.topics[t] = Math.min(60, (cur.topics[t] || 0) + w);
-  for (const k of keywords) cur.keywords[k] = Math.min(60, (cur.keywords[k] || 0) + w);
-  try { localStorage.setItem('scorp_clean_interests', JSON.stringify(cur)); } catch {}
+  applyInterest(post, w);
 }
 export function affinityScore(post, cur = interests()) {
   const { topics, keywords } = postTopics(post);
-  return topics.reduce((s, t) => s + (cur.topics[t] || 0), 0) +
-    keywords.reduce((s, k) => s + (cur.keywords[k] || 0), 0) / 2;
+  return topics.reduce((sum, t) => sum + (cur.topics[t] || 0), 0) +
+    keywords.reduce((sum, k) => sum + (cur.keywords[k] || 0), 0) / 2;
+}
+function applyInterest(post, w) {
+  const { topics, keywords } = postTopics(post);
+  if (!topics.length && !keywords.length) return;
+  const cur = interests();
+  for (const t of topics) cur.topics[t] = Math.min(60, Math.max(-30, (cur.topics[t] || 0) + w));
+  for (const k of keywords) cur.keywords[k] = Math.min(60, Math.max(-30, (cur.keywords[k] || 0) + w));
+  try { localStorage.setItem('scorp_clean_interests', JSON.stringify(cur)); } catch {}
+}
+
+/* ---------- entrega diferente por pessoa ----------
+   O Para você NÃO é igual para todo mundo, nem no primeiro uso:
+   cada conta/aparelho tem uma semente própria que embaralha a
+   ordem e o subconjunto entregue (exploração), e os sinais da
+   pessoa (tempo assistido > curtida > comentário > abertura;
+   pulo rápido conta contra) vão moldando a entrega dela.
+   Post recém-publicado NÃO cai de cara no feed de todos: cada
+   pessoa recebe num horário diferente (liberação escalonada de
+   até 6h por semente+post); autor, aba Seguindo e link direto
+   veem na hora. Recência sozinha não empurra ninguém pro topo. */
+export function deliverySeed() {
+  let seed = '';
+  try { seed = localStorage.getItem('scorp_clean_persona') || ''; } catch {}
+  if (!seed) {
+    seed = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { localStorage.setItem('scorp_clean_persona', seed); } catch {}
+  }
+  return (S.me?.id || 'anon') + ':' + seed;
+}
+const hash01 = (str) => {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return ((h >>> 0) % 100000) / 100000;
+};
+// Vistos neste aparelho: quem já assistiu não recebe de novo no topo.
+const seenMap = () => {
+  try { const v = JSON.parse(localStorage.getItem('scorp_clean_seen') || '{}');
+    return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+};
+const markSeen = (postId, ratio) => {
+  if (!postId) return;
+  const map = seenMap();
+  map[postId] = Math.max(map[postId] || 0, ratio);
+  const keys = Object.keys(map);
+  if (keys.length > 400) for (const k of keys.slice(0, keys.length - 400)) delete map[k];
+  try { localStorage.setItem('scorp_clean_seen', JSON.stringify(map)); } catch {}
+};
+// Tempo assistido é o sinal mais forte: assistiu metade ou mais
+// (ou 15s+) soma até 5; pulou em menos de 2s e menos de 10%
+// subtrai 1. Uma vez por post por sessão (loop não infla), com
+// upgrade se depois assistir mais do mesmo vídeo.
+const watchSession = new Map();
+export function recordWatch(post, seconds, duration) {
+  if (!post?.id || !(seconds > 0)) return;
+  const ratio = duration > 0 ? Math.min(1, seconds / duration) : 0;
+  const prev = watchSession.get(post.id) || 0;
+  const level = ratio >= 0.5 || seconds >= 15 ? 3
+    : ratio >= 0.25 || seconds >= 6 ? 2
+    : seconds < 2 && ratio < 0.1 ? -1 : 1;
+  if (level <= prev) return;
+  watchSession.set(post.id, level);
+  const w = { '-1': -1, 1: 1, 2: 3, 3: 5 }[level] - ({ '-1': -1, 1: 1, 2: 3, 3: 5 }[prev] || 0);
+  if (w) applyInterest(post, w);
+  if (ratio >= 0.5 || seconds >= 15) markSeen(post.id, Math.max(ratio, 0.5));
+}
+const FRESH_HOLD_MS = 6 * 3600e3;
+// Liberação escalonada: post novo entra no Para você desta pessoa
+// só depois do horário dela (0–6h após publicar, por semente).
+export function freshHeldForMe(post, now = Date.now()) {
+  if (!post || (S.me && post.authorId === S.me.id)) return false;
+  const t = Date.parse(post.createdAt || 0);
+  if (!Number.isFinite(t) || now - t >= FRESH_HOLD_MS) return false;
+  const releaseAt = t + hash01(deliverySeed() + '|' + post.id) * FRESH_HOLD_MS;
+  return now < releaseAt;
+}
+export function deliveryScore(post, cur = interests(), now = Date.now()) {
+  const seed = deliverySeed();
+  const day = Math.floor(now / 86400e3);
+  // Exploração por pessoa: embaralha ordem/subconjunto desde o
+  // primeiro uso; roda a cada dia p/ a entrega não congelar.
+  const jitter = hash01(seed + '|' + post.id + '|' + day) * 18;
+  const t = Date.parse(post.createdAt || 0);
+  const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3600e3) : 999;
+  // Curva de idade sem pico no nascimento: sobe nas primeiras
+  // horas (depois da liberação), cai devagar depois de 2 dias.
+  const ageScore = ageH < 6 ? ageH * 0.5 : ageH < 48 ? 3 : Math.max(0, 3 - (ageH - 48) / 72);
+  const seen = seenMap()[post.id] || 0;
+  return affinityScore(post, cur) + jitter + ageScore - seen * 30;
 }
 // Brasil com mais peso: dentro dos slots de categoria, Brasil
-// entra 2 p/ cada 1 de outro pais/tema (cada lista ranqueada por
-// afinidade/recencia). Sem Brasil, ordem normal.
+// entra 2 p/ cada 1 de outro pais/tema (cada lista ranqueada pela
+// entrega desta pessoa). Sem Brasil, ordem normal.
 export function brasilWeighted(cats) {
-  const br = cats.filter(i => isBrasilPost(i.p));
-  const other = cats.filter(i => !isBrasilPost(i.p));
-  if (!br.length || !other.length) return cats;
-  const out = []; let bi = 0, oi = 0;
-  while (bi < br.length || oi < other.length) {
-    for (let k = 0; k < 2 && bi < br.length; k++) out.push(br[bi++]);
-    if (oi < other.length) out.push(other[oi++]);
-    if (bi >= br.length) { while (oi < other.length) out.push(other[oi++]); }
+  // Brasil com mais peso sem calar os outros temas: no máximo 2
+  // do Brasil seguidos; interesse forte de outro tema fura a fila.
+  const out = []; let run = 0;
+  const queue = [...cats];
+  while (queue.length) {
+    let idx = 0;
+    if (run >= 2) {
+      const otherIdx = queue.findIndex(i => !isBrasilPost(i.p));
+      if (otherIdx > 0) idx = otherIdx;
+    }
+    const [item] = queue.splice(idx, 1);
+    run = isBrasilPost(item.p) ? run + 1 : 0;
+    out.push(item);
   }
   return out;
 }
-const rankedCats = (items) => {
-  const cur = interests();
-  return brasilWeighted(items.filter(i => isCategoryPost(i.p)).sort((a, b) =>
-    affinityScore(b.p, cur) - affinityScore(a.p, cur) ||
-    Date.parse(b.p.createdAt || 0) - Date.parse(a.p.createdAt || 0)));
+const rankedCats = (items, { includeHeld = false } = {}) => {
+  const cur = interests(); const now = Date.now();
+  const eligible = items.filter(i => isCategoryPost(i.p) &&
+    (includeHeld || !freshHeldForMe(i.p, now)));
+  return brasilWeighted(eligible.sort((a, b) =>
+    deliveryScore(b.p, cur, now) - deliveryScore(a.p, cur, now)));
 };
-// Intercala: reais na ordem que vieram; categoria ranqueada por
-// afinidade (depois recência) com Brasil 2:1, 1 a cada 3 reais
-// (deslogado: 1 a cada 2, mais posts no feed), sem despejar o
-// resto no fim. Sem post real, mostra os melhores de categoria.
+// Reais no Para você também são entrega desta pessoa (afinidade +
+// exploração + idade), não cronologia igual p/ todos; post próprio
+// fica no topo p/ o autor ver o que acabou de publicar.
+const rankedReal = (items) => {
+  const cur = interests(); const now = Date.now();
+  return items.filter(i => !isCategoryPost(i.p)).sort((a, b) => {
+    const ownA = S.me && a.p.authorId === S.me.id ? 1 : 0;
+    const ownB = S.me && b.p.authorId === S.me.id ? 1 : 0;
+    return ownB - ownA ||
+      deliveryScore(b.p, cur, now) - deliveryScore(a.p, cur, now);
+  });
+};
+// Intercala: reais e categoria na entrega desta pessoa, Brasil
+// 2:1, 1 a cada 3 reais (deslogado: 1 a cada 2), sem despejar o
+// resto no fim e sem post recém-publicado de cara. Sem post real,
+// mostra os melhores de categoria já liberados p/ esta pessoa.
 export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
-  const real = items.filter(i => !isCategoryPost(i.p));
-  const cats = rankedCats(items);
+  const real = rankedReal(items);
+  let cats = rankedCats(items);
+  if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true });
   if (!cats.length) return real;
   if (!real.length) return cats.slice(0, loggedOut ? 24 : 12);
   const every = loggedOut ? 2 : 3;
@@ -257,12 +359,14 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
   while (ci < slots) out.push(cats[ci++]);
   return out;
 }
-// Curtos: TODOS os videos ficam (nada some), so a ordem muda:
-// real, real, categoria (Brasil 2:1 dentro da categoria);
-// deslogado real, categoria. startId sempre presente.
+// Curtos: ordem da entrega desta pessoa (real, real, categoria;
+// deslogado real, categoria), post novo só depois da liberação
+// dela; startId (vídeo aberto direto) sempre presente e primeiro
+// na posição dele.
 export function orderShorts(items, { loggedOut = false, startId = '' } = {}) {
-  const real = items.filter(i => !isCategoryPost(i.p));
-  const cats = rankedCats(items);
+  const real = rankedReal(items);
+  let cats = rankedCats(items);
+  if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true });
   if (!cats.length) return real;
   if (!real.length) return cats;
   const every = loggedOut ? 1 : 2;
