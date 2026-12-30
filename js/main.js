@@ -7,7 +7,7 @@ import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
-  videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard,
+  videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
@@ -83,7 +83,7 @@ function render({ keepScroll = false } = {}) {
     case 'explorar': html = exploreView(params); break;
     case 'perfil': html = (arg2 === 'seguidores' || arg2 === 'seguindo')
         ? followListView(arg || '', arg2) : profileView(arg || '', params); break;
-    case 'post': html = postDetailView(arg || ''); break;
+    case 'post': html = postDetailView(arg || '', params); break;
     case 'postar': html = requireAuthView(composerView(params)); break;
     case 'curtos': html = shortsView(arg || ''); break;
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
@@ -134,6 +134,9 @@ function render({ keepScroll = false } = {}) {
   if (head === 'mensagens' && !arg && S.me && S.rooms === null)
     loadRooms().then(() => render({ keepScroll: true })).catch(() => { S.rooms = []; });
   if (head === 'sala' && arg && S.me) ensureRoom(arg);
+  if (head === 'mensagens' && !arg && S.me) pollTyping();
+  if (head === 'space' && arg && !localStorage.getItem('scorp_clean_space_welcome'))
+    setTimeout(() => { if (parseRoute().parts[0] === 'space') spaceWelcomeSheet(); }, 60);
   syncPolling(head, arg);
   if (focusReply) {
     focusReply = false;
@@ -302,7 +305,8 @@ async function ensureRoom(id, force = false) {
   try {
     const { data } = await api('/api/rooms/' + encodeURIComponent(id));
     const sig = JSON.stringify([data.room?.updatedAt, data.messages?.length,
-      data.messages?.[data.messages.length - 1]?.id, data.room?.memberCount, data.room?.joined]);
+      data.messages?.[data.messages.length - 1]?.id, data.room?.memberCount, data.room?.joined,
+      data.room?.pinnedMessages?.length, data.room?.theme, data.room?.disappearingSec]);
     const changed = S.roomCache[id]?._sig !== sig;
     S.roomCache[id] = { ...data, _sig: sig };
     if (changed && parseRoute().parts[0] === 'sala') {
@@ -320,7 +324,8 @@ let pollTimer = 0, pollKey = '';
 function syncPolling(head, arg) {
   const key = head === 'sala' ? 'sala:' + arg
     : head === 'space' ? 'space:' + arg
-    : head === 'mensagens' && arg && arg !== 'nova' ? 'dm:' + arg
+    : head === 'mensagens' && arg && arg !== 'nova' && arg !== 'criar-sala' ? 'dm:' + arg
+    : head === 'mensagens' && !arg ? 'chatlist'
     : !head ? 'feed' : '';
   if (key === pollKey) return;
   pollKey = key;
@@ -331,15 +336,21 @@ function syncPolling(head, arg) {
     try {
       if (key.startsWith('sala:')) await ensureRoom(arg, true);
       else if (key.startsWith('space:')) {
-        const before = JSON.stringify(S.spaces.find(x => x.id === arg)?.chatMessages?.length) +
-          (S.spaces.find(x => x.id === arg)?.participants?.length || 0) +
-          (S.spaces.find(x => x.id === arg)?.status || '');
+        const sigOf = (x) => x ? [x.chatMessages?.length, x.participants?.length,
+          x.status, x.reactions?.length, x.sharedPosts?.length,
+          x.anonymousCount || 0,
+          (x.participants || []).map(q => (q.userId || q.id) + q.role + (q.handRaised ? 'h' : '')).join(',')
+          ].join('|') : '';
+        const before = sigOf(S.spaces.find(x => x.id === arg));
         await loadState();
         const sp = S.spaces.find(x => x.id === arg);
-        const after = JSON.stringify(sp?.chatMessages?.length) + (sp?.participants?.length || 0) + (sp?.status || '');
+        const after = sigOf(sp);
         if (before !== after) render({ keepScroll: true });
         pollSpaceAudio(arg);
+      } else if (key === 'chatlist') {
+        await pollTyping();
       } else if (key.startsWith('dm:')) {
+        await pollTyping([arg]);
         const n = S.conversations.find(c => c.id === arg)?.messages?.length || 0;
         await loadState();
         if ((S.conversations.find(c => c.id === arg)?.messages?.length || 0) !== n)
@@ -355,7 +366,7 @@ function syncPolling(head, arg) {
         }
       }
     } catch {}
-  }, key === 'feed' ? 30000 : 4000);
+  }, key === 'feed' ? 30000 : key === 'chatlist' ? 5000 : 4000);
 }
 
 // ---------- áudio do Space (chunks reais do Worker) ----------
@@ -684,6 +695,176 @@ async function openInviteModal() {
   });
 }
 
+// ---------- Space: folhas (video 185s itens 3,6,7,8) ----------
+const spaceUrl = (id) => 'https://scorpx.pages.dev/#/space/' + id;
+const spaceById = (id) => S.spaces.find(x => x.id === id);
+const spacePeople = (sp) => (sp.participants || [])
+  .filter(p => !p.anonymous || (p.userId || p.id) === S.me?.id)
+  .map(p => ({ p, u: userById(p.userId || p.id) ||
+    { id: p.userId || p.id, name: p.name || 'Scorp', username: p.username || 's', avatar: p.avatar },
+    role: (p.userId || p.id) === sp.hostId ? 'host' : (p.role || 'listener') }));
+async function syncSpace(sp, mutate) {
+  const next = JSON.parse(JSON.stringify(sp));
+  next.participants = next.participants || [];
+  mutate(next);
+  await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
+  await loadState();
+  return spaceById(sp.id);
+}
+function spacePreviewSheet(sp) {
+  if (!sp) return;
+  const live = spaceLive(sp);
+  const people = spacePeople(sp);
+  const speakers = people.filter(x => ['host', 'cohost', 'speaker'].includes(x.role));
+  const listeners = Math.max(0, (sp.participants || []).length +
+    (sp.anonymousCount || 0) - speakers.length);
+  const role = spaceRole(sp, S.me?.id);
+  openSheet(`<div class="space-preview">
+    <div class="space-preview-top">
+      <button class="icon-btn" data-action="space-share" data-space="${esc(sp.id)}" aria-label="Compartilhar">${icon('share', 20)}</button>
+      <span class="spacer"></span>
+      <button class="icon-btn" data-action="space-preview-menu" data-space="${esc(sp.id)}" aria-label="Mais opções">${icon('dots', 20)}</button>
+      <button class="icon-btn" data-action="close-overlay" aria-label="Fechar">${icon('x', 20)}</button>
+    </div>
+    <div class="space-live-small center">${live
+      ? `Ao vivo · <span class="num">${fmt((sp.participants || []).length + (sp.anonymousCount || 0))}</span> ouvindo`
+      : 'Space encerrado'}</div>
+    <h2 class="space-preview-title">${esc(sp.title || 'Space')}</h2>
+    <div class="space-preview-people">
+      ${speakers.slice(0, 6).map(({ u, role: r }) => `<div class="space-preview-person">
+        ${avatar(u, 'avatar-space')}
+        <div class="space-person-name">${esc(u.name)}</div>
+        <div class="muted small">${r === 'host' ? 'Host' : 'Orador'}</div></div>`).join('')}
+    </div>
+    ${listeners ? `<button type="button" class="space-more-pill" data-action="space-listeners" data-space="${esc(sp.id)}">
+      mais <span class="num">${fmt(listeners)}</span> ouvinte${listeners > 1 ? 's' : ''}</button>` : ''}
+    ${live ? (role
+      ? `<a class="btn btn-primary btn-block" href="#/space/${esc(sp.id)}">Voltar ao Space</a>`
+      : S.me
+        ? `<button class="btn btn-primary btn-block" data-action="space-join" data-space="${esc(sp.id)}">Comece a ouvir</button>
+           <button type="button" class="space-anon-link" data-action="space-join-anon" data-space="${esc(sp.id)}">Ouvir anonimamente</button>`
+        : `<a class="btn btn-primary btn-block" href="#/entrar">Entrar para ouvir</a>`)
+      : `<a class="btn btn-outline btn-block" href="#/space/${esc(sp.id)}">Ver Space encerrado</a>`}
+  </div>`);
+}
+function spaceShareSheet(sp) {
+  if (!sp) return;
+  const url = spaceUrl(sp.id);
+  const people = S.me ? S.users.filter(u => u.id !== S.me.id).slice(0, 8) : [];
+  openSheet(`
+    <button class="sheet-item" data-action="space-post-this" data-space="${esc(sp.id)}">${icon('compose', 20)} Postar isso</button>
+    ${people.length ? `<div class="share-search">${icon('search', 18)}<input id="share-search" placeholder="Enviar via Bate-papo" autocomplete="off"></div>
+    <div id="share-people">${people.map(u => `<button class="sheet-item" data-action="share-dm" data-user="${esc(u.id)}" data-url="${esc(url)}" data-name="${esc((u.name + ' ' + u.username).toLowerCase())}">${avatar(u)}<span>${esc(u.name)}<span class="sub">@${esc(u.username)}</span></span></button>`).join('')}</div>` : ''}
+    <button class="sheet-item" data-action="share-copy" data-url="${esc(url)}">${icon('link', 20)} Copiar link</button>
+    <button class="sheet-item" data-action="share-native" data-url="${esc(url)}" data-text="${esc(sp.title || 'Space na Scorp')}">${icon('share', 20)} Compartilhar via…</button>
+  `, { head: 'Compartilhar Space', centerHead: true });
+}
+function spaceWelcomeSheet() {
+  const avs = S.users.slice(0, 4);
+  openSheet(`<div class="space-welcome">
+    <div class="welcome-avs">${avs.map(u => avatar(u, 'avatar-space')).join('') ||
+      `<span class="avatar-fallback avatar-space">${icon('radio', 26)}</span>`}</div>
+    <h2>Bem-vindo ao Espaços</h2>
+    <p class="muted center">Onde acontecem conversas de áudio ao vivo</p>
+    <div class="welcome-item">${icon('globe', 22)}<div><b>Spaces públicos são abertos</b>
+      <span class="sub-line">Qualquer pessoa pode entrar e ouvir. Quem você bloqueou não entra nos seus Spaces.</span></div></div>
+    <div class="welcome-item">${icon('mic', 22)}<div><b>Até 10 oradores</b>
+      <span class="sub-line">Você pode adicionar até 10 oradores além de você, o anfitrião.</span></div></div>
+    <div class="welcome-item">${icon('shield', 22)}<div><b>Seu Espaço, suas regras</b>
+      <span class="sub-line">O anfitrião controla quem fala, quem volta a ouvinte e pode encerrar quando quiser.</span></div></div>
+    <p class="legal">O chat e os posts compartilhados ficam no Space enquanto ele existir. Áudio ao vivo não vira gravação pública automática.</p>
+    <button class="btn btn-primary btn-block" data-action="space-welcome-ok">Entendi</button>
+  </div>`);
+}
+async function reportThing(body, label) {
+  if (!requireAuth()) return;
+  closeOverlay();
+  await api('/api/sync', { method: 'POST', body: { reports: [{
+    id: 'r_' + Date.now().toString(36), reporterId: S.me.id,
+    reason: 'denuncia-pelo-app', createdAt: new Date().toISOString(), ...body }] } });
+  toast(label + ' denunciado. Obrigado.');
+}
+// ---------- digitando (item 12): efemero, so tela aberta ----------
+const typingOriginal = new Map();
+async function pollTyping(onlyIds = null) {
+  if (!S.me) return;
+  const slots = [...document.querySelectorAll('[data-typing-slot]')]
+    .filter(el => el.dataset.typingSlot &&
+      (!onlyIds || onlyIds.includes(el.dataset.typingSlot)));
+  if (!slots.length) return;
+  const ids = [...new Set(slots.map(el => el.dataset.typingSlot))].slice(0, 100);
+  try {
+    const { data } = await api('/api/typing?ids=' + ids.map(encodeURIComponent).join(','));
+    for (const el of slots) {
+      const id = el.dataset.typingSlot;
+      if (!typingOriginal.has(el)) typingOriginal.set(el, el.innerHTML);
+      const who = data.typing?.[id];
+      if (who?.length) {
+        el.innerHTML = `<span class="typing-text">${esc(who[0].name)} está digitando…</span>`;
+        el.hidden = false;
+      } else {
+        el.innerHTML = typingOriginal.get(el) || '';
+        if (el.classList.contains('typing-line')) el.hidden = true;
+      }
+    }
+  } catch {}
+}
+let typingSentAt = 0;
+function sendTyping(id) {
+  if (!id || !S.me || Date.now() - typingSentAt < 3000) return;
+  typingSentAt = Date.now();
+  api('/api/typing', { method: 'POST', body: { id } }).catch(() => {});
+}
+// ---------- mensagem de voz (item 13) ----------
+let voiceRec = null;
+async function toggleVoiceRecord(btn) {
+  if (voiceRec) { voiceRec.stop(); return; }
+  if (!requireAuth()) return;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch { toast('Sem acesso ao microfone neste aparelho.'); return; }
+  const recorder = new MediaRecorder(stream);
+  const chunks = []; const started = Date.now();
+  btn.classList.add('recording'); btn.innerHTML = icon('pauseFill', 20);
+  toast('Gravando… toque de novo para enviar.');
+  recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+  recorder.onstop = async () => {
+    voiceRec = null;
+    stream.getTracks().forEach(t => t.stop());
+    btn.classList.remove('recording'); btn.innerHTML = icon('mic', 20);
+    const durationSec = Math.max(1, Math.round((Date.now() - started) / 1000));
+    const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+    if (!blob.size) return;
+    const file = new File([blob], 'voz.webm', { type: blob.type });
+    try {
+      const url = await uploadFile(file);
+      const pathOnly = url.replace(/^https?:\/\/[^/]+/, '');
+      if (btn.dataset.room) {
+        await api(`/api/rooms/${encodeURIComponent(btn.dataset.room)}/messages`,
+          { method: 'POST', body: { kind: 'audio', text: '',
+            attachmentUrl: pathOnly, attachmentName: 'Mensagem de voz',
+            durationSec } });
+        await ensureRoom(btn.dataset.room, true);
+      } else if (btn.dataset.conv) {
+        const conv = S.conversations.find(c => c.id === btn.dataset.conv);
+        if (!conv) throw new Error('Conversa não encontrada.');
+        const msg = { id: 'm_' + Date.now().toString(36), senderId: S.me.id,
+          text: '', kind: 'audio',
+          attachment: { url, name: 'Mensagem de voz', durationSec },
+          createdAt: new Date().toISOString() };
+        await api('/api/sync', { method: 'POST', body: {
+          conversations: [{ ...conv, messages: [...(conv.messages || []), msg] }] } });
+        await loadState();
+      }
+      render({ keepScroll: true });
+      window.scrollTo(0, document.body.scrollHeight);
+      toast('Mensagem de voz enviada.');
+    } catch (e) { toast(e.message || 'Não deu para enviar o áudio.'); }
+  };
+  voiceRec = recorder;
+  recorder.start();
+}
+
 // ---------- ações globais (delegação única) ----------
 document.addEventListener('click', async (e) => {
   const stopEl = e.target.closest('[data-stop]');
@@ -963,12 +1144,13 @@ document.addEventListener('click', async (e) => {
           <button class="sheet-item" data-action="profile-about" data-user="${esc(u.id)}">${icon('info', 20)} Sobre esta conta</button>
           ${!mine && S.me ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar via Bate-papo</a>` : ''}
           <button class="sheet-item" data-action="profile-copy" data-user="${esc(u.username)}">${icon('link', 20)} Copiar link para o perfil</button>
-          <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar perfil</button>
+          <button class="sheet-item" data-action="profile-share" data-user="${esc(u.username)}">${icon('share', 20)} Compartilhar @${esc(u.username)} via…</button>
           ${!mine && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
           <a class="sheet-item" href="#/listas">${icon('eye', 20)} Visualizar Listas</a>` : ''}
           ${!mine && S.me ? `<button class="sheet-item" data-action="mute-replies" data-user="${esc(u.id)}">${icon('eyeOff', 20)} ${(() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]').includes(u.id); } catch { return false; } })() ? 'Ativar respostas' : 'Desativar respostas'} de @${esc(u.username)}</button>
           <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
-          <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
+          <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>
+          <button class="sheet-item danger" data-action="report-user" data-user="${esc(u.id)}">${icon('flag', 20)} Denunciar @${esc(u.username)}</button>` : ''}
         `, el);
         break; }
       case 'profile-about': {
@@ -1193,18 +1375,22 @@ document.addEventListener('click', async (e) => {
         toast('Mensagem fixada.');
         break; }
       case 'room-unpin': {
-        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/pin`, { method: 'DELETE' });
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/pin`,
+          { method: 'DELETE', body: el.dataset.msg ? { messageId: el.dataset.msg } : {} });
         await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
         break; }
-      case 'space-join': case 'space-leave': case 'space-hand':
+      case 'space-join': case 'space-join-anon': case 'space-leave': case 'space-hand':
       case 'space-promote': case 'space-demote': case 'space-end': {
         if (!requireAuth()) break;
         const sp = S.spaces.find(x => x.id === el.dataset.space);
         if (!sp) break;
         const next = JSON.parse(JSON.stringify(sp));
         next.participants = next.participants || [];
-        if (a === 'space-join' && !next.participants.some(p => (p.userId || p.id) === S.me.id))
-          next.participants.push({ userId: S.me.id, id: S.me.id, name: S.me.name, username: S.me.username, role: 'listener' });
+        if ((a === 'space-join' || a === 'space-join-anon') &&
+            !next.participants.some(p => (p.userId || p.id) === S.me.id))
+          next.participants.push({ userId: S.me.id, id: S.me.id, name: S.me.name,
+            username: S.me.username, role: 'listener',
+            anonymous: a === 'space-join-anon' });
         if (a === 'space-leave') { next.participants = next.participants.filter(p => (p.userId || p.id) !== S.me.id); stopSpaceAudio(); }
         if (a === 'space-hand') next.participants = next.participants.map(p =>
           (p.userId || p.id) === S.me.id ? { ...p, handRaised: !p.handRaised } : p);
@@ -1214,7 +1400,12 @@ document.addEventListener('click', async (e) => {
           (p.userId || p.id) === el.dataset.user ? { ...p, role: 'listener' } : p);
         if (a === 'space-end') { next.status = 'ended'; next.endedAt = new Date().toISOString(); stopSpaceAudio(); }
         await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
-        await loadState(); render({ keepScroll: true });
+        await loadState();
+        closeOverlay();
+        if ((a === 'space-join' || a === 'space-join-anon') &&
+            parseRoute().parts[0] !== 'space')
+          location.hash = '#/space/' + sp.id;
+        else render({ keepScroll: true });
         break; }
       case 'community-join': case 'community-leave': {
         if (!requireAuth()) break;
@@ -1242,6 +1433,412 @@ document.addEventListener('click', async (e) => {
         sessionStorage.setItem('scorp_ad_draft', JSON.stringify(draft));
         location.hash = '#/empresas/criar?passo=' + el.dataset.step;
         break; }
+      case 'seal-open': { const u = userById(el.dataset.user); if (u) sealSheet(u); break; }
+      case 'report-user': await reportThing({ reportedUserId: el.dataset.user }, 'Perfil'); break;
+      case 'replies-sort-detail': {
+        const cur = new URLSearchParams(location.hash.split('?')[1] || '');
+        const ordem = cur.get('ordem') === 'recentes' ? 'relevante' : 'recentes';
+        openSheet(`
+          <a class="sheet-item" href="#/post/${esc(el.dataset.post)}">${icon('zap', 20)} Relevante <span class="muted">Premium primeiro</span>${ordem === 'relevante' ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</a>
+          <a class="sheet-item" href="#/post/${esc(el.dataset.post)}?ordem=recentes">${icon('clock', 20)} Mais recentes${ordem === 'recentes' ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</a>
+        `, { head: 'Ordenar respostas' });
+        break; }
+      case 'msg-filter': {
+        const item = (aba, label) => `<a class="sheet-item" href="#/mensagens${aba === 'todas' ? '' : '?aba=' + aba}">${label}</a>`;
+        openSheet(item('todas', 'Tudo') + item('nao-lidas', 'Não lidas') +
+          item('grupos', 'Grupos') + item('canais', 'Canais') +
+          item('solicitacoes', 'Solicitações'), { head: 'Filtrar Bate-papo' });
+        break; }
+      case 'voice-play': {
+        const box = el.closest('.voice-msg');
+        const audio = box?.querySelector('audio');
+        if (!audio) break;
+        document.querySelectorAll('.voice-msg audio').forEach(a => {
+          if (a !== audio && !a.paused) a.pause(); });
+        if (audio.paused) {
+          audio.play().catch(() => toast('Não deu para tocar o áudio.'));
+          el.innerHTML = icon('pauseFill', 17);
+          box.classList.add('playing');
+          const dur = box.querySelector('[data-voice-dur]');
+          audio.onloadedmetadata = () => {
+            if (dur && !dur.textContent && audio.duration)
+              dur.textContent = Math.floor(audio.duration / 60) + ':' +
+                String(Math.floor(audio.duration % 60)).padStart(2, '0');
+          };
+          audio.onended = () => { el.innerHTML = icon('playFill', 17);
+            box.classList.remove('playing'); };
+        } else {
+          audio.pause(); el.innerHTML = icon('playFill', 17);
+          box.classList.remove('playing');
+        }
+        break; }
+      case 'voice-record': await toggleVoiceRecord(el); break;
+      case 'theme-pick': {
+        document.querySelectorAll('.theme-opt').forEach(b =>
+          b.classList.toggle('on', b === el));
+        const apply = document.querySelector('[data-action="theme-apply"]');
+        if (apply) apply.dataset.value = el.dataset.value || '';
+        const prev = document.getElementById('theme-preview');
+        if (prev) prev.setAttribute('style',
+          chatThemeStyle(el.dataset.value || ''));
+        break; }
+      case 'theme-apply': {
+        const color = document.getElementById('dm-bg-color')?.value || '';
+        let value = el.dataset.value || '';
+        const picked = document.querySelector('.theme-opt.on');
+        if (!picked && /^#[0-9a-fA-F]{6}$/.test(color)) value = 'color:' + color;
+        if (el.dataset.room) {
+          const theme = value.startsWith('preset:') ? value.slice(7) : null;
+          const { data } = await api(
+            `/api/rooms/${encodeURIComponent(el.dataset.room)}/settings`,
+            { method: 'PATCH', body: { theme } });
+          const d = S.roomCache[el.dataset.room];
+          if (d) d.room = data.room;
+          closeOverlay(); render({ keepScroll: true });
+          toast('Tema aplicado ao grupo.');
+        } else {
+          const ok = await setDmBackground(el.dataset.conv, value);
+          closeOverlay(); render({ keepScroll: true });
+          if (ok) toast('Tema aplicado.');
+        }
+        break; }
+      /* ---- Space ---- */
+      case 'space-preview': spacePreviewSheet(spaceById(el.dataset.space)); break;
+      case 'space-share': spaceShareSheet(spaceById(el.dataset.space)); break;
+      case 'space-post-this':
+        if (!requireAuth()) break;
+        closeOverlay();
+        location.hash = '#/postar?texto=' +
+          encodeURIComponent(spaceUrl(el.dataset.space));
+        break;
+      case 'space-preview-menu': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        openSheet(`<button class="sheet-item danger" data-action="space-report" data-space="${esc(sp.id)}">${icon('flag', 20)} Denunciar este Espaço</button>`);
+        break; }
+      case 'space-report':
+        await reportThing({ spaceId: el.dataset.space }, 'Espaço'); break;
+      case 'space-welcome-ok':
+        localStorage.setItem('scorp_clean_space_welcome', '1');
+        closeOverlay(); break;
+      case 'space-menu': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const captionsOn = localStorage.getItem('scorp_clean_space_captions') === '1';
+        openSheet(`
+          <button class="sheet-item" data-action="space-about" data-space="${esc(sp.id)}">${icon('info', 20)} Sobre os Espaços</button>
+          <button class="sheet-item" data-action="space-settings" data-space="${esc(sp.id)}">${icon('settings', 20)} Ajustar configurações</button>
+          <button class="sheet-item" data-action="space-rules" data-space="${esc(sp.id)}">${icon('list', 20)} Ver regras</button>
+          <button class="sheet-item" data-action="space-captions-toggle" data-space="${esc(sp.id)}">${icon('captions', 20)} ${captionsOn ? 'Ocultar legendas' : 'Mostrar legendas'}</button>
+          <button class="sheet-item danger" data-action="space-report" data-space="${esc(sp.id)}">${icon('flag', 20)} Denunciar este Espaço</button>`);
+        break; }
+      case 'space-about':
+        openSheet(`<div class="space-welcome"><h2>Sobre os Espaços</h2>
+          <p class="muted">Spaces são conversas de áudio ao vivo na Scorp. O anfitrião controla quem fala (até 10 oradores), quem volta a ouvinte e pode encerrar a qualquer momento. Quem você bloqueou não entra nos seus Spaces públicos.</p>
+          <button class="btn btn-primary btn-block" data-action="close-overlay">Entendi</button></div>`);
+        break;
+      case 'space-rules': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const isHost = sp.hostId === S.me?.id;
+        openSheet(`<div class="space-welcome"><h2>Regras do Space</h2>
+          ${sp.rules ? `<p>${esc(sp.rules)}</p>`
+            : '<p class="muted">O anfitrião não definiu regras para este Space.</p>'}
+          ${isHost ? `<form id="space-rules-form" data-space="${esc(sp.id)}">
+            <div class="field" style="padding:0"><label for="space-rules-input">Editar regras</label>
+            <textarea id="space-rules-input" maxlength="500">${esc(sp.rules || '')}</textarea></div>
+            <button class="btn btn-primary btn-block" type="submit">Salvar regras</button></form>` : ''}
+        </div>`);
+        break; }
+      case 'space-settings': {
+        const captionsOn = localStorage.getItem('scorp_clean_space_captions') === '1';
+        openSheet(`<div class="space-settings">
+          <h3 class="sheet-sub">Legendas</h3>
+          <p class="legal" style="padding-top:0">Quando quem fala tem legenda transcrita no Space, ela aparece acima da barra inferior. Sem transcrição, nada é inventado.</p>
+          <div class="sheet-item" role="presentation">${icon('captions', 20)}
+            <span class="grow">Exibir legendas</span>
+            <button type="button" class="toggle toggle-purple ${captionsOn ? 'on' : ''}"
+              data-action="space-captions-toggle" data-space="${esc(el.dataset.space)}" aria-label="Exibir legendas"></button></div>
+          <div class="page-pad"><button class="btn btn-primary btn-block" data-action="close-overlay">Concluído</button></div>
+        </div>`, { head: 'Ajustar configurações', centerHead: true });
+        break; }
+      case 'space-captions-toggle': {
+        const on = localStorage.getItem('scorp_clean_space_captions') !== '1';
+        localStorage.setItem('scorp_clean_space_captions', on ? '1' : '0');
+        el.classList.toggle('on', on);
+        toast(on ? 'Legendas ligadas.' : 'Legendas desligadas.');
+        if (!el.classList.contains('toggle')) closeOverlay();
+        render({ keepScroll: true });
+        break; }
+      case 'space-listeners': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const people = spacePeople(sp);
+        openSheet(people.map(({ u, role: r }) => userRow(u,
+          `<span class="muted small">${{ host: 'Host', cohost: 'Coanfitrião', speaker: 'Orador', listener: 'Ouvinte' }[r] || r}</span>`)).join('')
+          + (sp.anonymousCount
+            ? `<p class="legal">Mais <span class="num">${fmt(sp.anonymousCount)}</span> ouvinte(s) anônimo(s), sem nome na lista.</p>` : ''),
+          { head: 'Quem está no Space' });
+        break; }
+      case 'space-chat-open': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const role = spaceRole(sp, S.me?.id);
+        const canSpeak = ['host', 'cohost', 'speaker'].includes(role);
+        const chat = sp.chatMessages || [];
+        openSheet(`<div class="space-chat-sheet">
+          <div class="chat" id="space-chat">
+            ${chat.length ? chat.map(m => `<div class="bubble ${(m.userId || m.authorId) === S.me?.id ? 'me' : ''}">
+              <b>${esc(m.authorName || '')}</b><div>${esc(m.text || m.content || '')}</div></div>`).join('')
+              : '<p class="muted" style="padding:0 16px">Sem mensagens no chat ainda.</p>'}
+          </div>
+          ${canSpeak ? `<form class="reply-bar in-sheet" id="space-chat-form" data-space="${esc(sp.id)}">
+              <input id="space-chat-input" placeholder="Mensagem no chat" autocomplete="off" maxlength="500">
+              <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button></form>`
+            : '<p class="legal">Só o anfitrião e quem está falando postam no chat. Peça a palavra no microfone.</p>'}
+        </div>`, { head: 'Comentários do Space' });
+        break; }
+      case 'space-react': {
+        if (!requireAuth()) break;
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        await syncSpace(sp, (next) => {
+          next.reactions = next.reactions || [];
+          if (!next.reactions.some(x => x.userId === S.me.id))
+            next.reactions.push({ id: 'rx_' + Date.now().toString(36),
+              userId: S.me.id, emoji: '❤️', at: new Date().toISOString() });
+        });
+        render({ keepScroll: true });
+        break; }
+      case 'space-invite-open': {
+        if (!requireAuth()) break;
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const inSpace = new Set((sp.participants || []).map(p => p.userId || p.id));
+        const following = (S.followEdges[S.me.id] || []).map(userById)
+          .filter(u => u && !inSpace.has(u.id));
+        const others = S.users.filter(u => u.id !== S.me.id &&
+          !inSpace.has(u.id) && !following.includes(u));
+        const list = [...following, ...others].slice(0, 30);
+        openSheet(list.length ? list.map(u => `<div class="user-row">
+            ${avatar(u)}<div class="grow"><b>${nameHtml(u)}</b>
+            <div class="muted">@${esc(u.username)}</div></div>
+            <button class="btn btn-outline btn-sm" data-action="space-invite-send"
+              data-space="${esc(sp.id)}" data-user="${esc(u.id)}">Convidar</button></div>`).join('')
+          : '<p class="muted" style="padding:0 16px">Todo mundo já está aqui.</p>',
+          { head: 'Convidar para o Space' });
+        break; }
+      case 'space-invite-send': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        await api('/api/sync', { method: 'POST', body: { notifications: [{
+          id: 'n_' + Date.now().toString(36), recipientId: el.dataset.user,
+          actorId: S.me.id, type: 'space_invite', spaceId: sp.id,
+          text: `${S.me.name} te convidou para o Space "${sp.title || 'Space'}"`,
+          read: false, createdAt: new Date().toISOString() }] } });
+        el.textContent = 'Convidado'; el.disabled = true;
+        toast('Convite enviado.');
+        break; }
+      case 'space-share-post-open': {
+        if (!requireAuth()) break;
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const mine = S.posts.filter(p => p.authorId === S.me.id && !p.replyToId).slice(0, 10);
+        const recent = S.posts.filter(p => !p.replyToId && p.authorId !== S.me.id).slice(0, 10);
+        const row = (p) => { const u = userById(p.authorId);
+          return `<button class="sheet-item" data-action="space-share-post"
+            data-space="${esc(sp.id)}" data-post="${esc(p.id)}">
+            ${u ? avatar(u, 'avatar-32') : ''}
+            <span>${esc((p.content || 'Post com mídia').slice(0, 90))}
+            <span class="sub">@${esc(u?.username || '')}</span></span></button>`; };
+        openSheet((mine.length ? '<h3 class="sheet-sub">Seus posts</h3>' + mine.map(row).join('') : '')
+          + (recent.length ? '<h3 class="sheet-sub">Posts recentes</h3>' + recent.map(row).join('') : '')
+          || '<p class="muted" style="padding:0 16px">Sem posts para compartilhar ainda.</p>',
+          { head: 'Compartilhar post no Space' });
+        break; }
+      case 'space-share-post': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        await syncSpace(sp, (next) => {
+          next.sharedPosts = next.sharedPosts || [];
+          if (!next.sharedPosts.some(x => x.postId === el.dataset.post))
+            next.sharedPosts.push({ id: 'sh_' + Date.now().toString(36),
+              userId: S.me.id, postId: el.dataset.post,
+              at: new Date().toISOString() });
+        });
+        closeOverlay(); render({ keepScroll: true });
+        toast('Post compartilhado no Space.');
+        break; }
+      /* ---- Grupo ---- */
+      case 'room-pinned-list': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        const pins = d.room.pinnedMessages?.length ? d.room.pinnedMessages
+          : d.room.pinnedMessage ? [d.room.pinnedMessage] : [];
+        const canMod = ['owner', 'admin', 'moderator'].includes(d.room.role);
+        openSheet(pins.map((pin, i) => `<div class="pinned-item">
+            <b>Mensagem fixada nº ${i + 1}</b>
+            <div class="muted">${esc(pin.authorName || '')}</div>
+            <div>${esc(pin.text || '')}</div>
+            ${canMod ? `<button class="btn btn-outline btn-sm" data-action="room-unpin"
+              data-room="${esc(d.room.id)}" data-msg="${esc(pin.id)}">Desfixar</button>` : ''}
+          </div>`).join('') || '<p class="muted" style="padding:0 16px">Nenhuma mensagem fixada.</p>',
+          { head: `${pins.length} mensagens fixadas` });
+        break; }
+      case 'room-archive': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        const tab = el.dataset.tab || 'midia';
+        const msgs = d.messages || [];
+        const tabs = [['midia', 'Mídia'], ['links', 'Links'], ['docs', 'Documentos']]
+          .map(([id, label]) => `<button type="button" class="tab ${tab === id ? 'active' : ''}"
+            data-action="room-archive" data-room="${esc(d.room.id)}" data-tab="${id}">${label}</button>`).join('');
+        let bodyHtml = '';
+        if (tab === 'midia') {
+          const items = msgs.filter(m => m.imageUrl || ['image', 'video'].includes(m.kind));
+          bodyHtml = items.length ? `<div class="media-grid">${items.map(m =>
+            m.kind === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(m.imageUrl || m.attachment?.url || '')
+              ? `<span class="media-thumb"><video src="${esc(mediaUrl(m.imageUrl || m.attachment?.url))}" muted playsinline preload="none"></video></span>`
+              : `<img src="${esc(mediaUrl(m.imageUrl || m.attachment?.url))}" alt="" loading="lazy">`).join('')}</div>`
+            : '<p class="muted" style="padding:0 16px">Sem mídia nesta conversa ainda.</p>';
+        } else if (tab === 'links') {
+          const items = msgs.flatMap(m => (String(m.text || '').match(/https?:\/\/[^\s]+/g) || [])
+            .map(url => ({ url, m })));
+          bodyHtml = items.length ? items.map(({ url, m }) =>
+            `<a class="sheet-item" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${icon('link', 20)}
+              <span>${esc(url)}<span class="sub">${esc(m.authorName || '')}</span></span></a>`).join('')
+            : '<p class="muted" style="padding:0 16px">Sem links nesta conversa ainda.</p>';
+        } else {
+          const items = msgs.filter(m => m.kind === 'file' && m.attachment);
+          bodyHtml = items.length ? items.map(m =>
+            `<a class="sheet-item" href="${esc(mediaUrl(m.attachment.url))}" target="_blank" rel="noopener">${icon('doc', 20)}
+              <span>${esc(m.attachment.name || 'arquivo')}<span class="sub">${esc(m.authorName || '')}</span></span></a>`).join('')
+            : '<p class="muted" style="padding:0 16px">Sem documentos nesta conversa ainda.</p>';
+        }
+        openSheet(`<nav class="tabs">${tabs}</nav>${bodyHtml}`, { head: 'Arquivo' });
+        break; }
+      case 'room-search-open': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        openSheet(`<div class="share-search">${icon('search', 18)}
+            <input id="room-msg-search" placeholder="Buscar mensagens" autocomplete="off"></div>
+          <div id="room-msg-results"></div>`, { head: 'Buscar na conversa' });
+        const input = document.getElementById('room-msg-search');
+        const results = document.getElementById('room-msg-results');
+        input?.addEventListener('input', () => {
+          const q = input.value.trim().toLowerCase();
+          if (!q) { results.innerHTML = ''; return; }
+          const hits = (d.messages || []).filter(m =>
+            String(m.text || '').toLowerCase().includes(q)).slice(-30);
+          results.innerHTML = hits.length ? hits.map(m =>
+            `<div class="pinned-item"><b>${esc(m.authorNickname || m.authorName || '')}</b>
+             <div>${esc(m.text || '')}</div>
+             <div class="muted small num">${timeAgo(m.at)}</div></div>`).join('')
+            : '<p class="muted" style="padding:0 16px">Nada encontrado.</p>';
+        });
+        input?.focus();
+        break; }
+      case 'room-more': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        openSheet(`
+          <button class="sheet-item" data-action="room-archive" data-room="${esc(d.room.id)}" data-tab="midia">${icon('archive', 20)} Arquivo</button>
+          <button class="sheet-item" data-action="room-search-open" data-room="${esc(d.room.id)}">${icon('search', 20)} Buscar mensagens</button>
+          <button class="sheet-item" data-action="room-theme-open" data-room="${esc(d.room.id)}">${icon('palette', 20)} Tema</button>
+          ${d.room.joined && d.room.ownerId !== S.me?.id
+            ? `<button class="sheet-item danger" data-action="room-leave" data-room="${esc(d.room.id)}">${icon('logout', 20)} Sair</button>` : ''}`);
+        break; }
+      case 'room-add-member-open': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        const memberIds = new Set((d.members || []).map(m => m.id));
+        const candidates = S.users.filter(u => u.id !== S.me?.id && !memberIds.has(u.id));
+        openSheet(candidates.length ? candidates.slice(0, 40).map(u =>
+          `<div class="user-row">${avatar(u)}
+            <div class="grow"><b>${nameHtml(u)}</b><div class="muted">@${esc(u.username)}</div></div>
+            <button class="btn btn-outline btn-sm" data-action="room-add-member"
+              data-room="${esc(d.room.id)}" data-user="${esc(u.id)}">Adicionar</button></div>`).join('')
+          : '<p class="muted" style="padding:0 16px">Todo mundo já é membro.</p>',
+          { head: 'Adicionar membro' });
+        break; }
+      case 'room-add-member': {
+        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/members`,
+          { method: 'POST', body: { userId: el.dataset.user } });
+        el.textContent = 'Adicionado'; el.disabled = true;
+        await ensureRoom(el.dataset.room, true);
+        toast('Membro adicionado.');
+        break; }
+      case 'room-members-all': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        openSheet((d.members || []).map(m => `<div class="user-row">
+          ${avatar({ name: m.name, username: m.handle, avatar: m.avatarUrl })}
+          <div class="grow"><b>${esc(m.nickname || m.name || '')}</b>
+          <div class="muted">@${esc(m.handle || '')}</div></div>
+          ${['owner', 'admin'].includes(m.role) ? '<span class="role-tag">Admin</span>' : ''}
+        </div>`).join(''), { head: 'Membros' });
+        break; }
+      case 'room-member-menu': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        const canNick = ['owner', 'admin', 'moderator'].includes(d.room.role) &&
+          el.dataset.role !== 'owner';
+        openSheet(`
+          ${el.dataset.handle ? `<a class="sheet-item" href="#/mensagens/nova/${esc(el.dataset.handle)}">${icon('mail', 20)} Enviar mensagem a este usuário</a>` : ''}
+          ${canNick ? `<button class="sheet-item" data-action="room-nickname-open"
+            data-room="${esc(el.dataset.room)}" data-user="${esc(el.dataset.user)}"
+            data-name="${esc(el.dataset.name)}" data-nickname="${esc(el.dataset.nickname || '')}">${icon('compose', 20)} Escolher apelido</button>` : ''}
+          ${d.room.ownerId === S.me?.id && el.dataset.user !== S.me.id
+            ? `<button class="sheet-item" data-action="room-role" data-room="${esc(el.dataset.room)}"
+                data-user="${esc(el.dataset.user)}" data-role="${esc(el.dataset.role)}">${icon('shield', 20)} Mudar cargo (atual: ${esc(el.dataset.role)})</button>` : ''}
+        `, { head: el.dataset.name || 'Membro' });
+        break; }
+      case 'room-nickname-open': {
+        openSheet(`<form id="room-nickname-form" data-room="${esc(el.dataset.room)}" data-user="${esc(el.dataset.user)}">
+          <div class="field"><label for="room-nickname-input">Apelido de ${esc(el.dataset.name)} neste grupo</label>
+          <input id="room-nickname-input" maxlength="32" value="${esc(el.dataset.nickname || '')}" placeholder="Sem apelido"></div>
+          <div class="page-pad" style="padding-top:0">
+            <button class="btn btn-primary btn-block" type="submit">Salvar apelido</button></div>
+          <p class="legal">Vazio remove o apelido. Vale só neste grupo.</p></form>`,
+          { head: 'Escolher apelido' });
+        break; }
+      case 'room-mute-toggle': {
+        const on = !el.classList.contains('on');
+        const { data } = await api(
+          `/api/rooms/${encodeURIComponent(el.dataset.room)}/settings`,
+          { method: 'PATCH', body: { muted: on } });
+        const d = S.roomCache[el.dataset.room];
+        if (d) d.room = data.room;
+        el.classList.toggle('on', on);
+        toast(on ? 'Notificações silenciadas.' : 'Notificações ativadas.');
+        break; }
+      case 'room-disappearing': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        const canAdmin = ['owner', 'admin'].includes(d.room.role);
+        const opt = (sec, label) => `<button class="sheet-item" data-action="room-disappearing-set"
+          data-room="${esc(d.room.id)}" data-sec="${sec}" ${canAdmin ? '' : 'disabled'}>
+          ${icon('clock', 20)} ${label}
+          ${(d.room.disappearingSec || 0) === sec ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</button>`;
+        openSheet((canAdmin ? '' : '<p class="legal">Só o dono e admins mudam isso.</p>')
+          + opt(0, 'Desativado') + opt(3600, '1 hora') + opt(86400, '1 dia')
+          + opt(604800, '7 dias')
+          + '<p class="legal">Vale para mensagens novas: elas somem do servidor depois do prazo.</p>',
+          { head: 'Mensagens que desaparecem' });
+        break; }
+      case 'room-disappearing-set': {
+        const { data } = await api(
+          `/api/rooms/${encodeURIComponent(el.dataset.room)}/settings`,
+          { method: 'PATCH', body: { disappearingSec: Number(el.dataset.sec) } });
+        const d = S.roomCache[el.dataset.room];
+        if (d) d.room = data.room;
+        closeOverlay(); toast('Prazo atualizado.');
+        break; }
+      case 'room-theme-open': {
+        const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
+        dmBgSheet('', { roomId: d.room.id,
+          current: d.room.theme ? 'preset:' + d.room.theme : '',
+          canEdit: ['owner', 'admin'].includes(d.room.role),
+          adminOnly: true });
+        break; }
+      case 'room-invite-toggle': {
+        const roomId = el.dataset.room;
+        const d = S.roomCache[roomId];
+        if (el.classList.contains('on')) {
+          await api(`/api/rooms/${encodeURIComponent(roomId)}/invite`,
+            { method: 'DELETE' });
+          if (d?.room) { d.room.inviteEnabled = false; d.room.inviteCode = null; }
+          el.classList.remove('on'); toast('Link de convite desativado.');
+        } else {
+          const { data } = await api(
+            `/api/rooms/${encodeURIComponent(roomId)}/invite`,
+            { method: 'POST', body: {} });
+          if (d?.room) { d.room.inviteEnabled = true; d.room.inviteCode = data.inviteCode; }
+          el.classList.add('on'); toast('Link de convite ativado.');
+        }
+        break; }
       case 'logout':
         confirmModal({
           title: 'Sair da Scorp?', body: 'Você pode entrar de novo quando quiser.',
@@ -1256,7 +1853,53 @@ document.addEventListener('click', async (e) => {
     }
   } catch (err) { toast(err.message || 'Algo deu errado.'); }
 });
+document.addEventListener('submit', async (e) => {
+  // Formularios dentro de folha (overlay nasce depois do render).
+  if (e.target.id === 'space-chat-form') {
+    e.preventDefault();
+    const input = document.getElementById('space-chat-input');
+    const text = input?.value.trim(); if (!text) return;
+    try {
+      await api(`/api/spaces/${encodeURIComponent(e.target.dataset.space)}/chat`,
+        { method: 'POST', body: { text } });
+      await loadState();
+      const sp = spaceById(e.target.dataset.space);
+      closeOverlay(); render({ keepScroll: true });
+      if (sp) document.querySelector('[data-action="space-chat-open"]')?.click();
+    } catch (err) { toast(err.message); }
+  }
+  if (e.target.id === 'space-rules-form') {
+    e.preventDefault();
+    const sp = spaceById(e.target.dataset.space); if (!sp) return;
+    try {
+      await syncSpace(sp, (next) => {
+        next.rules = document.getElementById('space-rules-input')?.value.trim() || '';
+      });
+      closeOverlay(); toast('Regras salvas.');
+    } catch (err) { toast(err.message); }
+  }
+  if (e.target.id === 'room-nickname-form') {
+    e.preventDefault();
+    const nickname = document.getElementById('room-nickname-input')?.value.trim() || null;
+    try {
+      await api(`/api/rooms/${encodeURIComponent(e.target.dataset.room)}/members/${encodeURIComponent(e.target.dataset.user)}/nickname`,
+        { method: 'PATCH', body: { nickname } });
+      await ensureRoom(e.target.dataset.room, true);
+      closeOverlay(); render({ keepScroll: true });
+      toast(nickname ? 'Apelido salvo.' : 'Apelido removido.');
+    } catch (err) { toast(err.message); }
+  }
+});
 document.addEventListener('input',(e)=>{
+  if (e.target.id === 'chat-list-search') {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('#chat-list .conv-row[data-name]').forEach(row =>
+      row.style.display = !q || row.dataset.name.includes(q) ? '' : 'none');
+  }
+  if (e.target.id === 'chat-input')
+    sendTyping(e.target.closest('form')?.dataset.conv);
+  if (e.target.id === 'room-input')
+    sendTyping(e.target.closest('form')?.dataset.room);
   if(e.target.id==='sheet-reply-input'){const box=document.getElementById('sheet-reply-preview');
     if(box){const html=videoLinkPreviewHtml(e.target.value);
       if(box.innerHTML!==html)box.innerHTML=html;}}
@@ -1792,8 +2435,10 @@ function bindForms() {
       id: 'space_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
       title, hostId: S.me.id, status: 'live', visibility: visOf('space-vis'),
       isPrivate: visOf('space-vis') === 'private', isRecorded: true,
+      rules: document.getElementById('space-rules')?.value.trim() || '',
       participants: [{ userId: S.me.id, id: S.me.id, name: S.me.name, username: S.me.username, role: 'host' }],
-      chatMessages: [], createdAt: new Date().toISOString(),
+      chatMessages: [], reactions: [], sharedPosts: [],
+      createdAt: new Date().toISOString(),
     };
     try {
       await api('/api/sync', { method: 'POST', body: { spaces: [sp] } });
@@ -1801,8 +2446,11 @@ function bindForms() {
       location.hash = '#/space/' + sp.id;
     } catch (e2) { err('space-error', e2.message); }
   });
-  document.getElementById('space-mic')?.addEventListener('click', (e) =>
-    toggleSpaceMic(e.currentTarget.dataset.space, e.currentTarget));
+  document.getElementById('space-mic')?.addEventListener('click', (e) => {
+    const sp = S.spaces.find(x => x.id === e.currentTarget.dataset.space);
+    if (['host', 'cohost', 'speaker'].includes(spaceRole(sp, S.me?.id)))
+      toggleSpaceMic(e.currentTarget.dataset.space, e.currentTarget);
+  });
   on('space-chat-form', 'submit', async (e) => {
     e.preventDefault();
     const input = document.getElementById('space-chat-input');

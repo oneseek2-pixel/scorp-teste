@@ -2,7 +2,7 @@
 import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js';
 import { videoPlayerHtml } from './player.js';
 import { mediaUrl, api } from './api.js';
-import { S, userById, postById, loadState, lists } from './store.js';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -120,8 +120,60 @@ export const stripScorpVideoLinks = (text) => String(text || '')
   .replace(/\n{3,}/g, '\n\n').trim();
 // Texto exibido: com vídeo original anexado, a URL da Scorp some do
 // texto (o chip abaixo diz de onde veio); sem anexo, texto como veio.
-export const postDisplayText = (post) => post?.originalPostId
-  ? stripScorpVideoLinks(post.content) : String(post?.content || '');
+const SCORP_SPACE_LINK = /(?:https?:\/\/)?(?:www\.)?(?:scorpx|scorp-teste)\.pages\.dev(?:\/[^\s#]*)?#\/space\/([A-Za-z0-9_-]+)|(?<![\w.\-/])#\/space\/([A-Za-z0-9_-]+)/gi;
+export function scorpSpaceLinkId(text) {
+  SCORP_SPACE_LINK.lastIndex = 0;
+  const m = SCORP_SPACE_LINK.exec(String(text || ''));
+  return m ? (m[1] || m[2]) : '';
+}
+export const stripScorpSpaceLinks = (text) => String(text || '')
+  .replace(SCORP_SPACE_LINK, '').replace(/[ \t]+\n/g, '\n')
+  .replace(/\n{3,}/g, '\n\n').trim();
+export const postDisplayText = (post) => {
+  let t = String(post?.content || '');
+  if (post?.originalPostId) t = stripScorpVideoLinks(t);
+  if (post?.spaceId) t = stripScorpSpaceLinks(t);
+  return t;
+};
+// Card do Space em post/feed/detalhe (video 185s item 9): tocar abre
+// a folha de previa. Numeros reais do estado; sem Space, sem card.
+export function spaceCardHtml(post) {
+  const sid = post?.spaceId || scorpSpaceLinkId(post?.content);
+  if (!sid) return '';
+  const sp = (S.spaces || []).find(x => x.id === sid);
+  if (!sp) return '';
+  const host = userById(sp.hostId);
+  const live = spaceLive(sp);
+  const parts = sp.participants || [];
+  const others = Math.max(0, parts.length - 1) + (sp.anonymousCount || 0);
+  return `<button type="button" class="space-post-card" data-action="space-preview" data-space="${esc(sp.id)}">
+    <span class="space-post-live">${icon('radio', 15)} ${live
+      ? `Ao vivo · <span class="num">${fmt(parts.length + (sp.anonymousCount || 0))}</span> ouvindo`
+      : spaceEnded(sp) ? 'Space encerrado' : 'Space agendado'}</span>
+    <span class="space-post-title">${esc(sp.title || 'Space')}</span>
+    <span class="space-post-foot">
+      ${host ? `${avatar(host, 'avatar-20')}<span class="space-post-host"><b>${esc(host.name)}</b> <span class="muted">Host</span></span>` : ''}
+      ${others ? `<span class="muted">e <span class="num">${fmt(others)}</span> outro${others > 1 ? 's' : ''}</span>` : ''}
+      <span class="space-post-cta">${live ? 'Ouça ao vivo' : 'Ver Space'}</span>
+    </span></button>`;
+}
+// Folha ao tocar no selo (item 4): tipo real + data real se houver.
+export function sealSheet(u) {
+  const kind = sealKind(u);
+  if (!kind) return;
+  const label = { gold: 'Empresa verificada', white: 'Político verificado',
+    purple: 'Premium verificado' }[kind];
+  const desc = { gold: 'Esta conta é uma empresa verificada na Scorp.',
+    white: 'Esta conta é de um político verificado na Scorp.',
+    purple: 'Esta conta é verificada com o Premium da Scorp.' }[kind];
+  openSheet(`<div class="seal-sheet">
+    <h2>Conta verificada</h2>
+    <p>${seal(kind, 20, label)} ${desc}</p>
+    ${u.verifiedSince ? `<p class="muted">Verificado desde ${esc(u.verifiedSince)}.</p>` : ''}
+    ${kind === 'purple' && S.me?.premiumTier !== 'premium'
+      ? '<a class="btn btn-primary btn-block" href="#/premium">Fazer upgrade para ganhar verificação</a>' : ''}
+  </div>`);
+}
 // Chip do vídeo original: avatar + @autor + números do original,
 // clicável p/ o original nos Curtos. Números só se o original estiver
 // no estado (nada inventado); autor pelo originalAuthorId do servidor.
@@ -453,6 +505,7 @@ export function postHtml(post, { repostedBy = null } = {}) {
       ${postDisplayText(post) ? clampText(postDisplayText(post)) : ''}
       ${articleHtml(post)}
       ${mediaHtml(post)}
+      ${spaceCardHtml(post)}
       ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       ${actionsHtml(post)}
@@ -460,7 +513,7 @@ export function postHtml(post, { repostedBy = null } = {}) {
   </article>`;
 }
 export function articleHtml(post){
-  if (post.originalPostId) return '';
+  if (post.originalPostId || post.spaceId || scorpSpaceLinkId(post.content)) return '';
   const c=stripScorpVideoLinks(post.content);
   if (!c) return '';
   const url=(c.match(/https?:\/\/[^\s]+/)||[])[0];
@@ -648,6 +701,7 @@ export function repliesSheet(post, sort = 'relevante') {
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
       </div>
       ${postDisplayText(post) ? `<div class="post-body" style="margin-top:10px">${richText(postDisplayText(post))}</div>` : ''}
+      ${spaceCardHtml(post)}
       ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
@@ -731,7 +785,16 @@ export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
 // 'image:<url do upload>'. Persiste em userPreferences.dmBackgrounds
 // via /api/sync (objeto completo: merge raso no servidor) + cópia em
 // localStorage como fallback neste aparelho.
-export const DM_BG_PRESETS = [
+export const CHAT_THEMES = [
+  ['padrao', 'Padrão', ''],
+  ['forest', 'Forest', 'linear-gradient(160deg,#07130c,#14532d 55%,#052e16)'],
+  ['heatshield', 'Heatshield', 'linear-gradient(160deg,#1a0505,#7f1d1d 55%,#f97316)'],
+  ['sky', 'Sky', 'linear-gradient(160deg,#082f49,#0369a1 55%,#7dd3fc)'],
+  ['mars', 'Mars', 'linear-gradient(160deg,#1c0a00,#9a3412 55%,#431407)'],
+  ['scorp', 'Scorp', 'linear-gradient(160deg,#000,#3b0764 60%,#9333ea)'],
+  ['rings', 'Rings', 'repeating-radial-gradient(circle at 80% 10%,#262626 0 26px,#000 26px 52px)'],
+  ['grid', 'Grid', 'linear-gradient(#262626 1px,transparent 1px),linear-gradient(90deg,#262626 1px,transparent 1px),#000'],
+  ['radar', 'Radar', 'repeating-radial-gradient(circle at 50% 120%,#052e16 0 30px,#000 30px 60px)'],
   ['preto', 'Preto', '#000'],
   ['branco', 'Branco', '#fff'],
   ['cinza-escuro', 'Cinza escuro', '#2a2a2a'],
@@ -741,6 +804,25 @@ export const DM_BG_PRESETS = [
   ['degrade-grafite', 'Degradê grafite', 'linear-gradient(160deg,#171717,#5c5c5c)'],
   ['degrade-nevoa', 'Degradê névoa', 'linear-gradient(160deg,#f6f6f6,#9a9a9a)'],
 ];
+export const DM_BG_PRESETS = CHAT_THEMES.filter(t => t[2]);
+export const chatThemeName = (value) => {
+  if (!value) return 'Padrão';
+  if (value.startsWith('preset:'))
+    return CHAT_THEMES.find(t => t[0] === value.slice(7))?.[1] || 'Personalizado';
+  if (value.startsWith('color:')) return 'Cor personalizada';
+  if (value.startsWith('image:')) return 'Foto';
+  return CHAT_THEMES.find(t => t[0] === value)?.[1] || 'Padrão';
+};
+export function chatThemeStyle(value) {
+  if (!value) return '';
+  const id = value.startsWith('preset:') ? value.slice(7) : value;
+  const t = CHAT_THEMES.find(x => x[0] === id);
+  if (t) return t[2] ? `background:${t[2]}${id === 'grid' ? ';background-size:34px 34px' : ''}` : '';
+  if (/^color:#[0-9a-fA-F]{6}$/.test(value)) return `background:${value.slice(6)}`;
+  if (/^image:https?:\/\/[^\s"'()]+$/.test(value))
+    return `background-image:url("${value.slice(6)}");background-size:cover;background-position:center`;
+  return '';
+}
 const dmBgLocal = () => {
   try { const v = JSON.parse(localStorage.getItem('scorp_clean_dm_backgrounds') || '{}');
     return v && typeof v === 'object' ? v : {}; } catch { return {}; }
@@ -752,15 +834,7 @@ export function dmBackgroundFor(convId) {
 }
 // CSS inline validado (nada de valor livre vindo do servidor/local).
 export function dmBackgroundStyle(convId) {
-  const v = dmBackgroundFor(convId);
-  if (v.startsWith('preset:')) {
-    const p = DM_BG_PRESETS.find(([id]) => id === v.slice(7));
-    return p ? `background:${p[2]}` : '';
-  }
-  if (/^color:#[0-9a-fA-F]{6}$/.test(v)) return `background:${v.slice(6)}`;
-  if (/^image:https?:\/\/[^\s"'()]+$/.test(v))
-    return `background-image:url("${v.slice(6)}");background-size:cover;background-position:center`;
-  return '';
+  return chatThemeStyle(dmBackgroundFor(convId));
 }
 export async function setDmBackground(convId, value) {
   const dmBackgrounds = { ...(S.userPreferences?.dmBackgrounds || dmBgLocal()) };
@@ -775,26 +849,61 @@ export async function setDmBackground(convId, value) {
     return false;
   }
 }
-export function dmBgSheet(convId) {
-  const cur = dmBackgroundFor(convId);
-  const swatch = (value, label, bg) =>
-    `<button class="dm-bg-opt${cur === value ? ' on' : ''}" data-action="dm-bg-set"
-       data-conv="${esc(convId)}" data-value="${esc(value)}" aria-label="${esc(label)}">
-       <span class="dm-bg-swatch" style="background:${bg}"></span><span>${esc(label)}</span>
-       ${cur === value ? icon('check', 16) : ''}</button>`;
+// Pagina Tema (item 15): previa com baloes, grade de temas proprios
+// (gradientes CSS, sem foto de terceiro), check no selecionado e
+// Aplicar. DM guarda na conta (dmBackgrounds); grupo guarda no
+// servidor (room.theme, so dono/admin — aviso honesto quando nao pode).
+export function dmBgSheet(convId, { roomId = '', current = null,
+    canEdit = true, adminOnly = false } = {}) {
+  const cur = current !== null ? current : dmBackgroundFor(convId);
+  const curId = !cur ? 'padrao'
+    : cur.startsWith('preset:') ? cur.slice(7) : cur;
+  const previewStyle = chatThemeStyle(cur);
+  const opt = ([id, label, bg]) => {
+    const value = id === 'padrao' ? '' : 'preset:' + id;
+    const on = curId === id || cur === value;
+    return `<button type="button" class="theme-opt${on ? ' on' : ''}"
+      data-action="theme-pick" data-value="${esc(value)}"
+      data-bg="${esc(bg)}" aria-label="Tema ${esc(label)}">
+      <span class="theme-swatch" style="background:${bg || 'var(--bg)'}"></span>
+      <span>${esc(label)}</span>${on ? icon('check', 16) : ''}</button>`;
+  };
   openSheet(`
-    <div class="dm-bg-grid">
-      ${DM_BG_PRESETS.map(([id, label, bg]) => swatch('preset:' + id, label, bg)).join('')}
+    ${adminOnly && !canEdit
+      ? '<p class="legal" style="padding-top:10px">Somente administradores podem alterar o tema do chat.</p>' : ''}
+    <div class="theme-preview" id="theme-preview"${previewStyle ? ` style="${esc(previewStyle)}"` : ''}>
+      <div class="bubble">Oi! Olha esse tema novo.</div>
+      <div class="bubble me">Ficou bom demais.</div>
     </div>
+    <div class="theme-grid">${CHAT_THEMES.map(opt).join('')}</div>
     <div class="dm-bg-row">
       <label class="dm-bg-color">Cor personalizada
         <input type="color" id="dm-bg-color" value="${/^color:#[0-9a-fA-F]{6}$/.test(cur) ? cur.slice(6) : '#808080'}"></label>
-      <button class="btn btn-primary btn-sm" data-action="dm-bg-color-apply" data-conv="${esc(convId)}">Aplicar cor</button>
+      ${roomId ? '' : `<label class="btn btn-outline btn-sm" style="cursor:pointer">Foto
+        <input type="file" id="dm-bg-file" accept="image/*" hidden></label>`}
     </div>
-    <label class="sheet-item" style="cursor:pointer">${icon('image', 20)} Foto do aparelho
-      <input type="file" id="dm-bg-file" accept="image/*" hidden></label>
-    <button class="sheet-item" data-action="dm-bg-set" data-conv="${esc(convId)}" data-value="">${icon('x', 20)} Voltar ao padrão</button>
-    <p class="legal">O fundo vale só nesta conversa e fica na sua conta.</p>
-  `, { head: 'Fundo da conversa' });
+    <div class="page-pad">
+      <button class="btn btn-primary btn-block" data-action="theme-apply"
+        data-conv="${esc(convId)}" data-room="${esc(roomId)}"
+        data-value="${esc(cur)}" ${canEdit ? '' : 'disabled'}>Aplicar</button>
+    </div>
+    <p class="legal">${roomId
+      ? 'O tema vale para todo o grupo e fica salvo no servidor.'
+      : 'O tema vale só nesta conversa e fica na sua conta.'}</p>
+  `, { head: 'Tema', centerHead: true });
+}
+// Mensagem de voz: play proprio + barras + duracao real (quando o
+// servidor manda durationSec; senao o audio preenche ao carregar).
+export function voiceHtml(url, durationSec = null) {
+  const bars = Array.from({ length: 28 }, (_, i) =>
+    `<span style="height:${6 + ((i * 37) % 18)}px"></span>`).join('');
+  const dur = durationSec
+    ? Math.floor(durationSec / 60) + ':' + String(Math.round(durationSec % 60)).padStart(2, '0')
+    : '';
+  return `<div class="voice-msg">
+    <button type="button" class="voice-play" data-action="voice-play" aria-label="Ouvir mensagem de voz">${icon('playFill', 17)}</button>
+    <span class="voice-bars" aria-hidden="true">${bars}</span>
+    <span class="voice-dur num" data-voice-dur>${dur}</span>
+    <audio src="${esc(url)}" preload="metadata" hidden></audio></div>`;
 }
 export { loadState };

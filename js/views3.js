@@ -2,8 +2,8 @@
 // Tudo contra endpoints reais do Worker; nada simulado.
 import { icon, seal, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
-import { S, userById, spaceLive, spaceEnded, spaceRole } from './store.js';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText } from './ui.js';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { videoPlayerHtml, audioPlayerHtml } from './player.js';
 
@@ -18,10 +18,12 @@ export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa
   : r.verified ? seal('purple', 18, 'Premium verificado') : '';
 
 export function roomRow(r) {
-  return `<a class="conv-row" href="#/sala/${esc(r.id)}">${roomAvatar(r)}
+  const when = timeAgo(r.lastMessage?.at || r.updatedAt);
+  return `<a class="conv-row" data-name="${esc((r.name + ' ' + (r.handle || '')).toLowerCase())}"
+      href="#/sala/${esc(r.id)}">${roomAvatar(r)}
     <div class="grow"><b>${esc(r.name)}${roomSeal(r)}</b>
-    <span class="muted"> · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} · ${fmt(r.memberCount)} membros</span>
-    <div class="last">${esc(r.lastMessage?.text || r.description || (r.handle ? '@' + r.handle : ''))}</div></div>
+    <span class="muted"> · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} · <span class="num">${fmt(r.memberCount)}</span> membros${when ? ` · <span class="num">${when === 'agora' ? 'Agora' : when}</span>` : ''}</span>
+    <div class="last" data-typing-slot="${esc(r.id)}">${esc(r.lastMessage?.text || r.description || (r.handle ? '@' + r.handle : ''))}</div></div>
     ${r.joined ? '' : '<span class="muted small">Ver</span>'}</a>`;
 }
 
@@ -65,7 +67,7 @@ function roomMsgHtml(m, room) {
   if (m.attachment) inner += m.kind === 'video'
     ? videoPlayerHtml(mediaUrl(m.attachment.url))
     : m.kind === 'audio'
-      ? audioPlayerHtml(mediaUrl(m.attachment.url))
+      ? voiceHtml(mediaUrl(m.attachment.url), m.attachment.durationSec)
       : `<a class="attach" href="${esc(mediaUrl(m.attachment.url))}" target="_blank" rel="noopener">${icon('article', 18)} ${esc(m.attachment.name || 'arquivo')}</a>`;
   if (m.poll) {
     const total = Math.max(1, m.poll.totalVotes || 0);
@@ -111,9 +113,16 @@ export function roomView(id) {
       </button><span class="spacer"></span>
       ${r.joined ? `<button class="icon-btn" data-action="call-start" data-room="room:${esc(r.id)}" data-title="${esc(r.name)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
     </div></header>
-    ${r.pinnedMessage ? `<div class="pinned">${icon('pin2', 16)}<div><b>Mensagem fixada</b><div class="muted">${esc(r.pinnedMessage.text || '')}</div></div>
-      ${['owner', 'admin'].includes(r.role) ? `<button class="icon-btn" data-action="room-unpin" data-room="${esc(r.id)}" aria-label="Desfixar">${icon('x', 16)}</button>` : ''}</div>` : ''}
-    <div class="chat room-chat" id="room-chat">
+    ${(() => { const pins = r.pinnedMessages?.length ? r.pinnedMessages
+        : r.pinnedMessage ? [r.pinnedMessage] : [];
+      if (!pins.length) return '';
+      const last = pins[pins.length - 1];
+      return `<div class="pinned">${icon('pin2', 16)}
+        <button type="button" class="grow-left" data-action="room-pinned-list" data-room="${esc(r.id)}">
+          <b>Mensagem fixada${pins.length > 1 ? ` nº ${pins.length}` : ''}</b>
+          <span class="sub-line">${esc(last.authorName || '')}: ${esc(last.text || '')}</span></button>
+        <button class="icon-btn" data-action="room-pinned-list" data-room="${esc(r.id)}" aria-label="Ver mensagens fixadas">${icon('list', 18)}</button></div>`; })()}
+    <div class="chat room-chat${chatThemeStyle(r.theme) ? ' has-bg' : ''}" id="room-chat"${chatThemeStyle(r.theme) ? ` style="${esc(chatThemeStyle(r.theme))}"` : ''}>
       ${d.messages?.length ? d.messages.map(m => roomMsgHtml(m, r)).join('')
         : `<div class="empty"><h2>${esc(r.name)}</h2><p>${esc(r.description || 'Sem mensagens ainda.')}</p></div>`}
     </div>
@@ -123,10 +132,11 @@ export function roomView(id) {
       : canPost
         ? `<form class="reply-bar" id="room-form-msg" data-room="${esc(r.id)}">
             <div id="room-reply-chip" hidden></div>
-            <label class="icon-btn" aria-label="Enviar foto" style="cursor:pointer">${icon('image', 20)}
+            <label class="icon-btn" aria-label="Adicionar foto, vídeo ou arquivo" style="cursor:pointer">${icon('plus', 21)}
               <input type="file" id="room-file" accept="image/*,video/*,audio/*" hidden></label>
             <button type="button" class="icon-btn" id="room-poll-btn" aria-label="Enquete">${icon('poll', 20)}</button>
             <input id="room-input" placeholder="Mensagem" autocomplete="off" maxlength="2000">
+            <button type="button" class="icon-btn" data-action="voice-record" data-room="${esc(r.id)}" aria-label="Gravar mensagem de voz">${icon('mic', 20)}</button>
             <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button>
           </form>`
         : `<div class="join-bar muted center">Só o dono e admins publicam neste canal. Você pode reagir às mensagens.</div>`}
@@ -135,18 +145,64 @@ export function roomView(id) {
 
 export function roomInfoHtml(d) {
   const r = d.room;
-  const roleLabel = { owner: 'dono', admin: 'admin', moderator: 'moderador', member: 'membro' };
+  const roleLabel = { owner: 'Admin', admin: 'Admin', moderator: 'Moderador', member: '' };
+  const members = d.members || [];
+  const msgs = d.messages || [];
+  const mediaCount = msgs.filter(m => m.imageUrl ||
+    ['image', 'video'].includes(m.kind)).length;
+  const linkCount = msgs.filter(m => /https?:\/\//.test(m.text || '')).length;
+  const docCount = msgs.filter(m => m.kind === 'file').length;
+  const disappearLabel = { 0: 'Desativado', 3600: '1 hora',
+    86400: '1 dia', 604800: '7 dias' }[r.disappearingSec || 0] || 'Desativado';
+  const canAdmin = ['owner', 'admin'].includes(r.role);
+  const circle = (action, ic, label, extra = '') =>
+    `<button type="button" class="info-circle" data-action="${action}" data-room="${esc(r.id)}" ${extra}>
+      <span>${icon(ic, 21)}</span>${label}</button>`;
+  const row = (ic, label, value, action, extra = '') =>
+    `<button type="button" class="sheet-item" data-action="${action}" data-room="${esc(r.id)}" ${extra}>
+      ${icon(ic, 20)} <span class="grow">${label}</span>
+      ${value ? `<span class="muted">${esc(value)}</span>` : ''}${icon('chevR', 16)}</button>`;
   return `<div class="room-info-head">${roomAvatar(r, 'avatar-lg')}
     <h2>${esc(r.name)}${roomSeal(r)}</h2>
-    <div class="muted">${r.kind === 'channel' ? 'Canal' : 'Grupo'} ${r.visibility === 'private' ? 'privado' : 'público'} · ${fmt(r.memberCount)} membros</div>
+    <div class="muted"><span class="num">${fmt(r.memberCount)}</span> membros · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} ${r.visibility === 'private' ? 'privado' : 'público'}${r.handle ? ' · @' + esc(r.handle) : ''}</div>
     ${r.description ? `<p>${esc(r.description)}</p>` : ''}</div>
-    ${r.ownerId === S.me?.id ? `<button class="sheet-item" data-action="room-invite" data-room="${esc(r.id)}">${icon('link', 20)}
-      ${r.inviteCode ? 'Copiar link de convite' : 'Criar link de convite'}</button>` : ''}
-    <h3 class="sheet-sub">Membros</h3>
-    ${(d.members || []).map(m => `<div class="user-row">${avatar({ name: m.name, username: m.handle, avatar: m.avatarUrl })}
-      <div class="grow"><b>${esc(m.nickname || m.name || '')}</b><div class="muted">@${esc(m.handle || '')} · ${roleLabel[m.role] || m.role}</div></div>
-      ${r.ownerId === S.me?.id && m.id !== S.me.id
-        ? `<button class="btn btn-outline btn-sm" data-action="room-role" data-room="${esc(r.id)}" data-user="${esc(m.id)}" data-role="${esc(m.role)}">Cargo</button>` : ''}
+    <div class="info-circles">
+      ${circle('room-add-member-open', 'userPlus', 'Adicionar')}
+      ${circle('room-archive', 'archive', 'Arquivo', 'data-tab="midia"')}
+      ${circle('room-search-open', 'search', 'Buscar')}
+      ${circle('room-more', 'dots', 'Mais')}
+    </div>
+    ${row('image', 'Mídia', mediaCount ? fmt(mediaCount) : '', 'room-archive', 'data-tab="midia"')}
+    ${row('link', 'Links', linkCount ? fmt(linkCount) : '', 'room-archive', 'data-tab="links"')}
+    ${row('doc', 'Documentos', docCount ? fmt(docCount) : '', 'room-archive', 'data-tab="docs"')}
+    ${row('clock', 'Mensagens que desaparecem', disappearLabel, 'room-disappearing')}
+    <div class="sheet-item" role="presentation">${icon('shield', 20)}
+      <span class="grow">Bloquear capturas de tela<span class="sub">Na web não dá para bloquear print de verdade — por isso não oferecemos isso aqui.</span></span></div>
+    <div class="sheet-item" role="presentation">${icon('bellOff', 20)}
+      <span class="grow">Silenciar notificações</span>
+      <button type="button" class="toggle ${r.mutedByMe ? 'on' : ''}" data-action="room-mute-toggle" data-room="${esc(r.id)}" aria-label="Silenciar notificações"></button></div>
+    ${row('palette', 'Tema', chatThemeName(r.theme ? 'preset:' + r.theme : ''), 'room-theme-open')}
+    <div class="sheet-item" role="presentation">${icon('link', 20)}
+      <span class="grow">Link de convite do grupo</span>
+      <span class="muted">${r.inviteEnabled ? 'Ativado' : 'Desativado'}</span>
+      ${r.ownerId === S.me?.id
+        ? `<button type="button" class="toggle ${r.inviteEnabled ? 'on' : ''}" data-action="room-invite-toggle" data-room="${esc(r.id)}" aria-label="Link de convite"></button>` : ''}
+    </div>
+    ${r.inviteEnabled && r.ownerId === S.me?.id
+      ? `<button class="sheet-item" data-action="room-invite" data-room="${esc(r.id)}">${icon('link', 20)} Copiar link de convite</button>` : ''}
+    <div class="info-members-head"><h3 class="sheet-sub">Membros</h3>
+      ${members.length ? `<button type="button" class="sort-btn" data-action="room-members-all" data-room="${esc(r.id)}">Ver todos</button>` : ''}</div>
+    <button class="sheet-item" data-action="room-add-member-open" data-room="${esc(r.id)}">
+      ${icon('userPlus', 20)} Adicionar membro</button>
+    ${members.slice(0, 8).map(m => `<div class="user-row">
+      ${avatar({ name: m.name, username: m.handle, avatar: m.avatarUrl })}
+      <div class="grow"><b>${esc(m.nickname || m.name || '')}</b>
+      <div class="muted">@${esc(m.handle || '')}${m.nickname ? ' · ' + esc(m.name) : ''}</div></div>
+      ${roleLabel[m.role] ? `<span class="role-tag">${roleLabel[m.role]}</span>` : ''}
+      <button type="button" class="icon-btn" data-action="room-member-menu"
+        data-room="${esc(r.id)}" data-user="${esc(m.id)}" data-handle="${esc(m.handle || '')}"
+        data-name="${esc(m.name || '')}" data-role="${esc(m.role)}"
+        data-nickname="${esc(m.nickname || '')}" aria-label="Opções do membro">${icon('dots', 18)}</button>
       </div>`).join('') || '<p class="muted" style="padding:0 16px">Entre para ver os membros.</p>'}
     ${r.joined && r.ownerId !== S.me?.id
       ? `<button class="sheet-item danger" data-action="room-leave" data-room="${esc(r.id)}">${icon('logout', 20)} Sair ${r.kind === 'channel' ? 'do canal' : 'do grupo'}</button>` : ''}
@@ -157,15 +213,23 @@ export function roomInfoHtml(d) {
 /* ---------------- Space ---------------- */
 const partUser = (p) => userById(p.userId || p.id) ||
   { id: p.userId || p.id, name: p.name || p.authorName || 'Scorp', username: p.username || p.handle || p.authorHandle || 's', avatar: p.avatar };
+export const spaceCount = (sp) =>
+  (sp.participants || []).length + (sp.anonymousCount || 0);
 export function spaceCard(sp) {
   const host = userById(sp.hostId);
   const live = spaceLive(sp);
-  const count = (sp.participants || []).length || sp.listenerCount || 0;
-  return `<a class="space-card" href="#/space/${esc(sp.id)}">
-    <div class="space-live-row">${live ? '<span class="live-badge">AO VIVO</span>' : `<span class="muted small">${spaceEnded(sp) ? 'Encerrado' : 'Agendado'}</span>`}
-      <span class="muted small">${icon('users', 14)} ${fmt(count)} ouvindo</span></div>
-    <div class="space-title">${esc(sp.title || sp.name || 'Space')}</div>
-    <div class="muted">${host ? avatar(host, 'avatar-xs') + ' ' + esc(host.name) + ' · anfitrião' : 'Anfitrião'}</div></a>`;
+  const others = Math.max(0, spaceCount(sp) - 1);
+  return `<button type="button" class="space-post-card space-post-card--list"
+      data-action="space-preview" data-space="${esc(sp.id)}">
+    <span class="space-post-live">${icon('radio', 15)} ${live
+      ? `Ao vivo · <span class="num">${fmt(spaceCount(sp))}</span> ouvindo`
+      : spaceEnded(sp) ? 'Space encerrado' : 'Space agendado'}</span>
+    <span class="space-post-title">${esc(sp.title || sp.name || 'Space')}</span>
+    <span class="space-post-foot">
+      ${host ? `${avatar(host, 'avatar-20')}<span class="space-post-host"><b>${esc(host.name)}</b> <span class="muted">Host</span></span>` : ''}
+      ${others ? `<span class="muted">e <span class="num">${fmt(others)}</span> outro${others > 1 ? 's' : ''}</span>` : ''}
+      <span class="space-post-cta">${live ? 'Ouça ao vivo' : 'Ver Space'}</span>
+    </span></button>`;
 }
 export function spacesView(params) {
   const aba = params.get('aba') || 'ao-vivo';
@@ -189,12 +253,14 @@ export function createSpaceView() {
     <form id="space-form">
       <div class="field"><label for="space-title">Título</label>
         <input id="space-title" maxlength="120" placeholder="Sobre o que vocês vão falar?"></div>
+      <div class="field"><label for="space-rules">Regras do Space (opcional)</label>
+        <textarea id="space-rules" maxlength="500" placeholder="Ex.: um fala de cada vez, sem xingar ninguém."></textarea></div>
       <div class="field"><label>Quem pode entrar</label>
         <div class="segmented" id="space-vis">
           <button type="button" class="active" data-vis="public">Público</button>
           <button type="button" data-vis="private">Privado</button>
         </div></div>
-      <p class="legal">O Space começa ao vivo na hora, com seu microfone. Você pode encerrar quando quiser.</p>
+      <p class="legal">O Space começa ao vivo na hora, com seu microfone. Até 10 oradores além de você. Você pode encerrar quando quiser.</p>
       <div class="form-error" id="space-error"></div>
       <div class="page-pad" style="padding-top:0">
         <button class="btn btn-primary btn-block" type="submit">Começar Space</button></div>
@@ -208,14 +274,27 @@ export function spaceView(id) {
   const role = spaceRole(sp, S.me?.id);
   const canSpeak = ['host', 'cohost', 'speaker'].includes(role);
   const parts = sp.participants || [];
-  const speakers = parts.filter(p => ['host', 'cohost', 'speaker'].includes(p.role) || (p.userId || p.id) === sp.hostId);
-  const listeners = parts.filter(p => !speakers.includes(p));
+  const mePart = parts.find(p => (p.userId || p.id) === S.me?.id);
+  const anonymous = !!mePart?.anonymous;
+  const roleOf = (p) => (p.userId || p.id) === sp.hostId ? 'host' : (p.role || 'listener');
+  const visible = parts.filter(p => !p.anonymous || (p.userId || p.id) === S.me?.id);
+  const speakers = visible.filter(p => ['host', 'cohost', 'speaker'].includes(roleOf(p)));
+  const listeners = visible.filter(p => !speakers.includes(p));
   const hostInParts = speakers.some(p => (p.userId || p.id) === sp.hostId);
-  const person = (p, r) => {
+  const gridPeople = [
+    ...(hostInParts ? [] : [{ userId: sp.hostId, role: 'host' }]),
+    ...speakers, ...listeners.slice(0, Math.max(0, 12 - speakers.length - (hostInParts ? 0 : 1))),
+  ];
+  const hiddenCount = Math.max(0, spaceCount(sp) - gridPeople.length);
+  const person = (p) => {
     const u = partUser(p);
-    return `<div class="space-person"><a href="#/perfil/${esc(u.username)}">${avatar(u, 'avatar-lg')}</a>
-      <div class="space-person-name">${esc(u.name)}${p.handRaised ? ' ✋' : ''}</div>
-      <div class="muted small">${{ host: 'Anfitrião', cohost: 'Coanfitrião', speaker: 'Falando', listener: 'Ouvindo' }[r] || r}</div>
+    const r = roleOf(p);
+    const speaking = ['host', 'cohost', 'speaker'].includes(r);
+    return `<div class="space-person">
+      <a href="#/perfil/${esc(u.username)}" class="space-person-av">${avatar(u, 'avatar-space')}
+        <span class="space-mic-badge">${icon(speaking && !p.muted ? 'mic' : 'micOff', 12)}</span></a>
+      <div class="space-person-name">${esc(u.name)}${sealKind(u) ? seal(sealKind(u), 14) : ''}${p.handRaised ? ' ✋' : ''}</div>
+      <div class="muted small">${{ host: 'Host', cohost: 'Coanfitrião', speaker: 'Orador', listener: 'Ouvinte' }[r] || r}${p.anonymous ? ' · anônimo' : ''}</div>
       ${role === 'host' && r === 'listener'
         ? `<button class="btn btn-outline btn-sm" data-action="space-promote" data-space="${esc(sp.id)}" data-user="${esc(u.id)}">Convidar a falar</button>` : ''}
       ${role === 'host' && r === 'speaker'
@@ -223,39 +302,72 @@ export function spaceView(id) {
     </div>`;
   };
   const chat = sp.chatMessages || [];
-  return `<div class="col has-reply-bar">${backBar('Space')}
-    <div class="page-pad" style="padding-bottom:0">
-      ${live ? '<span class="live-badge">AO VIVO</span>' : '<span class="muted small">Encerrado</span>'}
-      <div class="big-title">${esc(sp.title || 'Space')}</div>
-      <div class="muted">${fmt(parts.length)} participando</div>
+  const shared = (sp.sharedPosts || []).map(x => {
+    const post = postById(x.postId);
+    if (!post) return '';
+    const author = userById(post.authorId);
+    const sharer = userById(x.userId);
+    const media = (post.media || []).find(m => m && mediaUrl(m.url));
+    return `<a class="space-shared-card" href="#/post/${esc(post.id)}">
+      <span class="muted small">Compartilhado por ${esc(sharer?.name || 'alguém')}</span>
+      <span class="space-shared-head">${author ? avatar(author, 'avatar-20') : ''}
+        <b>${esc(author?.name || 'Scorp')}</b> <span class="muted">@${esc(author?.username || '')}</span></span>
+      ${postDisplayText(post) ? `<span class="space-shared-text">${esc(postDisplayText(post).slice(0, 140))}</span>` : ''}
+      ${media ? (media.type === 'video'
+        ? `<span class="space-shared-media"><video src="${esc(mediaUrl(media.url))}" muted playsinline preload="none"></video><span class="thumb-play">${icon('playFill', 14)}</span></span>`
+        : `<img class="space-shared-media" src="${esc(mediaUrl(media.url))}" alt="" loading="lazy">`) : ''}
+    </a>`;
+  }).join('');
+  const reactions = sp.reactions || [];
+  const myReaction = reactions.some(x => x.userId === S.me?.id);
+  const captionsOn = localStorage.getItem('scorp_clean_space_captions') === '1';
+  const lastCaption = captionsOn ? (sp.captions || []).slice(-1)[0] : null;
+  return `<div class="col space-full">
+    <header class="topbar"><div class="topbar-row">
+      <button class="icon-btn" data-action="space-share" data-space="${esc(sp.id)}" aria-label="Compartilhar Space">${icon('share', 20)}</button>
+      <button class="icon-btn" data-action="space-menu" data-space="${esc(sp.id)}" aria-label="Mais opções do Space">${icon('dots', 20)}</button>
+      <span class="spacer"></span>
+      ${live && role
+        ? role === 'host'
+          ? `<button type="button" class="space-exit" data-action="space-end" data-space="${esc(sp.id)}">Encerrar</button>`
+          : `<button type="button" class="space-exit" data-action="space-leave" data-space="${esc(sp.id)}">Sair</button>`
+        : `<a class="space-exit" href="#/spaces">Sair</a>`}
+    </div></header>
+    <div class="space-head">
+      <div class="space-live-small">${live
+        ? `AO VIVO · <span class="num">${fmt(spaceCount(sp))}</span> ouvindo`
+        : 'ENCERRADO'}</div>
+      <h1 class="space-big-title">${esc(sp.title || 'Space')}</h1>
     </div>
-    <h2 class="section-title">Falando</h2>
-    <div class="space-grid">
-      ${hostInParts ? '' : person({ userId: sp.hostId }, 'host')}
-      ${speakers.map(p => person(p, (p.userId || p.id) === sp.hostId ? 'host' : p.role)).join('')}
-    </div>
-    ${listeners.length ? `<h2 class="section-title">Ouvindo</h2><div class="space-grid">${listeners.map(p => person(p, 'listener')).join('')}</div>` : ''}
-    <div class="page-pad space-controls">
-      ${!S.me ? '<a class="btn btn-primary btn-block" href="#/entrar">Entrar para participar</a>'
-        : !live ? '<p class="muted center">Este Space já encerrou.</p>'
-        : !role ? `<button class="btn btn-primary btn-block" data-action="space-join" data-space="${esc(sp.id)}">Entrar como ouvinte</button>`
-        : `<button class="btn ${canSpeak ? 'btn-primary' : 'btn-outline'}" id="space-mic" data-space="${esc(sp.id)}">
-             ${icon(canSpeak ? 'mic' : 'micOff', 19)} ${canSpeak ? 'Microfone' : 'Só ouvindo'}</button>
-           ${role === 'listener' ? `<button class="btn btn-outline" data-action="space-hand" data-space="${esc(sp.id)}">${icon('hand', 19)} Pedir palavra</button>` : ''}
-           ${role === 'host'
-             ? `<button class="btn btn-danger" data-action="space-end" data-space="${esc(sp.id)}">Encerrar</button>`
-             : `<button class="btn btn-outline" data-action="space-leave" data-space="${esc(sp.id)}">Sair</button>`}`}
-    </div>
-    <h2 class="section-title">Chat do Space</h2>
-    <div class="chat" id="space-chat">
-      ${chat.length ? chat.map(m => `<div class="bubble ${(m.userId || m.authorId) === S.me?.id ? 'me' : ''}">
-        <b>${esc(m.authorName || '')}</b><div>${esc(m.text || m.content || '')}</div></div>`).join('')
-        : '<p class="muted" style="padding:0 16px">Sem mensagens no chat ainda.</p>'}
-    </div>
-    ${live && canSpeak ? `<form class="reply-bar" id="space-chat-form" data-space="${esc(sp.id)}">
-        <input id="space-chat-input" placeholder="Mensagem no chat" autocomplete="off" maxlength="500">
-        <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button></form>`
-      : live && role ? '<div class="join-bar muted center">Só quem está falando posta no chat.</div>' : ''}
+    <div class="space-grid4">${gridPeople.map(person).join('')}</div>
+    ${hiddenCount ? `<button type="button" class="space-more" data-action="space-listeners" data-space="${esc(sp.id)}">
+      mais <span class="num">${fmt(hiddenCount)}</span> ouvinte${hiddenCount > 1 ? 's' : ''} ${icon('chevR', 16)}</button>` : ''}
+    ${shared ? `<h2 class="section-title">Posts compartilhados</h2>
+      <div class="space-shared-row">${shared}</div>` : ''}
+    ${lastCaption ? `<div class="space-caption">${avatar({ name: lastCaption.authorName, username: lastCaption.authorHandle }, 'avatar-20')}
+      <b>${esc(lastCaption.authorName || '')}</b><span>${esc(lastCaption.text || '')}</span></div>` : ''}
+    ${anonymous && live ? '<div class="anon-strip">Você está ouvindo anonimamente</div>' : ''}
+    ${!live ? '<p class="muted center" style="padding:18px">Este Space já encerrou.</p>'
+      : !S.me ? `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para ouvir</a></div>`
+      : !role ? `<div class="page-pad space-join-actions">
+          <button class="btn btn-primary btn-block" data-action="space-join" data-space="${esc(sp.id)}">Comece a ouvir</button>
+          <button type="button" class="space-anon-link" data-action="space-join-anon" data-space="${esc(sp.id)}">Ouvir anonimamente</button>
+        </div>`
+      : `<div class="space-bottom">
+          <button type="button" class="space-bottom-btn" id="space-mic" data-space="${esc(sp.id)}"
+            data-action="${canSpeak ? '' : 'space-hand'}" aria-label="${canSpeak ? 'Microfone' : 'Solicitar a palavra'}">
+            <span class="space-bottom-circle">${icon(canSpeak ? 'mic' : 'micOff', 22)}</span>
+            <span>${canSpeak ? 'Microfone' : mePart?.handRaised ? 'Solicitado' : 'Solicitação'}</span></button>
+          <button type="button" class="space-bottom-btn" data-action="space-invite-open" data-space="${esc(sp.id)}" aria-label="Convidar pessoas">
+            <span class="space-bottom-circle">${icon('userPlus', 22)}</span><span>Convidar</span></button>
+          <button type="button" class="space-bottom-btn" data-action="space-share-post-open" data-space="${esc(sp.id)}" aria-label="Compartilhar post no Space">
+            <span class="space-bottom-circle">${icon('share', 22)}</span><span>Post</span></button>
+          <button type="button" class="space-bottom-btn ${myReaction ? 'reacted' : ''}" data-action="space-react" data-space="${esc(sp.id)}" aria-label="Reagir com coração">
+            <span class="space-bottom-circle">${icon('heart', 22)}</span>
+            <span>${reactions.length ? `<span class="num">${fmt(reactions.length)}</span>` : 'Reagir'}</span></button>
+          <button type="button" class="space-chat-pill" data-action="space-chat-open" data-space="${esc(sp.id)}" aria-label="Comentários do Space">
+            ${icon('comment', 19)}<span class="num">${fmt(chat.length)}</span></button>
+        </div>`}
   </div>`;
 }
 

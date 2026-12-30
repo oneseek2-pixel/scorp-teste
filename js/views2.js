@@ -3,7 +3,7 @@
 import { icon, logo, loadingLogo, seal } from './icons.js';
 import { S, userById, userByHandle, lists, listById } from './store.js';
 import { mediaUrl } from './api.js';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle } from './ui.js';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { roomRow } from './views3.js';
 import { videoPlayerHtml } from './player.js';
@@ -299,23 +299,38 @@ export function messagesView(params = new URLSearchParams()) {
   const rooms = S.rooms || [];
   const groups = rooms.filter(r => r.kind === 'group');
   const channels = rooms.filter(r => r.kind === 'channel');
+  const unreadOf = (c) => {
+    const last = c.messages?.[c.messages.length - 1];
+    return !!last && (last.senderId || last.authorId) !== S.me?.id &&
+      (c.unreadCount > 0 || last.read === false);
+  };
+  const when = (iso) => { const t = timeAgo(iso);
+    return t === 'agora' ? 'Agora' : t; };
   const convRow = (c) => {
     const other = convOther(c);
     const lastMsg = c.messages?.[c.messages.length - 1];
     if (!other) return '';
-    return `<a class="conv-row" href="#/mensagens/${esc(c.id)}">${avatar(other)}
-      <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · <span class="num">${timeAgo(lastMsg?.createdAt)}</span></span>
-      <div class="last">${esc(lastMsg?.text || lastMsg?.content || (lastMsg?.imageUrl ? 'Foto' : ''))}</div></div></a>`;
+    return `<a class="conv-row" data-name="${esc((other.name + ' ' + other.username).toLowerCase())}"
+        href="#/mensagens/${esc(c.id)}">${avatar(other)}
+      <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · <span class="num">${when(lastMsg?.createdAt)}</span></span>
+      <div class="last" data-typing-slot="${esc(c.id)}">${esc(lastMsg?.text || lastMsg?.content || (lastMsg?.kind === 'audio' ? 'Mensagem de voz' : lastMsg?.imageUrl ? 'Foto' : ''))}</div></div>
+      ${unreadOf(c) ? '<span class="unread-dot" aria-label="Não lida"></span>' : ''}</a>`;
   };
+  const skeleton = `<div class="skeleton-rows" aria-hidden="true">${'<div class="skeleton-row"><span class="sk-av"></span><span class="sk-lines"><i></i><i class="short"></i></span></div>'.repeat(4)}</div>`;
   let body = '';
   if (!S.me) body = `<div class="empty"><h2>Entre para conversar</h2><p>Suas mensagens, grupos e canais aparecem aqui.</p>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`;
-  else if (aba === 'grupos') body = (groups.length ? groups.map(roomRow).join('')
+  else if (aba === 'grupos') body = (S.rooms === null ? skeleton : groups.length ? groups.map(roomRow).join('')
     : '<div class="empty"><h2>Sem grupos</h2><p>Crie um grupo ou entre num grupo público.</p></div>')
     + '<div class="page-pad"><a class="btn btn-primary btn-block" href="#/mensagens/criar-sala?tipo=grupo">Criar grupo</a></div>';
-  else if (aba === 'canais') body = (channels.length ? channels.map(roomRow).join('')
+  else if (aba === 'canais') body = (S.rooms === null ? skeleton : channels.length ? channels.map(roomRow).join('')
     : '<div class="empty"><h2>Sem canais</h2><p>Crie um canal ou siga um canal público.</p></div>')
     + '<div class="page-pad"><a class="btn btn-primary btn-block" href="#/mensagens/criar-sala?tipo=canal">Criar canal</a></div>';
+  else if (aba === 'nao-lidas') {
+    const unread = convs.filter(unreadOf);
+    body = unread.length ? unread.map(convRow).join('')
+      : '<div class="empty"><h2>Tudo lido</h2><p>Nenhuma conversa não lida por aqui.</p></div>';
+  }
   else if (aba === 'solicitacoes') body = requests.length ? requests.map(c => {
       const other = convOther(c);
       const lastMsg = c.messages?.[c.messages.length - 1];
@@ -333,16 +348,24 @@ export function messagesView(params = new URLSearchParams()) {
     body = (requests.length ? `<a class="conv-row" href="#/mensagens?aba=solicitacoes">
         <span class="avatar-fallback">${icon('mail', 19)}</span>
         <div class="grow"><b>Solicitações</b><div class="last">${requests.length} aguardando</div></div>${icon('chevR', 18)}</a>` : '')
-      + (S.rooms === null ? loadingLogo(40) : '')
+      + (S.rooms === null ? skeleton : '')
       + (items.length ? items.map(i => i.html).join('')
-        : '<div class="empty"><h2>Sem conversas</h2><p>Comece uma conversa, grupo ou canal no botão acima.</p></div>');
+        : S.rooms === null ? '' : '<div class="empty"><h2>Sem conversas</h2><p>Comece uma conversa, grupo ou canal no botão acima.</p></div>');
   }
+  const filterLabel = { todas: 'Tudo', 'nao-lidas': 'Não lidas',
+    grupos: 'Grupos', canais: 'Canais', solicitacoes: 'Solicitações' }[aba] || 'Tudo';
   return `<div class="col">
-    ${backBar('Bate-papo', `<a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>`)}
-    <nav class="tabs">
-      ${[['todas','Todas'],['grupos','Grupos'],['canais','Canais'],['solicitacoes','Solicitações']]
-        .map(([id, l]) => `<a class="tab ${aba === id ? 'active' : ''}" href="#/mensagens${id === 'todas' ? '' : '?aba=' + id}">${l}</a>`).join('')}
-    </nav>${body}</div>`;
+    <header class="topbar"><div class="topbar-row">
+      <span style="width:36px"></span>
+      <span class="page-title" style="flex:1;text-align:center">Bate-papo</span>
+      <a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>
+    </div></header>
+    ${S.me ? `<div class="chat-filter-row">
+      <button type="button" class="chat-filter" data-action="msg-filter">${filterLabel} ${icon('chevD', 15)}</button>
+    </div>
+    <div class="searchbar">${icon('search', 18)}
+      <input id="chat-list-search" type="search" placeholder="Buscar conversas" autocomplete="off"></div>` : ''}
+    <div id="chat-list">${body}</div></div>`;
 }
 export function newMessageView() {
   const users = S.users.filter(u => !S.me || u.id !== S.me.id);
@@ -368,7 +391,7 @@ export function chatView(convId, handle) {
   const bgStyle = conv ? dmBackgroundStyle(conv.id) : '';
   return `<div class="col has-reply-bar">
     ${backBar(other.name || other.username,
-      `${conv ? `<button class="btn btn-outline btn-sm dm-bg-btn" data-action="dm-bg-open" data-conv="${esc(conv.id)}" aria-label="Fundo da conversa">Fundo</button>
+      `${conv ? `<button class="btn btn-outline btn-sm dm-bg-btn" data-action="dm-bg-open" data-conv="${esc(conv.id)}" aria-label="Tema da conversa">Tema</button>
        <button class="icon-btn" data-action="call-start" data-room="dm:${esc(conv.id)}" data-title="${esc(other.name || other.username)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
        <a class="icon-btn" href="#/perfil/${esc(other.username)}" aria-label="Perfil">${icon('user', 20)}</a>`)}
     ${isRequest ? `<div class="pinned"><div class="grow"><b>Solicitação de mensagem</b>
@@ -382,15 +405,19 @@ export function chatView(convId, handle) {
           ${m.imageUrl ? (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl)
             ? videoPlayerHtml(mediaUrl(m.imageUrl))
             : `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`) : ''}
-          ${m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
+          ${m.kind === 'audio' && m.attachment?.url
+            ? voiceHtml(mediaUrl(m.attachment.url), m.attachment.durationSec)
+            : m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
           <div class="msg-meta"><span class="num">${timeAgo(m.createdAt)}</span>${mine && conv && m.id
             ? `<button type="button" class="msg-delete" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Apagar mensagem">${icon('trash', 13)} Apagar</button>` : ''}</div></div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}
     </div>
+    <div class="typing-line" data-typing-slot="${esc(conv?.id || '')}" hidden></div>
     <form class="reply-bar" id="chat-form" data-conv="${esc(conv?.id || '')}" data-other="${esc(other.id)}">
-      <label class="icon-btn" aria-label="Enviar foto" style="cursor:pointer">${icon('image', 20)}
+      <label class="icon-btn" aria-label="Adicionar foto" style="cursor:pointer">${icon('plus', 21)}
         <input type="file" id="chat-file" accept="image/*" hidden></label>
       <input id="chat-input" placeholder="Mensagem" autocomplete="off" maxlength="1000">
+      ${conv ? `<button type="button" class="icon-btn" data-action="voice-record" data-conv="${esc(conv.id)}" data-other="${esc(other.id)}" aria-label="Gravar mensagem de voz">${icon('mic', 20)}</button>` : ''}
       <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button>
     </form>
   </div>`;

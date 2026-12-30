@@ -3,7 +3,7 @@
 import { icon, seal, logo, loadingLogo } from './icons.js';
 import { mediaUrl } from './api.js';
 import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml } from './ui.js';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sealKind as sealKindOf } from './ui.js';
 import { logo as logoMark } from './icons.js';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
@@ -46,7 +46,12 @@ export function feedView() {
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
     </nav>`)}
     ${S.newPosts ? `<button class="show-new" data-action="show-new"><span class="show-new-avs">${(S.newPostAuthors||[]).slice(0,3).map(id=>avatar(userById(id),'avatar-20')).join('')}</span> Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
-    ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>`<a class="live-strip" href="#/space/${esc(sp.id)}"><span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title||'Space')}</b><span class="sub-line"><span class="num">${fmt((sp.participants||[]).length)}</span> participando</span></span>${icon('chevR',18)}</a>`).join('')}
+    ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>{const h=userById(sp.hostId);
+      const n=(sp.participants||[]).length+(sp.anonymousCount||0);
+      return `<button type="button" class="live-strip live-strip--red" data-action="space-preview" data-space="${esc(sp.id)}">
+      ${h?avatar(h,'avatar-32'):''}<span class="live-dot" aria-hidden="true"></span>
+      <span class="grow-left"><b>${esc(sp.title||'Space')}</b>
+      <span class="sub-line">${h?`@${esc(h.username)} está ao vivo · `:''}<span class="num">${fmt(n)}</span> ouvindo</span></span>${icon('chevR',18)}</button>`;}).join('')}
     ${!S.ready ? loadingLogo(46)
       : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy })).join('')
       : tab === 'seguindo'
@@ -155,6 +160,14 @@ export function profileView(handle, params) {
     const list = S.posts.filter(p => (p.repostedByUserIds || []).includes(u.id));
     tabBody = list.length ? list.map(p => postHtml(p, { repostedBy: u })).join('')
       : `<div class="empty"><h2>Sem reposts</h2><p>Reposts de @${esc(u.username)} aparecem aqui.</p></div>`;
+  } else if (aba === 'assinaturas') {
+    // Posts so p/ assinantes (subscribersOnly): o servidor ja filtra
+    // quem pode ver; aqui so lista os visiveis, sem fingir acesso.
+    const list = own.filter(p => p.subscribersOnly && !p.replyToId);
+    tabBody = list.length ? list.map(p => postHtml(p)).join('')
+      : `<div class="empty"><h2>Sem posts de assinatura</h2>
+         <p>${mine ? 'Posts só para assinantes aparecem aqui.'
+           : `Quando @${esc(u.username)} postar só para assinantes, aparece aqui para quem assina.`}</p></div>`;
   } else if (aba === 'midia') {
     const items = own.flatMap(p => (Array.isArray(p.media) ? p.media : [])
       .map((m, i) => ({ p, m, i })).filter(x => mediaUrl(x.m.url)));
@@ -196,17 +209,28 @@ export function profileView(handle, params) {
         ${S.me ? `<a class="btn btn-outline" href="#/mensagens/nova/${esc(u.username)}">Mensagem</a>${followBtn(u, '')}`
           : `<a class="btn btn-outline" href="#/entrar">Mensagem</a><a class="btn btn-primary" href="#/entrar">Seguir</a>`}
       </div>` : ''}
-      <div class="profile-name">${nameHtml(u)}</div>
+      <div class="profile-name">${esc(u.name || u.username)}${sealKindOf(u)
+        ? `<button type="button" class="seal-btn" data-action="seal-open" data-user="${esc(u.id)}" aria-label="Sobre o selo">${seal(sealKindOf(u), 20)}</button>` : ''}</div>
       <div class="profile-handle">@${esc(u.username)}</div>
       ${affiliationHtml(u)}
       ${u.bio ? clampText(u.bio, 180, 'profile-bio') : ''}
       <div class="profile-meta">
         ${u.location ? `<span>${icon('pin', 17)} ${esc(u.location)}</span>` : ''}
         ${u.website ? `<span>${icon('link', 17)} <a href="${esc(/^https?:\/\//.test(u.website) ? u.website : 'https://' + u.website)}" target="_blank" rel="noopener noreferrer">${esc(u.website.replace(/^https?:\/\//, ''))}</a></span>` : ''}
-        ${u.joinedDate ? `<span>${icon('calendar', 17)} Ingressou em ${esc(u.joinedDate)}</span>` : ''}
+        ${u.joinedDate ? `<span>${icon('calendar', 17)} Participa desde ${esc(u.joinedDate)}</span>` : ''}
       </div>
-      ${!mine && S.me && !(S.followEdges[S.me.id] || []).some(id => (S.followEdges[id] || []).includes(u.id))
-        ? `<div class="not-followed">Não é seguido por ninguém que você segue</div>` : ''}
+      ${(() => {
+        if (mine || !S.me) return '';
+        const mutual = (S.followEdges[S.me.id] || [])
+          .filter(id => id !== u.id && (S.followEdges[id] || []).includes(u.id))
+          .map(userById).filter(Boolean);
+        if (!mutual.length)
+          return `<div class="not-followed">Não é seguido por ninguém que você segue</div>`;
+        const names = mutual.slice(0, 2).map(x => `<a href="#/perfil/${esc(x.username)}"><b>${esc(x.name)}</b></a>`).join(' e ');
+        const extra = mutual.length > 2 ? ` e mais <span class="num">${fmt(mutual.length - 2)}</span>` : '';
+        return `<div class="followed-by">${mutual.slice(0,3).map(x => avatar(x, 'avatar-20')).join('')}
+          <span>Seguido por ${names}${extra}</span></div>`;
+      })()}
       <div class="counters">
         <a href="#/perfil/${esc(u.username)}/seguindo"><b class="num">${fmt(followingOf(u.id))}</b> <span>Seguindo</span></a>
         <a href="#/perfil/${esc(u.username)}/seguidores"><b class="num">${fmt(followersOf(u.id))}</b> <span>Seguidores</span></a>
@@ -219,7 +243,7 @@ export function profileView(handle, params) {
         <a class="btn btn-sm" href="#/premium">Seja premium</a></div>
       </div>` : ''}
     <nav class="tabs" style="margin-top:14px">
-      ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('midia', 'Mídia')}
+      ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('assinaturas', 'Assinaturas')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
     ${mine ? whoToFollow(3, 'Quem seguir', u.id)
@@ -254,14 +278,21 @@ export function followListView(handle, kind) {
 }
 
 /* ---------------- Detalhe do post + responder ---------------- */
-export function postDetailView(id) {
+export function postDetailView(id, params = new URLSearchParams()) {
   const p = postById(id);
   if (!p) return `<div class="col">${backBar('Post')}
     <div class="empty"><h2>Post não encontrado</h2><p>Ele pode ter sido excluído.</p></div></div>`;
   const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
   const mutedReplies = (() => { try { return JSON.parse(localStorage.getItem('scorp_clean_muted_replies') || '[]'); } catch { return []; } })();
-  const replies = S.posts.filter(x => x.replyToId === p.id && !mutedReplies.includes(x.authorId))
-    .sort((a, b) => (b.likesCount||0) - (a.likesCount||0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const ordem = params.get('ordem') === 'recentes' ? 'recentes' : 'relevante';
+  const mostrarTodas = params.get('todas') === '1';
+  const repliesAll = S.posts.filter(x => x.replyToId === p.id && !mutedReplies.includes(x.authorId));
+  const replies = [...repliesAll].sort((a, b) => ordem === 'recentes'
+    ? Date.parse(b.createdAt) - Date.parse(a.createdAt)
+    : ((userById(b.authorId)?.premiumTier === 'premium') -
+       (userById(a.authorId)?.premiumTier === 'premium')) ||
+      (b.likesCount||0) - (a.likesCount||0) ||
+      Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const parent = p.replyToId ? postById(p.replyToId) : null;
   return `<div class="col has-reply-bar">
     ${backBar('Post')}
@@ -278,14 +309,19 @@ export function postDetailView(id) {
       </div>
       ${postDisplayText(p) ? `<div class="post-body">${richText(postDisplayText(p))}</div>` : ''}
       ${mediaHtml(p, { detail: true })}
+      ${spaceCardHtml(p)}
       ${originalChipHtml(p)}
       ${quoteCardHtml(p)}
       <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span>${p.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
-    ${replies.length ? `<div class="relevant-row"><b>Relevante</b><span class="muted">Premium primeiro</span></div>` + [...replies].sort((x, y) =>
-        (userById(y.authorId)?.premiumTier === 'premium') -
-        (userById(x.authorId)?.premiumTier === 'premium')).map(r => postHtml(r)).join('')
+    ${replies.length ? `<div class="relevant-row">
+        <button type="button" class="sort-btn" data-action="replies-sort-detail" data-post="${esc(p.id)}">
+          <b>${ordem === 'recentes' ? 'Mais recentes' : 'Relevante'}</b> ${icon('chevD', 15)}</button>
+        <button type="button" class="sort-btn muted" data-action="replies" data-post="${esc(p.id)}">Ver comentários</button>
+      </div>` + (mostrarTodas ? replies : replies.slice(0, 10)).map(r => postHtml(r)).join('')
+      + (!mostrarTodas && replies.length > 10
+        ? `<a class="show-replies" href="#/post/${esc(p.id)}?ordem=${ordem}&todas=1">Mostrar respostas</a>` : '')
       : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}
     ${(() => {
       const pol = p.replyPolicy || 'todos';
@@ -326,7 +362,7 @@ export function composerView(params) {
       <input id="article-title" maxlength="120" placeholder="Título"></div>` : ''}
     <div class="composer">
       ${avatar(S.me)}
-      <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : artigo ? 'Escreva seu artigo…' : 'O que está acontecendo?'}" maxlength="${artigo ? 10000 : 1000}"></textarea>
+      <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : artigo ? 'Escreva seu artigo…' : 'O que está acontecendo?'}" maxlength="${artigo ? 10000 : 1000}">${esc(params.get('texto') || '')}</textarea>
     </div>
     <div class="composer-who">
       <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
