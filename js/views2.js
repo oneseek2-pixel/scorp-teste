@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js';
-import { S, userById, userByHandle, lists, listById } from './store.js';
-import { mediaUrl } from './api.js';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml } from './ui.js';
-import { backBar, followBtn, adHtml } from './views.js';
-import { roomRow } from './views3.js';
-import { videoPlayerHtml } from './player.js';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261229selo2';
+import { S, userById, userByHandle, lists, listById } from './store.js?v=20261229selo2';
+import { mediaUrl } from './api.js?v=20261229selo2';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml } from './ui.js?v=20261229selo2';
+import { backBar, followBtn, adHtml } from './views.js?v=20261229selo2';
+import { roomRow } from './views3.js?v=20261229selo2';
+import { videoPlayerHtml } from './player.js?v=20261229selo2';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

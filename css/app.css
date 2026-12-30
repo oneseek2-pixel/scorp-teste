@@ -62,7 +62,7 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .topbar-seal .seal,.drawer-item .seal,.rail-item .seal,.settings-item .seal{
   display:block;margin:0;vertical-align:0;flex:none}
 .premium-head{display:flex;align-items:center;gap:12px;margin:8px 0 6px}
-.premium-head .seal{display:block;margin:0;vertical-align:0;flex:none;color:var(--fg)}
+.premium-head .seal{display:block;margin:0;vertical-align:0;flex:none}
 .premium-head .big-title{margin:0}
 
 /* ---------- topbars / abas ---------- */
@@ -125,10 +125,10 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
   color:var(--muted);font-size:13px;line-height:18px}
 .affiliation-chip b{color:var(--fg);font-weight:700}
 .affiliation-chip:active{opacity:.65}
-.seal{display:inline-flex;vertical-align:-3px;margin-left:3px;color:var(--fg)}
+.seal{display:inline-flex;vertical-align:-2px;margin-left:3px;color:var(--fg);flex:none}
 /* selos: dourado empresa, branco político, azul Premium */
-.seal.gold{color:var(--gold)}
-.seal.blue{color:var(--blue)}
+.seal.gold{color:#d4a017}
+.seal.blue,.seal.purple{color:#1d9bf0}
 .seal.white{color:#fff}
 .seal.white path:first-child{stroke:#9aa0a6;stroke-width:1}
 .seal.white path:last-child{stroke:#000}
@@ -456,6 +456,7 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
   background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
 .short-info{position:absolute;left:16px;right:16px;bottom:calc(108px + var(--safe-b));z-index:2}
 .short-info .who{display:flex;align-items:center;gap:10px;font-weight:700}
+.short-info .who .seal{margin-left:-6px;vertical-align:0}
 .short-info .who .avatar,.short-info .who .avatar-fallback{width:36px;height:36px}
 .short-info .cap{margin-top:10px;white-space:pre-wrap;word-break:break-word}
 .short-actions{position:absolute;left:8px;right:8px;bottom:calc(52px + var(--safe-b));z-index:2;
@@ -906,7 +907,7 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .vplayer.is-open-short video{object-fit:cover}
 
 /* ---- video 185s: Space / grupo / bate-papo / perfil ---- */
-.seal-btn{background:none;border:0;padding:0;margin-left:5px;vertical-align:-3px;cursor:pointer;color:inherit}
+.seal-btn{background:none;border:0;padding:0;margin-left:5px;vertical-align:-2px;cursor:pointer;color:inherit}
 .followed-by{display:flex;align-items:center;gap:6px;margin-top:10px;color:var(--muted);font-size:14px}
 .followed-by .avatar,.followed-by .avatar-fallback{margin-right:-10px;border:2px solid var(--bg)}
 .followed-by span{margin-left:12px}

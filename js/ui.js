@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js';
-import { videoPlayerHtml } from './player.js';
-import { mediaUrl, api } from './api.js';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261229selo2';
+import { videoPlayerHtml } from './player.js?v=20261229selo2';
+import { mediaUrl, api } from './api.js?v=20261229selo2';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261229selo2';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -186,7 +186,7 @@ export function originalChipHtml(post, { compact = false } = {}) {
   const num = (ic, n) => `<span class="orig-num">${icon(ic, 13)}<span class="num">${fmt(n || 0)}</span></span>`;
   return `<a class="orig-chip${compact ? ' orig-chip--compact' : ''}" href="#/curtos/${esc(oid)}" data-stop>
     ${author ? avatar(author, 'avatar-20') : ''}
-    <span class="orig-label">${author ? `@${esc(author.username)} · ` : ''}vídeo original</span>
+    <span class="orig-label">${author ? `@${esc(author.username)}${sealFor(author)} · ` : ''}vídeo original</span>
     ${orig ? `<span class="orig-nums">${num('heart', orig.likesCount)}${num('comment', replies)}${num('repost', orig.repostsCount)}${num('chart', orig.viewsCount)}</span>` : ''}
   </a>`;
 }
@@ -200,7 +200,7 @@ export function videoLinkPreviewHtml(text) {
   const author = userById(orig.authorId);
   if (!author) return '';
   return `<div class="video-link-preview">${avatar(author, 'avatar-32')}
-    <span class="grow-left"><b>Vídeo original de @${esc(author.username)}</b>
+    <span class="grow-left"><b>Vídeo original de @${esc(author.username)}${sealFor(author)}</b>
     <span class="sub-line">O vídeo entra no seu post ao publicar.</span></span></div>`;
 }
 // Card do post salvo/compartilhado (Ítalo): a marca/selo NÃO fica no

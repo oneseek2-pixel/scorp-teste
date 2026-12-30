@@ -1,11 +1,11 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js';
-import { mediaUrl } from './api.js';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText } from './ui.js';
-import { backBar, followBtn, adHtml } from './views.js';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js';
+import { icon, seal, loadingLogo } from './icons.js?v=20261229selo2';
+import { mediaUrl } from './api.js?v=20261229selo2';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261229selo2';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText } from './ui.js?v=20261229selo2';
+import { backBar, followBtn, adHtml } from './views.js?v=20261229selo2';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261229selo2';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
