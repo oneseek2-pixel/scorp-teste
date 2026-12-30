@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230algoritmo';
+import { api, getToken, setToken } from './api.js?v=20261230recomendacoes';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -163,13 +163,29 @@ const TOPIC_KEYWORDS = {
     'apple', 'google', 'software', 'app', 'celular', 'internet'],
   esportes: ['futebol', 'gol', 'campeonato', 'copa', 'selecao', 'time', 'nba',
     'formula 1', 'tenis', 'luta', 'ufc'],
-  musica: ['musica', 'show', 'album', 'cantor', 'cantora', 'banda', 'spotify'],
-  cinema: ['cinema', 'filme', 'serie', 'netflix', 'ator', 'atriz', 'estreia'],
+  musica: ['musica', 'show', 'album', 'cantor', 'cantora', 'banda', 'spotify', 'forro', 'funk', 'piseiro', 'travis scott', 'matue', 'paredao'],
+  cinema: ['cinema', 'filme', 'serie', 'netflix', 'ator', 'atriz', 'estreia', 'corte de filme', 'cena'],
   humor: ['meme', 'memes', 'humor', 'engracado', 'piada'],
   economia: ['economia', 'dolar', 'bolsa', 'mercado', 'inflacao', 'juros',
     'bitcoin', 'cripto', 'banco'],
   ciencia: ['ciencia', 'nasa', 'espaco', 'planeta', 'clima', 'pesquisa'],
+  novela: ['novela', 'cabelo de boneca', 'capitulo', 'personagem', 'reveillon'],
+  policia: ['policia', 'abordagem', 'viatura', 'rota', 'prisao', 'operacao'],
+  veiculos: ['moto', 'grau', 'carro', 'lamborghini', 'porsche', 'bmw', 'ducati',
+    'civic', '244', 'rebaixado', 'esportivo'],
+  fofoca: ['fofoca', 'famoso', 'famosa', 'subcelebridade', 'entrevista',
+    'vistos juntos', 'separacao', 'namoro'],
+  animais: ['cachorro', 'gato', 'gatinhos', 'lagarto', 'pitbull', 'animal'],
+  culinaria: ['receita', 'comida', 'sorvete', 'bolo', 'churrasco', 'culinaria'],
+  casal: ['casal', 'namorado', 'namorada', 'marido', 'esposa', 'chegando em casa'],
 };
+// Pais/generico NAO e tema: @scorpbrasil postando novela, grau ou
+// politica nao pode virar afinidade "brasil" que bloqueia os outros
+// tipos. Tema vem do conteudo; conta de tema mapeia direto.
+const COUNTRY_CATEGORIES = new Set(['brasil', 'china', 'russia', 'argentina',
+  'mexico', 'colombia', 'chile', 'peru', 'uruguai', 'paraguai', 'noticias',
+  'creator', 'clips', 'artigos', 'comunidades', 'spaces', 'premium', 'ads',
+  'suporte', 'ajuda', 'seguranca', 'desenvolvedores', 'design', 'live']);
 const CATEGORY_TOPIC = {
   geopolitica: 'geopolitica', guerra: 'geopolitica', politica: 'geopolitica',
   mundo: 'geopolitica', internacional: 'geopolitica', games: 'games',
@@ -177,6 +193,9 @@ const CATEGORY_TOPIC = {
   tech: 'tecnologia', esportes: 'esportes', esporte: 'esportes',
   futebol: 'esportes', musica: 'musica', cinema: 'cinema', series: 'cinema',
   humor: 'humor', memes: 'humor', economia: 'economia', ciencia: 'ciencia',
+  anime: 'cinema', podcasts: 'musica', moda: 'fofoca',
+  culinaria: 'culinaria', viagens: 'culinaria', fotografia: 'design',
+  artes: 'design', cultura: 'cinema',
 };
 const wordHit = (text, kw) => kw.includes(' ')
   ? text.includes(kw)
@@ -185,7 +204,7 @@ const wordHit = (text, kw) => kw.includes(' ')
 export function postTopics(post) {
   const topics = new Set(); const keywords = new Set();
   const cat = normTxt(postCategory(post));
-  if (cat) {
+  if (cat && !COUNTRY_CATEGORIES.has(cat)) {
     topics.add(CATEGORY_TOPIC[cat] || cat);
     keywords.add(cat);
   }
@@ -286,19 +305,25 @@ export function freshHeldForMe(post, now = Date.now()) {
   const releaseAt = t + hash01(deliverySeed() + '|' + post.id) * FRESH_HOLD_MS;
   return now < releaseAt;
 }
-export function deliveryScore(post, cur = interests(), now = Date.now()) {
+export function deliveryScore(post, cur = interests(), now = Date.now(), cycle = 0) {
   const seed = deliverySeed();
   const day = Math.floor(now / 86400e3);
   // Exploração por pessoa: embaralha ordem/subconjunto desde o
   // primeiro uso; roda a cada dia p/ a entrega não congelar.
-  const jitter = hash01(seed + '|' + post.id + '|' + day) * 18;
+  const jitter = hash01(seed + '|' + post.id + '|' + day + '|ciclo' + cycle) * 18;
   const t = Date.parse(post.createdAt || 0);
   const ageH = Number.isFinite(t) ? Math.max(0, (now - t) / 3600e3) : 999;
   // Curva de idade sem pico no nascimento: sobe nas primeiras
   // horas (depois da liberação), cai devagar depois de 2 dias.
   const ageScore = ageH < 6 ? ageH * 0.5 : ageH < 48 ? 3 : Math.max(0, 3 - (ageH - 48) / 72);
   const seen = seenMap()[post.id] || 0;
-  return affinityScore(post, cur) + jitter + ageScore - seen * 30;
+  // Afinidade com teto suave: gostar muito de um tipo empurra esse
+  // tipo, mas NUNCA bloqueia os outros (recomendacao discreta de
+  // tipos diferentes continua furando pela exploracao/diversidade).
+  // Pulo rapido conta contra, sem enterrar o tipo para sempre.
+  const raw = affinityScore(post, cur);
+  const affinity = Math.max(-10, raw / (1 + Math.abs(raw) / 25));
+  return affinity + jitter + ageScore - seen * 30;
 }
 // Brasil com mais peso: dentro dos slots de categoria, Brasil
 // entra 2 p/ cada 1 de outro pais/tema (cada lista ranqueada pela
@@ -320,23 +345,70 @@ export function brasilWeighted(cats) {
   }
   return out;
 }
-const rankedCats = (items, { includeHeld = false } = {}) => {
+// Diversidade discreta (sem rotulo na tela): a entrega mistura os
+// tipos. Mesmo quem so assiste politica recebe, de tempos em tempos,
+// novela/musica/grau/humor/esporte etc. - e vice-versa. Regras:
+// nenhum tipo domina a fila (penalidade por repeticao), a cada 5
+// slots de categoria 1 e exploracao de tipo pouco visto por esta
+// pessoa (rodando por semente/dia/ciclo), Brasil no maximo 2 seguidos.
+const TOPIC_PRIORITY = ['novela', 'geopolitica', 'policia', 'veiculos',
+  'esportes', 'musica', 'cinema', 'humor', 'fofoca', 'animais',
+  'culinaria', 'casal', 'games', 'design', 'economia', 'ciencia',
+  'tecnologia'];
+export function primaryTopic(post) {
+  const { topics } = postTopics(post);
+  return TOPIC_PRIORITY.find(t => topics.includes(t)) || topics[0] ||
+    normTxt(postCategory(post)) || 'geral';
+}
+function diversifyCats(sorted, cur, cycle) {
+  const seed = deliverySeed();
+  const day = Math.floor(Date.now() / 86400e3);
+  const queue = sorted.map(i => ({ i, score: deliveryScore(i.p, cur, Date.now(), cycle),
+    topic: primaryTopic(i.p) }));
+  const out = []; const pickedByTopic = {}; let brasilRun = 0;
+  while (queue.length) {
+    const slot = out.length;
+    const exploring = slot > 0 && slot % 5 === 4;
+    let bestIdx = 0, bestVal = -Infinity;
+    queue.forEach((q, idx) => {
+      if (brasilRun >= 2 && isBrasilPost(q.i.p) &&
+          queue.some(x => !isBrasilPost(x.i.p))) return;
+      let val = q.score - (pickedByTopic[q.topic] || 0) * 14;
+      if (exploring) {
+        // Tipo que a pessoa quase nao viu ganha a vez, sem forcar
+        // tipo que ela pulou muito (afinidade bem negativa fica fora).
+        const aff = cur.topics[q.topic] || 0;
+        if (aff < -8) val -= 60;
+        else val += Math.max(0, 18 - Math.max(0, aff)) +
+          hash01(seed + '|explora|' + q.topic + '|' + day + '|c' + cycle) * 10;
+      }
+      if (val > bestVal) { bestVal = val; bestIdx = idx; }
+    });
+    const [picked] = queue.splice(bestIdx, 1);
+    pickedByTopic[picked.topic] = (pickedByTopic[picked.topic] || 0) + 1;
+    brasilRun = isBrasilPost(picked.i.p) ? brasilRun + 1 : 0;
+    out.push(picked.i);
+  }
+  return out;
+}
+const rankedCats = (items, { includeHeld = false, cycle = 0 } = {}) => {
   const cur = interests(); const now = Date.now();
   const eligible = items.filter(i => isCategoryPost(i.p) &&
     (includeHeld || !freshHeldForMe(i.p, now)));
-  return brasilWeighted(eligible.sort((a, b) =>
-    deliveryScore(b.p, cur, now) - deliveryScore(a.p, cur, now)));
+  const sorted = eligible.sort((a, b) =>
+    deliveryScore(b.p, cur, now, cycle) - deliveryScore(a.p, cur, now, cycle));
+  return diversifyCats(sorted, cur, cycle);
 };
 // Reais no Para você também são entrega desta pessoa (afinidade +
 // exploração + idade), não cronologia igual p/ todos; post próprio
 // fica no topo p/ o autor ver o que acabou de publicar.
-const rankedReal = (items) => {
+const rankedReal = (items, cycle = 0) => {
   const cur = interests(); const now = Date.now();
   return items.filter(i => !isCategoryPost(i.p)).sort((a, b) => {
     const ownA = S.me && a.p.authorId === S.me.id ? 1 : 0;
     const ownB = S.me && b.p.authorId === S.me.id ? 1 : 0;
     return ownB - ownA ||
-      deliveryScore(b.p, cur, now) - deliveryScore(a.p, cur, now);
+      deliveryScore(b.p, cur, now, cycle) - deliveryScore(a.p, cur, now, cycle);
   });
 };
 // Intercala: reais e categoria na entrega desta pessoa, Brasil
@@ -363,10 +435,12 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
 // deslogado real, categoria), post novo só depois da liberação
 // dela; startId (vídeo aberto direto) sempre presente e primeiro
 // na posição dele.
-export function orderShorts(items, { loggedOut = false, startId = '' } = {}) {
-  const real = rankedReal(items);
-  let cats = rankedCats(items);
-  if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true });
+export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0, avoidFirstId = '' } = {}) {
+  const real = rankedReal(items, cycle);
+  // Ciclo seguinte da rolagem infinita: quem ja rolou ate aqui
+  // recebe tambem o recem-publicado ainda segurado p/ ela.
+  let cats = rankedCats(items, { cycle, includeHeld: cycle > 0 });
+  if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true, cycle });
   if (!cats.length) return real;
   if (!real.length) return cats;
   const every = loggedOut ? 1 : 2;
@@ -380,6 +454,10 @@ export function orderShorts(items, { loggedOut = false, startId = '' } = {}) {
     const start = items.find(i => i.p.id === startId);
     if (start) out.unshift(start);
   }
+  // Rolagem infinita: o ciclo novo nao abre com o mesmo video que
+  // fechou o anterior (se houver outro), p/ nunca parecer repetido.
+  if (cycle > 0 && avoidFirstId && out.length > 1 && out[0].p.id === avoidFirstId)
+    out.push(out.shift());
   return out;
 }
 

@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230algoritmo';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230algoritmo';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230algoritmo';
+import { icon, logo, seal } from './icons.js?v=20261230recomendacoes';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230recomendacoes';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230recomendacoes';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230algoritmo';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230algoritmo';
+} from './ui.js?v=20261230recomendacoes';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230recomendacoes';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230algoritmo';
+} from './views2.js?v=20261230recomendacoes';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230algoritmo';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230algoritmo';
+} from './views3.js?v=20261230recomendacoes';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230recomendacoes';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -72,8 +72,18 @@ function render({ keepScroll = false } = {}) {
   app.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
   // Re-render dentro dos Curtos (curtir etc.): mantém o curto atual.
   const prevShorts = app.querySelector('.shorts');
-  const shortsRestore = prevShorts && location.hash === lastHash
-    ? prevShorts.scrollTop : null;
+  // Rolagem infinita: re-render (curtir etc.) mantem o video/ciclo
+  // atual, mesmo com ciclos podados do topo; so os ultimos ciclos
+  // sao remontados p/ nao pesar.
+  let shortsRestore = null, shortsCycles = 1, shortsFirstCycle = 0;
+  if (prevShorts && location.hash === lastHash) {
+    const secs = [...prevShorts.querySelectorAll('.short')];
+    const cur = secs.find(sec => sec.offsetTop + sec.offsetHeight > prevShorts.scrollTop + 4) || secs[0];
+    shortsCycles = Math.max(1, Number(prevShorts.dataset.cycles) || 1);
+    shortsFirstCycle = Math.max(0, shortsCycles - 2);
+    if (cur) shortsRestore = { postId: cur.dataset.post || '',
+      cycle: Number(cur.dataset.cycle) || 0 };
+  }
   lastHash = location.hash;
   const { parts, params } = parseRoute();
   let [head, arg, arg2] = parts;
@@ -97,7 +107,7 @@ function render({ keepScroll = false } = {}) {
         ? followListView(arg || '', arg2) : profileView(arg || '', params); break;
     case 'post': html = postDetailView(arg || '', params); break;
     case 'postar': html = requireAuthView(composerView(params)); break;
-    case 'curtos': html = shortsView(arg || ''); break;
+    case 'curtos': html = shortsView(arg || '', shortsCycles - shortsFirstCycle, shortsFirstCycle); break;
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
     case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
@@ -164,12 +174,16 @@ function requireAuthView(html) {
     <h2>Entre para postar</h2><p>Você precisa de uma conta para publicar na Scorp.</p>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div></div>`;
 }
-function bindShorts(startId = '', restoreScroll = null) {
+function bindShorts(startId = '', restore = null) {
   const box = app.querySelector('.shorts');
-  const videos = app.querySelectorAll('[data-short-video]');
+  if (!box) return;
   // Abriu um vídeo: já cai nele (sem animação); re-render mantém a posição.
-  if (box && restoreScroll !== null) box.scrollTop = restoreScroll;
-  else if (box && startId) {
+  if (restore?.postId) {
+    const sec = box.querySelector(
+      `.short[data-cycle="${restore.cycle}"][data-post="${CSS.escape(restore.postId)}"]`)
+      || box.querySelector(`.short[data-post="${CSS.escape(restore.postId)}"]`);
+    if (sec) box.scrollTop = sec.offsetTop;
+  } else if (startId) {
     const sec = box.querySelector(`.short[data-post="${CSS.escape(startId)}"]`);
     if (sec) box.scrollTop = sec.offsetTop;
   }
@@ -179,7 +193,7 @@ function bindShorts(startId = '', restoreScroll = null) {
       else e.target.pause();
     }
   }, { root: box || null, threshold: 0.6 });
-  videos.forEach(v => {
+  const bindVideo = (v) => {
     shortsObserver.observe(v);
     const sec = v.closest('.short');
     const syncBtn = () => {
@@ -256,7 +270,55 @@ function bindShorts(startId = '', restoreScroll = null) {
         if (step) { e.preventDefault(); v.currentTime = Math.min(v.duration, Math.max(0, v.currentTime + step)); paint(); }
       });
     }
-  });
+  };
+  box.querySelectorAll('[data-short-video]').forEach(bindVideo);
+  /* Rolagem infinita nos Curtos (ordem Italo 30/12): nunca acaba.
+     Perto do fim entra outro ciclo — todos os videos de novo, em
+     outra ordem da entrega desta pessoa, ja buscando posts novos
+     no servidor. O topo longe e podado (com compensacao de
+     scroll) p/ a tela nao pesar, sem salto p/ quem esta vendo. */
+  let appending = false;
+  const appendCycle = async () => {
+    if (appending || !box.isConnected) return;
+    appending = true;
+    try {
+      try { await loadState(); } catch {}
+      if (!box.isConnected) return;
+      const cycle = Math.max(1, Number(box.dataset.cycles) || 1);
+      const last = box.querySelector('.short:last-of-type');
+      const part = shortsCycleHtml(startId, cycle, last?.dataset.post || '');
+      if (!part.count) return;
+      const before = box.querySelectorAll('.short').length;
+      box.insertAdjacentHTML('beforeend', part.html);
+      box.dataset.cycles = String(cycle + 1);
+      [...box.querySelectorAll('.short')].slice(before)
+        .forEach(sec => { const v = sec.querySelector('[data-short-video]');
+          if (v) bindVideo(v); });
+      // Poda: mantem no maximo ~90 curtos; remove so bem acima do
+      // atual e compensa o scroll na mesma medida (zero salto).
+      const secs = [...box.querySelectorAll('.short')];
+      if (secs.length > 90) {
+        const currentIdx = Math.floor(box.scrollTop / Math.max(1, box.clientHeight));
+        const removeCount = Math.min(secs.length - 60, Math.max(0, currentIdx - 5));
+        if (removeCount > 0) {
+          let removedH = 0;
+          for (const sec of secs.slice(0, removeCount)) {
+            removedH += sec.offsetHeight;
+            const v = sec.querySelector('[data-short-video]');
+            if (v) { shortsObserver?.unobserve(v); try { v.pause(); v.removeAttribute('src'); v.load(); } catch {} }
+            sec.remove();
+          }
+          box.scrollTop -= removedH;
+        }
+      }
+    } finally { appending = false; }
+  };
+  const maybeAppend = () => {
+    const remaining = box.scrollHeight - box.scrollTop - box.clientHeight;
+    if (remaining < box.clientHeight * 3) appendCycle();
+  };
+  box.addEventListener('scroll', maybeAppend, { passive: true });
+  maybeAppend();
 }
 function drawerHtml() {
   const me = S.me;

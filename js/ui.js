@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230algoritmo';
-import { videoPlayerHtml } from './player.js?v=20261230algoritmo';
-import { mediaUrl, api } from './api.js?v=20261230algoritmo';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230algoritmo';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230recomendacoes';
+import { videoPlayerHtml } from './player.js?v=20261230recomendacoes';
+import { mediaUrl, api } from './api.js?v=20261230recomendacoes';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230recomendacoes';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

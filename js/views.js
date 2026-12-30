@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230algoritmo';
-import { mediaUrl } from './api.js?v=20261230algoritmo';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230algoritmo';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230algoritmo';
-import { logo as logoMark } from './icons.js?v=20261230algoritmo';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230recomendacoes';
+import { mediaUrl } from './api.js?v=20261230recomendacoes';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230recomendacoes';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230recomendacoes';
+import { logo as logoMark } from './icons.js?v=20261230recomendacoes';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -405,7 +405,7 @@ export function composerView(params) {
 /* ---------------- Curtos (fullscreen; embaixo: curtir/comentar/repost/compartilhar) ---------------- */
 // Abrir um vídeo em qualquer lugar cai aqui, já neste post (startId);
 // rolar continua nos outros curtos na ordem do feed.
-export function shortsView(startId = '') {
+function shortsList(startId, cycle, avoidFirstId) {
   const hiddenPosts = new Set(hiddenPostIds());
   const hiddenUsers = new Set([...(S.mutedUserIds || []), ...(S.blockedUserIds || [])]);
   const shortsAll = S.posts.filter(p => Array.isArray(p.media) &&
@@ -416,21 +416,18 @@ export function shortsView(startId = '') {
   // peso na ordem; deslogado ve tambem, com mais categoria.
   const shortsVisible = receiveCategoryContent() ? shortsAll
     : shortsAll.filter(p => !isCategoryPost(p) || p.id === startId);
-  const shorts = orderShorts(shortsVisible.map(p => ({ p })),
-    { loggedOut: !S.me, startId }).map(i => i.p);
-  if (!shorts.length) return `<div class="col no-bar" style="background:#000;color:#fff">
-    <div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button></div>
-    <div class="empty"><h2>Sem vídeos curtos ainda</h2>
-    <p>Quando alguém postar um vídeo, ele aparece aqui em tela cheia.</p>
-    <p style="margin-top:18px"><a class="btn" href="#/postar" style="background:#fff;color:#000">Postar vídeo</a></p></div></div>`;
-  return `<div class="shorts" id="shorts" data-start="${esc(startId)}">${shorts.map(p => {
+  return orderShorts(shortsVisible.map(p => ({ p })),
+    { loggedOut: !S.me, startId: cycle === 0 ? startId : '', cycle, avoidFirstId }).map(i => i.p);
+}
+function shortSectionHtml(p, cycle) {
+
     const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
     const v = p.media.find(m => m.type === 'video');
     const replies = S.posts.filter(x => x.replyToId === p.id).length;
     const category = isCategoryPost(p);
     const landscape = Number(v.width) > Number(v.height) && Number(v.height) > 0;
-    return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}">
-      <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="metadata" disableremoteplayback data-short-video></video>
+    return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}" data-cycle="${cycle}">
+      <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="${cycle ? 'none' : 'metadata'}" disableremoteplayback data-short-video></video>
       <div class="short-pip-note" data-pip-note hidden>${icon('pip', 54)}
         <p>Este vídeo está tocando em picture in picture.</p></div>
       <div class="short-shade"></div>
@@ -460,7 +457,28 @@ export function shortsView(startId = '') {
         <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 26)}</button>
       </div>
     </section>`;
-  }).join('')}</div>`;
+}
+// Um ciclo da rolagem infinita: todos os curtos de novo, em outra
+// ordem (entrega desta pessoa, ciclo a ciclo). Nunca acaba: ao
+// chegar perto do fim, o roteador anexa o ciclo seguinte.
+export function shortsCycleHtml(startId = '', cycle = 1, avoidFirstId = '') {
+  const shorts = shortsList(startId, cycle, avoidFirstId);
+  return { html: shorts.map(p => shortSectionHtml(p, cycle)).join(''),
+    count: shorts.length, lastId: shorts.length ? shorts[shorts.length - 1].id : '' };
+}
+export function shortsView(startId = '', cycles = 1, firstCycle = 0) {
+  let body = ''; let lastId = ''; let total = 0;
+  for (let cycle = firstCycle; cycle < firstCycle + Math.max(1, cycles); cycle++) {
+    const part = shortsCycleHtml(startId, cycle, lastId);
+    if (!part.count) break;
+    body += part.html; total += part.count; lastId = part.lastId;
+  }
+  if (!total) return `<div class="col no-bar" style="background:#000;color:#fff">
+    <div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button></div>
+    <div class="empty"><h2>Sem vídeos curtos ainda</h2>
+    <p>Quando alguém postar um vídeo, ele aparece aqui em tela cheia.</p>
+    <p style="margin-top:18px"><a class="btn" href="#/postar" style="background:#fff;color:#000">Postar vídeo</a></p></div></div>`;
+  return `<div class="shorts" id="shorts" data-start="${esc(startId)}" data-cycles="${firstCycle + Math.max(1, cycles)}" data-first-cycle="${firstCycle}">${body}</div>`;
 }
 
 /* ---------------- Foto (ações embaixo) ---------------- */
