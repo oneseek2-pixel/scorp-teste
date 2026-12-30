@@ -11,14 +11,14 @@ html[data-theme="preto"]{
   --bg:#111214;--fg:#e7e9ea;--muted:#8b9096;--border:#2c2f36;--border-soft:#23262c;
   --sheet:#1a1c20;--surface:#1a1c20;--surface2:#24262c;--glass:rgba(17,18,20,.72);
   --glass-border:rgba(255,255,255,.09);--primary-bg:#fff;--primary-fg:#000;
-  --disabled:#3a3f44;--scrim:rgba(91,112,131,.4);--shadow:0 8px 32px rgba(0,0,0,.65);
+  --disabled:#3a3f44;--scrim:rgba(0,0,0,.55);--shadow:0 8px 32px rgba(0,0,0,.65);
   --green-card:#0a2e1f;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
 }
 html[data-theme="branco"]{
   --bg:#fff;--fg:#0f1419;--muted:#536471;--border:#eff3f4;--border-soft:#eff3f4;
   --sheet:#fff;--surface:#f7f9f9;--surface2:#eff3f4;--glass:rgba(255,255,255,.72);
   --glass-border:rgba(0,0,0,.08);--primary-bg:#000;--primary-fg:#fff;
-  --disabled:#b8c2c9;--scrim:rgba(0,0,0,.35);--shadow:0 8px 32px rgba(0,0,0,.18);
+  --disabled:#b8c2c9;--scrim:rgba(0,0,0,.45);--shadow:0 8px 32px rgba(0,0,0,.18);
   --green-card:#e6f6ef;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
 }
 html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
@@ -270,7 +270,10 @@ body.vp-lock{overflow:hidden}
 
 /* ---------- overlay único: sheet/modal/drawer ---------- */
 #overlay:empty{display:none}
+/* fundo do modal: desfoque LEVE e ESCURO (Italo 29/12 23:33) —
+   nada de veu azulado claro; dropdown .plain segue transparente */
 .scrim{position:fixed;inset:0;z-index:40;background:var(--scrim);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:flex;align-items:flex-end;justify-content:center}
 .scrim.center{align-items:center;padding:16px}
 .scrim.left{justify-content:flex-start;align-items:stretch}
@@ -504,7 +507,7 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* vídeos frame a frame — fonte, sem camada por cima */
-.scrim.plain{background:transparent}
+.scrim.plain{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .dropdown{position:fixed;z-index:60;background:var(--sheet);color:var(--fg);border-radius:16px;padding:6px;min-width:240px;max-width:calc(100vw - 16px);box-shadow:var(--shadow);transform-origin:top right;animation:drop-in .15s ease-out}
 @keyframes drop-in{from{transform:scale(.95);opacity:.4}to{transform:none;opacity:1}}
 .dropdown .sheet-item{min-height:44px;border-radius:10px;font-size:15px}
