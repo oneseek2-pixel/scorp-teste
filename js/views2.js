@@ -163,7 +163,7 @@ export function settingsView(page = '') {
       ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
       <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
   }
-  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('blue', 21, 'Premium') : icon(ic, 21)}
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('white', 21, 'Premium') : icon(ic, 21)}
     <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     <span class="chev">${icon('chevR', 18)}</span></a>`;
   return `<div class="col">${backBar('Configurações')}
@@ -185,7 +185,7 @@ export function settingsView(page = '') {
     ${item('#/premium', 'seal', 'Premium', me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Seja premium: selo de verificação e recursos extras')}
     ${item('#/empresas', 'megaphone', 'Empresas e anúncios')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}
-    ${item('#/spaces', 'radio', 'Spaces')}
+    ${item('#/spaces', 'mic', 'Sala')}
     ${item('#/comunidades', 'users', 'Comunidades')}
     ${!me ? `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>` : ''}
     <p class="legal">Scorp — só Preto e Branco. Seus dados ficam no servidor da Scorp;

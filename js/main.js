@@ -378,7 +378,7 @@ function bindShorts(startId = '', restore = null) {
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('blue', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('white', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
   return `${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
@@ -391,18 +391,24 @@ function drawerHtml() {
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
-    ${item('#/spaces', 'radio', 'Spaces')}
+    ${item('#/spaces', 'mic', 'Sala')}
     ${item('#/comunidades', 'users', 'Comunidades')}
     ${item('#/premium', 'seal', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
-    ${item('#/artigos', 'article', 'Artigos')}
-    ${item('#/listas', 'list', 'Listas')}
-    ${item('#/salvos', 'bookmark', 'Itens salvos')}
-    ${item('#/historia', 'chart', 'História')}
     ${item('#/empresas', 'megaphone', 'Ads')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
-    <button class="drawer-item" data-action="theme-toggle">${icon(S.theme === 'preto' ? 'sun' : 'moon', 24)}
-      Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</button>
+    <div class="menu-more-wrap">
+      <button class="drawer-item menu-more-btn" data-action="menu-more" aria-expanded="false">
+        <span class="menu-more-ic">${icon('chevD', 24)}</span> <span class="menu-more-label">Ver mais</span></button>
+      <div class="menu-more-items" hidden>
+        ${item('#/listas', 'list', 'Listas')}
+        ${item('#/historia', 'chart', 'História')}
+        ${item('#/artigos', 'article', 'Artigos')}
+        ${item('#/salvos', 'bookmark', 'Itens salvos')}
+        <button class="drawer-item" data-action="theme-toggle">${icon(S.theme === 'preto' ? 'sun' : 'moon', 24)}
+          Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</button>
+      </div>
+    </div>
     ${me ? `<button class="drawer-item" data-action="logout">${icon('logout', 24)} Sair</button>` : ''}`;
 }
 
@@ -416,17 +422,28 @@ function railLeft(head) {
   const unreadN = S.notifications.filter(n => !n.read).length;
   const unreadM = floatUnread();
   const item = (href, ic, label, key, badge = 0) =>
-    `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('blue', 26, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
+    `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('white', 26, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
   return `<aside class="rail rail-left"><nav class="rail-nav" aria-label="Menu">
     <div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
     ${item('#/', 'home', 'Início', '')}${item('#/explorar', 'search', 'Explorar', 'explorar')}
     ${item('#/curtos', 'play', 'Curtos', 'curtos')}${item('#/notificacoes', 'bell', 'Notificações', 'notificacoes', unreadN)}
-    ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}${item('#/spaces', 'radio', 'Spaces', 'spaces')}
+    ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}${item('#/spaces', 'mic', 'Sala', 'spaces')}
     ${item('#/comunidades', 'users', 'Comunidades', 'comunidades')}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil', 'perfil') : ''}
     ${item('#/premium', 'seal', 'Premium', 'premium')}${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
-    ${item('#/listas', 'list', 'Listas', 'listas')}${item('#/salvos', 'bookmark', 'Itens salvos', 'salvos')}
     ${item('#/configuracoes', 'settings', 'Configurações', 'configuracoes')}
+    <div class="menu-more-wrap">
+      <button class="rail-item menu-more-btn" data-action="menu-more" aria-expanded="false" aria-label="Ver mais">
+        <span class="rail-ic menu-more-ic">${icon('chevD', 26)}</span><span class="rail-label menu-more-label">Ver mais</span></button>
+      <div class="menu-more-items" hidden>
+        ${item('#/listas', 'list', 'Listas', 'listas')}
+        ${item('#/historia', 'chart', 'História', 'historia')}
+        ${item('#/artigos', 'article', 'Artigos', 'artigos')}
+        ${item('#/salvos', 'bookmark', 'Itens salvos', 'salvos')}
+        <button class="rail-item" data-action="theme-toggle" aria-label="Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}">
+          <span class="rail-ic">${icon(S.theme === 'preto' ? 'sun' : 'moon', 26)}</span><span class="rail-label">Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</span></button>
+      </div>
+    </div>
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
     ${me ? `<button class="btn btn-outline rail-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 19)}<span class="rail-label">Convidar</span></button>` : ''}
     </nav>
@@ -1391,6 +1408,18 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'back': if (history.length > 1) history.back(); else location.hash = '#/'; break;
       case 'drawer': openDrawer(drawerHtml()); break;
+      case 'menu-more': {
+        const wrap = el.closest('.menu-more-wrap');
+        const items = wrap?.querySelector('.menu-more-items');
+        if (!wrap || !items) break;
+        const open = items.hidden;
+        items.hidden = !open;
+        wrap.classList.toggle('open', open);
+        el.setAttribute('aria-expanded', String(open));
+        el.setAttribute('aria-label', open ? 'Ver menos' : 'Ver mais');
+        const label = el.querySelector('.menu-more-label');
+        if (label) label.textContent = open ? 'Ver menos' : 'Ver mais';
+        break; }
       case 'invite-open': closeOverlay(); openInviteModal(); break;
       case 'invite-copy': {
         const code = document.getElementById('invite-my-code')?.textContent.trim();

@@ -324,6 +324,10 @@ body.vp-lock{overflow:hidden}
   font-size:20px;font-weight:700;text-align:left}
 .drawer-item svg{width:24px;height:24px}
 .drawer-item:active{opacity:.6}
+/* Ver mais/Ver menos do menu: itens escondidos ate tocar */
+.menu-more-items[hidden]{display:none}
+.menu-more-ic{display:inline-flex;flex:none;transition:transform .18s ease}
+.menu-more-wrap.open .menu-more-ic{transform:rotate(180deg)}
 /* Barrinha toast (Italo, print): em CIMA, menor, fundo leve com
    transparencia mas legivel (quase opaco) + blur. */
 #toast{position:fixed;left:50%;transform:translate(-50%,-10px);
