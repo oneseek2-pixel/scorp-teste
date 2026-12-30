@@ -86,8 +86,12 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .tab{flex:1;min-width:max-content;height:48px;padding:0 16px;position:relative;
   color:var(--muted);font-size:15px;display:flex;align-items:center;justify-content:center}
 .tab.active{color:var(--fg);font-weight:700}
+/* Tab Underline Indicator (codigo do Italo): linha centrada na aba,
+   width:50%, height:1px, background:#fff (preto no tema Branco).
+   O traco antigo (56px, 4px, arredondado) foi removido. */
 .tab.active::after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);
-  width:56px;max-width:70%;height:4px;border-radius:999px;background:var(--fg)}
+  width:50%;height:1px;background:#fff}
+html[data-theme="branco"] .tab.active::after{background:#000}
 .tab:active{background:var(--surface2)}
 
 /* ---------- botões ---------- */
