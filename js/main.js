@@ -1,25 +1,25 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261229selo2';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261229selo2';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261229selo2';
+import { icon, logo, seal } from './icons.js?v=20261229gifdm';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261229gifdm';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261229gifdm';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261229selo2';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261229selo2';
+} from './ui.js?v=20261229gifdm';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261229gifdm';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261229selo2';
+} from './views2.js?v=20261229gifdm';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261229selo2';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261229selo2';
+} from './views3.js?v=20261229gifdm';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261229gifdm';
 
 const app = document.getElementById('app');
 window.__solidBlue=(img,hide=false)=>{try{
@@ -56,6 +56,7 @@ function render({ keepScroll = false } = {}) {
   const savedInputs = {};
   app.querySelectorAll('input,textarea').forEach(el => { if (el.id) savedInputs[el.id] = el.value; });
   closeOverlay();
+  closeComposerPanel();
   if (shortsObserver) { shortsObserver.disconnect(); shortsObserver = null; }
   app.querySelectorAll('video').forEach(v => { try { v.pause(); } catch {} });
   // Re-render dentro dos Curtos (curtir etc.): mantém o curto atual.
@@ -865,11 +866,147 @@ async function toggleVoiceRecord(btn) {
   recorder.start();
 }
 
+// ---------- composer do Bate-papo: + abre Emoji/GIF/Carregar ----------
+// Vídeo do Ítalo (DM estilo X): painel único ACIMA do composer (nunca
+// empilha com overlay), GIF busca pill + grade 3 colunas com skeleton
+// e tocar envia na hora. Mesmo picker na DM e na sala (grupo/canal).
+const CHAT_EMOJIS = ['😀','😁','😂','🤣','😊','😍','😘','😎','🤩','🥳','😴','🤔','🙄','😬','😱','😭',
+  '😡','🥺','🙏','👏','👍','👎','👌','✌️','🤞','🫶','❤️','🔥','✨','🎉','👀','💯',
+  '⚽','🎮','🎵','🍕','☕','🚀','🌙','⭐','💡','📌','✅','❌','⚠️','💬','📸','🎁',
+  '🏆','💪','🤝','😅','😇','🙃','😉','🥰','😋','🤯','🥱','🫡'];
+let panelCtx = null, gifReq = 0, gifTimer = 0;
+function closeComposerPanel() {
+  document.getElementById('composer-panel')?.remove();
+  panelCtx = null;
+  document.querySelectorAll('.composer-plus')
+    .forEach(b => b.setAttribute('aria-expanded', 'false'));
+}
+const validGifUrl = (u) =>
+  /^(https:\/\/|\/api\/|http:\/\/(127\.0\.0\.1|localhost)(:\d+)?\/)/.test(String(u || ''));
+function openComposerPanel(ctx, mode = 'menu') {
+  panelCtx = ctx;
+  document.querySelectorAll('.composer-plus').forEach(b =>
+    b.setAttribute('aria-expanded', b.dataset.kind === ctx.kind ? 'true' : 'false'));
+  let el = document.getElementById('composer-panel');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'composer-panel'; el.className = 'composer-panel';
+    app.appendChild(el);
+  }
+  const closeBtn = `<button type="button" class="icon-btn" data-action="composer-panel-close" aria-label="Fechar">${icon('x', 18)}</button>`;
+  if (mode === 'emoji') {
+    el.innerHTML = `<div class="composer-panel-card" role="dialog" aria-label="Emoji">
+      <div class="composer-panel-head"><b>Emoji</b>${closeBtn}</div>
+      <div class="emoji-grid">${CHAT_EMOJIS.map(e =>
+        `<button type="button" data-action="emoji-insert" data-emoji="${e}" aria-label="Inserir ${e}">${e}</button>`).join('')}</div></div>`;
+  } else if (mode === 'gif') {
+    el.innerHTML = `<div class="composer-panel-card" role="dialog" aria-label="GIF">
+      <div class="gif-search-row"><div class="gif-search">${icon('search', 18)}
+        <input id="gif-search" type="search" placeholder="Buscar GIFs..." autocomplete="off"></div>${closeBtn}</div>
+      <div class="gif-grid" id="gif-grid" aria-live="polite"></div></div>`;
+    loadGifs('');
+  } else {
+    const item = (m, ic, label, sub) => `<button type="button" class="composer-menu-item"
+      data-action="composer-menu" data-mode="${m}" role="menuitem">
+      <span class="composer-menu-ic">${ic}</span>
+      <span class="grow-left"><b>${label}</b><span class="sub-line">${sub}</span></span></button>`;
+    el.innerHTML = `<div class="composer-panel-card composer-menu" role="menu">
+      ${item('emoji', icon('smile', 21), 'Emoji', 'Inserir na mensagem')}
+      ${item('gif', '<span class="gif-label">GIF</span>', 'GIF', 'Buscar e enviar na hora')}
+      ${item('upload', icon('image', 21), 'Carregar',
+        ctx.kind === 'room' ? 'Foto, vídeo ou arquivo' : 'Foto')}
+    </div>`;
+  }
+}
+async function loadGifs(q) {
+  const grid = document.getElementById('gif-grid');
+  if (!grid) return;
+  const req = ++gifReq;
+  grid.innerHTML = '<span class="gif-skel" aria-hidden="true"></span>'.repeat(9);
+  try {
+    const { data } = await api('/api/gifs?q=' + encodeURIComponent(q) + '&limit=30');
+    if (req !== gifReq || !document.getElementById('gif-grid')) return;
+    const items = (Array.isArray(data.items) ? data.items : [])
+      .filter(g => g && validGifUrl(g.url));
+    grid.innerHTML = items.length ? items.map(g =>
+      `<button type="button" class="gif-tile" data-action="gif-send" data-url="${esc(g.url)}"
+        aria-label="Enviar GIF ${esc(g.title || '')}">
+        <img src="${esc(mediaUrl(g.preview || g.url))}" alt="${esc(g.title || 'GIF')}" loading="lazy"
+          onerror="this.closest('.gif-tile')?.remove()"></button>`).join('')
+      : '<div class="gif-empty">Nenhum GIF encontrado.</div>';
+  } catch {
+    if (req !== gifReq) return;
+    const g2 = document.getElementById('gif-grid');
+    if (g2) g2.innerHTML = `<div class="gif-empty">Não deu para carregar os GIFs.<br>
+      <button type="button" class="btn btn-outline btn-sm" data-action="gif-retry">Tentar de novo</button></div>`;
+  }
+}
+async function sendChatGif(url, tile) {
+  if (!requireAuth() || !panelCtx || !validGifUrl(url)) return;
+  if (tile) {
+    if (tile.disabled) return;
+    tile.disabled = true; tile.classList.add('sending');
+  }
+  const ctx = panelCtx;
+  try {
+    if (ctx.kind === 'room') {
+      await api(`/api/rooms/${encodeURIComponent(ctx.roomId)}/messages`,
+        { method: 'POST', body: { kind: 'gif', imageUrl: url, text: '' } });
+      closeComposerPanel();
+      await ensureRoom(ctx.roomId, true);
+      render({ keepScroll: true });
+    } else {
+      let conv = S.conversations.find(c => c.id === ctx.convId) ||
+        S.conversations.find(c => (c.participantIds || []).includes(ctx.otherId) &&
+          (c.participantIds || []).includes(S.me.id));
+      if (!conv) conv = {
+        id: 'c_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        participantIds: [S.me.id, ctx.otherId], messages: [],
+        createdAt: new Date().toISOString(),
+      };
+      const msg = {
+        id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+        senderId: S.me.id, text: '', kind: 'gif', imageUrl: url,
+        createdAt: new Date().toISOString(),
+      };
+      await api('/api/sync', { method: 'POST', body: {
+        conversations: [{ ...conv, messages: [...(conv.messages || []), msg] }] } });
+      closeComposerPanel();
+      await loadState();
+      if (parseRoute().parts[1] !== conv.id) location.hash = '#/mensagens/' + conv.id;
+      else render({ keepScroll: true });
+    }
+    window.scrollTo(0, document.body.scrollHeight);
+    setTimeout(() => window.scrollTo(0, document.body.scrollHeight), 350);
+  } catch (e) {
+    if (tile) { tile.disabled = false; tile.classList.remove('sending'); }
+    toast(e.message || 'Não deu para enviar o GIF.');
+  }
+}
+function insertEmoji(emoji) {
+  const input = document.getElementById(
+    panelCtx?.kind === 'room' ? 'room-input' : 'chat-input');
+  if (!input) return;
+  const start = input.selectionStart ?? input.value.length;
+  const end = input.selectionEnd ?? start;
+  const next = input.value.slice(0, start) + emoji + input.value.slice(end);
+  if (input.maxLength > 0 && next.length > input.maxLength) return;
+  input.value = next;
+  const pos = start + emoji.length;
+  try { input.setSelectionRange(pos, pos); } catch {}
+  input.dispatchEvent(new Event('input', { bubbles: true }));
+}
+
 // ---------- ações globais (delegação única) ----------
 document.addEventListener('click', async (e) => {
   const stopEl = e.target.closest('[data-stop]');
   const el = e.target.closest('[data-action]');
   if (stopEl && (!el || stopEl.contains(el) && el === stopEl)) return;
+  // Painel do composer fecha tocando fora (um só, sem empilhar).
+  if (document.getElementById('composer-panel') &&
+      !e.target.closest('#composer-panel') &&
+      !e.target.closest('[data-action="composer-plus"]'))
+    closeComposerPanel();
   if (!el) return;
   const a = el.dataset.action;
   const post = el.dataset.post ? postById(el.dataset.post) : null;
@@ -1443,6 +1580,29 @@ document.addEventListener('click', async (e) => {
           <a class="sheet-item" href="#/post/${esc(el.dataset.post)}?ordem=recentes">${icon('clock', 20)} Mais recentes${ordem === 'recentes' ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</a>
         `, { head: 'Ordenar respostas' });
         break; }
+      case 'composer-plus': {
+        if (!requireAuth()) break;
+        const form = el.closest('form');
+        const ctx = { kind: el.dataset.kind, convId: form?.dataset.conv || '',
+          otherId: form?.dataset.other || '', roomId: form?.dataset.room || '' };
+        if (document.getElementById('composer-panel') && panelCtx?.kind === ctx.kind)
+          closeComposerPanel();
+        else openComposerPanel(ctx, 'menu');
+        break; }
+      case 'composer-menu': {
+        if (!panelCtx) break;
+        if (el.dataset.mode === 'upload') {
+          const f = document.getElementById(
+            panelCtx.kind === 'room' ? 'room-file' : 'chat-file');
+          closeComposerPanel();
+          f?.click();
+        } else openComposerPanel(panelCtx, el.dataset.mode);
+        break; }
+      case 'composer-panel-close': closeComposerPanel(); break;
+      case 'emoji-insert': insertEmoji(el.dataset.emoji); break;
+      case 'gif-send': await sendChatGif(el.dataset.url, el); break;
+      case 'gif-retry':
+        loadGifs(document.getElementById('gif-search')?.value.trim() || ''); break;
       case 'msg-filter': {
         const item = (aba, label) => `<a class="sheet-item" href="#/mensagens${aba === 'todas' ? '' : '?aba=' + aba}">${label}</a>`;
         openSheet(item('todas', 'Tudo') + item('nao-lidas', 'Não lidas') +
@@ -1891,6 +2051,11 @@ document.addEventListener('submit', async (e) => {
   }
 });
 document.addEventListener('input',(e)=>{
+  if (e.target.id === 'gif-search') {
+    clearTimeout(gifTimer);
+    const q = e.target.value.trim();
+    gifTimer = setTimeout(() => loadGifs(q), 350);
+  }
   if (e.target.id === 'chat-list-search') {
     const q = e.target.value.trim().toLowerCase();
     document.querySelectorAll('#chat-list .conv-row[data-name]').forEach(row =>
@@ -1909,7 +2074,10 @@ document.addEventListener('input',(e)=>{
     document.querySelectorAll('#dm-people [data-name]').forEach(b=>b.style.display=b.dataset.name.includes(q)?'':'none');}
 });
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && overlayOpen()) closeOverlay();
+  if (e.key === 'Escape') {
+    if (document.getElementById('composer-panel')) closeComposerPanel();
+    else if (overlayOpen()) closeOverlay();
+  }
   const ph = document.querySelector('.photo-view');
   if (ph && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
     const total = Number(ph.dataset.photoTotal) || 1;
@@ -2158,8 +2326,13 @@ function bindForms() {
     } catch (e2) { toast(e2.message); }
   });
 
+  on('chat-file', 'change', (e) => {
+    if (e.target.files?.[0]) toast('Foto pronta: toque em enviar.'); });
+  on('room-file', 'change', (e) => {
+    if (e.target.files?.[0]) toast('Arquivo pronto: toque em enviar.'); });
   on('chat-form', 'submit', async (e) => {
     e.preventDefault();
+    closeComposerPanel();
     if (!requireAuth()) return;
     const input = document.getElementById('chat-input');
     const content = input.value.trim();
@@ -2399,6 +2572,7 @@ function bindForms() {
   });
   on('room-form-msg', 'submit', async (e) => {
     e.preventDefault();
+    closeComposerPanel();
     const roomId = e.target.dataset.room;
     const input = document.getElementById('room-input');
     const text = input.value.trim();

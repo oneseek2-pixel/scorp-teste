@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261229selo2';
-import { videoPlayerHtml } from './player.js?v=20261229selo2';
-import { mediaUrl, api } from './api.js?v=20261229selo2';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261229selo2';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261229gifdm';
+import { videoPlayerHtml } from './player.js?v=20261229gifdm';
+import { mediaUrl, api } from './api.js?v=20261229gifdm';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261229gifdm';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -891,6 +891,34 @@ export function dmBgSheet(convId, { roomId = '', current = null,
       ? 'O tema vale para todo o grupo e fica salvo no servidor.'
       : 'O tema vale só nesta conversa e fica na sua conta.'}</p>
   `, { head: 'Tema', centerHead: true });
+}
+// Mídia de mensagem (DM e sala, mesma bolha): GIF animado com selo
+// "GIF" no canto (vídeo do Ítalo, DM estilo X), foto ou vídeo próprio.
+export const isGifMsg = (m) => m?.kind === 'gif' ||
+  /\.gif(\?|$)/i.test(m?.imageUrl || '');
+export function chatMediaHtml(m) {
+  if (!m?.imageUrl) return '';
+  const url = mediaUrl(m.imageUrl);
+  if (!url) return '';
+  if (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl))
+    return videoPlayerHtml(url);
+  const img = `<img class="chat-img" src="${esc(url)}" alt="${isGifMsg(m) ? 'GIF' : ''}" loading="lazy">`;
+  return isGifMsg(m)
+    ? `<span class="media-wrap chat-gif">${img}<span class="gif-badge">GIF</span></span>`
+    : img;
+}
+// Prévia da última mensagem na lista do Bate-papo.
+export function msgPreview(m) {
+  if (!m) return '';
+  const text = m.text || m.content || '';
+  if (text) return text;
+  if (isGifMsg(m)) return 'GIF';
+  if (m.kind === 'audio') return 'Mensagem de voz';
+  if (m.kind === 'video') return 'Vídeo';
+  if (m.kind === 'poll') return 'Enquete';
+  if (m.imageUrl || m.kind === 'image') return 'Foto';
+  if (m.attachment) return 'Arquivo';
+  return '';
 }
 // Mensagem de voz: play proprio + barras + duracao real (quando o
 // servidor manda durationSec; senao o audio preenche ao carregar).

@@ -1,11 +1,11 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js?v=20261229selo2';
-import { mediaUrl } from './api.js?v=20261229selo2';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261229selo2';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText } from './ui.js?v=20261229selo2';
-import { backBar, followBtn, adHtml } from './views.js?v=20261229selo2';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261229selo2';
+import { icon, seal, loadingLogo } from './icons.js?v=20261229gifdm';
+import { mediaUrl } from './api.js?v=20261229gifdm';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261229gifdm';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview } from './ui.js?v=20261229gifdm';
+import { backBar, followBtn, adHtml } from './views.js?v=20261229gifdm';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261229gifdm';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
@@ -18,12 +18,14 @@ export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa
   : r.verified ? seal('blue', 18, 'Premium verificado') : '';
 
 export function roomRow(r) {
-  const when = timeAgo(r.lastMessage?.at || r.updatedAt);
+  const when = timeAgo(r.lastMessage?.at || r.lastMessage?.createdAt || r.updatedAt);
+  const kindLabel = r.kind === 'channel' ? 'Canal' : 'Grupo';
   return `<a class="conv-row" data-name="${esc((r.name + ' ' + (r.handle || '')).toLowerCase())}"
       href="#/sala/${esc(r.id)}">${roomAvatar(r)}
-    <div class="grow"><b>${esc(r.name)}${roomSeal(r)}</b>
-    <span class="muted"> · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} · <span class="num">${fmt(r.memberCount)}</span> membros${when ? ` · <span class="num">${when === 'agora' ? 'Agora' : when}</span>` : ''}</span>
-    <div class="last" data-typing-slot="${esc(r.id)}">${esc(r.lastMessage?.text || r.description || (r.handle ? '@' + r.handle : ''))}</div></div>
+    <div class="grow"><div class="conv-top"><span class="conv-name"><b>${esc(r.name)}${roomSeal(r)}</b>
+      <span class="muted">${r.handle ? '@' + esc(r.handle) : kindLabel}</span></span>
+      <span class="conv-when num">${when === 'agora' ? 'Agora' : when}</span></div>
+    <div class="last" data-typing-slot="${esc(r.id)}">${esc(msgPreview(r.lastMessage) || r.description || `${kindLabel} · ${fmt(r.memberCount)} membros`)}</div></div>
     ${r.joined ? '' : '<span class="muted small">Ver</span>'}</a>`;
 }
 
@@ -61,9 +63,7 @@ function roomMsgHtml(m, room) {
     .map(([e, v]) => `<button class="react-chip ${v.mine ? 'mine' : ''}" data-action="room-react" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" data-emoji="${esc(e)}">${e} ${v.count}</button>`).join('');
   let inner = '';
   if (m.replyTo) inner += `<div class="quote" style="margin:0 0 6px"><b>${esc(m.replyTo.authorName || '')}</b><div class="muted">${esc(m.replyTo.text || '')}</div></div>`;
-  if (m.imageUrl) inner += /\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl)
-    ? videoPlayerHtml(mediaUrl(m.imageUrl))
-    : `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`;
+  inner += chatMediaHtml(m);
   if (m.attachment) inner += m.kind === 'video'
     ? videoPlayerHtml(mediaUrl(m.attachment.url))
     : m.kind === 'audio'
@@ -132,8 +132,9 @@ export function roomView(id) {
       : canPost
         ? `<form class="reply-bar" id="room-form-msg" data-room="${esc(r.id)}">
             <div id="room-reply-chip" hidden></div>
-            <label class="icon-btn" aria-label="Adicionar foto, vídeo ou arquivo" style="cursor:pointer">${icon('plus', 21)}
-              <input type="file" id="room-file" accept="image/*,video/*,audio/*" hidden></label>
+            <button type="button" class="icon-btn composer-plus" data-action="composer-plus" data-kind="room"
+              aria-label="Emoji, GIF ou carregar arquivo" aria-haspopup="menu" aria-expanded="false">${icon('plus', 21)}</button>
+            <input type="file" id="room-file" accept="image/*,video/*,audio/*" hidden>
             <button type="button" class="icon-btn" id="room-poll-btn" aria-label="Enquete">${icon('poll', 20)}</button>
             <input id="room-input" placeholder="Mensagem" autocomplete="off" maxlength="2000">
             <button type="button" class="icon-btn" data-action="voice-record" data-room="${esc(r.id)}" aria-label="Gravar mensagem de voz">${icon('mic', 20)}</button>
