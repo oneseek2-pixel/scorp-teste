@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230recomendacoes';
+import { api, getToken, setToken } from './api.js?v=20261230cliquevideo';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -433,25 +433,35 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
 }
 // Curtos: ordem da entrega desta pessoa (real, real, categoria;
 // deslogado real, categoria), post novo só depois da liberação
-// dela; startId (vídeo aberto direto) sempre presente e primeiro
-// na posição dele.
+// dela. startId (vídeo clicado/aberto direto) é SEMPRE o primeiro
+// da lista: abrir rolando até a posição dele numa lista longa
+// caía em outro vídeo (snap + altura da tela mudando no celular
+// deslocam o encaixe). Primeiro = abre nele, sem rolar; o resto
+// segue na ordem da entrega, sem repetir o clicado.
 export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0, avoidFirstId = '' } = {}) {
   const real = rankedReal(items, cycle);
   // Ciclo seguinte da rolagem infinita: quem ja rolou ate aqui
   // recebe tambem o recem-publicado ainda segurado p/ ela.
   let cats = rankedCats(items, { cycle, includeHeld: cycle > 0 });
   if (!cats.length && !real.length) cats = rankedCats(items, { includeHeld: true, cycle });
-  if (!cats.length) return real;
-  if (!real.length) return cats;
-  const every = loggedOut ? 1 : 2;
-  const out = []; let ci = 0;
-  real.forEach((item, idx) => {
-    out.push(item);
-    if ((idx + 1) % every === 0 && ci < cats.length) out.push(cats[ci++]);
-  });
-  while (ci < cats.length) out.push(cats[ci++]);
-  if (startId && !out.some(i => i.p.id === startId)) {
-    const start = items.find(i => i.p.id === startId);
+  let out;
+  if (!cats.length) out = real;
+  else if (!real.length) out = cats;
+  else {
+    const every = loggedOut ? 1 : 2;
+    out = []; let ci = 0;
+    real.forEach((item, idx) => {
+      out.push(item);
+      if ((idx + 1) % every === 0 && ci < cats.length) out.push(cats[ci++]);
+    });
+    while (ci < cats.length) out.push(cats[ci++]);
+  }
+  if (startId) {
+    // Clicado pode estar segurado pela liberação escalonada ou fora
+    // da intercalação: entra mesmo assim, e na frente.
+    const at = out.findIndex(i => i.p.id === startId);
+    const start = at >= 0 ? out.splice(at, 1)[0]
+      : items.find(i => i.p.id === startId);
     if (start) out.unshift(start);
   }
   // Rolagem infinita: o ciclo novo nao abre com o mesmo video que

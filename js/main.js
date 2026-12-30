@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230recomendacoes';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230recomendacoes';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230recomendacoes';
+import { icon, logo, seal } from './icons.js?v=20261230cliquevideo';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230cliquevideo';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230cliquevideo';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230recomendacoes';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230recomendacoes';
+} from './ui.js?v=20261230cliquevideo';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230cliquevideo';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230recomendacoes';
+} from './views2.js?v=20261230cliquevideo';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230recomendacoes';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230recomendacoes';
+} from './views3.js?v=20261230cliquevideo';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230cliquevideo';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -78,7 +78,10 @@ function render({ keepScroll = false } = {}) {
   let shortsRestore = null, shortsCycles = 1, shortsFirstCycle = 0;
   if (prevShorts && location.hash === lastHash) {
     const secs = [...prevShorts.querySelectorAll('.short')];
-    const cur = secs.find(sec => sec.offsetTop + sec.offsetHeight > prevShorts.scrollTop + 4) || secs[0];
+    // Posição real na tela (offsetTop é relativo a outro pai e
+    // errava o vídeo atual quando a altura da tela mudava).
+    const boxTop = prevShorts.getBoundingClientRect().top;
+    const cur = secs.find(sec => sec.getBoundingClientRect().bottom > boxTop + 4) || secs[0];
     shortsCycles = Math.max(1, Number(prevShorts.dataset.cycles) || 1);
     shortsFirstCycle = Math.max(0, shortsCycles - 2);
     if (cur) shortsRestore = { postId: cur.dataset.post || '',
@@ -177,15 +180,28 @@ function requireAuthView(html) {
 function bindShorts(startId = '', restore = null) {
   const box = app.querySelector('.shorts');
   if (!box) return;
-  // Abriu um vídeo: já cai nele (sem animação); re-render mantém a posição.
+  // Abriu um vídeo: já cai nele (sem animação); re-render mantém a
+  // posição. O clicado é o primeiro da lista (orderShorts), então
+  // abre no topo sem rolar; o posicionamento por retângulo real
+  // (nunca offsetTop, que é relativo a outro pai) cobre o restore.
+  const goTo = (sec) => {
+    if (!sec) return;
+    const place = () => {
+      if (!box.isConnected || !sec.isConnected) return;
+      box.scrollTop += sec.getBoundingClientRect().top
+        - box.getBoundingClientRect().top;
+    };
+    place();
+    // Reafirma no quadro seguinte: barra do navegador/altura da
+    // tela assentando não pode empurrar p/ outro vídeo.
+    requestAnimationFrame(place);
+  };
   if (restore?.postId) {
-    const sec = box.querySelector(
+    goTo(box.querySelector(
       `.short[data-cycle="${restore.cycle}"][data-post="${CSS.escape(restore.postId)}"]`)
-      || box.querySelector(`.short[data-post="${CSS.escape(restore.postId)}"]`);
-    if (sec) box.scrollTop = sec.offsetTop;
+      || box.querySelector(`.short[data-post="${CSS.escape(restore.postId)}"]`));
   } else if (startId) {
-    const sec = box.querySelector(`.short[data-post="${CSS.escape(startId)}"]`);
-    if (sec) box.scrollTop = sec.offsetTop;
+    goTo(box.querySelector(`.short[data-post="${CSS.escape(startId)}"]`));
   }
   shortsObserver = new IntersectionObserver(entries => {
     for (const e of entries) {
