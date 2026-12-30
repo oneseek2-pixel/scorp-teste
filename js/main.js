@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230javistos';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230javistos';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230javistos';
+import { icon, logo, seal } from './icons.js?v=20261230curtirfoguete';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230curtirfoguete';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230curtirfoguete';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230javistos';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230javistos';
+} from './ui.js?v=20261230curtirfoguete';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230curtirfoguete';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230javistos';
+} from './views2.js?v=20261230curtirfoguete';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230javistos';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230javistos';
+} from './views3.js?v=20261230curtirfoguete';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230curtirfoguete';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -861,43 +861,50 @@ function endCall() {
   closeOverlay();
 }
 
-// Curtir (Ano Novo, imagem do Ítalo): a explosão de estrelas e círculos
-// coloridos começa do MEIO do coração, explode pra fora e o coração rosa
-// aparece no pop logo depois, fluida. UMA vez só, no clique: o handler
-// atualiza os botões no lugar, sem re-render, então a animação não
-// repete nem morre na troca do DOM.
-const BURST_COLORS = ['#f43f8e', '#ff9f2e', '#35d3e8', '#b8e62e', '#ffd93b'];
+// Curtir (vídeo do Ítalo 30/12): o coração encolhe com o ponto rosa no
+// meio, estoura grande, vira foguete listrado laranja/rosa, acende,
+// sobe soltando faísca e explode em coração de fogos; o coração rosa
+// volta embaixo e fica. UMA vez só, no clique, sem re-render.
+const LIKE_DOTS = ['#f91880', '#ff7a1a', '#ffd93b', '#35d3e8', '#b8e62e', '#8b5cf6'];
 function animateLike(btn) {
   if (!btn) return;
-  // Mede o centro exato do coração ANTES do pop (sem transform), pra
-  // explosão nascer do meio dele.
   const svg = btn.querySelector('svg');
   const b = btn.getBoundingClientRect();
-  const s = svg?.getBoundingClientRect();
-  btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
-  btn.querySelector('.like-burst')?.remove();
-  const burst = document.createElement('span');
-  burst.className = 'like-burst';
-  burst.setAttribute('aria-hidden', 'true');
-  // 28 partículas em anéis variados: estrela/círculo alternando, cor da
-  // imagem, tamanho/atraso/giração próprios — explosão, não floquinho.
-  let seed = 7;
-  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  burst.innerHTML = Array.from({ length: 28 }, (_, i) => {
-    const ang = (i / 28) * Math.PI * 2 + (rnd() - .5) * .5;
-    const dist = 20 + rnd() * 30;
-    const dx = Math.round(Math.cos(ang) * dist), dy = Math.round(Math.sin(ang) * dist);
-    const star = i % 2 === 0;
-    return `<i class="${star ? 'star' : 'dot'}" style="--dx:${dx}px;--dy:${dy}px;` +
-      `--c:${BURST_COLORS[i % BURST_COLORS.length]};--s:${(star ? 8 : 5) + rnd() * 5}px;` +
-      `--d:${Math.round(rnd() * 40)}ms;--r:${Math.round((rnd() - .5) * 260)}deg"></i>`;
-  }).join('');
-  if (s) {
-    burst.style.left = (s.left - b.left + s.width / 2) + 'px';
-    burst.style.top = (s.top - b.top + s.height / 2) + 'px';
+  const r = svg?.getBoundingClientRect();
+  btn.querySelector('.like-fx')?.remove();
+  btn.classList.remove('like-anim'); void btn.offsetWidth;
+  const fx = document.createElement('span');
+  fx.className = 'like-fx';
+  fx.setAttribute('aria-hidden', 'true');
+  fx.style.setProperty('--hs', `${Math.max(25, r?.width || 18)}px`);
+  if (r) {
+    fx.style.left = (r.left - b.left + r.width / 2) + 'px';
+    fx.style.top = (r.top - b.top + r.height / 2) + 'px';
   }
-  btn.appendChild(burst);
-  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 1000);
+  const dots = Array.from({ length: 12 }, (_, i) => {
+    const a = (i / 12) * Math.PI * 2;
+    return `<i class="like-dot" style="--dx:${Math.round(Math.cos(a) * 24)}px;` +
+      `--dy:${Math.round(Math.sin(a) * 24)}px;--c:${LIKE_DOTS[i % LIKE_DOTS.length]}"></i>`;
+  }).join('');
+  const sparks = Array.from({ length: 20 }, (_, i) => {
+    const a = (i / 20) * 360;
+    return `<i class="like-spark" style="--a:${a}deg;--d:${26 + (i % 4) * 5}px;` +
+      `--c:${i % 3 ? '#f91880' : '#ff9f2e'}"></i>`;
+  }).join('');
+  const trail = Array.from({ length: 10 }, (_, i) =>
+    `<i class="like-trail" style="--x:${(i % 5 - 2) * 3}px;--y:${14 + i * 5}px;--d:${i * 18}ms"></i>`).join('');
+  fx.innerHTML = `<span class="like-core"></span>${dots}
+    <span class="like-rocket"><span class="like-rocket-body"></span>
+      <span class="like-flame"></span>${trail}</span>
+    <span class="like-firework"><svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>
+      </svg>${sparks}</span>`;
+  btn.appendChild(fx);
+  btn.classList.add('like-anim');
+  clearTimeout(btn._likeFxTimer);
+  btn._likeFxTimer = setTimeout(() => {
+    fx.remove(); btn.classList.remove('like-anim');
+  }, 1850);
 }
 
 // FAB publicar: toque abre o composer; apertar e segurar abre o menu
@@ -1539,7 +1546,7 @@ document.addEventListener('click', async (e) => {
             document.querySelectorAll(
               `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(b => {
               b.classList.toggle('liked', !!post.likedByMe);
-              const n = b.querySelector('span:not(.like-burst)');
+              const n = b.querySelector('span.num');
               if (n) n.textContent = post.likesCount ? fmt(post.likesCount) : '';
             });
           } else {
