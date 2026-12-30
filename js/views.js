@@ -41,7 +41,7 @@ export function feedView() {
       ${me ? `<button class="btn btn-primary btn-sm topbar-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 16)} Convidar</button>`
            : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
-    <nav class="tabs tabs--feed" role="tablist">
+    <nav class="tabs" role="tablist">
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
     </nav>`)}

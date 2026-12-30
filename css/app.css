@@ -7,7 +7,6 @@
   /* numeros com fonte propria (stack do sistema, sem baixar fonte) */
   --font-num:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Roboto Mono",monospace}
 html[data-theme="preto"]{
-  --strong-line:#fff;
   --bg:#000;--fg:#e7e9ea;--muted:#71767b;--border:#2f3336;--border-soft:#26292e;
   --sheet:#161616;--surface:#16181c;--surface2:#202327;--glass:rgba(10,10,10,.66);
   --glass-border:rgba(255,255,255,.09);--primary-bg:#fff;--primary-fg:#000;
@@ -15,7 +14,6 @@ html[data-theme="preto"]{
   --green-card:#0a2e1f;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
 }
 html[data-theme="branco"]{
-  --strong-line:#000;
   --bg:#fff;--fg:#0f1419;--muted:#536471;--border:#eff3f4;--border-soft:#eff3f4;
   --sheet:#fff;--surface:#f7f9f9;--surface2:#eff3f4;--glass:rgba(255,255,255,.72);
   --glass-border:rgba(0,0,0,.08);--primary-bg:#000;--primary-fg:#fff;
@@ -84,9 +82,6 @@ html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo
 .icon-btn:active{background:var(--surface2)}
 .page-title{font-size:17px;font-weight:700}
 .tabs{display:flex;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--border)}
-/* linha nova abaixo das abas do feed (Para voce/Seguindo): 1px forte,
-   branca no Preto e preta no Branco, de ponta a ponta (Italo) */
-.tabs--feed{border-bottom:1px solid var(--strong-line)}
 .tabs::-webkit-scrollbar{display:none}
 .tab{flex:1;min-width:max-content;height:48px;padding:0 16px;position:relative;
   color:var(--muted);font-size:15px;display:flex;align-items:center;justify-content:center}
@@ -900,19 +895,3 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .dm-bg-color{display:flex;align-items:center;gap:10px;flex:1;font-size:15px;font-weight:600}
 .dm-bg-color input[type="color"]{width:48px;height:36px;border:0;padding:0;background:none;cursor:pointer}
 
-/* ---------- opcoes: padding 30; linha SO fora dos modais (Italo) ----
-   Nova ordem: linhas dos modais retiradas (sheets/dropdowns de
-   opcoes sem linha entre itens). A linha larga 1px (calc(100% - 60px),
-   branca no Preto/preta no Branco) fica so em Configuracoes e no
-   menu lateral, que nao sao modais. Respiro de 30px nas laterais
-   das opcoes mantido em tudo. Ultima opcao nao leva linha. */
-.sheet-item{padding:15px 30px}
-.dropdown .sheet-item{padding:13px 30px}
-.dropdown{min-width:272px}
-.settings-item{position:relative;padding:18px 30px}
-.drawer-item{position:relative;padding:15px 30px}
-.settings-item::after,.drawer-item::after{
-  content:"";position:absolute;left:50%;transform:translateX(-50%);
-  bottom:0;width:calc(100% - 60px);height:1px;background:var(--strong-line);
-  pointer-events:none}
-.settings-item:last-child::after,.drawer-item:last-child::after{display:none}
