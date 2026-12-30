@@ -3,7 +3,9 @@
    barra pill vidro 360x56 só ícones sem destaque; FAB branco45;
    perfil banner158 avatar92; sheet #161616 raio28 margem8 sem linha branca. */
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--bar-h:56px;--safe-b:env(safe-area-inset-bottom,0px);--pink:#f91880;--gold:#d4a017;--purple:#9333ea}
+:root{--bar-h:56px;--safe-b:env(safe-area-inset-bottom,0px);--pink:#f91880;--gold:#d4a017;--purple:#9333ea;
+  /* numeros com fonte propria (stack do sistema, sem baixar fonte) */
+  --font-num:ui-monospace,"SF Mono",Menlo,Consolas,"Cascadia Mono","Roboto Mono",monospace}
 html[data-theme="preto"]{
   --bg:#000;--fg:#e7e9ea;--muted:#71767b;--border:#2f3336;--border-soft:#26292e;
   --sheet:#161616;--surface:#16181c;--surface2:#202327;--glass:rgba(10,10,10,.66);
@@ -810,3 +812,86 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .invite-person .st{font-size:13px;color:var(--muted)}
 .invite-person .done{color:var(--green);font-weight:700}
 .invite-card .btn{margin-top:10px}
+
+/* ---------- leva print/DM/video-link/numeros ---------- */
+/* numeros: fonte diferente + tabular em todo contador/tempo/preco */
+.num,.action>span,.short-actions button>span,.photo-actions .action>span,
+.counters b,.char-count,.vp-time,.vp-dur,.short-time,.short-speed,
+.ph-count,.detail-meta b,.metric b,.price-card .price,.price-card .per,
+.dock .badge,.invite-code,.banner-name span,.orig-num{
+  font-family:var(--font-num);font-variant-numeric:tabular-nums}
+/* rodape de marca do post (print com logo + URL): discreto, sem linha */
+.post-brand{display:flex;align-items:center;gap:5px;margin-top:8px;
+  color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:.02em;
+  opacity:.75;user-select:none}
+.post-brand .logo-mark{color:var(--muted)}
+.detail-post .post-brand{margin-top:10px}
+.quote .post-brand{margin-top:6px}
+/* chip do video original (link Scorp colado virou video anexado) */
+.orig-chip{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;
+  margin-top:10px;padding:6px 12px 6px 7px;border-radius:999px;
+  background:var(--surface2);color:var(--fg);font-size:13px;font-weight:600;
+  max-width:100%}
+.orig-chip:active{opacity:.65}
+.orig-chip .avatar,.orig-chip .avatar-fallback{width:20px;height:20px;font-size:10px}
+.orig-nums{display:inline-flex;align-items:center;gap:10px;color:var(--muted);
+  font-size:12.5px;font-weight:600}
+.orig-num{display:inline-flex;align-items:center;gap:3px}
+.orig-chip--compact{background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px);margin-top:10px}
+.orig-chip--compact .orig-nums{color:rgba(255,255,255,.85)}
+/* previa do link de video no composer/resposta rapida */
+.video-link-preview{display:flex;align-items:center;gap:12px;margin:4px 16px 10px 68px;
+  padding:10px 14px;border-radius:16px;background:var(--surface)}
+.video-link-preview .avatar,.video-link-preview .avatar-fallback{width:32px;height:32px}
+#sheet-reply-preview .video-link-preview{margin:8px 16px 0}
+.quick-video-preview{position:fixed;left:50%;transform:translateX(-50%);z-index:25;
+  width:min(600px,100vw);bottom:calc(64px + var(--kb,0px) + var(--safe-b));
+  pointer-events:none}
+.quick-video-preview:empty{display:none}
+.quick-video-preview .video-link-preview{margin:0 16px;box-shadow:var(--shadow)}
+/* DM: fundo por conversa + apagar propria mensagem */
+.topbar-row .page-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dm-bg-btn{flex:none}
+.chat.has-bg{border-radius:0;min-height:calc(100dvh - 119px)}
+.col.has-reply-bar:has(.chat.has-bg){padding-bottom:calc(66px + var(--safe-b))}
+.chat.has-bg .bubble{box-shadow:0 1px 5px rgba(0,0,0,.28),0 0 0 1px rgba(128,128,128,.35)}
+.chat.has-bg .bubble:not(.me){background:color-mix(in srgb,var(--surface2) 94%,transparent);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chat.has-bg .empty{background:color-mix(in srgb,var(--bg) 82%,transparent);
+  border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.msg-delete{display:inline-flex;align-items:center;gap:3px;color:inherit;
+  font-size:11px;font-weight:600;opacity:.75;padding:2px 4px;border-radius:999px}
+.msg-delete:active{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent)}
+.dm-bg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px 4px}
+.dm-bg-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;
+  background:var(--surface);font-size:14px;font-weight:600;text-align:left}
+.dm-bg-opt.on{outline:2px solid var(--fg);outline-offset:-2px}
+.dm-bg-opt svg{margin-left:auto;flex:none}
+.dm-bg-swatch{width:34px;height:34px;border-radius:10px;flex:none;
+  box-shadow:inset 0 0 0 1px rgba(128,128,128,.4)}
+.dm-bg-row{display:flex;align-items:center;gap:12px;padding:12px 16px 4px}
+.dm-bg-color{display:flex;align-items:center;gap:10px;flex:1;font-size:15px;font-weight:600}
+.dm-bg-color input[type="color"]{width:48px;height:36px;border:0;padding:0;background:none;cursor:pointer}
+
+/* ---------- opcoes: linha larga/1px abaixo + padding 30 (Italo) ----
+   Linha centrada quase ate as bordas: calc(100% - 60px), ou seja,
+   respeita os 30px de padding de cada lado sem cortar/sobrepor o
+   outro lado. 1px, branca no tema Preto e preta no Branco
+   (legibilidade). Respiro: 30px nas laterais das opcoes (vertical
+   generoso sem estourar a folha). Vale p/ sheets e dropdowns de
+   opcoes (post/perfil/composer/DM), Configuracoes e menu lateral.
+   Ultima opcao da lista nao leva linha. */
+html[data-theme="preto"]{--option-line:#fff}
+html[data-theme="branco"]{--option-line:#000}
+.sheet-item{position:relative;padding:15px 30px}
+.dropdown .sheet-item{padding:13px 30px}
+.dropdown{min-width:272px}
+.settings-item{position:relative;padding:18px 30px}
+.drawer-item{position:relative;padding:15px 30px}
+.sheet-item::after,.settings-item::after,.drawer-item::after{
+  content:"";position:absolute;left:50%;transform:translateX(-50%);
+  bottom:0;width:calc(100% - 60px);height:1px;background:var(--option-line);
+  pointer-events:none}
+.sheet-item:last-child::after,.settings-item:last-child::after,
+.drawer-item:last-child::after{display:none}

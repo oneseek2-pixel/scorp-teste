@@ -104,6 +104,58 @@ export function sealFor(u) {
 }
 export const nameHtml = (u) => `${esc(u?.name || u?.username || 'Scorp')}${sealFor(u)}`;
 
+// Link de vídeo da Scorp colado num post/comentário (URL nova scorpx ou
+// antiga scorp-teste, #/curtos/<id> ou #/post/<id>): o servidor (v41)
+// anexa o vídeo original ao post novo (media + originalPostId +
+// originalAuthorId, content mantido). O cliente só detecta p/ prévia e
+// esconde a URL crua na exibição quando o original veio anexado.
+const SCORP_VIDEO_LINK = /(?:https?:\/\/)?(?:www\.)?(?:scorpx|scorp-teste)\.pages\.dev(?:\/[^\s#]*)?#\/(?:curtos|post)\/([A-Za-z0-9_-]+)/gi;
+export function scorpVideoLinkPostId(text) {
+  SCORP_VIDEO_LINK.lastIndex = 0;
+  const m = SCORP_VIDEO_LINK.exec(String(text || ''));
+  return m ? m[1] : '';
+}
+export const stripScorpVideoLinks = (text) => String(text || '')
+  .replace(SCORP_VIDEO_LINK, '').replace(/[ \t]+\n/g, '\n')
+  .replace(/\n{3,}/g, '\n\n').trim();
+// Texto exibido: com vídeo original anexado, a URL da Scorp some do
+// texto (o chip abaixo diz de onde veio); sem anexo, texto como veio.
+export const postDisplayText = (post) => post?.originalPostId
+  ? stripScorpVideoLinks(post.content) : String(post?.content || '');
+// Chip do vídeo original: avatar + @autor + números do original,
+// clicável p/ o original nos Curtos. Números só se o original estiver
+// no estado (nada inventado); autor pelo originalAuthorId do servidor.
+export function originalChipHtml(post, { compact = false } = {}) {
+  const oid = post?.originalPostId;
+  if (!oid) return '';
+  const orig = postById(oid);
+  const author = userById(post.originalAuthorId || orig?.authorId);
+  const replies = orig ? S.posts.filter(p => p.replyToId === orig.id).length : 0;
+  const num = (ic, n) => `<span class="orig-num">${icon(ic, 13)}<span class="num">${fmt(n || 0)}</span></span>`;
+  return `<a class="orig-chip${compact ? ' orig-chip--compact' : ''}" href="#/curtos/${esc(oid)}" data-stop>
+    ${author ? avatar(author, 'avatar-20') : ''}
+    <span class="orig-label">${author ? `@${esc(author.username)} · ` : ''}vídeo original</span>
+    ${orig ? `<span class="orig-nums">${num('heart', orig.likesCount)}${num('comment', replies)}${num('repost', orig.repostsCount)}${num('chart', orig.viewsCount)}</span>` : ''}
+  </a>`;
+}
+// Prévia no composer/resposta rápida ao colar o link: só quando o post
+// original está no estado e tem vídeo (é o que o servidor anexa).
+export function videoLinkPreviewHtml(text) {
+  const id = scorpVideoLinkPostId(text);
+  if (!id) return '';
+  const orig = postById(id);
+  if (!orig || !(orig.media || []).some(m => m?.type === 'video' && mediaUrl(m.url))) return '';
+  const author = userById(orig.authorId);
+  if (!author) return '';
+  return `<div class="video-link-preview">${avatar(author, 'avatar-32')}
+    <span class="grow-left"><b>Vídeo original de @${esc(author.username)}</b>
+    <span class="sub-line">O vídeo entra no seu post ao publicar.</span></span></div>`;
+}
+// Rodapé de marca de cada post: print sai com logo + URL nova.
+// Discreto, sem linha/contorno, cor do tema (logo branca/preta).
+export const postBrandHtml = () =>
+  `<div class="post-brand" aria-hidden="true">${logo(13)}<span>scorpx.pages.dev</span></div>`;
+
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
@@ -147,10 +199,10 @@ export function quoteCardHtml(post) {
 export function actionsHtml(post, { directRepost = false, bookmarkCount = false } = {}) {
   const replies = S.posts.filter(p => p.replyToId === post.id).length;
   return `<div class="actions">
-    <button class="action" data-action="reply" data-post="${esc(post.id)}" aria-label="Comentar">${icon('comment', 18)}<span>${replies ? fmt(replies) : ''}</span></button>
-    <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="${directRepost ? 'repost' : 'repost-menu'}" data-post="${esc(post.id)}" aria-label="Repostar ou citar">${icon('repost', 18)}<span>${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
-    <button class="action ${post.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(post.id)}" aria-label="Curtir">${icon('heart', 18)}<span>${post.likesCount ? fmt(post.likesCount) : ''}</span></button>
-    <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}${bookmarkCount && post.bookmarksCount ? `<span>${fmt(post.bookmarksCount)}</span>` : ''}</button>
+    <button class="action" data-action="reply" data-post="${esc(post.id)}" aria-label="Comentar">${icon('comment', 18)}<span class="num">${replies ? fmt(replies) : ''}</span></button>
+    <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="${directRepost ? 'repost' : 'repost-menu'}" data-post="${esc(post.id)}" aria-label="Repostar ou citar">${icon('repost', 18)}<span class="num">${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
+    <button class="action ${post.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(post.id)}" aria-label="Curtir">${icon('heart', 18)}<span class="num">${post.likesCount ? fmt(post.likesCount) : ''}</span></button>
+    <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}${bookmarkCount && post.bookmarksCount ? `<span class="num">${fmt(post.bookmarksCount)}</span>` : ''}</button>
     <button class="action" data-action="share" data-post="${esc(post.id)}" aria-label="Compartilhar">${icon('share', 18)}</button>
   </div>`;
 }
@@ -164,20 +216,24 @@ export function postHtml(post, { repostedBy = null } = {}) {
     <div class="post-main">
       <div class="post-head">
         <a class="post-name" href="#/perfil/${esc(u.username)}" data-stop>${nameHtml(u)}</a>
-        <span class="post-meta">@${esc(u.username)} · ${timeAgo(post.createdAt)}</span>
+        <span class="post-meta">@${esc(u.username)} · <span class="num">${timeAgo(post.createdAt)}</span></span>
         <button class="post-dots" data-action="post-menu" data-post="${esc(post.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
       </div>
       ${parentUser ? `<div class="reply-to">Respondendo a <a href="#/perfil/${esc(parentUser.username)}" data-stop>@${esc(parentUser.username)}</a></div>` : ''}
-      ${post.content ? clampText(post.content) : ''}
+      ${postDisplayText(post) ? clampText(postDisplayText(post)) : ''}
       ${articleHtml(post)}
       ${mediaHtml(post)}
+      ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       ${actionsHtml(post)}
+      ${postBrandHtml()}
     </div>
   </article>`;
 }
 export function articleHtml(post){
-  const c=String(post.content||'');
+  if (post.originalPostId) return '';
+  const c=stripScorpVideoLinks(post.content);
+  if (!c) return '';
   const url=(c.match(/https?:\/\/[^\s]+/)||[])[0];
   const long=c.length>240;
   if(!url && !long) return '';
@@ -318,7 +374,7 @@ export async function deletePost(post) {
 }
 export function shareSheet(post) {
   const u = userById(post.authorId);
-  const url = location.origin + location.pathname + '#/post/' + post.id;
+  const url = 'https://scorpx.pages.dev/#/post/' + post.id;
   const people=S.me?S.users.filter(u=>u.id!==S.me.id):[];
   openSheet(`
     ${people.length?`<div class="share-search">${icon('search',18)}<input id="share-search" placeholder="Buscar pessoas" autocomplete="off"></div>
@@ -360,9 +416,11 @@ export function repliesSheet(post, sort = 'relevante') {
         <span class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></span>
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
       </div>
-      ${post.content ? `<div class="post-body" style="margin-top:10px">${richText(post.content)}</div>` : ''}
+      ${postDisplayText(post) ? `<div class="post-body" style="margin-top:10px">${richText(postDisplayText(post))}</div>` : ''}
+      ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
-      <div class="detail-meta">${fullDate(post.createdAt)}${post.viewsCount ? ` · <b style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
+      <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
+      ${postBrandHtml()}
     </div>
     <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
     <div class="relevant-row">
@@ -371,6 +429,7 @@ export function repliesSheet(post, sort = 'relevante') {
     </div>
     <div class="replies-list">${replies.length ? replies.map(r => postHtml(r)).join('')
       : `<div class="empty"><h2>Sem respostas ainda</h2><p>Seja a primeira pessoa a responder.</p></div>`}</div>
+    <div id="sheet-reply-preview"></div>
     <form class="reply-bar in-sheet" id="sheet-reply-form" data-post="${esc(post.id)}">
       ${S.me ? avatar(S.me) : ''}
       <input id="sheet-reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="280" ${S.me ? '' : 'readonly'}>
@@ -405,7 +464,7 @@ export function listsSheet(user) {
 // Atividade do post (config do vídeo): só números reais do estado.
 export function activitySheet(post) {
   const replies = S.posts.filter(p => p.replyToId === post.id).length;
-  const cell = (label, n) => `<div class="metric"><span>${label}</span><b>${fmt(n || 0)}</b></div>`;
+  const cell = (label, n) => `<div class="metric"><span>${label}</span><b class="num">${fmt(n || 0)}</b></div>`;
   openSheet(`<div class="metric-row" style="flex-wrap:wrap">
       ${cell('Visualizações', post.viewsCount)}${cell('Curtidas', post.likesCount)}
       ${cell('Reposts', post.repostsCount)}${cell('Respostas', replies)}
@@ -436,5 +495,76 @@ export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
     <div class="sheet-item" role="presentation">${icon('captions', 19)} <span class="grow">Legendas</span>
       <button class="toggle ${captions ? 'on' : ''}" data-action="captions-toggle" data-post="${esc(post.id)}" aria-label="Legendas"></button></div>
   `, { head: 'Configurações' });
+}
+// ---------- fundo da DM (por conversa, preferência do usuário) ----------
+// Valor guardado: '' padrão · 'preset:<id>' · 'color:#rrggbb' ·
+// 'image:<url do upload>'. Persiste em userPreferences.dmBackgrounds
+// via /api/sync (objeto completo: merge raso no servidor) + cópia em
+// localStorage como fallback neste aparelho.
+export const DM_BG_PRESETS = [
+  ['preto', 'Preto', '#000'],
+  ['branco', 'Branco', '#fff'],
+  ['cinza-escuro', 'Cinza escuro', '#2a2a2a'],
+  ['cinza-claro', 'Cinza claro', '#e8e8e8'],
+  ['degrade-escuro', 'Degradê escuro', 'linear-gradient(160deg,#000,#3d3d3d)'],
+  ['degrade-claro', 'Degradê claro', 'linear-gradient(160deg,#fff,#c9c9c9)'],
+  ['degrade-grafite', 'Degradê grafite', 'linear-gradient(160deg,#171717,#5c5c5c)'],
+  ['degrade-nevoa', 'Degradê névoa', 'linear-gradient(160deg,#f6f6f6,#9a9a9a)'],
+];
+const dmBgLocal = () => {
+  try { const v = JSON.parse(localStorage.getItem('scorp_clean_dm_backgrounds') || '{}');
+    return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+};
+export function dmBackgroundFor(convId) {
+  if (!convId) return '';
+  const v = S.userPreferences?.dmBackgrounds?.[convId] ?? dmBgLocal()[convId] ?? '';
+  return typeof v === 'string' ? v : '';
+}
+// CSS inline validado (nada de valor livre vindo do servidor/local).
+export function dmBackgroundStyle(convId) {
+  const v = dmBackgroundFor(convId);
+  if (v.startsWith('preset:')) {
+    const p = DM_BG_PRESETS.find(([id]) => id === v.slice(7));
+    return p ? `background:${p[2]}` : '';
+  }
+  if (/^color:#[0-9a-fA-F]{6}$/.test(v)) return `background:${v.slice(6)}`;
+  if (/^image:https?:\/\/[^\s"'()]+$/.test(v))
+    return `background-image:url("${v.slice(6)}");background-size:cover;background-position:center`;
+  return '';
+}
+export async function setDmBackground(convId, value) {
+  const dmBackgrounds = { ...(S.userPreferences?.dmBackgrounds || dmBgLocal()) };
+  if (value) dmBackgrounds[convId] = value; else delete dmBackgrounds[convId];
+  S.userPreferences = { ...(S.userPreferences || {}), dmBackgrounds };
+  try { localStorage.setItem('scorp_clean_dm_backgrounds', JSON.stringify(dmBackgrounds)); } catch {}
+  try {
+    await api('/api/sync', { method: 'POST', body: { userPreferences: S.userPreferences } });
+    return true;
+  } catch (e) {
+    toast('Fundo salvo neste aparelho; sincronizar falhou: ' + e.message);
+    return false;
+  }
+}
+export function dmBgSheet(convId) {
+  const cur = dmBackgroundFor(convId);
+  const swatch = (value, label, bg) =>
+    `<button class="dm-bg-opt${cur === value ? ' on' : ''}" data-action="dm-bg-set"
+       data-conv="${esc(convId)}" data-value="${esc(value)}" aria-label="${esc(label)}">
+       <span class="dm-bg-swatch" style="background:${bg}"></span><span>${esc(label)}</span>
+       ${cur === value ? icon('check', 16) : ''}</button>`;
+  openSheet(`
+    <div class="dm-bg-grid">
+      ${DM_BG_PRESETS.map(([id, label, bg]) => swatch('preset:' + id, label, bg)).join('')}
+    </div>
+    <div class="dm-bg-row">
+      <label class="dm-bg-color">Cor personalizada
+        <input type="color" id="dm-bg-color" value="${/^color:#[0-9a-fA-F]{6}$/.test(cur) ? cur.slice(6) : '#808080'}"></label>
+      <button class="btn btn-primary btn-sm" data-action="dm-bg-color-apply" data-conv="${esc(convId)}">Aplicar cor</button>
+    </div>
+    <label class="sheet-item" style="cursor:pointer">${icon('image', 20)} Foto do aparelho
+      <input type="file" id="dm-bg-file" accept="image/*" hidden></label>
+    <button class="sheet-item" data-action="dm-bg-set" data-conv="${esc(convId)}" data-value="">${icon('x', 20)} Voltar ao padrão</button>
+    <p class="legal">O fundo vale só nesta conversa e fica na sua conta.</p>
+  `, { head: 'Fundo da conversa' });
 }
 export { loadState };

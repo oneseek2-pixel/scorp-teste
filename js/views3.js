@@ -81,7 +81,7 @@ function roomMsgHtml(m, room) {
       ${mine ? '' : `<div class="room-author"><b>${esc(m.authorNickname || m.authorName || '')}</b>
         ${m.authorRole && m.authorRole !== 'member' ? `<span class="role-tag">${{ owner: 'dono', admin: 'admin', moderator: 'moderador' }[m.authorRole] || ''}</span>` : ''}</div>`}
       ${inner}
-      <div class="msg-meta">${timeAgo(m.at)}
+      <div class="msg-meta"><span class="num">${timeAgo(m.at)}</span>
         <button data-action="room-react-menu" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" aria-label="Reagir">＋</button>
         <button data-action="room-reply" data-msg="${esc(m.id)}" data-name="${esc(m.authorName || '')}" aria-label="Responder">${icon('comment', 14)}</button>
         ${mine || ['owner', 'admin', 'moderator'].includes(room.role)

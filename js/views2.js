@@ -3,7 +3,7 @@
 import { icon, logo, loadingLogo, seal } from './icons.js';
 import { S, userById, userByHandle, lists, listById } from './store.js';
 import { mediaUrl } from './api.js';
-import { esc, fmt, timeAgo, avatar, nameHtml, sealKind, postHtml, userRow, folders } from './ui.js';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle } from './ui.js';
 import { backBar, followBtn, adHtml } from './views.js';
 import { roomRow } from './views3.js';
 import { videoPlayerHtml } from './player.js';
@@ -304,7 +304,7 @@ export function messagesView(params = new URLSearchParams()) {
     const lastMsg = c.messages?.[c.messages.length - 1];
     if (!other) return '';
     return `<a class="conv-row" href="#/mensagens/${esc(c.id)}">${avatar(other)}
-      <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · ${timeAgo(lastMsg?.createdAt)}</span>
+      <div class="grow"><b>${nameHtml(other)}</b> <span class="muted">@${esc(other.username)} · <span class="num">${timeAgo(lastMsg?.createdAt)}</span></span>
       <div class="last">${esc(lastMsg?.text || lastMsg?.content || (lastMsg?.imageUrl ? 'Foto' : ''))}</div></div></a>`;
   };
   let body = '';
@@ -365,23 +365,26 @@ export function chatView(convId, handle) {
     <div class="empty"><h2>Conversa não encontrada</h2></div></div>`;
   const msgs = conv?.messages || [];
   const isRequest = conv?.isRequest && conv?.requestForUserId === S.me?.id;
+  const bgStyle = conv ? dmBackgroundStyle(conv.id) : '';
   return `<div class="col has-reply-bar">
     ${backBar(other.name || other.username,
-      `${conv ? `<button class="icon-btn" data-action="call-start" data-room="dm:${esc(conv.id)}" data-title="${esc(other.name || other.username)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
+      `${conv ? `<button class="btn btn-outline btn-sm dm-bg-btn" data-action="dm-bg-open" data-conv="${esc(conv.id)}" aria-label="Fundo da conversa">Fundo</button>
+       <button class="icon-btn" data-action="call-start" data-room="dm:${esc(conv.id)}" data-title="${esc(other.name || other.username)}" aria-label="Reunião">${icon('video', 21)}</button>` : ''}
        <a class="icon-btn" href="#/perfil/${esc(other.username)}" aria-label="Perfil">${icon('user', 20)}</a>`)}
     ${isRequest ? `<div class="pinned"><div class="grow"><b>Solicitação de mensagem</b>
       <div class="muted">Aceite para conversar com @${esc(other.username)}.</div></div>
       <button class="btn btn-primary btn-sm" data-action="dm-accept" data-conv="${esc(conv.id)}">Aceitar</button>
       <button class="btn btn-outline btn-sm" data-action="dm-decline" data-conv="${esc(conv.id)}">Recusar</button></div>` : ''}
-    <div class="chat">
+    <div class="chat${bgStyle ? ' has-bg' : ''}"${bgStyle ? ` style="${esc(bgStyle)}"` : ''} data-conv="${esc(conv?.id || '')}">
       ${msgs.length ? msgs.map(m => {
         const mine = (m.senderId || m.authorId) === S.me?.id;
-        return `<div class="bubble ${mine ? 'me' : ''}">
+        return `<div class="bubble ${mine ? 'me' : ''}" data-msg="${esc(m.id || '')}">
           ${m.imageUrl ? (/\.(mp4|webm|mov|m4v)(\?|$)/i.test(m.imageUrl)
             ? videoPlayerHtml(mediaUrl(m.imageUrl))
             : `<img class="chat-img" src="${esc(mediaUrl(m.imageUrl))}" alt="">`) : ''}
           ${m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
-          <div class="msg-meta">${timeAgo(m.createdAt)}</div></div>`;
+          <div class="msg-meta"><span class="num">${timeAgo(m.createdAt)}</span>${mine && conv && m.id
+            ? `<button type="button" class="msg-delete" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Apagar mensagem">${icon('trash', 13)} Apagar</button>` : ''}</div></div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}
     </div>
     <form class="reply-bar" id="chat-form" data-conv="${esc(conv?.id || '')}" data-other="${esc(other.id)}">

@@ -7,6 +7,7 @@ import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
+  videoLinkPreviewHtml, dmBgSheet, setDmBackground,
 } from './ui.js';
 import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js';
 import {
@@ -1061,6 +1062,50 @@ document.addEventListener('click', async (e) => {
         if (a === 'dm-accept') location.hash = '#/mensagens/' + el.dataset.conv;
         else render({ keepScroll: true });
         break; }
+      case 'dm-msg-delete': {
+        const convId = el.dataset.conv, messageId = el.dataset.msg;
+        confirmModal({ title: 'Apagar mensagem?',
+          body: 'Ela some para você e para a outra pessoa. Isso não pode ser desfeito.',
+          actionLabel: 'Apagar', danger: true,
+          onConfirm: async () => {
+            try {
+              await api('/api/dm/messages', { method: 'DELETE',
+                body: { conversationId: convId, messageId } });
+              const conv = S.conversations.find(c => c.id === convId);
+              if (conv) conv.messages = (conv.messages || []).filter(m => m.id !== messageId);
+              render({ keepScroll: true });
+              toast('Mensagem apagada.');
+              await loadState().catch(() => {});
+              render({ keepScroll: true });
+            } catch (err) { toast(err.message || 'Não deu para apagar a mensagem.'); }
+          } });
+        break; }
+      case 'dm-bg-open': {
+        const convId = el.dataset.conv;
+        dmBgSheet(convId);
+        const file = document.getElementById('dm-bg-file');
+        if (file) file.onchange = async () => {
+          const f = file.files?.[0]; if (!f) return;
+          try {
+            const url = await uploadFile(f);
+            const ok = await setDmBackground(convId, 'image:' + url);
+            closeOverlay(); render({ keepScroll: true });
+            if (ok) toast('Fundo atualizado.');
+          } catch (err) { toast(err.message || 'Não deu para subir a foto.'); }
+        };
+        break; }
+      case 'dm-bg-set': {
+        const ok = await setDmBackground(el.dataset.conv, el.dataset.value || '');
+        closeOverlay(); render({ keepScroll: true });
+        if (ok) toast(el.dataset.value ? 'Fundo atualizado.' : 'Fundo padrão de volta.');
+        break; }
+      case 'dm-bg-color-apply': {
+        const v = document.getElementById('dm-bg-color')?.value || '';
+        if (!/^#[0-9a-fA-F]{6}$/.test(v)) { toast('Escolha uma cor.'); break; }
+        const ok = await setDmBackground(el.dataset.conv, 'color:' + v);
+        closeOverlay(); render({ keepScroll: true });
+        if (ok) toast('Fundo atualizado.');
+        break; }
       case 'call-start': await startCall(el.dataset.room, el.dataset.title); break;
       case 'room-join': {
         await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/join`, { method: 'POST', body: {} });
@@ -1211,6 +1256,9 @@ document.addEventListener('click', async (e) => {
   } catch (err) { toast(err.message || 'Algo deu errado.'); }
 });
 document.addEventListener('input',(e)=>{
+  if(e.target.id==='sheet-reply-input'){const box=document.getElementById('sheet-reply-preview');
+    if(box){const html=videoLinkPreviewHtml(e.target.value);
+      if(box.innerHTML!==html)box.innerHTML=html;}}
   if(e.target.id==='share-search'){const q=e.target.value.toLowerCase();
     document.querySelectorAll('#share-people [data-name]').forEach(b=>b.style.display=b.dataset.name.includes(q)?'':'none');}
   if(e.target.id==='dm-search'){const q=e.target.value.toLowerCase();
@@ -1259,8 +1307,14 @@ function bindForms() {
   const fileInput = document.getElementById('composer-file');
   let composerFile = null;
   const isArtigo = parseRoute().params.get('artigo') === '1';
+  let lastVideoPreview = null;
   const syncComposer = () => {
     if (!text) return;
+    const vbox = document.getElementById('composer-video-preview');
+    if (vbox) {
+      const html = videoLinkPreviewHtml(text.value);
+      if (html !== lastVideoPreview) { lastVideoPreview = html; vbox.innerHTML = html; }
+    }
     const left = (isArtigo ? 10000 : S.me?.premiumTier === 'premium' ? 1000 : 280) - text.value.length;
     const count = document.getElementById('composer-count');
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
@@ -1432,6 +1486,13 @@ function bindForms() {
     else if (abrir === 'midia') setTimeout(() => fileInput?.click(), 60);
   }
 
+  on('reply-input', 'input', (e) => {
+    const box = document.getElementById('reply-video-preview');
+    if (box) {
+      const html = videoLinkPreviewHtml(e.target.value);
+      if (box.innerHTML !== html) box.innerHTML = html;
+    }
+  });
   on('reply-form', 'submit', async (e) => {
     e.preventDefault();
     if (!requireAuth()) return;
