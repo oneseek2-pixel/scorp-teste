@@ -160,7 +160,7 @@ export function profileView(handle, params) {
       .map((m, i) => ({ p, m, i })).filter(x => mediaUrl(x.m.url)));
     tabBody = items.length ? `<div class="media-grid">${items.map(({ p, m, i }) =>
       m.type === 'video'
-        ? `<button class="media-thumb" data-action="open-short" data-post="${esc(p.id)}" aria-label="Abrir vídeo nos Curtos"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="metadata" disableremoteplayback></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
+        ? `<button class="media-thumb" data-action="open-short" data-post="${esc(p.id)}" aria-label="Abrir vídeo nos Curtos"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="none" disableremoteplayback></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
         : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}">`).join('')}</div>`
       : `<div class="empty"><h2>Sem mídia</h2><p>Fotos e vídeos de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else {

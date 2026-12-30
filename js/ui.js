@@ -417,7 +417,7 @@ export function quoteCardHtml(post) {
   const u = userById(q.authorId) || { name: 'Scorp', username: 's' };
   const m = (q.media || []).find(x => x && mediaUrl(x.url));
   const thumb = m ? (m.type === 'video'
-    ? `<span class="quote-thumb"><video src="${esc(mediaUrl(m.url))}" muted playsinline preload="metadata"></video><span class="thumb-play">${icon('playFill', 13)}</span></span>`
+    ? `<span class="quote-thumb"><video src="${esc(mediaUrl(m.url))}" muted playsinline preload="none"></video><span class="thumb-play">${icon('playFill', 13)}</span></span>`
     : `<img class="quote-thumb" src="${esc(mediaUrl(m.url))}" alt="" loading="lazy">`) : '';
   return `<a class="quote-card" href="#/post/${esc(q.id)}" data-stop>
     <span class="quote-main">

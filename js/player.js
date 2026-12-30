@@ -18,10 +18,16 @@ export const fmtTime = (s) => {
 };
 
 function playerHtml(src, { cls = '', audio = false, openPost = '' } = {}) {
+  const open = !audio && openPost;
+  // Prévia do feed: NÃO carrega o arquivo ao renderizar (era isso que
+  // pesava/travava o feed: todo vídeo baixando junto). O src fica em
+  // data-src e só entra quando a prévia aparece na tela; aí toca muda
+  // em loop, pausando ao sair. Toque abre os Curtos.
   const media = audio
     ? `<audio src="${escAttr(src)}" preload="metadata"></audio>`
-    : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
-  const open = !audio && openPost;
+    : open
+      ? `<video data-src="${escAttr(src)}" muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
+      : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
   return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''} ${cls}" data-vplayer tabindex="0"
       ${open ? `data-open-short="${escAttr(openPost)}" role="button"` : ''}
       aria-label="${audio ? 'Áudio' : open ? 'Abrir vídeo nos Curtos' : 'Vídeo'}">
@@ -99,6 +105,24 @@ function bindOne(wrap) {
   const errorEl = wrap.querySelector('.vp-error');
   const openPost = wrap.dataset.openShort || '';
   const openShort = () => { location.hash = '#/curtos/' + encodeURIComponent(openPost); };
+  if (openPost && !isAudio) {
+    // Prévia viva do feed, controlada por visibilidade: carrega/toca
+    // (muda) só com metade na tela; fora da tela pausa e não baixa.
+    media.muted = true;
+    const io = new IntersectionObserver((entries) => {
+      for (const en of entries) {
+        if (en.isIntersecting && en.intersectionRatio >= 0.5) {
+          if (!media.src && media.dataset.src) { media.src = media.dataset.src; media.load(); }
+          wrap.classList.add('is-previewing');
+          media.play().catch(() => {});
+        } else {
+          wrap.classList.remove('is-previewing');
+          if (!media.paused) media.pause();
+        }
+      }
+    }, { threshold: [0, 0.5] });
+    io.observe(wrap);
+  }
   let hideTimer = 0, raf = 0, seeking = false;
 
   const showControls = (temp = false) => {
