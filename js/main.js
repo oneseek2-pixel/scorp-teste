@@ -516,8 +516,11 @@ function endCall() {
   closeOverlay();
 }
 
-// Curtir: coração rosa estoura (pop + anel + partículas), igual referência.
-// Chamado no clique e de novo após o render, senão a animação morre na troca do DOM.
+// Curtir (Ano Novo, imagem do Ítalo): coração rosa com pop e explosão
+// de estrelas e círculos coloridos ao redor, fluida. UMA vez só, no
+// clique: o handler atualiza os botões no lugar, sem re-render, então
+// a animação não repete nem morre na troca do DOM.
+const BURST_COLORS = ['#f43f8e', '#ff9f2e', '#35d3e8', '#b8e62e', '#ffd93b'];
 function animateLike(btn) {
   if (!btn) return;
   btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop');
@@ -525,7 +528,19 @@ function animateLike(btn) {
   const burst = document.createElement('span');
   burst.className = 'like-burst';
   burst.setAttribute('aria-hidden', 'true');
-  burst.innerHTML = '<i></i>'.repeat(8);
+  // 28 partículas em anéis variados: estrela/círculo alternando, cor da
+  // imagem, tamanho/atraso/giração próprios — explosão, não floquinho.
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  burst.innerHTML = Array.from({ length: 28 }, (_, i) => {
+    const ang = (i / 28) * Math.PI * 2 + (rnd() - .5) * .5;
+    const dist = 20 + rnd() * 30;
+    const dx = Math.round(Math.cos(ang) * dist), dy = Math.round(Math.sin(ang) * dist);
+    const star = i % 2 === 0;
+    return `<i class="${star ? 'star' : 'dot'}" style="--dx:${dx}px;--dy:${dy}px;` +
+      `--c:${BURST_COLORS[i % BURST_COLORS.length]};--s:${(star ? 8 : 5) + rnd() * 5}px;` +
+      `--d:${Math.round(rnd() * 70)}ms;--r:${Math.round((rnd() - .5) * 260)}deg"></i>`;
+  }).join('');
   const svg = btn.querySelector('svg');
   if (svg) {
     const b = btn.getBoundingClientRect(), s = svg.getBoundingClientRect();
@@ -533,7 +548,7 @@ function animateLike(btn) {
     burst.style.top = (s.top - b.top + s.height / 2) + 'px';
   }
   btn.appendChild(burst);
-  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 650);
+  setTimeout(() => { burst.remove(); btn.classList.remove('pop'); }, 950);
 }
 
 // FAB publicar: toque abre o composer; apertar e segurar abre o menu
@@ -832,18 +847,27 @@ document.addEventListener('click', async (e) => {
         closeOverlay(); toast(on ? 'Respostas ativadas.' : 'Respostas desativadas neste aparelho.');
         render({ keepScroll: true }); break; }
       case 'like': case 'repost': case 'bookmark': {
-        const liking = a === 'like' && post && !post.likedByMe;
+        const liking = a === 'like' && post && !post.likedByMe && !!S.me;
         if (liking) { el.classList.add('liked'); animateLike(el); }
         if (post && await interact(post, a)) {
-          const inSheet = !!el.closest('.replies-sheet');
-          if (inSheet) repliesSheet(post);
-          else render({ keepScroll: true });
-          if (a === 'bookmark' && post.bookmarkedByMe)
-            toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
-          if (liking && post.likedByMe)
+          if (a === 'like') {
+            // Sem re-render e sem animar de novo: atualiza coração e
+            // contador no lugar (todas as cópias do post na tela).
+            // Era isso que fazia a animação aparecer duas vezes.
             document.querySelectorAll(
-              `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(animateLike);
-        }
+              `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(b => {
+              b.classList.toggle('liked', !!post.likedByMe);
+              const n = b.querySelector('span:not(.like-burst)');
+              if (n) n.textContent = post.likesCount ? fmt(post.likesCount) : '';
+            });
+          } else {
+            const inSheet = !!el.closest('.replies-sheet');
+            if (inSheet) repliesSheet(post);
+            else render({ keepScroll: true });
+            if (a === 'bookmark' && post.bookmarkedByMe)
+              toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
+          }
+        } else if (liking) el.classList.remove('liked');
         break; }
       case 'share': if (post) shareSheet(post); break;
       case 'post-menu': e.stopPropagation(); if (post) postMenu(post, el); break;

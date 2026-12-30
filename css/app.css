@@ -507,23 +507,24 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 .article-kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .article-title{font-size:17px;font-weight:800;line-height:22px;margin-top:4px}
 .article-body{color:var(--muted);font-size:14px;line-height:19px;margin-top:6px;word-break:break-word}
-/* animação de curtir igual referência: coração estoura rosa com anel e partículas */
-[data-action="like"].pop svg{animation:like-pop .45s cubic-bezier(.2,2.2,.4,1)}
-@keyframes like-pop{0%{transform:scale(.6)}35%{transform:scale(1.4)}60%{transform:scale(.9)}
+/* curtir Ano Novo (imagem do Ítalo): coração rosa com pop e explosão
+   de estrelas e círculos coloridos, uma vez só, bem fluida */
+[data-action="like"]{position:relative}
+[data-action="like"].pop svg{animation:like-pop .5s cubic-bezier(.2,2.2,.4,1)}
+@keyframes like-pop{0%{transform:scale(.55)}35%{transform:scale(1.45)}60%{transform:scale(.9)}
   80%{transform:scale(1.12)}100%{transform:scale(1)}}
 .like-burst{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none;z-index:3}
-.like-burst::before{content:"";position:absolute;left:-15px;top:-15px;width:30px;height:30px;
-  border-radius:999px;border:2px solid var(--pink);opacity:0;animation:like-ring .45s ease-out forwards}
-@keyframes like-ring{0%{transform:scale(.35);opacity:.9}100%{transform:scale(1.45);opacity:0}}
-.like-burst i{position:absolute;left:0;top:0;width:5px;height:5px;border-radius:999px;
-  background:var(--pink);opacity:0;animation:like-particle .55s ease-out forwards}
-.like-burst i:nth-child(1){--dx:0px;--dy:-24px}.like-burst i:nth-child(2){--dx:17px;--dy:-17px}
-.like-burst i:nth-child(3){--dx:24px;--dy:0px}.like-burst i:nth-child(4){--dx:17px;--dy:17px}
-.like-burst i:nth-child(5){--dx:0px;--dy:24px}.like-burst i:nth-child(6){--dx:-17px;--dy:17px}
-.like-burst i:nth-child(7){--dx:-24px;--dy:0px}.like-burst i:nth-child(8){--dx:-17px;--dy:-17px}
-@keyframes like-particle{0%{transform:translate(-50%,-50%) scale(1);opacity:0}
-  25%{opacity:1}100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.35);opacity:0}}
-@media(prefers-reduced-motion:reduce){[data-action="like"].pop svg,.like-burst::before,.like-burst i{animation:none}}
+.like-burst i{position:absolute;left:0;top:0;width:var(--s);height:var(--s);
+  background:var(--c);opacity:0;will-change:transform,opacity;
+  animation:like-explode .8s cubic-bezier(.16,.84,.3,1) var(--d) forwards}
+.like-burst i.dot{border-radius:999px}
+.like-burst i.star{clip-path:polygon(50% 0,62% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,38% 35%)}
+@keyframes like-explode{
+  0%{transform:translate(-50%,-50%) scale(.3) rotate(0deg);opacity:0}
+  18%{opacity:1}
+  70%{opacity:1}
+  100%{transform:translate(calc(-50% + var(--dx)),calc(-50% + var(--dy))) scale(.55) rotate(var(--r));opacity:0}}
+@media(prefers-reduced-motion:reduce){[data-action="like"].pop svg,.like-burst i{animation:none}}
 .drafts-btn{font-size:14px;color:var(--fg);padding:8px 10px}
 .poll-box{margin:4px 16px 12px 68px;display:flex;flex-direction:column;gap:8px}
 .poll-opt{height:44px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--fg);padding:0 16px;font-size:16px;outline:none}
