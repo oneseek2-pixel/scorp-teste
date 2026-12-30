@@ -517,7 +517,7 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
    composer, bolha translúcida com blur, composer flutuante: + em
    círculo separado e pílula longa de vidro com mic dentro. */
 .conv-row{display:flex;gap:13px;padding:11px 16px;width:100%;text-align:left;align-items:center;position:relative}
-.conv-row .unread-dot{position:absolute;right:16px;bottom:16px}
+.conv-row .unread-dot{position:absolute;right:58px;bottom:16px}
 .conv-row:has(.unread-dot) .last{padding-right:18px;color:var(--fg);font-weight:600}
 .conv-row .avatar,.conv-row .avatar-fallback{width:48px;height:48px;font-size:18px}
 .conv-row .grow{flex:1;min-width:0}
@@ -560,7 +560,19 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
   border:1px solid var(--dm-border);backdrop-filter:blur(16px) saturate(1.4);
   -webkit-backdrop-filter:blur(16px) saturate(1.4)}
 .dm-who-name .seal{vertical-align:-3px}
-.dm-top-spacer{justify-self:end;width:44px}
+.dm-dots{width:44px;height:44px;border-radius:999px;justify-self:end;
+  display:inline-flex;align-items:center;justify-content:center;color:var(--fg);
+  background:var(--dm-glass);border:1px solid var(--dm-border);
+  backdrop-filter:blur(16px) saturate(1.4);-webkit-backdrop-filter:blur(16px) saturate(1.4)}
+.dm-dots:active{transform:scale(.94)}
+/* três pontinhos: mensagem, conversa na lista — apagar só no menu */
+.msg-dots{flex:none;width:32px;height:32px;border-radius:999px;display:inline-flex;
+  align-items:center;justify-content:center;color:var(--dm-muted);align-self:center}
+.msg-dots:active{background:var(--surface2);color:var(--fg)}
+.conv-main{display:flex;gap:13px;align-items:center;flex:1;min-width:0;color:inherit}
+.conv-dots{flex:none;width:38px;height:38px;border-radius:999px;display:inline-flex;
+  align-items:center;justify-content:center;color:var(--muted)}
+.conv-dots:active{background:var(--surface2);color:var(--fg)}
 .chat{padding:2px 12px 16px;display:flex;flex-direction:column;gap:7px}
 .dm-day{align-self:center;margin:8px 0 4px;padding:4px 13px;border-radius:999px;
   font-size:13px;color:var(--dm-muted);background:var(--dm-glass);
@@ -1180,9 +1192,7 @@ html[data-theme="branco"] .seg-link.active{background:#000}
    bolha/composer/topo já são vidro translúcido sobre ele. */
 .topbar-row .page-title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .col.has-reply-bar.dm-col{padding-bottom:calc(84px + var(--safe-b))}
-.msg-delete{display:inline-flex;align-items:center;gap:3px;color:inherit;
-  font-size:11px;font-weight:600;opacity:.75;padding:2px 4px;border-radius:999px}
-.msg-delete:active{opacity:1;background:color-mix(in srgb,currentColor 14%,transparent)}
+/* .msg-delete apagada (2026-12-30): apagar mora nos três pontinhos */
 .dm-bg-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 16px 4px}
 .dm-bg-opt{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;
   background:var(--surface);font-size:14px;font-weight:600;text-align:left}

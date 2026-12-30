@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230curtirfoguete';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230curtirfoguete';
-import { mediaUrl } from './api.js?v=20261230curtirfoguete';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230curtirfoguete';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230curtirfoguete';
-import { roomRow } from './views3.js?v=20261230curtirfoguete';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230dmpontinhos';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230dmpontinhos';
+import { mediaUrl } from './api.js?v=20261230dmpontinhos';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230dmpontinhos';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230dmpontinhos';
+import { roomRow } from './views3.js?v=20261230dmpontinhos';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -338,12 +338,17 @@ export function messagesView(params = new URLSearchParams()) {
     const other = convOther(c);
     const lastMsg = c.messages?.[c.messages.length - 1];
     if (!other) return '';
-    return `<a class="conv-row" data-name="${esc((other.name + ' ' + other.username).toLowerCase())}"
-        href="#/mensagens/${esc(c.id)}">${avatar(other)}
+    // Três pontinhos na tela de mensagens: opções da conversa sem
+    // abrir (Ítalo, 2026-12-30). Linha = link + botão, sem aninhar.
+    return `<div class="conv-row" data-name="${esc((other.name + ' ' + other.username).toLowerCase())}">
+      <a class="conv-main" href="#/mensagens/${esc(c.id)}">${avatar(other)}
       <div class="grow"><div class="conv-top"><span class="conv-name">${nameHtml(other)}</span>
         <span class="conv-when num">${when(lastMsg?.createdAt)}</span></div>
       <div class="last" data-typing-slot="${esc(c.id)}">${esc(msgPreview(lastMsg))}</div></div>
-      ${unreadOf(c) ? '<span class="unread-dot" aria-label="Não lida"></span>' : ''}</a>`;
+      ${unreadOf(c) ? '<span class="unread-dot" aria-label="Não lida"></span>' : ''}</a>
+      <button type="button" class="conv-dots" data-action="dm-conv-menu"
+        data-conv="${esc(c.id)}" data-user="${esc(other.id)}"
+        aria-label="Mais opções da conversa" aria-haspopup="menu">${icon('dots', 20)}</button></div>`;
   };
   const skeleton = `<div class="skeleton-rows" aria-hidden="true">${'<div class="skeleton-row"><span class="sk-av"></span><span class="sk-lines"><i></i><i class="short"></i></span></div>'.repeat(4)}</div>`;
   let body = '';
@@ -430,7 +435,9 @@ export function chatView(convId, handle) {
         data-user="${esc(other.id)}" data-conv="${esc(conv?.id || '')}"
         aria-label="Detalhes de ${esc(other.name || other.username)}">
         ${avatar(other)}<span class="dm-who-name">${nameHtml(other)}</span></button>
-      <span class="dm-top-spacer"></span>
+      <button type="button" class="dm-dots" data-action="dm-conv-menu"
+        data-conv="${esc(conv?.id || '')}" data-user="${esc(other.id)}"
+        aria-label="Mais opções da conversa" aria-haspopup="menu">${icon('dots', 20)}</button>
     </header>
     ${isRequest ? `<div class="pinned"><div class="grow"><b>Solicitação de mensagem</b>
       <div class="muted">Aceite para conversar com @${esc(other.username)}.</div></div>
@@ -447,9 +454,10 @@ export function chatView(convId, handle) {
           ${m.kind === 'audio' && m.attachment?.url
             ? voiceHtml(mediaUrl(m.attachment.url), m.attachment.durationSec)
             : m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}
-          ${mine && conv && m.id
-            ? `<div class="msg-meta"><button type="button" class="msg-delete" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Apagar mensagem">${icon('trash', 13)} Apagar</button></div>` : ''}
-          </div></div></div>`;
+          </div></div>
+          ${conv && m.id
+            ? `<button type="button" class="msg-dots" data-action="dm-msg-menu" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Mais opções da mensagem" aria-haspopup="menu">${icon('dots', 18)}</button>` : ''}
+          </div>`;
       }).join('') : `<div class="empty"><h2>@${esc(other.username)}</h2><p>Envie a primeira mensagem.</p></div>`}
     </div>
     <div class="typing-line" data-typing-slot="${esc(conv?.id || '')}" hidden></div>

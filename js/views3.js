@@ -1,11 +1,11 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js?v=20261230curtirfoguete';
-import { mediaUrl } from './api.js?v=20261230curtirfoguete';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230curtirfoguete';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230curtirfoguete';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230curtirfoguete';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230curtirfoguete';
+import { icon, seal, loadingLogo } from './icons.js?v=20261230dmpontinhos';
+import { mediaUrl } from './api.js?v=20261230dmpontinhos';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230dmpontinhos';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230dmpontinhos';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230dmpontinhos';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230dmpontinhos';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
@@ -20,12 +20,14 @@ export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa
 export function roomRow(r) {
   const when = timeAgo(r.lastMessage?.at || r.lastMessage?.createdAt || r.updatedAt);
   const kindLabel = r.kind === 'channel' ? 'Canal' : 'Grupo';
-  return `<a class="conv-row" data-name="${esc((r.name + ' ' + (r.handle || '')).toLowerCase())}"
-      href="#/sala/${esc(r.id)}">${roomAvatar(r)}
+  return `<div class="conv-row" data-name="${esc((r.name + ' ' + (r.handle || '')).toLowerCase())}">
+    <a class="conv-main" href="#/sala/${esc(r.id)}">${roomAvatar(r)}
     <div class="grow"><div class="conv-top"><span class="conv-name">${esc(r.name)}${roomSeal(r)}</span>
       <span class="conv-when num">${when === 'agora' ? 'Agora' : when}</span></div>
     <div class="last" data-typing-slot="${esc(r.id)}">${esc(msgPreview(r.lastMessage) || r.description || `${kindLabel} · ${fmt(r.memberCount)} membros`)}</div></div>
-    ${r.joined ? '' : '<span class="muted small">Ver</span>'}</a>`;
+    ${r.joined ? '' : '<span class="muted small">Ver</span>'}</a>
+    <button type="button" class="conv-dots" data-action="room-more" data-room="${esc(r.id)}"
+      aria-label="Mais opções" aria-haspopup="menu">${icon('dots', 20)}</button></div>`;
 }
 
 export function createRoomView(params) {
@@ -85,16 +87,10 @@ function roomMsgHtml(m, room) {
         ${m.authorRole && m.authorRole !== 'member' ? `<span class="role-tag">${{ owner: 'dono', admin: 'admin', moderator: 'moderador' }[m.authorRole] || ''}</span>` : ''}</div>`}
     <div class="bubble ${mine ? 'me' : ''}">
       ${inner}
-      <div class="msg-meta">
-        <button data-action="room-react-menu" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" aria-label="Reagir">＋</button>
-        <button data-action="room-reply" data-msg="${esc(m.id)}" data-name="${esc(m.authorName || '')}" aria-label="Responder">${icon('comment', 14)}</button>
-        ${mine || ['owner', 'admin', 'moderator'].includes(room.role)
-          ? `<button data-action="room-msg-delete" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" aria-label="Apagar">${icon('trash', 14)}</button>` : ''}
-        ${['owner', 'admin'].includes(room.role)
-          ? `<button data-action="room-pin" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" aria-label="Fixar">${icon('pin2', 14)}</button>` : ''}
-      </div>
       ${reactions ? `<div class="react-row">${reactions}</div>` : ''}
-    </div></div></div>`;
+    </div></div>
+    <button type="button" class="msg-dots" data-action="room-msg-menu" data-room="${esc(room.id)}" data-msg="${esc(m.id)}" data-name="${esc(m.authorName || '')}" aria-label="Mais opções da mensagem" aria-haspopup="menu">${icon('dots', 18)}</button>
+    </div>`;
 }
 
 export function roomView(id) {
@@ -115,7 +111,8 @@ export function roomView(id) {
       <button type="button" class="dm-who" data-action="room-info" data-room="${esc(r.id)}"
         aria-label="Detalhes de ${esc(r.name)}">
         ${roomAvatar(r)}<span class="dm-who-name">${esc(r.name)}${roomSeal(r)}</span></button>
-      <span class="dm-top-spacer"></span>
+      <button type="button" class="dm-dots" data-action="room-more" data-room="${esc(r.id)}"
+        aria-label="Mais opções" aria-haspopup="menu">${icon('dots', 20)}</button>
     </header>
     ${(() => { const pins = r.pinnedMessages?.length ? r.pinnedMessages
         : r.pinnedMessage ? [r.pinnedMessage] : [];

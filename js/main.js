@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230curtirfoguete';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230curtirfoguete';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230curtirfoguete';
+import { icon, logo, seal } from './icons.js?v=20261230dmpontinhos';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230dmpontinhos';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230dmpontinhos';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230curtirfoguete';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230curtirfoguete';
+} from './ui.js?v=20261230dmpontinhos';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsCycleHtml, photoView } from './views.js?v=20261230dmpontinhos';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230curtirfoguete';
+} from './views2.js?v=20261230dmpontinhos';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230curtirfoguete';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230curtirfoguete';
+} from './views3.js?v=20261230dmpontinhos';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230dmpontinhos';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -549,7 +549,8 @@ function syncFloatChat(head) {
           const mine = (m.senderId || m.authorId) === S.me.id;
           return `<div class="dm-msg ${mine ? 'me' : ''}">${mine ? '' : avatar(other)}
             <div class="dm-stack"><div class="bubble ${mine ? 'me' : ''}">${chatMediaHtml(m)}${
-              m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}</div></div></div>`;
+              m.text || m.content ? `<div>${richText(m.text || m.content)}</div>` : ''}</div></div>
+            ${conv && m.id ? `<button type="button" class="msg-dots" data-action="dm-msg-menu" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}" aria-label="Mais opções da mensagem" aria-haspopup="menu">${icon('dots', 18)}</button>` : ''}</div>`;
         }).join('') : `<div class="fc-empty"><h3>@${esc(other.username)}</h3><p>Envie a primeira mensagem.</p></div>`}
       </div></div>
       <form class="fc-composer" id="fc-form" data-other="${esc(other.id)}" data-conv="${esc(conv?.id || '')}">
@@ -1817,6 +1818,44 @@ document.addEventListener('click', async (e) => {
         if (a === 'dm-accept') location.hash = '#/mensagens/' + el.dataset.conv;
         else render({ keepScroll: true });
         break; }
+      case 'dm-msg-menu': {
+        // Três pontinhos da mensagem (Ítalo, 2026-12-30): apagar e
+        // opções a mais moram aqui — nenhum ícone de excluir na tela.
+        const conv = S.conversations.find(c => c.id === el.dataset.conv);
+        const m = conv?.messages?.find(x => x.id === el.dataset.msg);
+        if (!conv || !m) break;
+        const mine = (m.senderId || m.authorId) === S.me?.id;
+        const other = convOtherOf(conv);
+        const text = m.text || m.content || '';
+        openSheet(`
+          ${text ? `<button class="sheet-item" data-action="dm-msg-copy" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}">${icon('doc', 20)} Copiar mensagem</button>` : ''}
+          ${other ? `<a class="sheet-item" href="#/perfil/${esc(other.username)}">${icon('user', 20)} Ver perfil de @${esc(other.username)}</a>` : ''}
+          ${mine
+            ? `<button class="sheet-item danger" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}">${icon('trash', 20)} Apagar mensagem</button>`
+            : other ? `<button class="sheet-item danger" data-action="report-user" data-user="${esc(other.id)}">${icon('flag', 20)} Denunciar @${esc(other.username)}</button>` : ''}`);
+        break; }
+      case 'dm-msg-copy': {
+        const conv = S.conversations.find(c => c.id === el.dataset.conv);
+        const m = conv?.messages?.find(x => x.id === el.dataset.msg);
+        closeOverlay();
+        if (m) { await navigator.clipboard.writeText(m.text || m.content || '').catch(() => {}); toast('Mensagem copiada.'); }
+        break; }
+      case 'dm-conv-menu': {
+        // Três pontinhos da conversa: no topo da DM e na lista do
+        // Bate-papo (tela de mensagens) — mesmo menu, uma folha só.
+        const u = userById(el.dataset.user);
+        if (!u) break;
+        const convId = el.dataset.conv;
+        openSheet(`
+          ${convId ? `<a class="sheet-item" href="#/mensagens/${esc(convId)}">${icon('mail', 20)} Abrir conversa</a>` : ''}
+          <button class="sheet-item" data-action="dm-info" data-user="${esc(u.id)}" data-conv="${esc(convId || '')}">${icon('info', 20)} Detalhes</button>
+          <a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
+          ${convId ? `<button class="sheet-item" data-action="call-start" data-room="dm:${esc(convId)}" data-title="${esc(u.name || u.username)}">${icon('video', 20)} Reunião</button>
+          <button class="sheet-item" data-action="dm-bg-open" data-conv="${esc(convId)}">${icon('palette', 20)} Tema da conversa</button>` : ''}
+          <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
+          <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>
+          <button class="sheet-item danger" data-action="report-user" data-user="${esc(u.id)}">${icon('flag', 20)} Denunciar @${esc(u.username)}</button>`);
+        break; }
       case 'dm-msg-delete': {
         const convId = el.dataset.conv, messageId = el.dataset.msg;
         confirmModal({ title: 'Apagar mensagem?',
@@ -1941,6 +1980,7 @@ document.addEventListener('click', async (e) => {
         await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
         break; }
       case 'room-reply': {
+        closeOverlay();
         const chip = document.getElementById('room-reply-chip');
         const input = document.getElementById('room-input');
         if (chip) {
@@ -1951,10 +1991,39 @@ document.addEventListener('click', async (e) => {
         }
         input?.focus();
         break; }
+      case 'room-msg-menu': {
+        // Três pontinhos da mensagem do grupo/canal: reagir, responder,
+        // fixar e apagar aqui dentro — sem ícone de excluir na tela.
+        const d = S.roomCache[el.dataset.room];
+        const m = d?.messages?.find(x => x.id === el.dataset.msg);
+        if (!d?.room || !m) break;
+        const mine = m.authorId === S.me?.id;
+        const canDelete = mine || ['owner', 'admin', 'moderator'].includes(d.room.role);
+        openSheet(`
+          <button class="sheet-item" data-action="room-react-menu" data-room="${esc(d.room.id)}" data-msg="${esc(m.id)}">${icon('smile', 20)} Reagir</button>
+          <button class="sheet-item" data-action="room-reply" data-msg="${esc(m.id)}" data-name="${esc(el.dataset.name || m.authorName || '')}">${icon('comment', 20)} Responder</button>
+          ${m.text ? `<button class="sheet-item" data-action="room-msg-copy" data-room="${esc(d.room.id)}" data-msg="${esc(m.id)}">${icon('doc', 20)} Copiar mensagem</button>` : ''}
+          ${['owner', 'admin'].includes(d.room.role)
+            ? `<button class="sheet-item" data-action="room-pin" data-room="${esc(d.room.id)}" data-msg="${esc(m.id)}">${icon('pin2', 20)} Fixar mensagem</button>` : ''}
+          ${canDelete
+            ? `<button class="sheet-item danger" data-action="room-msg-delete" data-room="${esc(d.room.id)}" data-msg="${esc(m.id)}">${icon('trash', 20)} Apagar mensagem</button>` : ''}`);
+        break; }
+      case 'room-msg-copy': {
+        const m = S.roomCache[el.dataset.room]?.messages?.find(x => x.id === el.dataset.msg);
+        closeOverlay();
+        if (m) { await navigator.clipboard.writeText(m.text || '').catch(() => {}); toast('Mensagem copiada.'); }
+        break; }
       case 'room-msg-delete': {
-        await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/messages/${encodeURIComponent(el.dataset.msg)}`,
-          { method: 'DELETE' });
-        await ensureRoom(el.dataset.room, true); render({ keepScroll: true });
+        const roomId = el.dataset.room, msgId = el.dataset.msg;
+        confirmModal({ title: 'Apagar mensagem?',
+          body: 'Ela some para todo mundo nesta conversa. Isso não pode ser desfeito.',
+          actionLabel: 'Apagar', danger: true,
+          onConfirm: async () => {
+            await api(`/api/rooms/${encodeURIComponent(roomId)}/messages/${encodeURIComponent(msgId)}`,
+              { method: 'DELETE' });
+            await ensureRoom(roomId, true); render({ keepScroll: true });
+            toast('Mensagem apagada.');
+          } });
         break; }
       case 'room-pin': {
         await api(`/api/rooms/${encodeURIComponent(el.dataset.room)}/pin`,
@@ -2345,8 +2414,10 @@ document.addEventListener('click', async (e) => {
         input?.focus();
         break; }
       case 'room-more': {
+        if (!S.roomCache[el.dataset.room]?.room) await ensureRoom(el.dataset.room);
         const d = S.roomCache[el.dataset.room]; if (!d?.room) break;
         openSheet(`
+          <a class="sheet-item" href="#/sala/${esc(d.room.id)}">${icon('mail', 20)} Abrir conversa</a>
           <button class="sheet-item" data-action="room-archive" data-room="${esc(d.room.id)}" data-tab="midia">${icon('archive', 20)} Arquivo</button>
           <button class="sheet-item" data-action="room-search-open" data-room="${esc(d.room.id)}">${icon('search', 20)} Buscar mensagens</button>
           <button class="sheet-item" data-action="room-theme-open" data-room="${esc(d.room.id)}">${icon('palette', 20)} Tema</button>
