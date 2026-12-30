@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230pc3col';
-import { S, userById, userByHandle, lists, listById } from './store.js?v=20261230pc3col';
-import { mediaUrl } from './api.js?v=20261230pc3col';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230pc3col';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230pc3col';
-import { roomRow } from './views3.js?v=20261230pc3col';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230categorias';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230categorias';
+import { mediaUrl } from './api.js?v=20261230categorias';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230categorias';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230categorias';
+import { roomRow } from './views3.js?v=20261230categorias';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -124,9 +124,15 @@ export function settingsView(page = '') {
   if (page === 'aparencia') {
     const themeRow = (id, label, ic) => `<button class="settings-item" data-action="theme" data-theme="${id}">${icon(ic, 21)}
       <span class="grow">${label}</span>${S.theme === id ? icon('check', 19) : ''}</button>`;
+    const navRow = (id, label, sub) => `<button class="settings-item" data-action="nav-style" data-nav="${id}">${icon('list', 21)}
+      <span class="grow">${label}<span class="sub">${sub}</span></span>${navStyle() === id ? icon('check', 19) : ''}</button>`;
     return `<div class="col">${backBar('Aparência')}
       <p class="legal" style="padding-top:14px">A Scorp tem só dois temas: Preto e Branco.</p>
-      ${themeRow('preto', 'Preto', 'moon')}${themeRow('branco', 'Branco', 'sun')}</div>`;
+      ${themeRow('preto', 'Preto', 'moon')}${themeRow('branco', 'Branco', 'sun')}
+      <h2 class="section-title">Barra de navegação</h2>
+      ${navRow('novo', 'Novo', 'Pílula flutuante de vidro (atual)')}
+      ${navRow('classico', 'Clássico', 'Barra compacta estilo topbar, ícones menores')}
+      <p class="legal">A barra fica salva neste aparelho.</p></div>`;
   }
   if (page === 'privacidade') {
     const listOf = (ids, action, label) => (ids || []).length
@@ -168,7 +174,14 @@ export function settingsView(page = '') {
     ${item('#/configuracoes/conta', 'lock', 'Conta', 'Usuário, senha e sair')}
     ${item('#/configuracoes/privacidade', 'shield', 'Privacidade e segurança', 'Silenciados, bloqueados, amigos próximos')}
     ${item('#/configuracoes/notificacoes', 'bell', 'Notificações')}
-    ${item('#/configuracoes/aparencia', 'moon', 'Aparência', S.theme === 'preto' ? 'Preto' : 'Branco')}
+    ${item('#/configuracoes/aparencia', 'moon', 'Aparência',
+      (S.theme === 'preto' ? 'Preto' : 'Branco') + ' · Barra ' + (navStyle() === 'classico' ? 'Clássico' : 'Novo'))}
+    <div class="settings-item">${icon('globe', 21)}
+      <span class="grow">Conteúdos de categorias no feed
+        <span class="sub">Países e temas entre os posts de pessoas</span></span>
+      <button type="button" class="toggle ${receiveCategoryContent() ? 'on' : ''}"
+        data-action="category-pref" role="switch" aria-checked="${receiveCategoryContent()}"
+        aria-label="Receber conteúdos de categorias no feed"></button></div>
     ${item('#/premium', 'seal', 'Premium', me?.premiumTier === 'premium' ? 'Ativo nesta conta' : 'Seja premium: selo de verificação e recursos extras')}
     ${item('#/empresas', 'megaphone', 'Empresas e anúncios')}
     ${item('#/salvos', 'bookmark', 'Itens salvos')}
@@ -193,7 +206,7 @@ export function editProfileView() {
       <button class="btn btn-primary btn-sm" id="edit-save">Salvar</button>
     </div></header>
     <div id="edit-preview" hidden></div>
-    <div class="edit-media">
+    <div class="edit-media${bannerDisabledFor(me) ? ' edit-media--no-banner' : ''}">
       ${mediaUrl(me.banner)?`<img class="edit-banner" id="edit-banner-img" src="${esc(mediaUrl(me.banner))}" alt="">`:'<div class="edit-banner" id="edit-banner-img"></div>'}
       <label class="cam-btn cam-banner" aria-label="Trocar banner">${icon('camera',18)}<input type="file" id="edit-banner" accept="image/*" hidden></label>
       <div class="edit-avatar-wrap">${mediaUrl(me.avatar)?`<img class="edit-avatar${sealKind(me)==='gold'?' avatar-gold':''}" id="edit-avatar-img" src="${esc(mediaUrl(me.avatar))}" alt="">`:`<span class="avatar-fallback edit-avatar${sealKind(me)==='gold'?' avatar-gold':''}" id="edit-avatar-img">${esc((me.name||'?').charAt(0))}</span>`}
@@ -208,6 +221,12 @@ export function editProfileView() {
         <input id="edit-location" maxlength="120" value="${esc(me.location || '')}"></div>
       <div class="field"><label for="edit-website">Site</label>
         <input id="edit-website" maxlength="300" value="${esc(me.website || '')}" placeholder="https://…"></div>
+      <div class="settings-item">${icon('image', 21)}
+        <span class="grow">Desativar banner
+          <span class="sub">Seu perfil aparece sem a faixa do topo</span></span>
+        <button type="button" class="toggle ${bannerDisabledFor(me) ? 'on' : ''}" id="edit-banner-disabled"
+          data-action="banner-disabled-toggle" role="switch" aria-checked="${bannerDisabledFor(me)}"
+          aria-label="Desativar banner"></button></div>
       <div class="form-error" id="edit-error"></div>
     </form>
   </div>`;
@@ -232,6 +251,10 @@ export function authView(params) {
   const step = Math.min(6, Math.max(1, Number(params.get('passo')) || 1));
   const titles = ['Como você se chama?', 'Seu e-mail', 'Sua data de nascimento',
     'Escolha seu @', 'Crie uma senha', 'Confira e crie sua conta'];
+  // Conteúdos de categorias no feed: ligado por padrão no cadastro.
+  let regCategory = true;
+  try { regCategory = JSON.parse(sessionStorage.getItem('scorp_reg') || '{}')
+    .receiveCategoryContent !== false; } catch {}
   const fields = [
     `<div class="field"><label for="reg-name">Nome</label><input id="reg-name" maxlength="80" autocomplete="name"></div>`,
     `<div class="field"><label for="reg-email">E-mail</label><input id="reg-email" type="email" autocomplete="email"></div>`,
@@ -242,7 +265,13 @@ export function authView(params) {
        <div class="hint" id="reg-username-hint" style="text-align:left"></div></div>`,
     `<div class="field"><label for="reg-pw">Senha</label><input id="reg-pw" type="password" autocomplete="new-password">
        <div class="hint" style="text-align:left">Pelo menos 6 caracteres.</div></div>`,
-    `<div id="reg-review" class="card" style="margin:16px"></div>`,
+    `<div id="reg-review" class="card" style="margin:16px"></div>
+     <div class="settings-item" style="padding-top:4px">${icon('globe', 21)}
+       <span class="grow">Receber conteúdos de categorias no feed
+         <span class="sub">Países e temas entre os posts de pessoas. Dá para mudar nas Configurações.</span></span>
+       <button type="button" class="toggle ${regCategory ? 'on' : ''}" id="reg-category"
+         data-action="reg-category-toggle" role="switch" aria-checked="${regCategory}"
+         aria-label="Receber conteúdos de categorias no feed"></button></div>`,
   ];
   return `<div class="col no-bar"><div class="auth">
     <div class="topbar-row" style="padding:0 16px">

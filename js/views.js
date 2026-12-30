@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230pc3col';
-import { mediaUrl } from './api.js?v=20261230pc3col';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds } from './store.js?v=20261230pc3col';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sealKind as sealKindOf } from './ui.js?v=20261230pc3col';
-import { logo as logoMark } from './icons.js?v=20261230pc3col';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230categorias';
+import { mediaUrl } from './api.js?v=20261230categorias';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230categorias';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230categorias';
+import { logo as logoMark } from './icons.js?v=20261230categorias';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -33,6 +33,11 @@ export function feedView() {
       for (const rid of reposters) list.push({ p, repostedBy: userById(rid) });
     }
   } else list = topLevel.map(p => ({ p }));
+  // Categorias no feed: desligado nas Configurações/cadastro some;
+  // ligado, o Para você ranqueia por afinidade e intercala
+  // (1 de categoria a cada 3 reais). Seguindo mantém a ordem.
+  if (!receiveCategoryContent()) list = list.filter(({ p }) => !isCategoryPost(p));
+  else if (tab !== 'seguindo') list = interleaveCategoryPosts(list, { loggedOut: !S.me });
   const me = S.me;
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
@@ -52,7 +57,7 @@ export function feedView() {
       <span class="grow-left"><b>${esc(sp.title||'Space')}</b>
       <span class="sub-line">${h?`@${esc(h.username)} está ao vivo · `:''}<span class="num">${fmt(n)}</span> ouvindo</span></span>${icon('chevR',18)}</button>`;}).join('')}
     ${!S.ready ? loadingLogo(46)
-      : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy })).join('')
+      : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy, feed: true })).join('')
       : tab === 'seguindo'
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>
            <p>${me ? 'Siga pessoas para ver os posts delas nesta aba.' : 'Sua aba Seguindo aparece depois do login.'}</p></div>
@@ -61,7 +66,9 @@ export function feedView() {
   </div>`;
 }
 export function whoToFollow(limit = 5, title = 'Quem seguir', excludeId = '') {
-  const candidates = S.users.filter(u => u.id !== excludeId && (!S.me || (u.id !== S.me.id && !isFollowing(u.id)))).slice(0, limit);
+  const candidates = S.users.filter(u => u.id !== excludeId &&
+    !isOfficialCategoryAccount(u) &&
+    (!S.me || (u.id !== S.me.id && !isFollowing(u.id)))).slice(0, limit);
   if (!candidates.length) return '';
   return (title?`<h2 class="section-title">${title}</h2>`:'') +
     candidates.map(u => userRow(u, followBtn(u))).join('');
@@ -100,9 +107,9 @@ export function exploreView(params) {
     const tabs=`<nav class="tabs search-tabs">${[['principais','Principais'],['recentes','Mais recentes'],['pessoas','Pessoas'],['midia','Mídia']].map(([id,l])=>`<a class="tab ${stab===id?'active':''}" href="#/explorar?q=${encodeURIComponent(q)}&stab=${id}">${l}</a>`).join('')}</nav>`;
     body=tabs+(
       stab==='pessoas' ? (users.length?users.map(u=>userRow(u,followBtn(u))).join(''):`<div class="empty"><h2>Nenhuma pessoa</h2></div>`)
-      : stab==='midia' ? (mediaPosts.length?mediaPosts.map(p=>postHtml(p)).join(''):`<div class="empty"><h2>Sem mídia</h2></div>`)
-      : stab==='recentes' ? (recent.length?recent.map(p=>postHtml(p)).join(''):`<div class="empty"><h2>Sem posts</h2></div>`)
-      : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p)).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
+      : stab==='midia' ? (mediaPosts.length?mediaPosts.map(p=>postHtml(p,{feed:true})).join(''):`<div class="empty"><h2>Sem mídia</h2></div>`)
+      : stab==='recentes' ? (recent.length?recent.map(p=>postHtml(p,{feed:true})).join(''):`<div class="empty"><h2>Sem posts</h2></div>`)
+      : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p,{feed:true})).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
     );
   } else if (aba === 'assuntos') {
     body = trendsHtml();
@@ -144,7 +151,8 @@ export function profileView(handle, params) {
   const aba = params.get('aba') || 'posts';
   const mine = S.me && S.me.id === u.id;
   const isPremium = u.premiumTier === 'premium' || (u.verified && u.verified !== 'none');
-  const banner = mediaUrl(u.banner);
+  const noBanner = bannerDisabledFor(u);
+  const banner = noBanner ? '' : mediaUrl(u.banner);
   // @s: banner PRETO mesmo se o servidor mandar vazio/asset local
   // (mediaUrl descarta) ou marcador de cor; banner real enviado vence.
   const bannerBlack = !banner && (handleOf(u) === 's' ||
@@ -183,15 +191,20 @@ export function profileView(handle, params) {
   const tabLink = (id, label) =>
     `<a class="tab ${aba === id ? 'active' : ''}" href="#/perfil/${esc(u.username)}${id === 'posts' ? '' : '?aba=' + id}">${label}</a>`;
   return `<div class="col">
-    <div class="profile-banner-wrap">
+    ${noBanner ? `<header class="topbar"><div class="topbar-row">
+        <button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
+        <div class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line"><span class="num">${fmt(own.length)}</span> posts</span></div>
+        <a class="icon-btn" href="#/explorar?q=${encodeURIComponent('@'+u.username)}" aria-label="Buscar">${icon('search', 19)}</a>
+      </div></header>`
+    : `<div class="profile-banner-wrap">
       ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : `<div class="profile-banner-empty${bannerBlack ? ' profile-banner-black' : ''}"></div>`}
       <div class="profile-banner-head">
         <button class="banner-btn" data-action="back" aria-label="Voltar">${icon('back', 19)}</button>
         <div class="grow-left banner-name"><b>${nameHtml(u)}</b><span><span class="num">${fmt(own.length)}</span> posts</span></div>
         <a class="banner-btn" href="#/explorar?q=${encodeURIComponent('@'+u.username)}" aria-label="Buscar">${icon('search', 19)}</a>
       </div>
-    </div>
-    <div class="profile-head">
+    </div>`}
+    <div class="profile-head${noBanner ? ' profile-head--no-banner' : ''}">
       <div class="profile-top">
         ${isLogoAvatar(u)
           ? `<span class="avatar-fallback profile-avatar-fallback avatar-logo${sealKind(u)==='gold'?' avatar-gold':''}" role="img" aria-label="Scorp">${logoMark(44)}</span>`
@@ -293,11 +306,15 @@ export function postDetailView(id, params = new URLSearchParams()) {
       (b.likesCount||0) - (a.likesCount||0) ||
       Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const parent = p.replyToId ? postById(p.replyToId) : null;
+  const category = isCategoryPost(p);
   return `<div class="col has-reply-bar">
     ${backBar('Post')}
     ${parent ? postHtml(parent) : ''}
-    <article class="detail-post">
-      <div style="display:flex;gap:12px;align-items:center">
+    <article class="detail-post${category ? ' detail-post--category' : ''}">
+      ${category ? `<div class="post-head post-head--category">
+        <button class="post-dots" data-action="post-menu" data-post="${esc(p.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
+      </div>`
+      : `<div style="display:flex;gap:12px;align-items:center">
         <a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
         <div style="flex:1;min-width:0">
           <a class="bold" href="#/perfil/${esc(u.username)}">${nameHtml(u)}</a>
@@ -305,12 +322,11 @@ export function postDetailView(id, params = new URLSearchParams()) {
         </div>
         ${followBtn(u)}
         <button class="post-dots" data-action="post-menu" data-post="${esc(p.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
-      </div>
+      </div>`}
       ${postDisplayText(p) ? `<div class="post-body">${richText(postDisplayText(p))}</div>` : ''}
       ${mediaHtml(p, { detail: true })}
-      ${spaceCardHtml(p)}
-      ${originalChipHtml(p)}
-      ${quoteCardHtml(p)}
+      ${category ? sourceCreditHtml(p)
+        : spaceCardHtml(p) + originalChipHtml(p) + quoteCardHtml(p)}
       <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span>${p.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
@@ -392,9 +408,16 @@ export function composerView(params) {
 export function shortsView(startId = '') {
   const hiddenPosts = new Set(hiddenPostIds());
   const hiddenUsers = new Set([...(S.mutedUserIds || []), ...(S.blockedUserIds || [])]);
-  const shorts = S.posts.filter(p => Array.isArray(p.media) &&
+  const shortsAll = S.posts.filter(p => Array.isArray(p.media) &&
     !hiddenPosts.has(p.id) && !hiddenUsers.has(p.authorId) &&
     p.media.some(m => m.type === 'video' && mediaUrl(m.url)));
+  // Categoria/pais nos Curtos: sem @/foto/nome, so video+descricao;
+  // opt-out nao recebe (menos o video aberto direto); Brasil mais
+  // peso na ordem; deslogado ve tambem, com mais categoria.
+  const shortsVisible = receiveCategoryContent() ? shortsAll
+    : shortsAll.filter(p => !isCategoryPost(p) || p.id === startId);
+  const shorts = orderShorts(shortsVisible.map(p => ({ p })),
+    { loggedOut: !S.me, startId }).map(i => i.p);
   if (!shorts.length) return `<div class="col no-bar" style="background:#000;color:#fff">
     <div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button></div>
     <div class="empty"><h2>Sem vídeos curtos ainda</h2>
@@ -404,7 +427,9 @@ export function shortsView(startId = '') {
     const u = userById(p.authorId) || { name: 'Scorp', username: 's' };
     const v = p.media.find(m => m.type === 'video');
     const replies = S.posts.filter(x => x.replyToId === p.id).length;
-    return `<section class="short" data-post="${esc(p.id)}">
+    const category = isCategoryPost(p);
+    const landscape = Number(v.width) > Number(v.height) && Number(v.height) > 0;
+    return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}">
       <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="metadata" disableremoteplayback data-short-video></video>
       <div class="short-pip-note" data-pip-note hidden>${icon('pip', 54)}
         <p>Este vídeo está tocando em picture in picture.</p></div>
@@ -423,10 +448,10 @@ export function shortsView(startId = '') {
       </div>
       <div class="short-progress" data-short-seek role="slider" tabindex="0" aria-label="Progresso do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-short-progress></span></div>
       <div class="short-info">
-        <div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
-          <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${sealFor(u)}${followBtn(u)}</div>
+        ${category ? '' : `<div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
+          <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${sealFor(u)}${followBtn(u)}</div>`}
         ${postDisplayText(p) ? clampText(postDisplayText(p), 140, 'cap') : ''}
-        ${originalChipHtml(p, { compact: true })}
+        ${category ? '' : originalChipHtml(p, { compact: true })}
       </div>
       <div class="short-actions">
         <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 26)}<span class="num">${p.likesCount ? fmt(p.likesCount) : ''}</span></button>

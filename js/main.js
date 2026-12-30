@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230pc3col';
-import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230pc3col';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf } from './store.js?v=20261230pc3col';
+import { icon, logo, seal } from './icons.js?v=20261230categorias';
+import { api, setToken, uploadFile, mediaUrl } from './api.js?v=20261230categorias';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230categorias';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230pc3col';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230pc3col';
+} from './ui.js?v=20261230categorias';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, photoView } from './views.js?v=20261230categorias';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230pc3col';
+} from './views2.js?v=20261230categorias';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230pc3col';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230pc3col';
+} from './views3.js?v=20261230categorias';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230categorias';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -209,7 +209,12 @@ function bindShorts(startId = '', restoreScroll = null) {
       if (time && v.duration) time.textContent = '-' + Math.max(0, Math.ceil(v.duration - v.currentTime)) + 's';
     };
     v.addEventListener('timeupdate', paint);
-    v.addEventListener('loadedmetadata', paint);
+    v.addEventListener('loadedmetadata', () => {
+      // Horizontal nos Curtos: contain + fundo do tema, sem esticar.
+      if (v.videoWidth > v.videoHeight && v.videoHeight > 0)
+        sec?.classList.add('is-landscape');
+      paint();
+    });
     // Progresso do player próprio: tocar/arrastar busca, sem nativo.
     const seek = sec?.querySelector('[data-short-seek]');
     if (seek) {
@@ -305,7 +310,7 @@ function railRight() {
   const live = S.spaces.filter(spaceLive).slice(0, 3);
   const following = new Set(S.followEdges[S.me?.id] || []);
   const sugg = S.users
-    .filter(u => !S.me || u.id !== S.me.id)
+    .filter(u => !isOfficialCategoryAccount(u) && (!S.me || u.id !== S.me.id))
     .sort((a, b) => (following.has(a.id) - following.has(b.id)) ||
       followersOf(b.id) - followersOf(a.id))
     .slice(0, 3);
@@ -1266,9 +1271,11 @@ document.addEventListener('click', async (e) => {
         render({ keepScroll: true }); break;
       case 'open-post':
         if (e.target.closest('a,button,video,.vplayer')) break;
+        if (post) recordInterest(post, 'open');
         location.hash = '#/post/' + el.dataset.post; break;
-      case 'photo': e.stopPropagation(); location.hash = `#/foto/${el.dataset.post}/${el.dataset.idx || 0}`; break;
-      case 'open-short': e.stopPropagation();
+      case 'photo': e.stopPropagation(); if (post) recordInterest(post, 'open');
+        location.hash = `#/foto/${el.dataset.post}/${el.dataset.idx || 0}`; break;
+      case 'open-short': e.stopPropagation(); if (post) recordInterest(post, 'open');
         location.hash = '#/curtos/' + encodeURIComponent(el.dataset.post); break;
       case 'reply':
         if (!requireAuth()) break;
@@ -1387,7 +1394,7 @@ document.addEventListener('click', async (e) => {
         render({ keepScroll: true }); break; }
       case 'like': case 'repost': case 'bookmark': {
         const liking = a === 'like' && post && !post.likedByMe && !!S.me;
-        if (liking) { el.classList.add('liked'); animateLike(el); }
+        if (liking) { el.classList.add('liked'); animateLike(el); recordInterest(post, 'like'); }
         if (post && await interact(post, a)) {
           if (a === 'like') {
             // Sem re-render e sem animar de novo: atualiza coração e
@@ -1469,6 +1476,46 @@ document.addEventListener('click', async (e) => {
           },
         }); break;
       case 'theme': setTheme(el.dataset.theme); render({ keepScroll: true }); break;
+      case 'nav-style':
+        setNavStyle(el.dataset.nav); render({ keepScroll: true });
+        toast(el.dataset.nav === 'classico' ? 'Barra Clássico ativada.' : 'Barra Novo ativada.');
+        break;
+      case 'category-pref': {
+        const next = !receiveCategoryContent();
+        setReceiveCategoryContent(next);
+        el.classList.toggle('on', next);
+        el.setAttribute('aria-checked', String(next));
+        // Servidor se o endpoint existir (PATCH, depois POST),
+        // tolerante a falha: a escolha local já valeu.
+        if (S.me) {
+          let saved = false;
+          for (const method of ['PATCH', 'POST']) {
+            try {
+              await api('/api/me/preferences', { method,
+                body: { receiveCategoryContent: next } });
+              saved = true; break;
+            } catch {}
+          }
+          toast(next ? 'Conteúdos de categorias ligados no feed.'
+                     : 'Conteúdos de categorias desligados no feed.');
+          if (!saved) { /* fica neste aparelho; sem erro pro usuário */ }
+        } else toast(next ? 'Conteúdos de categorias ligados no feed.'
+                          : 'Conteúdos de categorias desligados no feed.');
+        break; }
+      case 'reg-category-toggle': {
+        const d = (() => { try { return JSON.parse(sessionStorage.getItem('scorp_reg') || '{}'); } catch { return {}; } })();
+        d.receiveCategoryContent = d.receiveCategoryContent === false;
+        sessionStorage.setItem('scorp_reg', JSON.stringify(d));
+        el.classList.toggle('on', d.receiveCategoryContent);
+        el.setAttribute('aria-checked', String(d.receiveCategoryContent));
+        break; }
+      case 'banner-disabled-toggle': {
+        const on = !el.classList.contains('on');
+        el.classList.toggle('on', on);
+        el.setAttribute('aria-checked', String(on));
+        document.querySelector('.edit-media')
+          ?.classList.toggle('edit-media--no-banner', on);
+        break; }
       case 'theme-toggle': setTheme(S.theme === 'preto' ? 'branco' : 'preto'); closeOverlay(); render({ keepScroll: true }); break;
       case 'auth-mode': location.hash = '#/entrar' + (el.dataset.mode === 'criar' ? '?modo=criar' : ''); break;
       case 'premium-plan': {
@@ -2524,6 +2571,7 @@ function bindForms() {
         likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [], viewedByUserIds: [],
       };
       await api('/api/posts', { method: 'POST', body: { posts: [post] } });
+      if (replyId) recordInterest(postById(replyId), 'comment');
       localStorage.removeItem(draftKey);
       await loadState();
       toast(replyId ? 'Resposta publicada.' : 'Post publicado.');
@@ -2568,6 +2616,7 @@ function bindForms() {
     };
     try {
       await api('/api/posts', { method: 'POST', body: { posts: [post] } });
+      recordInterest(postById(e.target.dataset.post), 'comment');
       input.value = '';
       await loadState(); render({ keepScroll: true });
       toast('Resposta publicada.');
@@ -2663,10 +2712,12 @@ function bindForms() {
       const { data } = await api('/api/auth/register', { method: 'POST', body: {
         name: d.name, username: String(d.username || '').replace(/^@/, ''),
         email: d.email, birthDate: d.birthDate,
+        receiveCategoryContent: d.receiveCategoryContent !== false,
         password: sessionStorage.getItem('scorp_reg_pw') || '',
       } });
       sessionStorage.removeItem('scorp_reg'); sessionStorage.removeItem('scorp_reg_pw');
       setToken(data.token); S.me = data.user;
+      setReceiveCategoryContent(d.receiveCategoryContent !== false);
       await loadState();
       toast('Conta criada. Bem-vindo à Scorp, @' + data.user.username + '.');
       location.hash = '#/perfil/' + data.user.username;
@@ -2744,14 +2795,22 @@ function bindForms() {
         bio: document.getElementById('edit-bio').value,
         location: document.getElementById('edit-location').value.trim(),
         website: document.getElementById('edit-website').value.trim(),
+        bannerDisabled: document.getElementById('edit-banner-disabled')
+          ?.classList.contains('on') || false,
       };
       const avatarFile = document.getElementById('edit-avatar').files?.[0];
       const bannerFile = document.getElementById('edit-banner').files?.[0];
       if (avatarFile) body.avatar = await uploadFile(avatarFile);
       if (bannerFile) body.banner = await uploadFile(bannerFile);
       const { data } = await api('/api/auth/profile', { method: 'PATCH', body });
-      if (data.user) S.me = data.user;
+      if (data.user) S.me = { ...data.user,
+        bannerDisabled: typeof data.user.bannerDisabled === 'boolean'
+          ? data.user.bannerDisabled : body.bannerDisabled };
+      else if (S.me) S.me = { ...S.me, bannerDisabled: body.bannerDisabled };
+      setBannerDisabled(S.me?.id, body.bannerDisabled);
       await loadState();
+      if (S.me && typeof S.me.bannerDisabled !== 'boolean')
+        S.me = { ...S.me, bannerDisabled: body.bannerDisabled };
       toast('Perfil salvo.');
       location.hash = '#/perfil/' + S.me.username;
     } catch (e2) { err('edit-error', e2.message); }
@@ -3017,6 +3076,7 @@ document.addEventListener('submit', async (e) => {
       bookmarkedByUserIds: [], viewedByUserIds: [] };
     try {
       await api('/api/posts', { method: 'POST', body: { posts: [post] } });
+      recordInterest(postById(e.target.dataset.post), 'comment');
       await loadState();
       const parent = postById(e.target.dataset.post);
       if (parent) repliesSheet(parent);

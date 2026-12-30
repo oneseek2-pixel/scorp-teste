@@ -1291,3 +1291,58 @@ span.quote-thumb video{width:100%;height:100%;object-fit:cover}
 .chat-gif .chat-img{margin:0;width:100%;border-radius:18px}
 .bubble:has(>.chat-gif){padding:5px 5px 3px;border-radius:24px}
 .bubble:has(>.chat-gif) .msg-meta{padding:0 8px 2px}
+
+/* ---------- categorias no feed / barra clássica / banner off ----------
+   Post de categoria no feed: só conteúdo, largura cheia, sem
+   coluna de avatar; os três pontos ficam no canto. */
+.post--category{display:block}
+.post-head--category{justify-content:flex-end;min-height:0}
+.post--category .post-head--category{margin:-6px -8px -4px 0}
+.post--category .post-body{font-size:16px;line-height:22px}
+.detail-post--category .post-head--category{margin:-8px -8px 0 0}
+.detail-post--category .post-body{margin-top:2px}
+.source-credit{margin-top:10px;color:var(--muted);font-size:13px;line-height:18px}
+.source-credit a{text-decoration:underline;font-weight:600;color:var(--fg)}
+.short .source-credit{color:rgba(255,255,255,.88)}
+.short .source-credit a{color:#fff}
+/* vídeo horizontal: proporção natural, contain, fundo do tema —
+   feed, detalhe e Curtos; nunca esticado nem cortado. */
+.post-media--landscape,.post-media .vplayer.is-landscape{background:var(--bg)}
+.post-media--landscape video,.post-media .vplayer.is-landscape video{
+  object-fit:contain;background:var(--bg)}
+.post-media .vplayer.is-landscape{max-height:510px}
+.post-media .vplayer.is-landscape video{width:100%;height:100%;max-height:510px}
+.post-media.grid2 .vplayer.is-landscape,.post-media.grid3 .vplayer.is-landscape,
+.post-media.grid4 .vplayer.is-landscape{aspect-ratio:auto!important}
+.short.is-landscape{background:var(--bg)}
+.short.is-landscape video{object-fit:contain;background:var(--bg)}
+.short.is-landscape .short-shade{height:52%;
+  background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.short.is-landscape .short-top .icon-btn{background:var(--glass);
+  color:var(--fg);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.short.is-landscape .short-info,.short.is-landscape .short-actions,
+.short.is-landscape .short-controls{text-shadow:0 1px 6px rgba(0,0,0,.75)}
+/* barra Clássico: compacta estilo topbar, colada embaixo, ícones
+   menores, sem pílula flutuante grande (Novo = padrão atual). */
+html[data-nav-style="classico"]{--bar-h:48px}
+html[data-nav-style="classico"] .dock{left:0;right:0;transform:none;
+  width:100%;height:calc(var(--bar-h) + var(--safe-b));bottom:0;
+  border-radius:0;border:0;border-top:1px solid var(--border);
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  padding:0 8px var(--safe-b);box-shadow:none}
+html[data-nav-style="classico"] .dock button{width:42px;height:42px}
+html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
+html[data-nav-style="classico"] .dock .badge{top:3px;right:5px}
+html[data-nav-style="classico"] .fab{
+  bottom:calc(var(--bar-h) + 16px + var(--safe-b))}
+@media(min-width:768px){
+  html[data-nav-style="classico"] .rail-item{padding-top:7px;padding-bottom:7px;
+    font-size:17px;gap:14px}
+  html[data-nav-style="classico"] .rail-item svg{width:22px;height:22px}
+}
+/* perfil sem banner: avatar não sobrepõe faixa nenhuma */
+.profile-head--no-banner .profile-top{margin-top:14px;align-items:center}
+.profile-head--no-banner .profile-actions{transform:none;padding-bottom:0}
+.edit-media--no-banner{height:96px;margin-bottom:14px}
+.edit-media--no-banner .edit-banner,.edit-media--no-banner .cam-banner{display:none}
+.edit-media--no-banner .edit-avatar-wrap{bottom:0}

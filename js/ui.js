@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230pc3col';
-import { videoPlayerHtml } from './player.js?v=20261230pc3col';
-import { mediaUrl, api } from './api.js?v=20261230pc3col';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded } from './store.js?v=20261230pc3col';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230categorias';
+import { videoPlayerHtml } from './player.js?v=20261230categorias';
+import { mediaUrl, api } from './api.js?v=20261230categorias';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230categorias';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -463,7 +463,11 @@ export function mediaHtml(post, { detail = false } = {}) {
       ? `<span class="media-wrap">${img}<span class="gif-badge">GIF</span></span>` : img;
   };
   const hasVideo = media.some(m => m.type === 'video');
-  const cls = `post-media${hasVideo ? ' post-media--video' : ''}`;
+  // Vídeo horizontal (metadados do servidor quando vêm; senão o
+  // player marca is-landscape ao carregar): contain, sem esticar.
+  const landscape = media.some(m => m.type === 'video' &&
+    Number(m.width) > Number(m.height) && Number(m.height) > 0);
+  const cls = `post-media${hasVideo ? ' post-media--video' : ''}${landscape ? ' post-media--landscape' : ''}`;
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
@@ -499,10 +503,34 @@ export function actionsHtml(post, { directRepost = false, bookmarkCount = false 
     <button class="action" data-action="share" data-post="${esc(post.id)}" aria-label="Compartilhar">${icon('share', 18)}</button>
   </div>`;
 }
-export function postHtml(post, { repostedBy = null } = {}) {
+// Crédito da fonte de post de categoria (detalhe/curtos): só a
+// fonte real que o servidor mandou, sem nome/@ da conta oficial.
+export function sourceCreditHtml(post) {
+  const c = sourceCreditOf(post);
+  if (!c) return '';
+  return `<div class="source-credit">Fonte: ${c.url
+    ? `<a href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" data-stop>${esc(c.label)}</a>`
+    : esc(c.label)}</div>`;
+}
+export function postHtml(post, { repostedBy = null, feed = false } = {}) {
   const u = userById(post.authorId) || { name: 'Scorp', username: 's' };
   const parent = post.replyToId ? S.posts.find(p => p.id === post.replyToId) : null;
   const parentUser = parent ? userById(parent.authorId) : null;
+  // Feed + categoria (país/tema oficial): só o conteúdo — sem foto
+  // de perfil, sem nome, sem @, sem rótulo de repost e sem chip/
+  // citação que mostre identidade. Conta real segue normal.
+  if (feed && isCategoryPost(post)) return `
+  <article class="post post--category" data-action="open-post" data-post="${esc(post.id)}" data-category="${esc(postCategory(post))}" tabindex="0">
+    <div class="post-main">
+      <div class="post-head post-head--category">
+        <button class="post-dots" data-action="post-menu" data-post="${esc(post.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
+      </div>
+      ${postDisplayText(post) ? clampText(postDisplayText(post)) : ''}
+      ${articleHtml(post)}
+      ${mediaHtml(post)}
+      ${actionsHtml(post)}
+    </div>
+  </article>`;
   return `${repostedBy ? `<div class="repost-label">${icon('repost', 15)} ${esc(repostedBy.name || repostedBy.username)} repostou</div>` : ''}
   <article class="post" data-action="open-post" data-post="${esc(post.id)}" tabindex="0">
     <a href="#/perfil/${esc(u.username)}" data-stop>${avatar(u)}</a>
@@ -668,27 +696,29 @@ export async function deletePost(post) {
 export function shareSheet(post) {
   const u = userById(post.authorId);
   const url = 'https://scorpx.pages.dev/#/post/' + post.id;
-  const people=S.me?S.users.filter(u=>u.id!==S.me.id):[];
+  const people=S.me?S.users.filter(u=>u.id!==S.me.id&&!isOfficialCategoryAccount(u)):[];
   openSheet(`
     ${people.length?`<div class="share-search">${icon('search',18)}<input id="share-search" placeholder="Buscar pessoas" autocomplete="off"></div>
     <div id="share-people">${people.slice(0,8).map(u=>`<button class="sheet-item" data-action="share-dm" data-user="${esc(u.id)}" data-url="${esc(url)}" data-name="${esc((u.name+' '+u.username).toLowerCase())}">${avatar(u)}<span>${esc(u.name)}<span class="sub">@${esc(u.username)}</span></span></button>`).join('')}</div>`:''}
     <button class="sheet-item" data-action="share-copy" data-url="${esc(url)}">${icon('link', 20)} Copiar link</button>
     <button class="sheet-item" data-action="share-native" data-url="${esc(url)}" data-text="${esc(post.content || '')}">${icon('share', 20)} Compartilhar…</button>
-    <button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>
+    ${isCategoryPost(post) ? '' : `<button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>`}
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
-    ${u ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar mensagem para @${esc(u.username)}</a>` : ''}
+    ${u && !isCategoryPost(post) ? `<a class="sheet-item" href="#/mensagens/nova/${esc(u.username)}">${icon('mail', 20)} Enviar mensagem para @${esc(u.username)}</a>` : ''}
   `, { head: 'Compartilhar', centerHead: true });
 }
 export function postMenu(post, anchor) {
   const mine = S.me && post.authorId === S.me.id;
   const u = userById(post.authorId);
+  // Categoria: menu sem perfil/@/seguir da conta oficial.
+  const identity = u && !mine && !isCategoryPost(post);
   const menu=`
     ${mine ? `<button class="sheet-item danger" data-action="delete-post" data-post="${esc(post.id)}">${icon('trash', 20)} Excluir</button>` : ''}
     <button class="sheet-item" data-action="bookmark" data-post="${esc(post.id)}">${icon('bookmark', 20)} ${post.bookmarkedByMe ? 'Remover dos itens salvos' : 'Salvar'}</button>
-    <button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>
-    ${u && !mine ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
+    ${isCategoryPost(post) ? '' : `<button class="sheet-item" data-action="save-card" data-post="${esc(post.id)}">${icon('image', 20)} Salvar imagem do post</button>`}
+    ${identity ? `<a class="sheet-item" href="#/perfil/${esc(u.username)}">${icon('user', 20)} Ver perfil de @${esc(u.username)}</a>
     <button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('users', 20)} ${(S.followEdges[S.me?.id] || []).includes(u.id) ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>` : ''}
-    ${u && !mine && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
+    ${identity && S.me ? `<button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 20)} Adicionar/remover das Listas</button>
     <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds||[]).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
     <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds||[]).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
     <button class="sheet-item" data-action="post-activity" data-post="${esc(post.id)}">${icon('chart', 20)} Ver atividade do post</button>
@@ -705,16 +735,15 @@ export function repliesSheet(post, sort = 'relevante') {
   replies = sort === 'recentes'
     ? replies.sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))
     : replies.sort((a, b) => (b.likesCount || 0) - (a.likesCount || 0) || Date.parse(a.createdAt) - Date.parse(b.createdAt));
+  const category = isCategoryPost(post);
   openSheet(`<div class="replies-sheet">
     <div class="quote" style="margin:4px 16px 0">
-      <div style="display:flex;gap:10px;align-items:center">${avatar(u)}
+      ${category ? '' : `<div style="display:flex;gap:10px;align-items:center">${avatar(u)}
         <span class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></span>
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
-      </div>
+      </div>`}
       ${postDisplayText(post) ? `<div class="post-body" style="margin-top:10px">${richText(postDisplayText(post))}</div>` : ''}
-      ${spaceCardHtml(post)}
-      ${originalChipHtml(post)}
-      ${quoteCardHtml(post)}
+      ${category ? sourceCreditHtml(post) : spaceCardHtml(post) + originalChipHtml(post) + quoteCardHtml(post)}
       <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
     </div>
     <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
@@ -780,7 +809,7 @@ export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
     <a class="sheet-item" href="#/post/${esc(post.id)}">${icon('arrowUp', 19)} Ir para o post</a>
     <button class="sheet-item" data-action="post-activity" data-post="${esc(post.id)}">${icon('chart', 19)} Ver atividade do post</button>
     ${!mine ? `<button class="sheet-item" data-action="not-interested" data-post="${esc(post.id)}">${icon('eyeOff', 19)} Esse post não me interessa</button>` : ''}
-    ${u && !mine && S.me ? `<button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('user', 19)} ${following ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>
+    ${u && !mine && S.me && !isCategoryPost(post) ? `<button class="sheet-item" data-action="follow-toggle" data-user="${esc(u.id)}">${icon('user', 19)} ${following ? 'Deixar de seguir' : 'Seguir'} @${esc(u.username)}</button>
     <button class="sheet-item" data-action="lists-open" data-user="${esc(u.id)}">${icon('list', 19)} Adicionar/remover das Listas</button>
     <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 19)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
     <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 19)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}

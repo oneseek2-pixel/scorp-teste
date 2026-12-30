@@ -5,7 +5,7 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230pc3col';
+import { icon } from './icons.js?v=20261230categorias';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -184,6 +184,12 @@ function bindOne(wrap) {
   media.addEventListener('pause', syncPlay);
   media.addEventListener('ended', syncPlay);
   media.addEventListener('loadedmetadata', () => {
+    // Horizontal: contain na proporção natural, fundo do tema
+    // (CSS .is-landscape), nunca esticado/cortado no feed/detalhe.
+    if (!isAudio && media.videoWidth > media.videoHeight && media.videoHeight > 0) {
+      wrap.classList.add('is-landscape');
+      wrap.style.aspectRatio = media.videoWidth + ' / ' + media.videoHeight;
+    }
     paint();
     const dur = wrap.querySelector('[data-vp-dur]');
     if (dur && media.duration) { dur.textContent = fmtTime(media.duration); dur.hidden = false; }
