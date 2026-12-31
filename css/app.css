@@ -683,11 +683,23 @@ html[data-theme="branco"] .bubble.me{color:#fff}
 .notif .avatar,.notif .avatar-fallback{width:40px;height:40px}
 .notif.unread{background:color-mix(in srgb,var(--fg) 4%,transparent)}
 
-/* ---------- auth ---------- */
-.auth{max-width:420px;margin:0 auto;padding:32px 8px}
-.auth .logo-big{padding:0 16px}
-.auth h1{font-size:28px;line-height:32px;padding:0 16px;margin:18px 0 4px}
-.auth .sub{color:var(--muted);padding:0 16px}
+/* ---------- auth: logo GIF no meio, fundo no tom do GIF (#1d1b1d) ---------- */
+.auth-shell{background:#1d1b1d;color:#f3ede8;max-width:none;border:0!important}
+.auth{max-width:420px;margin:0 auto;padding:24px 8px 40px;min-height:100dvh;
+  display:flex;flex-direction:column;justify-content:center}
+.auth .logo-big{display:flex;justify-content:center;padding:0 16px}
+.auth-logo-gif{width:min(220px,58vw);height:auto;display:block}
+.auth h1{font-size:28px;line-height:32px;padding:0 16px;margin:10px 0 4px;text-align:center;color:#f3ede8}
+.auth .sub{color:#b8b0a8;padding:0 16px;text-align:center}
+.auth .field label,.auth .field .hint,.auth .muted{color:#b8b0a8}
+.auth .field input{background:transparent;color:#f3ede8;border-color:#45403d}
+.auth .field input:focus{border-color:#f3ede8}
+.auth .btn-primary{background:#f3ede8;color:#1d1b1d}
+.auth .icon-btn{color:#f3ede8}
+.auth .steps-bar span{background:#3a3634}
+.auth .steps-bar span.done{background:#f3ede8}
+.auth .settings-item .sub{color:#b8b0a8}
+.auth .card{background:#262322;border-color:#45403d;color:#f3ede8}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* vídeos frame a frame — fonte, sem camada por cima */

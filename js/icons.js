@@ -77,16 +77,13 @@ const P = {
   palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M12 21c4 0 3-3 6-3"/>',
   quote: '<path d="M8 7H5a2 2 0 0 0-2 2v6h6v-6H6c0-1 .8-2 2-2Z"/><path d="M20 7h-3a2 2 0 0 0-2 2v6h6v-6h-3c0-1 .8-2 2-2Z"/>',
 };
-// Logo Scorp: S diagonal enviado pelo Ítalo (vermelho original vira branco;
-// no tema Branco, preto pra enxergar — cor via CSS .logo-mark).
-// ALINHADA (Ítalo, 2026-12-29): caixa QUADRADA 512x512, respiro igual nos
-// quatro lados e centro óptico compensado (a massa do desenho pende ~3
-// unidades p/ direita; translate/scale abaixo centram o desenho, não só a
-// caixa). width=height=size em todo lugar: alinha com avatar/botão/texto.
-export const LOGO_PATH = 'M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155 224 L159 212 L166 201 L197 172 L206 168 L228 163 L253 149 L336 74 L337 70 L335 66 L320 55 L304 47 L279 39 L252 36 L210 39 L173 48 L135 65 L107 85 L82 109 L68 127 L53 152 L46 168 L38 194 L33 230 L33 253 L40 303 L40 356 L35 385 L25 419 L0 474 L0 480 L2 483 L10 484 L173 338 L306 221 L313 221 L317 224 L319 228 L319 240 L316 270 L305 291 L276 318 L263 324 L246 327 L236 331 L216 344 L148 407 L148 416 L154 422 L172 433 L207 446 L240 450 L265 449 L300 443 L328 433 L355 419 L371 408 L388 393 L414 363 L422 350 L434 326 L444 295 L449 259 L449 232 L447 208 L439 161 L439 138 L447 88 L463 41 L477 11 L477 4 Z';
-export const LOGO_TRANSFORM = 'translate(25 24) scale(0.96)';
+// Logo Scorp nova (Ítalo, 31/12): SVG enviado por ele, viewBox
+// original 0 0 380 470; caixa quadrada centrada p/ alinhar com
+// avatar/botão/texto. Branca no Preto, preta no Branco (.logo-mark).
+export const LOGO_PATH = 'M84 450 C50 366 53 258 76 174 C99 91 153 43 207 43 C271 43 309 96 309 153 C309 178 302 199 291 217 C320 239 345 272 351 309 C362 369 328 423 278 445 C230 466 173 449 132 409 L154 382 C188 409 227 421 260 402 C297 382 316 346 307 308 C300 278 283 252 261 238 C240 267 209 290 174 293 C136 296 108 275 108 246 C108 215 139 190 177 178 C207 169 243 172 274 188 C284 158 286 126 271 102 C253 73 223 59 193 63 C147 70 113 113 94 179 C72 258 76 356 100 432 Z M160 246 C180 254 210 245 231 219 C207 213 179 220 160 246 Z';
+export const LOGO_VIEWBOX = '-39 19 470 470';
 export const logo = (size = 32, cls = '') =>
-  `<svg class="logo-mark ${cls}" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="Scorp"><g transform="${LOGO_TRANSFORM}"><path fill="currentColor" d="${LOGO_PATH}"/></g></svg>`;
+  `<svg class="logo-mark ${cls}" width="${size}" height="${size}" viewBox="${LOGO_VIEWBOX}" role="img" aria-label="Scorp"><path fill="currentColor" d="${LOGO_PATH}"/></svg>`;
 // Carregamento nao e a logo: skeleton shimmer em js/skeleton.js.
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;

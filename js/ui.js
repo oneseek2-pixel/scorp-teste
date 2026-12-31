@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231origverde';
-import { videoPlayerHtml } from './player.js?v=20261231origverde';
-import { mediaUrl, api } from './api.js?v=20261231origverde';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231origverde';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231logonova';
+import { videoPlayerHtml } from './player.js?v=20261231logonova';
+import { mediaUrl, api } from './api.js?v=20261231logonova';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logonova';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -313,8 +313,8 @@ export async function savePostCard(post) {
     x.arcTo(a, b, a + w, b, r); x.closePath();
   };
   const drawLogo = (a, b, size, color) => {
-    x.save(); x.translate(a, b); x.scale(size / 512, size / 512);
-    x.translate(25, 24); x.scale(0.96, 0.96);
+    x.save(); x.translate(a, b); x.scale(size / 470, size / 470);
+    x.translate(39, -19);
     x.fillStyle = color; x.fill(new Path2D(LOGO_PATH)); x.restore();
   };
   const drawSeal = (a, b, size, kind) => {

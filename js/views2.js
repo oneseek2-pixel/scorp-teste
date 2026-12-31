@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231origverde';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231origverde';
-import { mediaUrl } from './api.js?v=20261231origverde';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231origverde';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231origverde';
-import { roomRow } from './views3.js?v=20261231origverde';
-import { conversationsSkeleton } from './skeleton.js?v=20261231origverde';
+import { icon, logo, seal } from './icons.js?v=20261231logonova';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231logonova';
+import { mediaUrl } from './api.js?v=20261231logonova';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logonova';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231logonova';
+import { roomRow } from './views3.js?v=20261231logonova';
+import { conversationsSkeleton } from './skeleton.js?v=20261231logonova';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -246,8 +246,8 @@ export function editProfileView() {
 /* ---------------- Auth (criar conta em 6 páginas) ---------------- */
 export function authView(params) {
   const mode = params.get('modo') === 'criar' ? 'criar' : 'entrar';
-  if (mode === 'entrar') return `<div class="col no-bar"><div class="auth">
-    <div class="logo-big">${logo(76)}</div><h1>Entrar na Scorp</h1><p class="sub">Para maiores de 18 anos.</p>
+  if (mode === 'entrar') return `<div class="col no-bar auth-shell"><div class="auth">
+    <div class="logo-big"><img class="auth-logo-gif" src="./assets/logo-auth.gif" alt="Scorp" width="320" height="320"></div><h1>Entrar na Scorp</h1><p class="sub">Para maiores de 18 anos.</p>
     <form id="login-form">
       <div class="field"><label for="login-id">Usuário ou e-mail</label>
         <input id="login-id" autocomplete="username" autocapitalize="none"></div>
@@ -284,13 +284,13 @@ export function authView(params) {
          data-action="reg-category-toggle" role="switch" aria-checked="${regCategory}"
          aria-label="Receber conteúdos de categorias no feed"></button></div>`,
   ];
-  return `<div class="col no-bar"><div class="auth">
+  return `<div class="col no-bar auth-shell"><div class="auth">
     <div class="topbar-row" style="padding:0 16px">
       <a class="icon-btn" href="${step > 1 ? `#/entrar?modo=criar&passo=${step - 1}` : '#/entrar'}" aria-label="Voltar">${icon('back', 20)}</a>
       <span class="spacer"></span><span class="muted small">Passo ${step} de 6</span><span class="spacer"></span><span style="width:36px"></span>
     </div>
     <div class="steps-bar">${[1,2,3,4,5,6].map(i => `<span class="${i <= step ? 'done' : ''}"></span>`).join('')}</div>
-    <div class="logo-big" style="margin-top:18px">${logo(68)}</div>
+    <div class="logo-big"><img class="auth-logo-gif" src="./assets/logo-auth.gif" alt="Scorp" width="320" height="320"></div>
     <h1>${titles[step - 1]}</h1>
     <form id="register-form" data-step="${step}">${fields[step - 1]}
       <div class="form-error" id="auth-error"></div>
