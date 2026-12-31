@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261231paginacao5000';
+import { api, getToken, setToken } from './api.js?v=20261231feedinfinito';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -9,7 +9,7 @@ export const S = {
   closeFriendIds: [], userPreferences: {}, rooms: null, roomCache: {},
   followEdges: {}, followingIds: [], trends: [], updatedAt: '',
   ads: null, newPosts: 0, newPostAuthors: [], // {ads, credit, mine}
-  shortsPage: { total: 0, nextOffset: null },
+  shortsPage: { total: 0, nextOffset: null }, feedShown: 30,
   feedTab: localStorage.getItem('scorp_clean_feedtab') || 'para-voce',
   theme: localStorage.getItem('scorp_clean_theme') || 'preto',
 };
@@ -608,7 +608,7 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
   if (!cats.length) { const out = unseenFirst(real, { keepOwn: true });
     noteDelivered(out); return out; }
   if (!real.length) {
-    const only = unseenFirst(cats).slice(0, loggedOut ? 24 : 12);
+    const only = unseenFirst(cats);
     noteDelivered(only); return only;
   }
   const every = loggedOut ? 2 : 3;
@@ -619,6 +619,11 @@ export function interleaveCategoryPosts(items, { loggedOut = false } = {}) {
     if ((idx + 1) % every === 0 && ci < slots) out.push(cats[ci++]);
   });
   while (ci < slots) out.push(cats[ci++]);
+  // QA 31/12: com poucos posts reais o feed acabava em 9 artigos
+  // (resto das categorias era descartado). O restante entra
+  // depois dos reais, na ordem ranqueada — rolar carrega mais
+  // (feed pagina o DOM em lotes, views.js).
+  while (ci < cats.length) out.push(cats[ci++]);
   // Ja vistos nao abrem o Para voce: vao p/ depois dos nao vistos
   // (continuam alcancaveis rolando, nunca somem).
   const delivered = unseenFirst(out, { keepOwn: true });

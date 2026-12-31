@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231paginacao5000';
-import { mediaUrl } from './api.js?v=20261231paginacao5000';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231paginacao5000';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231paginacao5000';
-import { logo as logoMark } from './icons.js?v=20261231paginacao5000';
-import { feedSkeleton } from './skeleton.js?v=20261231paginacao5000';
+import { icon, seal, logo } from './icons.js?v=20261231feedinfinito';
+import { mediaUrl } from './api.js?v=20261231feedinfinito';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231feedinfinito';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231feedinfinito';
+import { logo as logoMark } from './icons.js?v=20261231feedinfinito';
+import { feedSkeleton } from './skeleton.js?v=20261231feedinfinito';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -21,7 +21,8 @@ export const followBtn = (u, cls = 'btn-sm') => {
 /* ---------------- Feed ---------------- */
 const normCat = (v) => String(v || '').toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-export function feedView(params = new URLSearchParams()) {
+export const FEED_BATCH = 30;
+function feedList() {
   const tab = S.me ? S.feedTab : 'para-voce';
   const hidden = new Set([...(S.mutedUserIds||[]), ...(S.blockedUserIds||[])]);
   const hiddenPosts = new Set(hiddenPostIds());
@@ -44,6 +45,20 @@ export function feedView(params = new URLSearchParams()) {
   // (1 de categoria a cada 3 reais). Seguindo mantém a ordem.
   if (!receiveCategoryContent()) list = list.filter(({ p }) => !isCategoryPost(p));
   else if (tab !== 'seguindo') list = interleaveCategoryPosts(list, { loggedOut: !S.me });
+  return { tab, list };
+}
+// Lote seguinte do feed (rolagem infinita): mesma lista, fatia
+// seguinte, sem re-render da pagina.
+export function feedNextBatchHtml(from) {
+  const { list } = feedList();
+  const slice = list.slice(from, from + FEED_BATCH);
+  return { html: slice.map(({ p, repostedBy }) =>
+      postHtml(p, { repostedBy, feed: true })).join(''),
+    count: slice.length, total: list.length };
+}
+export function feedView(params = new URLSearchParams()) {
+  const { tab, list } = feedList();
+  const shown = Math.max(FEED_BATCH, S.feedShown || FEED_BATCH);
   const me = S.me;
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
@@ -63,7 +78,8 @@ export function feedView(params = new URLSearchParams()) {
       <span class="grow-left"><b>${esc(sp.title||'Space')}</b>
       <span class="sub-line">${h?`@${esc(h.username)} está ao vivo · `:''}<span class="num">${fmt(n)}</span> ouvindo</span></span>${icon('chevR',18)}</button>`;}).join('')}
     ${!S.ready ? feedSkeleton()
-      : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy, feed: true })).join('')
+      : list.length ? list.slice(0, shown).map(({ p, repostedBy }) => postHtml(p, { repostedBy, feed: true })).join('') +
+        (list.length > shown ? `<div data-feed-sentinel aria-hidden="true" style="height:1px"></div>` : '')
       : tab === 'seguindo'
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>
            <p>${me ? 'Siga pessoas para ver os posts delas nesta aba.' : 'Sua aba Seguindo aparece depois do login.'}</p></div>

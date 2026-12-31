@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231paginacao5000';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231paginacao5000';
-import { S, applyTheme, setTheme, loadState, loadMoreShorts, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231paginacao5000';
+import { icon, logo, seal } from './icons.js?v=20261231feedinfinito';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231feedinfinito';
+import { S, applyTheme, setTheme, loadState, loadMoreShorts, shortsSeed, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231feedinfinito';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231paginacao5000';
-import { feedView, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231paginacao5000';
+} from './ui.js?v=20261231feedinfinito';
+import { feedView, feedNextBatchHtml, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231feedinfinito';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
-} from './views2.js?v=20261231paginacao5000';
+} from './views2.js?v=20261231feedinfinito';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231paginacao5000';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231paginacao5000';
-import { skeletonView } from './skeleton.js?v=20261231paginacao5000';
+} from './views3.js?v=20261231feedinfinito';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231feedinfinito';
+import { skeletonView } from './skeleton.js?v=20261231feedinfinito';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -139,6 +139,28 @@ function flushViews() {
           .forEach(el => { el.textContent = fmt(n); });
       }
     }).catch(() => {});
+}
+// Rolagem infinita do feed: sentinel perto do fim anexa o lote
+// seguinte (30) sem re-render; feedShown sobrevive a re-render.
+let feedObserver = null;
+function bindFeedInfinite() {
+  feedObserver?.disconnect(); feedObserver = null;
+  const sentinel = app.querySelector('[data-feed-sentinel]');
+  if (!sentinel || !('IntersectionObserver' in window)) return;
+  let busy = false;
+  feedObserver = new IntersectionObserver((entries) => {
+    if (busy || !entries.some(e => e.isIntersecting)) return;
+    busy = true;
+    const from = Math.max(30, S.feedShown || 30);
+    const part = feedNextBatchHtml(from);
+    if (!part.count) { sentinel.remove(); return; }
+    S.feedShown = from + part.count;
+    sentinel.insertAdjacentHTML('beforebegin', part.html);
+    if (S.feedShown >= part.total) sentinel.remove();
+    bindCarousels(); bindPlayers(app); bindViewTracking();
+    busy = false;
+  }, { rootMargin: '1200px' });
+  feedObserver.observe(sentinel);
 }
 function bindViewTracking() {
   viewObserver?.disconnect();
@@ -315,6 +337,7 @@ function render({ keepScroll = false } = {}) {
   }
   bindForms();
   bindCarousels();
+  if (head === undefined) bindFeedInfinite();
   resetTopbarScroll();
   bindViewTracking();
   syncFloatChat(head);
@@ -1093,9 +1116,14 @@ function syncPolling(head, arg) {
         if ((S.conversations.find(c => c.id === arg)?.messages?.length || 0) !== n)
           render({ keepScroll: true });
       } else if (key === 'feed') {
+        // QA 31/12: state sem paginacao trazia os 1.299 curtos e
+        // os ~999 nao carregados viravam pilula "Mostrar 999".
+        // Poll igual ao loadState e so post de feed conta.
         const known = new Set(S.posts.map(p => p.id));
-        const { data } = await api('/api/state');
-        const freshPosts = (data.posts || []).filter(p => !p.replyToId && !known.has(p.id));
+        const { data } = await api('/api/state?shortsLimit=300' +
+          '&shortsSeed=' + encodeURIComponent(shortsSeed()));
+        const freshPosts = (data.posts || []).filter(p =>
+          !p.replyToId && !p.shortsOnly && !known.has(p.id));
         if (freshPosts.length && freshPosts.length !== S.newPosts) {
           S.newPosts = freshPosts.length;
           S.newPostAuthors = [...new Set(freshPosts.map(p => p.authorId))];
@@ -2114,7 +2142,7 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'go-login': e.preventDefault(); location.hash = '#/entrar'; break;
 
-      case 'show-new': S.newPosts = 0; S.newPostAuthors = []; await loadState(); rotateDelivery(); render(); break;
+      case 'show-new': S.newPosts = 0; S.newPostAuthors = []; S.feedShown = 30; await loadState(); rotateDelivery(); render(); break;
       case 'profile-share': {
         const url = location.origin + location.pathname + '#/perfil/' + el.dataset.user;
         if (navigator.share) await navigator.share({ url }).catch(() => {});

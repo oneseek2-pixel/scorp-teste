@@ -2,7 +2,7 @@
 // Cada pagina nasce no formato dela em shimmer skeleton suave:
 // feed = posts, perfil = banner/avatar/linhas/posts, Explorar =
 // busca/assuntos, Curtos = video/botoes, e assim por diante.
-import { icon, logo } from './icons.js?v=20261231paginacao5000';
+import { icon, logo } from './icons.js?v=20261231feedinfinito';
 
 const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 const line = (w = '100%', cls = '') =>
