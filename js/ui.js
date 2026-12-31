@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231logoimagem';
-import { videoPlayerHtml } from './player.js?v=20261231logoimagem';
-import { mediaUrl, api } from './api.js?v=20261231logoimagem';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logoimagem';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231logogifalign';
+import { videoPlayerHtml } from './player.js?v=20261231logogifalign';
+import { mediaUrl, api } from './api.js?v=20261231logogifalign';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logogifalign';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -64,8 +64,11 @@ export const handleOf = (u) =>
 // branca no Preto) sobre fundo preto, como a marca do @s.
 export const isLogoAvatar = (u) => {
   const a = String(u?.avatar || '');
-  return /(^|\/)assets\/(logo|scorpe_avatar)\.(svg|png)/i.test(a) ||
-    (handleOf(u) === 's' && (!a || /default_avatar/i.test(a)));
+  // Perfis oficiais (@s, @empresas e pais/tema afiliados): foto de
+  // perfil e a logo nova, mesmo se o servidor ainda mandar a antiga.
+  if (['s', 'empresas'].includes(handleOf(u)) || isOfficialCategoryAccount(u))
+    return true;
+  return /(^|\/)assets\/(logo|scorpe_avatar)\.(svg|png)/i.test(a);
 };
 export function avatar(u, cls = '') {
   // Empresa verificada (dourado): foto levemente quadrada em todo lugar.

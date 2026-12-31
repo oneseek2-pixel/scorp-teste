@@ -72,9 +72,12 @@ html[data-theme="branco"] .logo-mark{filter:invert(1)}
    desce) e DIMINUI conforme desliza; soltou no ponto, vira o GIF
    da logo animando e depois volta ao normal. Sem spin. */
 .topbar .logo-mark{transition:opacity .15s ease,transform .18s ease;transform-origin:center}
-.pull-gif-wrap{width:32px;height:32px;border-radius:9px;overflow:hidden;display:block;background:#1d1b1d;flex:none}
-.pull-gif-wrap img{width:100%;height:100%;object-fit:cover;transform:scale(1.9);display:block}
-html[data-theme="branco"] .pull-gif-wrap{background:#f2f0f2}
+/* GIF do pull (logo-pull.gif, canvas 370x337 transparente): a caixa
+   ocupa EXATAMENTE o tamanho/lugar da logo (JS copia o rect dela) e
+   a imagem transborda sem cortar — o quadro final do GIF cai no
+   mesmo bbox da logo nova (offset -74/-37 de 256 no JS). */
+.pull-gif-wrap{position:relative;display:block;flex:none;overflow:visible}
+.pull-gif-wrap img{position:absolute;display:block;max-width:none;pointer-events:none}
 html[data-theme="branco"] .pull-gif-wrap img{filter:invert(1)}
 .topbar-seal{color:var(--fg)}
 /* selo em linha flex (topbar/menu/trilho/config): sem margem/deslocamento */

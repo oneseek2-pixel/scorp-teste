@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231logoimagem';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231logoimagem';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231logoimagem';
+import { icon, logo, seal } from './icons.js?v=20261231logogifalign';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231logogifalign';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231logogifalign';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231logoimagem';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231logoimagem';
+} from './ui.js?v=20261231logogifalign';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231logogifalign';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231logoimagem';
+} from './views2.js?v=20261231logogifalign';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231logoimagem';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231logoimagem';
-import { skeletonView } from './skeleton.js?v=20261231logoimagem';
+} from './views3.js?v=20261231logogifalign';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231logogifalign';
+import { skeletonView } from './skeleton.js?v=20261231logogifalign';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -3611,7 +3611,7 @@ function bindForms() {
 // ---------- puxar pra atualizar (Ítalo 31/12): a logo NÃO sai do
 // lugar e nada desce; deslizando ela DIMINUI, soltou no ponto vira
 // o GIF da logo animando enquanto atualiza e volta ao normal. ----------
-const pullGifPreload = new Image(); pullGifPreload.src = './assets/logo-auth.gif';
+const pullGifPreload = new Image(); pullGifPreload.src = './assets/logo-pull.gif';
 let pullStartY = null, pullDist = 0, pullBusy = false;
 const PULL_OK = new Set([undefined, 'explorar', 'notificacoes', 'perfil', 'salvos', 'premium', 'configuracoes']);
 function pullEligible() {
@@ -3634,9 +3634,14 @@ function setPull(dist, refreshing = false) {
 function pullGifOn() {
   const el = pullLogoEl();
   if (!el || el.dataset.pullGif) return null;
+  const r = { width: el.offsetWidth, height: el.offsetHeight }; // sem o scale do pull
   const wrap = document.createElement('span');
   wrap.className = 'pull-gif-wrap';
-  wrap.innerHTML = `<img src="./assets/logo-auth.gif?t=${Date.now()}" alt="Atualizando">`;
+  wrap.style.width = r.width + 'px'; wrap.style.height = r.height + 'px';
+  // Mesmo tamanho/lugar/posicao da logo: canvas 370x337 mapeado da
+  // caixa 256 da logo, deslocado -74/-37 p/ o desenho final coincidir
+  // com ela; overflow visivel = animacao inteira, nada cortado.
+  wrap.innerHTML = `<img src="./assets/logo-pull.gif?t=${Date.now()}" alt="Atualizando" style="width:${(r.width * 370 / 256).toFixed(2)}px;height:${(r.height * 337 / 256).toFixed(2)}px;left:${(-74 * r.width / 256).toFixed(2)}px;top:${(-37 * r.height / 256).toFixed(2)}px">`;
   el.replaceWith(wrap);
   return { wrap, original: el };
 }
@@ -3653,7 +3658,7 @@ async function pullRefresh() {
   const gif = pullGifOn();
   let ok = true;
   // Ítalo 31/12: a animação aparece primeiro e SÓ carrega depois que
-  // ela termina (GIF logo-auth.gif = 153 quadros, 5120ms), aí volta
+  // ela termina (GIF logo-pull.gif = 5120ms), aí volta
   // a logo nova já com o feed atualizado.
   await new Promise((r) => setTimeout(r, 5120));
   try {
