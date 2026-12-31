@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230tipografia';
-import { videoPlayerHtml } from './player.js?v=20261230tipografia';
-import { mediaUrl, api } from './api.js?v=20261230tipografia';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230tipografia';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230espacamento';
+import { videoPlayerHtml } from './player.js?v=20261230espacamento';
+import { mediaUrl, api } from './api.js?v=20261230espacamento';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230espacamento';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -40,11 +40,21 @@ export function chatDayPill(prevIso, iso) {
 }
 // Texto do post: escapa tudo, depois linkifica @menção e #tag (sem azul).
 export function richText(text) {
-  return esc(text)
+  // Paragrafos (linha em branco) viram <p> com respiro curto no CSS
+  // (.rt-p+.rt-p = 6px), em vez de linha vazia de altura cheia —
+  // publicacao longa (ex.: Scorp Empresas) nao estica a toa.
+  // Quebra simples dentro do paragrafo continua quebra de linha.
+  const seg = (t) => esc(t)
     // Selo de divulgação: "Parceria paga" bem negrito, como escrito (Ítalo).
     .replace(/(^|\n)Parceria paga(?=$|\n| ·)/g, '$1<strong class="parceria-selo">Parceria paga</strong>')
     .replace(/(^|\s)@([A-Za-z0-9_.-]{1,30})/g, '$1<a href="#/perfil/$2">@$2</a>')
     .replace(/(^|\s)#([\p{L}\p{N}_]+)/gu, '$1<a href="#/explorar?q=%23$2">#$2</a>');
+  const paras = String(text ?? '').replace(/\r\n?/g, '\n')
+    .split(/\n[ \t]*\n+/).map(p => p.replace(/^\n+|\n+$/g, ''))
+    .filter(p => p.trim() !== '');
+  if (!paras.length) return '';
+  if (paras.length === 1) return seg(paras[0]);
+  return paras.map(p => `<p class="rt-p">${seg(p)}</p>`).join('');
 }
 export const handleOf = (u) =>
   String(u?.username || u?.handle || '').replace(/^@/, '').toLowerCase();
@@ -509,7 +519,7 @@ export function quoteCardHtml(post, { previewOnly = false } = {}) {
     <a class="quote-main" href="#/post/${esc(q.id)}" data-stop>
       ${hideAuthor ? '' : `<span class="quote-head">${avatar(u, 'avatar-20')}<b>${nameHtml(u)}</b>
         <span class="muted">@${esc(u.username)} · ${timeAgo(q.createdAt)}</span></span>`}
-      ${q.content ? `<span class="quote-text">${richText(q.content)}</span>` : ''}
+      ${q.content ? `<div class="quote-text">${richText(q.content)}</div>` : ''}
     </a>${media}</div>`;
 }
 export function actionsHtml(post, { directRepost = false, bookmarkCount = false } = {}) {
@@ -765,7 +775,7 @@ export function repliesSheet(post, sort = 'relevante') {
         <span class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line">@${esc(u.username)}</span></span>
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
       </div>`}
-      ${postDisplayText(post) ? `<div class="post-body" style="margin-top:10px">${richText(postDisplayText(post))}</div>` : ''}
+      ${postDisplayText(post) ? `<div class="post-body" style="margin-top:8px">${richText(postDisplayText(post))}</div>` : ''}
       ${category ? sourceCreditHtml(post) : spaceCardHtml(post) + originalChipHtml(post) + quoteCardHtml(post)}
       <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
     </div>

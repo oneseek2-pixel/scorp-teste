@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230tipografia';
-import { mediaUrl } from './api.js?v=20261230tipografia';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230tipografia';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230tipografia';
-import { logo as logoMark } from './icons.js?v=20261230tipografia';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230espacamento';
+import { mediaUrl } from './api.js?v=20261230espacamento';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230espacamento';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230espacamento';
+import { logo as logoMark } from './icons.js?v=20261230espacamento';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -45,7 +45,7 @@ export function feedView() {
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
       <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
-      <span class="logo" aria-label="Scorp">${logo(36, S.ready ? '' : 'logo-pulse')}</span>
+      <span class="logo" aria-label="Scorp">${logo(32, S.ready ? '' : 'logo-pulse')}</span>
       ${me ? '<span></span>' : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -287,7 +287,7 @@ export function profileView(handle, params) {
         <p>Obtenha o selo de verificação com o Premium e mostre que sua conta é sua.</p>
         <a class="btn btn-sm" href="#/premium">Seja premium</a></div>
       </div>` : ''}
-    <nav class="tabs" style="margin-top:14px">
+    <nav class="tabs" style="margin-top:10px">
       ${tabLink('posts', 'Posts')}${tabLink('respostas', 'Respostas')}${tabLink('reposts', 'Reposts')}${tabLink('assinaturas', 'Assinaturas')}${tabLink('midia', 'Mídia')}
     </nav>
     ${tabBody}
