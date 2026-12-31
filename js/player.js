@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261231skeleton';
-import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231skeleton';
+import { icon } from './icons.js?v=20261231qa31';
+import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231qa31';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -253,12 +253,17 @@ function bindOne(wrap) {
       return;
     }
     wrap.classList.add('is-error');
+    // Sem src = sem overlay nativo "Unable to play media" nem
+    // caixa preta: fica o poster real + nosso aviso pequeno.
+    try { media.removeAttribute('src'); media.load(); } catch {}
     if (errorEl) errorEl.hidden = false;
   }, true);
   media.addEventListener('canplay', () => {
     wrap.classList.remove('is-error');
+    wrap.classList.add('has-frame');
     if (errorEl) errorEl.hidden = true;
   });
+  media.addEventListener('playing', () => wrap.classList.add('has-frame'));
 
   wrap.addEventListener('click', (e) => {
     e.stopPropagation(); // toque no vídeo nunca abre o post por baixo

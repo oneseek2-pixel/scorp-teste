@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231skeleton';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231skeleton';
-import { mediaUrl } from './api.js?v=20261231skeleton';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231skeleton';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231skeleton';
-import { roomRow } from './views3.js?v=20261231skeleton';
-import { conversationsSkeleton } from './skeleton.js?v=20261231skeleton';
+import { icon, logo, seal } from './icons.js?v=20261231qa31';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231qa31';
+import { mediaUrl } from './api.js?v=20261231qa31';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231qa31';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231qa31';
+import { roomRow } from './views3.js?v=20261231qa31';
+import { conversationsSkeleton } from './skeleton.js?v=20261231qa31';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -584,9 +584,14 @@ export function downloadsView() {
       <p class="muted">Vídeos curtos, posts e salas ao vivo — no
       celular e no computador, sem loja de aplicativos.</p>
       <h2 class="section-title" style="padding-left:0">Android</h2>
-      <p class="muted">Abra a Scorp no Chrome e toque em
-      <b>Instalar app</b> no menu do navegador. O app nativo
-      (APK) é distribuído direto pela Scorp.</p>
+      <p class="muted">Baixe o app nativo da Scorp (APK 1.1.1,
+      cerca de 53 MB) e instale direto no aparelho. Se o Android
+      pedir, permita instalar de fontes desconhecidas.</p>
+      <p style="margin:12px 0"><a class="btn btn-primary" data-apk-download
+        href="https://github.com/oneseek2-pixel/scorp-rn/releases/download/v1.1.1/SCORP-1.1.1.0.0.0.apk"
+        download>Baixar APK 1.1.1</a></p>
+      <p class="muted">Ou abra a Scorp no Chrome e toque em
+      <b>Instalar app</b> no menu do navegador.</p>
       <h2 class="section-title" style="padding-left:0">iPhone</h2>
       <p class="muted">Abra a Scorp no Safari, toque em
       <b>Compartilhar</b> e depois em

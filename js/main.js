@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231skeleton';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231skeleton';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231skeleton';
+import { icon, logo, seal } from './icons.js?v=20261231qa31';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231qa31';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231qa31';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231skeleton';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231skeleton';
+} from './ui.js?v=20261231qa31';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231qa31';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231skeleton';
+} from './views2.js?v=20261231qa31';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231skeleton';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231skeleton';
-import { skeletonView } from './skeleton.js?v=20261231skeleton';
+} from './views3.js?v=20261231qa31';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231qa31';
+import { skeletonView } from './skeleton.js?v=20261231qa31';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -185,7 +185,7 @@ function render({ keepScroll = false } = {}) {
     const spNow = S.spaces.find(x => x.id === arg);
     if (spNow && spaceLive(spNow) && spaceRole(spNow, S.me?.id)) setActiveSpace(arg);
   }
-  app.innerHTML = railLeft(head) + html + railRight() + (hideDock ? '' : dockHtml(head)) + spaceMiniHtml(head);
+  app.innerHTML = railLeft(head) + html + railRight(head) + (hideDock ? '' : dockHtml(head)) + spaceMiniHtml(head);
   document.body.classList.toggle('has-space-mini', !!document.getElementById('space-mini'));
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
@@ -338,6 +338,11 @@ function bindShorts(startId = '', restore = null) {
     v.addEventListener('play', showUi);
     v.addEventListener('pause', () => { clearTimeout(fadeTimer); sec?.classList.remove('ui-hidden'); });
     sec?.addEventListener('pointerdown', showUi);
+    // PC: mover o mouse traz a UI de volta (sem isso os botoes
+    // sumiam tocando e so voltavam clicando — QA 31/12).
+    sec?.addEventListener('pointermove', (e) => {
+      if (e.pointerType === 'mouse') showUi();
+    });
     // Spinner de carregamento (waiting/seeking), sem caixa preta.
     const spinner = sec?.querySelector('[data-short-spinner]');
     const spin = (on) => { if (spinner) spinner.hidden = !on; };
@@ -643,15 +648,17 @@ function railLeft(head) {
           <span class="rail-ic">${icon(S.theme === 'preto' ? 'sun' : 'moon', 26)}</span><span class="rail-label">Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</span></button>
       </div>
     </div>
+    </nav>
+    <div class="rail-foot-actions">
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
     ${me ? `<button class="btn btn-outline rail-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 19)}<span class="rail-label">Convidar</span></button>` : ''}
-    </nav>
+    </div>
     ${me ? `<a class="user-row rail-user" href="#/perfil/${esc(me.username)}" style="padding:12px 10px">${avatar(me)}
       <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div>${icon('dots', 19)}</a>`
       : `<div class="rail-user" style="padding:14px 10px"><a class="btn btn-primary btn-block" href="#/entrar">Entrar</a></div>`}
   </aside>`;
 }
-function railRight() {
+function railRight(head) {
   const tags = new Map();
   for (const post of S.posts)
     for (const m of String(post.content || '').matchAll(/#([\p{L}\p{N}_]+)/gu))
@@ -670,14 +677,14 @@ function railRight() {
   const card = (title, inner, more = '') => inner
     ? `<section class="rail-card"><h2 class="rail-card-title">${title}</h2>${inner}${more}</section>` : '';
   return `<aside class="rail rail-right">
-    <div class="rail-search-wrap"><form id="rail-search"><div class="searchbar">${icon('search', 18)}
-      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar na Scorp"></div></form></div>
+    ${head === 'explorar' ? '' : `<div class="rail-search-wrap"><form id="rail-search"><div class="searchbar">${icon('search', 18)}
+      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar na Scorp"></div></form></div>`}
     ${card('Spaces ao vivo', live.map(sp => `<a class="live-strip" href="#/space/${esc(sp.id)}">
         <span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title || 'Space')}</b></span></a>`).join(''))}
     ${card('Assuntos do momento', trends.map(([t, n]) =>
       `<a class="trend" style="display:block" href="#/explorar?q=%23${encodeURIComponent(t)}">
         <div class="cat">Assunto na Scorp</div><div class="tag">#${esc(t)}</div>
-        <div class="cat">${fmt(n)} posts</div></a>`).join(''),
+        <div class="cat">${fmt(n)} ${n===1?'post':'posts'}</div></a>`).join(''),
       trends.length ? '<a class="rail-more" href="#/explorar">Mostrar mais</a>' : '')}
     ${card('Quem seguir', sugg.map(u => userRow(u, followBtn(u))).join(''),
       sugg.length ? '<a class="rail-more" href="#/explorar">Mostrar mais</a>' : '')}

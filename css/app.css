@@ -1636,3 +1636,30 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
 @media(prefers-reduced-motion:reduce){
   .sk,.sk-profile-banner::after,.sk-shorts::before{animation:none}
 }
+
+/* QA 31/12: Curtos PC botoes/legenda visiveis sobre qualquer video
+   (vidro escuro atras), feed sem card preto, Postar fixo no trilho. */
+.short-actions{left:10px;right:10px;bottom:calc(62px + var(--safe-b));background:rgba(0,0,0,.38);
+  border:1px solid rgba(255,255,255,.14);border-radius:999px;
+  padding:2px 6px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.short-controls{left:10px;right:10px;bottom:calc(12px + var(--safe-b));
+  background:rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.14);
+  border-radius:999px;padding:7px 14px;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.short-info{bottom:calc(130px + var(--safe-b))}
+.short-info .cap{display:inline-block;background:rgba(0,0,0,.5);
+  border-radius:12px;padding:6px 10px;backdrop-filter:blur(8px);
+  -webkit-backdrop-filter:blur(8px)}
+.short--category .short-info .cap{margin-top:0}
+.short-top .icon-btn{border:1px solid rgba(255,255,255,.18)}
+/* feed: video transparente ate ter frame; poster real atras,
+   nunca card preto esperando/falhando */
+.vplayer.has-poster{background-color:#17181c}
+.vplayer.has-poster video{opacity:0;transition:opacity .18s ease}
+.vplayer.has-poster.has-frame video{opacity:1}
+.vplayer.is-error video{opacity:0}
+.vplayer:not(.has-poster){background:var(--surface2)}
+/* trilho: Postar/Convidar fora da rolagem do menu (Ver mais aberto
+   nao empurra o Postar pra fora da tela) */
+.rail-foot-actions{flex:none;padding-bottom:6px}
+@media(max-width:767px){.rail-foot-actions{display:none}}

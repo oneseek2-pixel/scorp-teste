@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231skeleton';
-import { videoPlayerHtml } from './player.js?v=20261231skeleton';
-import { mediaUrl, api } from './api.js?v=20261231skeleton';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231skeleton';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231qa31';
+import { videoPlayerHtml } from './player.js?v=20261231qa31';
+import { mediaUrl, api } from './api.js?v=20261231qa31';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231qa31';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -647,22 +647,33 @@ export function confirmModal({ title, body, actionLabel, danger = false, onConfi
     <button class="btn btn-outline btn-block" data-action="close-overlay">Cancelar</button>`);
   document.getElementById('confirm-yes').onclick = async () => { closeOverlay(); await onConfirm(); };
 }
-let toastTimer = 0;
+let toastTimer = 0, toastMsg = '', toastUntil = 0;
+function hideToast() {
+  const el = document.getElementById('toast');
+  el.classList.remove('show'); el.textContent = '';
+  toastMsg = ''; toastUntil = 0; clearTimeout(toastTimer);
+}
 export function toast(msg) {
   const el = document.getElementById('toast');
+  // Mesma mensagem repetida nao renova o relogio (era o toast
+  // "persistente" do QA: clique repetido estendia sem fim).
+  if (msg === toastMsg && el.classList.contains('show')) return;
+  toastMsg = msg; toastUntil = Date.now() + 2000;
   el.textContent = msg; el.classList.add('show');
-  el.onclick = () => el.classList.remove('show');
+  el.onclick = hideToast;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
+  toastTimer = setTimeout(hideToast, 2000);
 }
 // Toast dos frames: "Adicionado aos itens salvos" + acao "Adicionar a pasta".
 export function toastAction(msg, label, onAction) {
   const el = document.getElementById('toast');
   el.innerHTML = `<span>${esc(msg)}</span><button type="button" class="toast-act">${esc(label)}</button>`;
   el.classList.add('show');
-  el.querySelector('.toast-act').onclick = () => { el.classList.remove('show'); onAction(); };
+  toastMsg = msg; toastUntil = Date.now() + 3500;
+  el.querySelector('.toast-act').onclick = () => { hideToast(); onAction(); };
+  el.onclick = (e) => { if (!e.target.closest('.toast-act')) hideToast(); };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 4200);
+  toastTimer = setTimeout(hideToast, 3500);
 }
 // Pastas de salvos (neste aparelho): { nome: [postId] }
 export const folders = () => { try { return JSON.parse(localStorage.getItem('scorp_clean_folders') || '{}'); } catch { return {}; } };

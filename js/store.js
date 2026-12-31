@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261231skeleton';
+import { api, getToken, setToken } from './api.js?v=20261231qa31';
 
 export const S = {
   ready: false, error: '', me: null,

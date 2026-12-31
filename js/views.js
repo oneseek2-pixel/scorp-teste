@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231skeleton';
-import { mediaUrl } from './api.js?v=20261231skeleton';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231skeleton';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231skeleton';
-import { logo as logoMark } from './icons.js?v=20261231skeleton';
-import { feedSkeleton } from './skeleton.js?v=20261231skeleton';
+import { icon, seal, logo } from './icons.js?v=20261231qa31';
+import { mediaUrl } from './api.js?v=20261231qa31';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231qa31';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231qa31';
+import { logo as logoMark } from './icons.js?v=20261231qa31';
+import { feedSkeleton } from './skeleton.js?v=20261231qa31';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -130,10 +130,10 @@ export function exploreView(params) {
     ${topbar(`<form id="search-form"><div class="searchbar">${icon('search', 18)}
       <input id="search-input" type="search" placeholder="Buscar" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
       </div></form>
-      <nav class="tabs">
-        <a class="tab ${aba === 'explorar' && !q ? 'active' : ''}" href="#/explorar">Explorar</a>
+      ${q ? '' : `<nav class="tabs">
+        <a class="tab ${aba === 'explorar' ? 'active' : ''}" href="#/explorar">Explorar</a>
         <a class="tab ${aba === 'assuntos' ? 'active' : ''}" href="#/explorar?aba=assuntos">Assuntos</a>
-      </nav>`)}
+      </nav>`}`)}
     ${body}
   </div>`;
 }

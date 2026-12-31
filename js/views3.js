@@ -1,13 +1,14 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20261231skeleton';
-import { mediaUrl } from './api.js?v=20261231skeleton';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231skeleton';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231skeleton';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231skeleton';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231skeleton';
-import { chatSkeleton } from './skeleton.js?v=20261231skeleton';
+import { icon, seal } from './icons.js?v=20261231qa31';
+import { mediaUrl } from './api.js?v=20261231qa31';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231qa31';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231qa31';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231qa31';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231qa31';
+import { chatSkeleton } from './skeleton.js?v=20261231qa31';
 
+export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
   return mediaUrl(r.photoUrl)
@@ -25,7 +26,7 @@ export function roomRow(r) {
     <a class="conv-main" href="#/sala/${esc(r.id)}">${roomAvatar(r)}
     <div class="grow"><div class="conv-top"><span class="conv-name">${esc(r.name)}${roomSeal(r)}</span>
       <span class="conv-when num">${when === 'agora' ? 'Agora' : when}</span></div>
-    <div class="last" data-typing-slot="${esc(r.id)}">${esc(msgPreview(r.lastMessage) || r.description || `${kindLabel} · ${fmt(r.memberCount)} membros`)}</div></div>
+    <div class="last" data-typing-slot="${esc(r.id)}">${esc(msgPreview(r.lastMessage) || r.description || `${kindLabel} · ${memberLabel(r.memberCount)}`)}</div></div>
     ${r.joined ? '' : '<span class="muted small">Ver</span>'}</a>
     <button type="button" class="conv-dots" data-action="room-more" data-room="${esc(r.id)}"
       aria-label="Mais opções" aria-haspopup="menu">${icon('dots', 20)}</button></div>`;
@@ -170,7 +171,7 @@ export function roomInfoHtml(d) {
       ${value ? `<span class="muted">${esc(value)}</span>` : ''}${icon('chevR', 16)}</button>`;
   return `<div class="room-info-head">${roomAvatar(r, 'avatar-lg')}
     <h2>${esc(r.name)}${roomSeal(r)}</h2>
-    <div class="muted"><span class="num">${fmt(r.memberCount)}</span> membros · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} ${r.visibility === 'private' ? 'privado' : 'público'}${r.handle ? ' · @' + esc(r.handle) : ''}</div>
+    <div class="muted"><span class="num">${memberLabel(r.memberCount)}</span> · ${r.kind === 'channel' ? 'Canal' : 'Grupo'} ${r.visibility === 'private' ? 'privado' : 'público'}${r.handle ? ' · @' + esc(r.handle) : ''}</div>
     ${r.description ? `<p>${esc(r.description)}</p>` : ''}</div>
     <div class="info-circles">
       ${circle('room-add-member-open', 'userPlus', 'Adicionar')}
@@ -388,7 +389,7 @@ export function communitiesView() {
       <span class="avatar-fallback">${esc((c.name || '?').charAt(0))}</span>
       <div class="grow"><b>${esc(c.name || 'Comunidade')}</b>
       <div class="last">${esc(c.description || '')}</div>
-      <div class="muted small">${fmt(commMembers(c).length || c.membersCount || 0)} membros${c.isPrivate || c.visibility === 'private' ? ' · privada' : ''}</div></div></a>`).join('')
+      <div class="muted small">${memberLabel(commMembers(c).length || c.membersCount || 0)}${c.isPrivate || c.visibility === 'private' ? ' · privada' : ''}</div></div></a>`).join('')
       : `<div class="empty"><h2>Sem comunidades ainda</h2><p>Crie a primeira e junte quem gosta do mesmo assunto.</p>
          ${S.me ? '<p style="margin-top:18px"><a class="btn btn-primary" href="#/comunidades/criar">Criar comunidade</a></p>' : ''}</div>`}
   </div>`;
@@ -417,7 +418,7 @@ export function communityView(id) {
     <div class="page-pad" style="padding-bottom:0">
       <div class="big-title">${esc(c.name || 'Comunidade')}</div>
       ${c.description ? `<p class="muted" style="margin:0">${esc(c.description)}</p>` : ''}
-      <p class="muted">${fmt(members.length || c.membersCount || 0)} membros</p>
+      <p class="muted">${memberLabel(members.length || c.membersCount || 0)}</p>
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         ${S.me && !mine ? `<button class="btn btn-primary" data-action="community-join" data-community="${esc(c.id)}">Participar</button>` : ''}
         ${mine ? `<a class="btn btn-primary" href="#/postar?comunidade=${esc(c.id)}">Postar na comunidade</a>
