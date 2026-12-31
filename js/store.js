@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261231buscacarrossel';
+import { api, getToken, setToken } from './api.js?v=20261231boasvindas';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -692,7 +692,9 @@ export async function loadState() {
   S.ready = true; S.error = '';
   if (data.currentUserId) {
     const meInState = userById(data.currentUserId);
-    if (meInState && !S.me) S.me = meInState;
+    if (data.currentUser && data.currentUser.id === data.currentUserId)
+      S.me = { ...(meInState || {}), ...data.currentUser };
+    else if (meInState && !S.me) S.me = meInState;
   }
 }
 export async function loadMe() {

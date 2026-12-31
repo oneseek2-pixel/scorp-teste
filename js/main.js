@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231buscacarrossel';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231buscacarrossel';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231buscacarrossel';
+import { icon, logo, seal } from './icons.js?v=20261231boasvindas';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231boasvindas';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231boasvindas';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231buscacarrossel';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231buscacarrossel';
+} from './ui.js?v=20261231boasvindas';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231boasvindas';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
-  listsView, listView, downloadsView, infoView,
-} from './views2.js?v=20261231buscacarrossel';
+  listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
+} from './views2.js?v=20261231boasvindas';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231buscacarrossel';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231buscacarrossel';
-import { skeletonView } from './skeleton.js?v=20261231buscacarrossel';
+} from './views3.js?v=20261231boasvindas';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231boasvindas';
+import { skeletonView } from './skeleton.js?v=20261231boasvindas';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -83,6 +83,30 @@ function parseRoute() {
   return { parts: path.split('/').filter(Boolean), params: new URLSearchParams(qs || '') };
 }
 const NO_DOCK = new Set(['postar', 'curtos', 'foto', 'entrar', 'editar-perfil', 'sala', 'space']);
+// Senha da DM (Ítalo 31/12): sem senha criada, entrar no Bate-papo
+// pede para criar; com senha, desbloqueia 1x por sessão do navegador.
+const dmUnlockKey = () => 'scorp_dm_unlocked_' + (S.me?.id || '');
+const dmUnlocked = () => !S.me || (S.me.dmPasswordSet === true &&
+  sessionStorage.getItem(dmUnlockKey()) === '1');
+function markDmUnlocked() {
+  if (S.me) sessionStorage.setItem(dmUnlockKey(), '1');
+}
+let pendingWelcomeUser = null;
+function welcomeModal(user) {
+  openSheet(`<div class="welcome-sheet">
+    <img class="welcome-gif" src="./assets/welcome.gif"
+      alt="Ilustração de pessoas usando a Scorp">
+    <h2>Bem-vindo à Scorp${user?.name ? ', ' + esc(String(user.name).split(' ')[0]) : ''}!</h2>
+    <p class="welcome-lead">Sua conta está pronta. O feed já está te esperando.</p>
+    <ul class="welcome-points">
+      <li>${icon('play', 17)}<span>Vídeos curtos e posts de quem você gosta.</span></li>
+      <li>${icon('users', 17)}<span>Salas ao vivo e comunidades para conversar.</span></li>
+      <li>${icon('mail', 17)}<span>Bate-papo com senha própria para suas mensagens.</span></li>
+    </ul>
+    <button type="button" class="btn btn-primary btn-block welcome-btn"
+      data-action="welcome-close">Aproveitar</button>
+  </div>`);
+}
 function dockHtml(active) {
   const unread = S.notifications.filter(n => !n.read).length;
   const item = (route, ic, label, badge = 0) =>
@@ -244,6 +268,7 @@ function render({ keepScroll = false } = {}) {
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
     case 'downloads': html = downloadsView(); break;
+    case 'criadores': html = creatorsView(); break;
     case 'info': html = infoView(arg || 'privacidade'); break;
     case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
     case 'configuracoes': html = settingsView(arg || ''); break;
@@ -261,7 +286,8 @@ function render({ keepScroll = false } = {}) {
     case 'listas': html = listsView(); break;
     case 'lista': html = listView(arg || ''); break;
     case 'mensagens':
-      html = !arg ? messagesView(params)
+      html = S.me && !dmUnlocked() ? dmLockView()
+        : !arg ? messagesView(params)
         : requireAuthView(arg === 'nova' ? (arg2 ? chatView('', arg2) : newMessageView())
           : arg === 'criar-sala' ? createRoomView(params)
           : chatView(arg), 'Entre para conversar', 'Suas mensagens, grupos e canais aparecem aqui.');
@@ -316,14 +342,19 @@ function render({ keepScroll = false } = {}) {
   }
   if ((head === 'explorar' || head === 'empresas') && !S.ads)
     loadAds().then(() => render({ keepScroll: true })).catch(() => {});
-  if (head === 'mensagens' && !arg && S.me && S.rooms === null)
+  if (head === 'mensagens' && !arg && S.me && dmUnlocked() && S.rooms === null)
     loadRooms().then(() => render({ keepScroll: true })).catch(() => { S.rooms = []; });
   if (head === 'sala' && arg && S.me) ensureRoom(arg);
-  if (head === 'mensagens' && !arg && S.me) pollTyping();
+  if (head === 'mensagens' && !arg && S.me && dmUnlocked()) pollTyping();
   if (head === 'space' && arg && !localStorage.getItem('scorp_clean_space_welcome'))
     setTimeout(() => { if (parseRoute().parts[0] === 'space') spaceWelcomeSheet(); }, 60);
   syncPolling(head, arg);
   window.scrollTo(0, keepScroll ? scrollY : 0);
+  // Cadastro novo: cai no feed e o modal sobe (depois do render da
+  // troca de rota, senao o hashchange fecharia o overlay).
+  if (head === undefined && pendingWelcomeUser &&
+      !document.querySelector('.welcome-sheet'))
+    welcomeModal(pendingWelcomeUser);
 }
 function requireAuthView(html, title = 'Entre para postar', text = 'Você precisa de uma conta para publicar na Scorp.') {
   if (S.me) return html;
@@ -688,7 +719,7 @@ function openAccountsSheet(){
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
-    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('white', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
+    `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('white', 20, 'Premium') : icon(ic, 24)} ${label}</a>`;
   return `${accountPlusBtn('drawer-plus')}${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
@@ -703,6 +734,7 @@ function drawerHtml() {
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/empresas', 'megaphone', 'Ads')}
+    ${item('#/criadores', 'zap', 'Criadores')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
     <div class="menu-more-wrap">
       <button class="drawer-item menu-more-btn" data-action="menu-more" aria-expanded="false">
@@ -734,7 +766,7 @@ function railLeft(head) {
   const unreadN = S.notifications.filter(n => !n.read).length;
   const unreadM = floatUnread();
   const item = (href, ic, label, key, badge = 0) =>
-    `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('white', 26, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
+    `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('white', 21, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
   return `<aside class="rail rail-left"><nav class="rail-nav" aria-label="Menu">
     <div class="logo logo-row rail-logo-row">${logo(40)}<span>Scorp</span>${accountPlusBtn('rail-plus')}</div>
     ${item('#/', 'home', 'Início', '')}${item('#/explorar', 'search', 'Explorar', 'explorar')}
@@ -742,6 +774,7 @@ function railLeft(head) {
     ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil', 'perfil') : ''}
     ${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
+    ${item('#/criadores', 'zap', 'Criadores', 'criadores')}
     ${item('#/configuracoes', 'settings', 'Configurações', 'configuracoes')}
     <div class="menu-more-wrap">
       <button class="rail-item menu-more-btn" data-action="menu-more" aria-expanded="false" aria-label="Ver mais">
@@ -850,6 +883,12 @@ function syncFloatChat(head) {
       <div class="fc-body"><div class="fc-empty"><h3>Entre para conversar</h3>
       <p>Suas mensagens aparecem aqui, sem sair da página.</p>
       <a class="btn btn-primary" href="#/entrar">Entrar</a></div></div></section>`;
+  } else if (!dmUnlocked()) {
+    html = `<section class="fc-win" aria-label="Mensagens">
+      <div class="fc-head"><span class="fc-head-title">Mensagens</span>${headBtns}</div>
+      <div class="fc-body"><div class="fc-empty"><h3>${S.me.dmPasswordSet ? 'Mensagens protegidas' : 'Crie a senha da DM'}</h3>
+      <p>${S.me.dmPasswordSet ? 'Desbloqueie com a senha da DM para conversar.' : 'Uma senha só do Bate-papo protege suas conversas.'}</p>
+      <a class="btn btn-primary" href="#/mensagens">${S.me.dmPasswordSet ? 'Desbloquear' : 'Criar senha'}</a></div></div></section>`;
   } else if (floatChat.convId || floatChat.otherId) {
     const conv = floatConv();
     const other = conv ? convOtherOf(conv) : userById(floatChat.otherId);
@@ -1814,6 +1853,11 @@ document.addEventListener('click', async (e) => {
       case 'back': if (history.length > 1) history.back(); else location.hash = '#/'; break;
       case 'drawer': openDrawer(drawerHtml()); break;
       case 'accounts-open': openAccountsSheet(); break;
+      case 'dm-pw-forgot': {
+        const f = document.getElementById('dm-password-reset');
+        if (f) { f.hidden = !f.hidden; if (!f.hidden)
+          document.getElementById('dm-reset-account')?.focus(); }
+        break; }
       case 'account-add': closeOverlay(); location.hash='#/entrar'+(el.dataset.mode==='criar'?'?modo=criar':''); break;
       case 'account-switch': {
         const acc=savedAccounts().find(a=>a.user.id===el.dataset.user);
@@ -1848,8 +1892,9 @@ document.addEventListener('click', async (e) => {
         if (navigator.share) await navigator.share({ text }).catch(() => {});
         else { await navigator.clipboard.writeText(text).catch(() => {}); toast('Convite copiado.'); }
         break; }
-      case 'close-overlay': suppressComposeClickAt = 0; closeOverlay(); break;
-      case 'scrim': if (e.target === el) { suppressComposeClickAt = 0; closeOverlay(); } break;
+      case 'welcome-close': pendingWelcomeUser = null; closeOverlay(); break;
+      case 'close-overlay': suppressComposeClickAt = 0; pendingWelcomeUser = null; closeOverlay(); break;
+      case 'scrim': if (e.target === el) { suppressComposeClickAt = 0; pendingWelcomeUser = null; closeOverlay(); } break;
       case 'feed-tab':
         S.feedTab = el.dataset.tab;
         localStorage.setItem('scorp_clean_feedtab', S.feedTab);
@@ -3424,6 +3469,51 @@ function bindForms() {
     } catch (e2) { toast(e2.message); }
   });
 
+  on('dm-password-form', 'submit', async (e) => {
+    e.preventDefault(); err('dm-pw-error', '');
+    const mode = e.target.dataset.mode;
+    const pw = document.getElementById('dm-pw')?.value || '';
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (mode === 'create' &&
+        pw !== (document.getElementById('dm-pw2')?.value || '')) {
+      err('dm-pw-error', 'As senhas não são iguais. Confira e tente de novo.');
+      return;
+    }
+    if (btn) btn.disabled = true;
+    try {
+      const { data } = await api(mode === 'create'
+        ? '/api/dm/password' : '/api/dm/password/verify',
+        { method: 'POST', body: { password: pw } });
+      if (data.user) S.me = { ...S.me, ...data.user };
+      else if (S.me) S.me = { ...S.me, dmPasswordSet: true };
+      markDmUnlocked();
+      toast(mode === 'create' ? 'Senha da DM criada.' : 'Mensagens desbloqueadas.');
+      render();
+    } catch (e2) {
+      err('dm-pw-error', e2.message);
+      if (btn) btn.disabled = false;
+    }
+  });
+  on('dm-password-reset', 'submit', async (e) => {
+    e.preventDefault(); err('dm-reset-error', '');
+    const btn = e.target.querySelector('button[type="submit"]');
+    if (btn) btn.disabled = true;
+    try {
+      const { data } = await api('/api/dm/password', { method: 'POST', body: {
+        password: document.getElementById('dm-reset-new')?.value || '',
+        accountPassword: document.getElementById('dm-reset-account')?.value || '',
+      } });
+      if (data.user) S.me = { ...S.me, ...data.user };
+      else if (S.me) S.me = { ...S.me, dmPasswordSet: true };
+      markDmUnlocked();
+      toast('Senha da DM redefinida.');
+      render();
+    } catch (e2) {
+      err('dm-reset-error', e2.message);
+      if (btn) btn.disabled = false;
+    }
+  });
+
   on('login-form', 'submit', async (e) => {
     e.preventDefault(); err('auth-error', '');
     try {
@@ -3497,8 +3587,8 @@ function bindForms() {
       setToken(data.token); S.me = data.user; rememberAccount(data.user,data.token);
       setReceiveCategoryContent(d.receiveCategoryContent !== false);
       await loadState();
-      toast('Conta criada. Bem-vindo à Scorp, @' + data.user.username + '.');
-      location.hash = '#/perfil/' + data.user.username;
+      pendingWelcomeUser = data.user;
+      location.hash = '#/';
     } catch (e2) { err('auth-error', e2.message); }
   });
 

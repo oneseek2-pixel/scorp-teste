@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231buscacarrossel';
-import { videoPlayerHtml } from './player.js?v=20261231buscacarrossel';
-import { mediaUrl, api } from './api.js?v=20261231buscacarrossel';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231buscacarrossel';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231boasvindas';
+import { videoPlayerHtml } from './player.js?v=20261231boasvindas';
+import { mediaUrl, api } from './api.js?v=20261231boasvindas';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231boasvindas';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -124,7 +124,7 @@ export const SEAL_LABEL = { gold: 'Empresa verificada', white: 'Político verifi
   blue: 'Premium verificado' };
 export function sealFor(u) {
   const kind = sealKind(u);
-  return kind ? seal(kind, 18, SEAL_LABEL[kind]) : '';
+  return kind ? seal(kind, 15, SEAL_LABEL[kind]) : '';
 }
 export const nameHtml = (u) => `${esc(u?.name || u?.username || 'Scorp')}${sealFor(u)}`;
 
@@ -192,7 +192,7 @@ export function sealSheet(u) {
     blue: 'Esta conta é verificada com o Premium da Scorp.' }[kind];
   openSheet(`<div class="seal-sheet">
     <h2>Conta verificada</h2>
-    <p>${seal(kind, 20, label)} ${desc}</p>
+    <p>${seal(kind, 16, label)} ${desc}</p>
     ${u.verifiedSince ? `<p class="muted">Verificado desde ${esc(u.verifiedSince)}.</p>` : ''}
     ${kind === 'blue' && S.me?.premiumTier !== 'premium'
       ? '<a class="btn btn-primary btn-block" href="#/premium">Fazer upgrade para ganhar verificação</a>' : ''}

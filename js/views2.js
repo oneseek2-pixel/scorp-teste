@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231buscacarrossel';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231buscacarrossel';
-import { mediaUrl } from './api.js?v=20261231buscacarrossel';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231buscacarrossel';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231buscacarrossel';
-import { roomRow } from './views3.js?v=20261231buscacarrossel';
-import { conversationsSkeleton } from './skeleton.js?v=20261231buscacarrossel';
+import { icon, logo, seal } from './icons.js?v=20261231boasvindas';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231boasvindas';
+import { mediaUrl } from './api.js?v=20261231boasvindas';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231boasvindas';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231boasvindas';
+import { roomRow } from './views3.js?v=20261231boasvindas';
+import { conversationsSkeleton } from './skeleton.js?v=20261231boasvindas';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -25,7 +25,7 @@ export function premiumView() {
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
-      <div class="premium-head">${seal('blue', 40, 'Premium')}<div class="big-title">Premium</div></div>
+      <div class="premium-head">${seal('blue', 30, 'Premium')}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
       ${isPremium ? 'Sua conta já é Premium.' : 'Ganhe de graça convidando: um ativa o código do outro e os dois ganham 30 dias.'}</p>
     </div>
@@ -94,7 +94,7 @@ export function empresasView() {
     : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para anunciar</a></div>`}
     <h2 class="section-title">Premium para empresas</h2>
     <div class="page-pad" style="padding-top:0">
-      <p class="muted" style="margin:0 0 10px">${seal('gold', 18, 'Empresas')}
+      <p class="muted" style="margin:0 0 10px">${seal('gold', 15, 'Empresas')}
       Selo dourado de empresa, perfil oficial e anúncio na Pesquisa
       ${S.me?.premiumTier === 'premium'
         ? '— sua conta já é Premium.'
@@ -174,7 +174,7 @@ export function settingsView(page = '') {
       ${row('notifMessages', 'Mensagens', 'Novas mensagens no Bate-papo')}
       <p class="legal">As preferências ficam salvas na sua conta.</p></div>`;
   }
-  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('white', 21, 'Premium') : icon(ic, 21)}
+  const item = (href, ic, label, sub = '') => `<a class="settings-item" href="${href}">${ic === 'seal' ? seal('white', 18, 'Premium') : icon(ic, 21)}
     <span class="grow">${label}${sub ? `<span class="sub">${sub}</span>` : ''}</span>
     <span class="chev">${icon('chevR', 18)}</span></a>`;
   return `<div class="col">${backBar('Configurações')}
@@ -653,4 +653,79 @@ export function infoView(page='privacidade'){
    <a href="#/info/sobre">Sobre</a><a href="#/info/ajuda">Ajuda</a>
    <a href="#/info/cookies">Cookies</a><a href="#/info/regras">Regras</a></nav>
  </div></div>`;
+}
+
+
+/* ---------------- Criadores (Ítalo 31/12) ---------------- */
+export function creatorsView() {
+  return `<div class="col">${backBar('Criadores')}
+    <div class="creators-page">
+      <img class="creators-banner" src="./assets/creators-banner.jpg"
+        alt="Ilustração de criadores na Scorp" loading="lazy">
+      <div class="page-pad creators-body">
+        <h1>Em breve, criadores serão recompensados</h1>
+        <p class="creators-lead">Quem cria conteúdo real todos os dias vai
+        poder ganhar com a própria audiência na Scorp.</p>
+        <div class="creators-points">
+          <section><h2>Poste e cresça</h2><p>Vídeos curtos, posts e Salas
+          ao vivo chegam a quem gosta do seu nicho, sem depender só de
+          quem já te segue.</p></section>
+          <section><h2>Recompensa de verdade</h2><p>Estamos preparando as
+          regras de recompensa para criadores. Quando abrir, os critérios,
+          valores e prazos vão aparecer aqui, claros, antes de qualquer
+          ativação.</p></section>
+          <section><h2>Sem promessa vazia</h2><p>Por enquanto nada é cobrado
+          e nenhum pagamento é prometido. Continue postando: seu histórico
+          de conteúdo real é o que conta.</p></section>
+        </div>
+        <p class="muted small">Avisaremos nesta página e no perfil oficial
+        quando as recompensas forem liberadas.</p>
+        <a class="btn btn-primary creators-cta" href="#/postar">Criar conteúdo</a>
+      </div>
+    </div></div>`;
+}
+
+/* ---------------- Senha da DM (Ítalo 31/12) ----------------
+   Entrar no Bate-papo sem senha da DM: pede para criar agora.
+   Com senha: pede para desbloquear 1x por sessão do navegador.
+   A senha nunca fica em texto: servidor guarda só salt+hash. */
+export function dmLockView() {
+  const has = S.me?.dmPasswordSet === true;
+  return `<div class="col">${backBar('Bate-papo')}
+    <div class="dm-lock" role="dialog" aria-modal="true"
+      aria-label="${has ? 'Desbloquear mensagens' : 'Criar senha das mensagens'}">
+      <img class="dm-lock-gif" src="./assets/dm-password.gif"
+        alt="Ilustração de conversa no celular">
+      <h1>${has ? 'Suas mensagens estão protegidas' : 'Crie uma senha para suas mensagens'}</h1>
+      <p class="dm-lock-lead">${has
+        ? 'Digite a senha da DM para abrir o Bate-papo nesta sessão.'
+        : 'Uma senha só do Bate-papo, diferente da senha da conta se você quiser.'}</p>
+      <ul class="dm-lock-points">
+        <li>${icon('shield', 17)}<span>Ela protege suas conversas neste aparelho e nos próximos acessos.</span></li>
+        <li>${icon('lock', 17)}<span>A Scorp guarda só a proteção da senha, nunca a senha escrita.</span></li>
+        <li>${icon('mail', 17)}<span>Esqueceu? Dá para redefinir com a senha da sua conta.</span></li>
+      </ul>
+      <form id="dm-password-form" data-mode="${has ? 'unlock' : 'create'}">
+        <label class="field"><span>${has ? 'Senha da DM' : 'Nova senha da DM'}</span>
+          <input id="dm-pw" type="password" autocomplete="${has ? 'current-password' : 'new-password'}"
+            minlength="6" maxlength="200" required placeholder="Pelo menos 6 caracteres"></label>
+        ${has ? '' : `<label class="field"><span>Repita a senha</span>
+          <input id="dm-pw2" type="password" autocomplete="new-password"
+            minlength="6" maxlength="200" required placeholder="Repita para confirmar"></label>`}
+        <p class="form-error" id="dm-pw-error" role="alert"></p>
+        <button class="btn btn-primary btn-block dm-lock-btn" type="submit">
+          ${has ? 'Desbloquear' : 'Criar senha e entrar'}</button>
+      </form>
+      ${has ? `<button type="button" class="dm-lock-forgot" data-action="dm-pw-forgot">
+        Esqueci a senha da DM</button>
+      <form id="dm-password-reset" hidden>
+        <label class="field"><span>Senha da sua conta</span>
+          <input id="dm-reset-account" type="password" autocomplete="current-password" required></label>
+        <label class="field"><span>Nova senha da DM</span>
+          <input id="dm-reset-new" type="password" autocomplete="new-password"
+            minlength="6" maxlength="200" required></label>
+        <p class="form-error" id="dm-reset-error" role="alert"></p>
+        <button class="btn btn-outline btn-block dm-lock-btn" type="submit">Redefinir senha da DM</button>
+      </form>` : ''}
+    </div></div>`;
 }

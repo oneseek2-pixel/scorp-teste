@@ -1967,3 +1967,35 @@ html[data-nav-style="classico"] .dock{border-top:0;box-shadow:none;
 .topbar{transition:transform .28s ease}
 .topbar--hidden{transform:translateY(-105%)}
 @media(prefers-reduced-motion:reduce){.topbar{transition:none}}
+
+/* Boas-vindas + senha DM + Criadores + selo menor (Ítalo 31/12) */
+.seal{vertical-align:-2px;margin-left:2px}
+.welcome-sheet{padding:14px 22px 24px;text-align:center;animation:welcome-rise .34s cubic-bezier(.2,.9,.25,1)}
+@keyframes welcome-rise{from{transform:translateY(36px);opacity:.4}to{transform:none;opacity:1}}
+.welcome-gif{width:min(100%,360px);aspect-ratio:4/3;object-fit:cover;border-radius:20px;display:block;margin:0 auto 16px}
+.welcome-sheet h2{font-size:24px;line-height:30px;margin:0 0 6px}
+.welcome-lead{color:var(--muted);margin:0 0 14px;font-size:15px;line-height:21px}
+.welcome-points,.dm-lock-points{list-style:none;margin:0 auto 18px;padding:0;max-width:380px;text-align:left;display:grid;gap:10px}
+.welcome-points li,.dm-lock-points li{display:flex;gap:10px;align-items:flex-start;color:var(--muted);font-size:14px;line-height:20px}
+.welcome-points svg,.dm-lock-points svg{flex:none;margin-top:1px;color:var(--fg)}
+.welcome-btn,.dm-lock-btn{border-radius:999px;min-height:50px;font-size:16px;font-weight:700}
+.dm-lock{max-width:520px;margin:0 auto;padding:18px 20px 44px;text-align:center;animation:welcome-rise .34s cubic-bezier(.2,.9,.25,1)}
+.dm-lock-gif{width:min(100%,440px);aspect-ratio:4/3;object-fit:cover;border-radius:22px;display:block;margin:0 auto 18px}
+.dm-lock h1{font-size:25px;line-height:31px;margin:0 0 8px}
+.dm-lock-lead{color:var(--muted);margin:0 auto 16px;max-width:400px;font-size:15px;line-height:22px}
+.dm-lock form{text-align:left;max-width:400px;margin:0 auto}
+.dm-lock .field{margin-bottom:12px}
+.dm-lock-forgot{background:none;border:0;color:var(--muted);font-size:14px;font-weight:600;padding:14px;cursor:pointer}
+.dm-lock-forgot:hover{color:var(--fg);text-decoration:underline}
+.creators-banner{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}
+.creators-body{max-width:680px;margin:0 auto}
+.creators-body h1{font-size:28px;line-height:34px;margin:4px 0 8px}
+.creators-lead{color:var(--muted);font-size:16px;line-height:24px;margin:0 0 20px}
+.creators-points{display:grid;gap:16px;margin-bottom:20px}
+.creators-points section{border-top:1px solid var(--border);padding-top:14px}
+.creators-points h2{font-size:17px;margin:0 0 5px}
+.creators-points p{color:var(--muted);font-size:15px;line-height:22px;margin:0}
+.creators-cta{border-radius:999px;margin-top:14px}
+@media(prefers-reduced-motion:reduce){.welcome-sheet,.dm-lock{animation:none}}
+.dm-lock .field{display:block;margin:0 0 12px}
+.dm-lock .field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}

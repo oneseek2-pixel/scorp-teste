@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231buscacarrossel';
-import { mediaUrl } from './api.js?v=20261231buscacarrossel';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231buscacarrossel';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231buscacarrossel';
-import { logo as logoMark } from './icons.js?v=20261231buscacarrossel';
-import { feedSkeleton } from './skeleton.js?v=20261231buscacarrossel';
+import { icon, seal, logo } from './icons.js?v=20261231boasvindas';
+import { mediaUrl } from './api.js?v=20261231boasvindas';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231boasvindas';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231boasvindas';
+import { logo as logoMark } from './icons.js?v=20261231boasvindas';
+import { feedSkeleton } from './skeleton.js?v=20261231boasvindas';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -312,7 +312,7 @@ export function profileView(handle, params) {
           : `<a class="btn btn-outline" href="#/entrar">Mensagem</a><a class="btn btn-primary" href="#/entrar">Seguir</a>`}
       </div>` : ''}
       <div class="profile-name">${esc(u.name || u.username)}${sealKindOf(u)
-        ? `<button type="button" class="seal-btn" data-action="seal-open" data-user="${esc(u.id)}" aria-label="Sobre o selo">${seal(sealKindOf(u), 20)}</button>` : ''}</div>
+        ? `<button type="button" class="seal-btn" data-action="seal-open" data-user="${esc(u.id)}" aria-label="Sobre o selo">${seal(sealKindOf(u), 16)}</button>` : ''}</div>
       <div class="profile-handle">@${esc(u.username)}</div>
       ${affiliationHtml(u)}
       ${u.bio ? clampText(u.bio, 180, 'profile-bio') : ''}
@@ -339,7 +339,7 @@ export function profileView(handle, params) {
       </div>
     </div>
     ${mine && !isPremium ? `<div class="verify-card">
-        <span class="vicon">${seal('blue', 18, 'Premium')}</span>
+        <span class="vicon">${seal('blue', 15, 'Premium')}</span>
         <div><h3>Seja premium</h3>
         <p>Obtenha o selo de verificação com o Premium e mostre que sua conta é sua.</p>
         <a class="btn btn-sm" href="#/premium">Seja premium</a></div>

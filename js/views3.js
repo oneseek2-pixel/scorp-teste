@@ -1,12 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20261231buscacarrossel';
-import { mediaUrl } from './api.js?v=20261231buscacarrossel';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231buscacarrossel';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231buscacarrossel';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231buscacarrossel';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231buscacarrossel';
-import { chatSkeleton } from './skeleton.js?v=20261231buscacarrossel';
+import { icon, seal } from './icons.js?v=20261231boasvindas';
+import { mediaUrl } from './api.js?v=20261231boasvindas';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231boasvindas';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231boasvindas';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231boasvindas';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231boasvindas';
+import { chatSkeleton } from './skeleton.js?v=20261231boasvindas';
 
 export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {
@@ -15,9 +15,9 @@ export const roomAvatar = (r, cls = '') => {
     ? `<img class="avatar ${cls}" src="${esc(mediaUrl(r.photoUrl))}" alt="">`
     : `<span class="avatar-fallback ${cls}">${esc((r.name || '?').charAt(0))}</span>`;
 };
-export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 18, 'Empresa verificada')
-  : r.verified === 'white' ? seal('white', 18, 'Político verificado')
-  : r.verified ? seal('blue', 18, 'Premium verificado') : '';
+export const roomSeal = (r) => r.verified === 'gold' ? seal('gold', 15, 'Empresa verificada')
+  : r.verified === 'white' ? seal('white', 15, 'Político verificado')
+  : r.verified ? seal('blue', 15, 'Premium verificado') : '';
 
 export function roomRow(r) {
   const when = timeAgo(r.lastMessage?.at || r.lastMessage?.createdAt || r.updatedAt);
@@ -300,7 +300,7 @@ export function spaceView(id) {
     return `<div class="space-person">
       <a href="#/perfil/${esc(u.username)}" class="space-person-av">${avatar(u, 'avatar-space')}
         <span class="space-mic-badge">${icon(speaking && !p.muted ? 'mic' : 'micOff', 12)}</span></a>
-      <div class="space-person-name">${esc(u.name)}${sealKind(u) ? seal(sealKind(u), 14) : ''}${p.handRaised ? ' ✋' : ''}</div>
+      <div class="space-person-name">${esc(u.name)}${sealKind(u) ? seal(sealKind(u), 12) : ''}${p.handRaised ? ' ✋' : ''}</div>
       <div class="muted small">${{ host: 'Host', cohost: 'Coanfitrião', speaker: 'Orador', listener: 'Ouvinte' }[r] || r}${p.anonymous ? ' · anônimo' : ''}</div>
       ${role === 'host' && r === 'listener'
         ? `<button class="btn btn-outline btn-sm" data-action="space-promote" data-space="${esc(sp.id)}" data-user="${esc(u.id)}">Convidar a falar</button>` : ''}

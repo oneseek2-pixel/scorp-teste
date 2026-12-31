@@ -94,7 +94,7 @@ export const SEAL_PATH = 'M12 1.6C12.79 1.6 13.5 2.93 14.37 3.16C15.23 3.39 16.5
 // Cor DIRETO no desenho (nao depende de CSS/cache): azul Premium
 // #1d9bf0, dourado empresa, branco politico. 'purple' antigo = azul.
 const SEAL_FILL = { blue: '#1d9bf0', purple: '#1d9bf0', gold: '#d4a017', white: '#ffffff' };
-export const seal = (cls = '', size = 18, label = 'verificado') => {
+export const seal = (cls = '', size = 15, label = 'verificado') => {
   const kind = cls === 'purple' ? 'blue' : cls;
   const fill = SEAL_FILL[cls] || 'currentColor';
   const check = kind === 'white' ? '#000' : '#fff';
