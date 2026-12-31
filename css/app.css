@@ -1699,64 +1699,57 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
   .post-media--landscape .vp-progress{left:11px;right:11px}
 }
 
-/* ---------- feed 828 (Italo 31/12, correcao px) ----------
-   Tela 828: margem esquerda da publicacao 128 (trilho tablet
-   128; avatar/midia nascem em x=128), margem direita 14,
-   midia 668 (NAO 706), vertical 668x1189, raio 24, texto-midia
-   24, avatar 52, avatar-conteudo 12, texto 30, icones 26,
-   clique 44x44, interacoes gap 20, FAB 64, barra inferior 80.
-   Coluna 682 = 668+14; conteudo regular 604 = 682-52-12-14 e a
-   midia volta 64 (avatar+gap) p/ alinhar com o avatar.
-   Celular: mesma geometria escalada pela largura (x/828), sem
-   quebrar a tipografia anterior (texto segue 16, avatar 40). */
-:root{--bar-h:80px}
-html[data-nav-style="classico"]{--bar-h:80px}
-.post{gap:12px;padding:10px 1.69vw 10px 15.46vw}
-.post .avatar,.post .avatar-fallback{width:40px;height:40px}
-.post-media{width:min(668px,80.68vw);margin:24px 0 0 -52px;border-radius:24px}
-.post--category .post-media{margin-left:0}
-.detail-post{padding:14px 1.69vw 10px 15.46vw}
-.detail-post .post-media{margin-left:0}
+/* ---------- correcao botoes/avatar/nav (Italo 31/12) ----------
+   Tamanho da midia fica (668 PC/tablet, proporcional celular,
+   raio24, texto-midia24); botoes, bola de perfil e barra de
+   navegacao voltam ao lugar/tamanho anteriores: avatar40 em
+   x=16 celular (x=128 tablet pelo trilho), texto16, acoes
+   space-between max425 icones18, FAB45, dock56 (classico48).
+   A midia so compensa a margem p/ nao mudar de tamanho/lugar. */
+.post{gap:12px;padding:10px 16px}
+.post .avatar,.post .avatar-fallback{width:40px;height:40px;font-size:16px}
+.post-media{width:min(668px,80.68vw);margin:24px 0 0 -8px;border-radius:24px}
+.post--category .post-media{margin-left:44px}
+.detail-post{padding:14px 16px 10px}
+.detail-post .post-media{margin-left:44px}
 .quote .post-media{width:100%;margin-left:0;margin-right:0}
 .post-body,.detail-post .post-body,.post--category .post-body{
-  font-size:clamp(16px,3.62vw,30px);line-height:1.27}
-.actions{justify-content:flex-start;gap:clamp(8px,2.42vw,20px);max-width:none;margin-left:-8px}
-.action{min-width:44px;min-height:44px;height:44px;padding:0 8px;justify-content:center}
-.action svg{width:clamp(18px,3.14vw,26px);height:clamp(18px,3.14vw,26px)}
-.detail-actions .action{min-width:44px}
-.fab{width:64px;height:64px;bottom:calc(var(--bar-h) + 26px + var(--safe-b))}
-.fab svg{width:28px;height:28px}
+  font-size:16px;line-height:1.27}
+.actions{justify-content:space-between;gap:0;max-width:425px;margin-left:-8px}
+.action{min-width:0;min-height:32px;height:auto;padding:0 8px;justify-content:center}
+.action svg{width:18px;height:18px}
+.detail-actions .action{min-width:0}
+.fab{width:45px;height:45px;bottom:calc(var(--bar-h) + 26px + var(--safe-b))}
+.fab svg{width:22px;height:22px}
 .dock{height:var(--bar-h)}
-.dock button{width:56px;height:56px}
-.dock button svg{width:26px;height:26px}
-html[data-nav-style="classico"] .dock button{width:52px;height:52px}
-html[data-nav-style="classico"] .dock button svg{width:26px;height:26px}
-.sk-post{gap:12px;padding:12px 1.69vw 12px 15.46vw}
-.sk-media{width:min(668px,80.68vw);margin:24px 0 0 -52px;border-radius:24px}
-.sk-media--detail{width:min(668px,80.68vw);margin-left:0}
-.sk-detail{padding:14px 1.69vw 8px 15.46vw}
-.sk-actions{justify-content:flex-start;gap:20px;max-width:none}
+.dock button{width:48px;height:48px}
+.dock button svg{width:25px;height:25px}
+html[data-nav-style="classico"] .dock button{width:42px;height:42px}
+html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
+.sk-post{gap:12px;padding:12px 16px}
+.sk-media{width:min(668px,80.68vw);margin:24px 0 0 -8px;border-radius:24px}
+.sk-media--detail{width:min(668px,80.68vw);margin-left:44px}
+.sk-detail{padding:14px 16px 8px}
+.sk-actions{justify-content:space-between;gap:0;max-width:420px}
 @media(max-width:767px){
   .post-media,.sk-media{margin-top:clamp(12px,2.9vw,24px)}
 }
 @media(min-width:768px){
   .col{max-width:682px;border-left:0;border-right:0}
   .post{padding:10px 14px 10px 0}
-  .post .avatar,.post .avatar-fallback{width:52px;height:52px;font-size:20px}
-  .post-media{width:min(668px,calc(100vw - 142px));margin:24px 0 0 -64px}
+  .post .avatar,.post .avatar-fallback{width:40px;height:40px;font-size:16px}
+  .post-media{width:min(668px,calc(100vw - 142px));margin:24px 0 0 -52px}
   .post--category .post-media{margin-left:0}
   .detail-post{padding:14px 14px 10px 0}
   .detail-post .post-media{margin-left:0}
   .quote .post-media{width:100%;margin-left:0}
-  .action svg{width:26px;height:26px}
-  .actions{gap:20px}
-  .post-body,.detail-post .post-body,.post--category .post-body{font-size:30px}
+  .action svg{width:18px;height:18px}
+  .actions{gap:0}
+  .post-body,.detail-post .post-body,.post--category .post-body{font-size:16px}
   .sk-post{padding:12px 14px 12px 0}
-  .sk-post>.sk-circle{width:52px!important;height:52px!important}
-  .sk-media{width:min(668px,calc(100vw - 142px));margin:24px 0 0 -64px}
+  .sk-media{width:min(668px,calc(100vw - 142px));margin:24px 0 0 -52px}
   .sk-media--detail{margin-left:0}
   .sk-detail{padding:14px 14px 8px 0}
-  /* tablet: trilho 128 = margem esquerda da publicacao em 828 */
 }
 @media(min-width:768px) and (max-width:1024px){
   :root{--col-shift:64px}
@@ -1764,7 +1757,7 @@ html[data-nav-style="classico"] .dock button svg{width:26px;height:26px}
   .col{width:min(682px,calc(100vw - 128px))}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
     width:min(682px,calc(100vw - 128px))}
-  .rail .fab-static{width:64px;height:64px;min-height:64px}
+  .rail .fab-static{width:52px;height:52px;min-height:52px}
 }
 @media(min-width:1025px){
   #app{grid-template-columns:232px minmax(0,682px) 320px}
@@ -1777,3 +1770,43 @@ html[data-nav-style="classico"] .dock button svg{width:26px;height:26px}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
     width:min(682px,calc(100% - 592px))}
 }
+
+/* ---------- Curtos: barras separadas, circulo por botao ----------
+   Design fica; so separa a barra de acoes da barra de controles
+   (estavam coladas em pilulas de vidro). Sem pilula atras das
+   barras: cada botao tem seu proprio circulo de vidro escuro.
+   Descricao SEM circulo/fundo: so texto com sombra. */
+.short-info{bottom:calc(188px + var(--safe-b))}
+.short-info .cap{display:block;background:none;border-radius:0;
+  padding:0;backdrop-filter:none;-webkit-backdrop-filter:none;
+  text-shadow:0 1px 8px rgba(0,0,0,.85)}
+.short--category .short-info .cap{margin-top:0}
+.short-actions{left:10px;right:10px;bottom:calc(104px + var(--safe-b));
+  background:none;border:0;border-radius:0;padding:0;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+  justify-content:space-around;gap:8px}
+.short-actions button{flex:none;width:58px;height:58px;min-height:58px;
+  border-radius:999px;flex-direction:column;gap:1px;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  font-size:11px;line-height:1}
+.short-actions button:active{transform:scale(.9);background:rgba(0,0,0,.58)}
+.short-actions svg{width:22px;height:22px}
+.short-actions .num:empty{display:none}
+.short-controls{left:10px;right:10px;bottom:calc(30px + var(--safe-b));
+  background:none;border:0;border-radius:0;padding:0;gap:10px;
+  backdrop-filter:none;-webkit-backdrop-filter:none}
+.short-controls button{flex:none;width:42px;height:42px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;color:#fff;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  transition:transform .12s ease,background .12s ease}
+.short-controls button:active{transform:scale(.9);background:rgba(0,0,0,.58)}
+.short-controls .short-speed{font-size:12px;font-weight:700}
+.short-progress{bottom:calc(6px + var(--safe-b))}
+.sk-short-info{bottom:calc(188px + var(--safe-b))}
+.sk-short-actions{left:10px;right:10px;bottom:calc(104px + var(--safe-b));
+  justify-content:space-around;gap:8px}
+.sk-short-action{flex:none;width:58px;height:58px;border-radius:999px;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.16)}
+.sk-short-progress{bottom:calc(12px + var(--safe-b))}
