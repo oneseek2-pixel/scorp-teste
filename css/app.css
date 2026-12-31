@@ -166,28 +166,35 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
 .detail-post .rt-p+.rt-p{margin-top:8px}
 .post-body a{text-decoration:underline;font-weight:600}
 .reply-to{color:var(--muted);font-size:14px}
-/* Midia do feed (Italo 30/12): menor, SEM borda lateral e nos
-   formatos dele — imagem normal 4:5, imagem quadrada 1:1, video
-   no feed 1.22:1 (vertical 9:16 so nos Curtos). Cover centrado,
-   sem esticar; horizontal contain natural dentro do 1.22:1.
-   Avatar sempre a esquerda, ... sempre a direita (.post flex +
-   .post-dots margin-left:auto; categoria sem avatar, ... direita). */
-.post-media{margin:10px -16px 0 -68px;border-radius:0;overflow:hidden;border:0}
+/* Midia do feed (especificacao Italo 31/12): largura 668px no PC
+   (coluna PC 668, midia encosta nas laterais dela, centralizada);
+   celular/tablet largura da tela proporcional, sem estourar.
+   Bordas arredondadas 30px, borda 1px, overflow hidden, midia
+   100% largura/altura, object-fit cover. Imagem normal 4:5,
+   quadrada 1:1 (30/12). Player vertical 668x1189 (9:16 no PC,
+   proporcional no celular): play central circular ~96px, duracao
+   inferior esquerdo etiqueta ~104x40 margem ~23px. Player
+   horizontal 668x445 (3:2): progresso inferior 5px margens
+   laterais 16px, controles horizontais area inferior ~75px.
+   Avatar sempre a esquerda, ... sempre a direita. */
+.post-media{margin:10px -16px 0 -68px;border-radius:30px;overflow:hidden;
+  border:1px solid var(--border);background:#000}
 .post--category .post-media,.detail-post .post-media{margin-left:-16px}
-.quote .post-media{margin-left:0;margin-right:0;border-radius:12px}
-.post-media img,.post-media video{width:100%;object-fit:cover;object-position:center;display:block}
+.quote .post-media{margin-left:0;margin-right:0}
+.post-media img,.post-media video{width:100%;height:100%;object-fit:cover;object-position:center;display:block}
 .post-media--img>img,.post-media--img>.media-wrap>img{aspect-ratio:4/5;height:auto}
 .post-media--img.is-square>img,.post-media--img.is-square>.media-wrap>img{aspect-ratio:1/1}
-.post-media--video .vplayer{aspect-ratio:1.22/1}
+.post-media--img .media-wrap{display:block}
+.post-media--video .vplayer{width:100%;height:100%}
+.post-media--vertical{aspect-ratio:668/1189}
+.post-media--landscape{aspect-ratio:668/445}
+.post-media--vertical .vplayer,.post-media--landscape .vplayer{height:100%}
 .post-media--video .vplayer video{height:100%}
-.post-media.grid2,.post-media.grid3,.post-media.grid4{display:grid;gap:2px;border:0}
+.post-media.grid2,.post-media.grid3,.post-media.grid4{display:grid;gap:2px;aspect-ratio:auto}
 .post-media.grid2{grid-template-columns:1fr 1fr}
 .post-media.grid3{grid-template-columns:2fr 1fr}
 .post-media.grid4{grid-template-columns:1fr 1fr}
 .post-media.grid2 img,.post-media.grid3 img,.post-media.grid4 img{height:100%;aspect-ratio:1;border-radius:0}
-.post-media--video{border-radius:0}
-.post-media.post-media--video.grid2 .vplayer,
-.post-media.post-media--video.grid2 img{border-radius:0}
 
 /* ---------- player próprio (sem controles nativos, inline) ---------- */
 .vplayer{position:relative;background:#000;color:#fff;overflow:hidden;white-space:normal;
@@ -892,12 +899,12 @@ html[data-theme="branco"] .seg-link.active{background:#000}
    --col-shift=(232-320)/2=-44 alinha barras fixas no centro. */
 @media(min-width:1025px){
   :root{--col-shift:-44px}
-  #app{grid-template-columns:232px minmax(0,600px) 320px}
+  #app{grid-template-columns:232px minmax(0,670px) 320px}
   .rail-right{display:block;border-left:1px solid var(--border);
     padding:0 20px 24px}
-  .col{max-width:600px}
+  .col{max-width:670px}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
-    width:min(600px,calc(100% - 552px))}
+    width:min(670px,calc(100% - 552px))}
   /* folha vira diálogo centrado no PC, não sheet de celular */
   .scrim{align-items:center;padding:24px}
   .scrim.left{align-items:stretch;padding:0}
@@ -968,13 +975,13 @@ html[data-theme="branco"] .seg-link.active{background:#000}
     background:var(--primary-bg);color:var(--primary-fg)}
   .fc-send:disabled{background:var(--disabled);color:var(--bg)}
 }
-/* PC largo ≥1280 (1365 incluso): menu 274 + centro 600 + direita 350,
-   --col-shift=(274-350)/2=-38 */
+/* PC largo >=1280 (1365 incluso): menu 260 + centro 668 (midia
+   spec Italo 31/12) + direita 332, --col-shift=(260-332)/2=-36 */
 @media(min-width:1280px){
-  :root{--col-shift:-38px}
-  #app{grid-template-columns:274px minmax(0,600px) 350px}
+  :root{--col-shift:-36px}
+  #app{grid-template-columns:260px minmax(0,670px) 332px}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
-    width:min(600px,calc(100% - 624px))}
+    width:min(670px,calc(100% - 592px))}
 }
 /* mouse (PC/tablet com mouse): hover de verdade */
 @media(hover:hover) and (pointer:fine){
@@ -1041,9 +1048,13 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .media-wrap img{width:100%}
 .gif-badge{position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(0,0,0,.72);color:#fff;
   font-size:11px;font-weight:800;letter-spacing:.04em;padding:2px 6px;border-radius:5px}
-.vp-dur{position:absolute;left:8px;bottom:8px;z-index:3;background:rgba(0,0,0,.72);color:#fff;
-  font-size:12px;font-weight:700;padding:2px 7px;border-radius:6px;font-variant-numeric:tabular-nums}
-.vp-open-ic{position:absolute;right:8px;bottom:8px;z-index:3;width:26px;height:26px;border-radius:7px;
+.vp-dur{position:absolute;left:22px;bottom:22px;z-index:3;background:rgba(0,0,0,.72);color:#fff;
+  min-width:104px;height:40px;padding:0 14px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.vp-dur[hidden]{display:none}
+@media(max-width:767px){.vp-dur{left:15px;bottom:15px;min-width:84px;height:34px;font-size:15px}}
+.vp-open-ic{position:absolute;right:22px;bottom:22px;z-index:3;width:40px;height:40px;border-radius:999px;
   background:rgba(0,0,0,.55);color:#fff;display:flex;align-items:center;justify-content:center}
 .quote-card{display:flex;flex-direction:column;gap:8px;margin-top:10px;border:1px solid var(--border);border-radius:16px;
   padding:10px 12px;text-align:left;overflow:hidden}
@@ -1216,7 +1227,7 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 
 
 /* prévia viva do feed: sem botão central enquanto toca muda; o toque abre Curtos */
-.vplayer.is-open-short.is-previewing .vp-center{opacity:0;pointer-events:none}
+.vplayer.is-open-short.is-previewing.is-playing .vp-center{opacity:0;pointer-events:none}
 .vplayer.is-open-short video{object-fit:cover}
 
 /* ---- video 185s: Space / grupo / bate-papo / perfil ---- */
@@ -1393,11 +1404,11 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .source-credit a{text-decoration:underline;font-weight:600;color:var(--fg)}
 .short .source-credit{color:rgba(255,255,255,.88)}
 .short .source-credit a{color:#fff}
-/* vídeo horizontal: proporção natural, contain, fundo do tema —
-   feed, detalhe e Curtos; nunca esticado nem cortado. */
-.post-media--landscape,.post-media .vplayer.is-landscape{background:var(--bg)}
+/* video horizontal no feed (31/12): 3:2, cover 100% (spec dele).
+   Curtos horizontal segue contain natural (regra .short abaixo). */
+.post-media--landscape,.post-media .vplayer.is-landscape{background:#000}
 .post-media--landscape video,.post-media .vplayer.is-landscape video{
-  object-fit:contain;background:var(--bg)}
+  object-fit:cover;background:#000}
 .post-media .vplayer.is-landscape video{width:100%;height:100%}
 .post-media.grid2 .vplayer.is-landscape,.post-media.grid3 .vplayer.is-landscape,
 .post-media.grid4 .vplayer.is-landscape{aspect-ratio:1!important}
@@ -1479,9 +1490,9 @@ html[data-nav-style="classico"] .fab{
 .room-info-head h2,.article-title,.verify-card h3,.fc-empty h3,
 .invite-people h3,.space-post-title{
   font-size:20px;font-weight:700;line-height:24px}
-/* horizontal no feed: contain vence o cover do poster */
+/* horizontal no feed: cover (spec 31/12) */
 .post-media--landscape .vplayer video,
-.post-media .vplayer.is-landscape video{object-fit:contain}
+.post-media .vplayer.is-landscape video{object-fit:cover}
 
 /* video feed erro: poster continua visivel, nada de area preta */
 .vplayer.has-poster{background-size:cover;background-position:center}
@@ -1561,10 +1572,10 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
 .sk-dots{margin-left:auto;display:flex;gap:3px;align-items:center}
 .sk-actions{display:flex;justify-content:space-between;max-width:420px;margin-top:12px}
 .sk-action{display:flex;align-items:center;gap:6px}
-.sk-media{width:calc(100% + 68px);margin:10px 0 0 -68px;border-radius:0}
-.sk-media--video{aspect-ratio:1.22/1}
-.sk-media--image{aspect-ratio:4/5;max-height:488px}
-.sk-media--detail{width:calc(100% + 32px);margin-left:-16px;aspect-ratio:1.22/1}
+.sk-media{width:calc(100% + 68px);margin:10px 0 0 -68px;border-radius:30px;border:1px solid var(--border)}
+.sk-media--video{aspect-ratio:9/16}
+.sk-media--image{aspect-ratio:4/5}
+.sk-media--detail{width:calc(100% + 32px);margin-left:-16px;aspect-ratio:9/16}
 .sk-post{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
 .sk-post-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
 .sk-post-head{display:flex;align-items:center;gap:8px}
@@ -1663,3 +1674,27 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
    nao empurra o Postar pra fora da tela) */
 .rail-foot-actions{flex:none;padding-bottom:6px}
 @media(max-width:767px){.rail-foot-actions{display:none}}
+
+/* Player do feed 31/12 (vertical/horizontal, spec Italo) */
+.post-media--vertical .vp-center{width:min(96px,25vw);height:min(96px,25vw)}
+.post-media--vertical .vp-center svg{width:38%;height:38%}
+/* previa (abre Curtos): sem barra/progresso, so play + duracao;
+   horizontal do feed mostra controles (regra abaixo) */
+.vplayer.is-open-short .vp-bar,.vplayer.is-open-short .vp-progress{display:none}
+.post-media--landscape .vplayer.is-open-short .vp-bar{display:flex}
+.post-media--landscape .vplayer.is-open-short .vp-progress{display:block}
+/* horizontal: controles horizontais area inferior ~75px,
+   progresso 5px margens laterais 16px */
+.post-media--landscape .vp-dur,.post-media--landscape .vp-open-ic{display:none}
+.post-media--landscape .vp-bar{height:75px;padding:0 16px 14px;align-items:flex-end;
+  background:linear-gradient(transparent,rgba(0,0,0,.72))}
+.post-media--landscape .vp-progress{left:15px;right:15px;bottom:0;height:24px}
+.post-media--landscape .vp-progress::before{left:0;right:0;bottom:7px;height:5px;border-radius:999px}
+.post-media--landscape .vp-fill{bottom:7px;height:5px;border-radius:999px}
+.post-media--landscape .vp-knob{bottom:4px}
+.post-media--landscape .vp-center{width:min(72px,18vw);height:min(72px,18vw)}
+.post-media--landscape .vp-center svg{width:36%;height:36%}
+@media(max-width:767px){
+  .post-media--landscape .vp-bar{height:64px;padding:0 12px 12px}
+  .post-media--landscape .vp-progress{left:11px;right:11px}
+}

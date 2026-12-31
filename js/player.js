@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261231qa31';
-import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231qa31';
+import { icon } from './icons.js?v=20261231media668';
+import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231media668';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -36,7 +36,9 @@ function playerHtml(src, { cls = '', audio = false, openPost = '', preview = fal
       : `<video src="${escAttr(src)}"${posterAttr} data-sound-video playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
   const posterBg = !audio && poster
     ? ` style="background-image:url('${escAttr(poster)}')"` : '';
-  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''} ${cls}" data-vplayer tabindex="0"${ratio || posterBg}
+  const orient = !audio && Number(width) > 0 && Number(height) > 0
+    ? (Number(width) > Number(height) ? ' is-landscape' : ' is-vertical') : '';
+  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''}${orient} ${cls}" data-vplayer tabindex="0"${ratio || posterBg}
       ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
       aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
     ${media}
@@ -45,7 +47,7 @@ function playerHtml(src, { cls = '', audio = false, openPost = '', preview = fal
     <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>
     ${openPost ? `<span class="vp-dur" data-vp-dur hidden></span>
     <span class="vp-open-ic" aria-hidden="true">${icon('expand', 15)}</span>` : ''}`}
-    ${open ? '' : `<div class="vp-bar">
+    ${`<div class="vp-bar">
       <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
       <span class="vp-time">0:00 / 0:00</span>
       <span class="vp-spacer"></span>
@@ -215,13 +217,18 @@ function bindOne(wrap) {
   media.addEventListener('pause', syncPlay);
   media.addEventListener('ended', syncPlay);
   media.addEventListener('loadedmetadata', () => {
-    // Horizontal: contain na proporção natural, fundo do tema
-    // (CSS .is-landscape), nunca esticado/cortado no feed/detalhe.
-    if (!isAudio && media.videoWidth > media.videoHeight && media.videoHeight > 0) {
-      wrap.classList.add('is-landscape');
-      // Prévia do feed fica 1.22:1 (CSS), horizontal contain dentro;
-      // player avulso (chat/composer) usa a proporção natural.
-      if (!openPost && !wrap.dataset.previewOnly)
+    // Orientação real (spec 31/12): vertical 9:16, horizontal 3:2
+    // no feed/detalhe (cover 100%); player avulso usa a natural.
+    if (!isAudio && media.videoWidth > 0 && media.videoHeight > 0) {
+      const land = media.videoWidth > media.videoHeight;
+      wrap.classList.toggle('is-landscape', land);
+      wrap.classList.toggle('is-vertical', !land);
+      const pm = wrap.closest('.post-media');
+      if (pm && !pm.classList.contains('grid2') && !pm.classList.contains('grid3') && !pm.classList.contains('grid4')) {
+        pm.classList.toggle('post-media--landscape', land);
+        pm.classList.toggle('post-media--vertical', !land);
+      }
+      if (land && !openPost && !wrap.dataset.previewOnly)
         wrap.style.aspectRatio = media.videoWidth + ' / ' + media.videoHeight;
     }
     paint();
@@ -267,6 +274,15 @@ function bindOne(wrap) {
 
   wrap.addEventListener('click', (e) => {
     e.stopPropagation(); // toque no vídeo nunca abre o post por baixo
+    // Horizontal do feed: controles funcionam sem abrir os Curtos.
+    if (openPost && e.target.closest('.vp-bar,.vp-progress')) {
+      const b = e.target.closest('[data-vp]');
+      if (b?.dataset.vp === 'seek') return;
+      if (b?.dataset.vp === 'mute') { setSoundOn(!soundOn()); applySound(media); syncMute(); showControls(true); return; }
+      if (b?.dataset.vp === 'full') { toggleFull(wrap); showControls(true); return; }
+      if (b?.dataset.vp === 'toggle') { toggle(); showControls(true); return; }
+      showControls(true); return;
+    }
     if (openPost) { e.preventDefault(); openShort(); return; }
     const btn = e.target.closest('[data-vp]');
     if (btn?.dataset.vp === 'seek') return; // progresso trata no pointer

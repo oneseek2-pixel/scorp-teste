@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231qa31';
-import { videoPlayerHtml } from './player.js?v=20261231qa31';
-import { mediaUrl, api } from './api.js?v=20261231qa31';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231qa31';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231media668';
+import { videoPlayerHtml } from './player.js?v=20261231media668';
+import { mediaUrl, api } from './api.js?v=20261231media668';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231media668';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -471,10 +471,12 @@ export function posterFor(post, m) {
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
-  // Formatos (Ítalo 30/12), mídia menor sem borda lateral:
-  // imagem normal 4:5, imagem quadrada 1:1, vídeo no feed 1.22:1
-  // (vertical 9:16 é nos Curtos). Cover centrado, sem esticar;
-  // vídeo horizontal: contain natural dentro do 1.22:1.
+  // Formatos (especificação Ítalo 31/12): mídia 668px no PC
+  // (proporcional no celular), raio 30, borda 1px, cover 100%.
+  // Imagem normal 4:5, quadrada 1:1; vídeo vertical 9:16
+  // (668x1189), horizontal 3:2 (668x445). Sem metadados de
+  // dimensão (maioria dos vídeos de categoria), assume vertical
+  // e o player corrige p/ horizontal ao carregar os metadados.
   const item = (m, i) => {
     if (m.type === 'video') return videoPlayerHtml(mediaUrl(m.url),
       { openPost: post.id, poster: posterFor(post, m), width: m.width, height: m.height });
@@ -485,11 +487,12 @@ export function mediaHtml(post, { detail = false } = {}) {
   const hasVideo = media.some(m => m.type === 'video');
   const landscape = media.some(m => m.type === 'video' &&
     Number(m.width) > Number(m.height) && Number(m.height) > 0);
+  const vertical = hasVideo && !landscape;
   const first = media[0];
   const squareImg = !hasVideo && Number(first.width) > 0 && Number(first.height) > 0 &&
     Math.abs(Number(first.width) / Number(first.height) - 1) < 0.12;
   const cls = `post-media${hasVideo ? ' post-media--video' : ' post-media--img'}` +
-    `${landscape ? ' post-media--landscape' : ''}${squareImg ? ' is-square' : ''}`;
+    `${landscape ? ' post-media--landscape' : vertical ? ' post-media--vertical' : ''}${squareImg ? ' is-square' : ''}`;
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
