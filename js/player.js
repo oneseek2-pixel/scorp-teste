@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230qa2143';
-import { postById, recordWatch, markSeenPost } from './store.js?v=20261230qa2143';
+import { icon } from './icons.js?v=20261230curtosanim2';
+import { postById, recordWatch, markSeenPost } from './store.js?v=20261230curtosanim2';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

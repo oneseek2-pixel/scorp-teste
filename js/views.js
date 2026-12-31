@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230qa2143';
-import { mediaUrl } from './api.js?v=20261230qa2143';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230qa2143';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230qa2143';
-import { logo as logoMark } from './icons.js?v=20261230qa2143';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230curtosanim2';
+import { mediaUrl } from './api.js?v=20261230curtosanim2';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230curtosanim2';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230curtosanim2';
+import { logo as logoMark } from './icons.js?v=20261230curtosanim2';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -460,12 +460,16 @@ function shortSectionHtml(p, cycle) {
     const category = isCategoryPost(p);
     const landscape = Number(v.width) > Number(v.height) && Number(v.height) > 0;
     return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}" data-cycle="${cycle}">
-      <video src="${esc(mediaUrl(v.url))}"${posterFor(p, v) ? ` poster="${esc(posterFor(p, v))}"` : ''} loop playsinline webkit-playsinline muted preload="none" disableremoteplayback data-short-video></video>
+      <video src="${esc(mediaUrl(v.url))}"${posterFor(p, v) ? ` poster="${esc(posterFor(p, v))}"` : ''} playsinline webkit-playsinline muted preload="none" disableremoteplayback data-short-video></video>
+      <div class="short-spinner" data-short-spinner hidden aria-hidden="true"></div>
+      <div class="short-heart-burst" data-heart-burst aria-hidden="true">${icon('heart', 96)}</div>
+      <div class="short-skip" data-short-skip aria-hidden="true"></div>
+      <div class="short-caption" data-short-caption hidden></div>
       <button type="button" class="short-center-play" data-action="short-play" aria-label="Tocar vídeo">${icon('playFill', 34)}</button>
       <div class="short-pip-note" data-pip-note hidden>${icon('pip', 54)}
         <p>Este vídeo está tocando em picture in picture.</p></div>
       <div class="short-shade"></div>
-      <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
+      <div class="short-top"><button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
         <span class="spacer" style="flex:1"></span>
         <button class="icon-btn" data-action="short-menu" data-post="${esc(p.id)}" aria-label="Configurações do vídeo">${icon('dots', 20)}</button></div>
       <div class="short-controls">
@@ -474,21 +478,24 @@ function shortSectionHtml(p, cycle) {
         <span class="spacer"></span>
         <button class="short-speed" data-action="speed-menu" data-post="${esc(p.id)}" aria-label="Velocidade de reprodução">1x</button>
         <button data-action="short-mute" aria-label="Som">${icon('volumeX',20)}</button>
+        <button data-action="captions-toggle" data-post="${esc(p.id)}" aria-label="Legendas">${icon('captions',20)}</button>
         <button data-action="short-pip" aria-label="Picture in picture">${icon('pip',20)}</button>
         <button data-action="short-full" aria-label="Tela cheia">${icon('expand',20)}</button>
       </div>
-      <div class="short-progress" data-short-seek role="slider" tabindex="0" aria-label="Progresso do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-short-progress></span></div>
+      <div class="short-progress" data-short-seek role="slider" tabindex="0" aria-label="Progresso do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span data-short-progress></span><i class="short-seek-thumb" data-seek-thumb></i><b class="short-seek-bubble" data-seek-bubble hidden></b></div>
       <div class="short-info">
         ${category ? '' : `<div class="who"><a href="#/perfil/${esc(u.username)}">${avatar(u)}</a>
-          <a href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a>${sealFor(u)}${followBtn(u)}</div>`}
+          <span class="who-names"><a class="who-name" href="#/perfil/${esc(u.username)}">${esc(u.name || u.username)}${sealFor(u)}</a>
+          <a class="who-handle" href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a></span>${followBtn(u, 'btn-sm short-follow')}</div>`}
         ${postDisplayText(p) ? clampText(postDisplayText(p), 140, 'cap') : ''}
         ${category ? '' : originalChipHtml(p, { compact: true })}
       </div>
       <div class="short-actions">
-        <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 26)}<span class="num">${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-        <button data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 26)}<span class="num">${replies ? fmt(replies) : ''}</span></button>
-        <button class="${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 26)}<span class="num">${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
-        <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 26)}</button>
+        <button data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 24)}<span class="num">${replies ? fmt(replies) : ''}</span></button>
+        <button class="${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 24)}<span class="num">${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
+        <button class="${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 24)}<span class="num">${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
+        <button class="${p.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(p.id)}" aria-label="Salvar">${icon('bookmark', 24)}<span class="num">${p.bookmarksCount ? fmt(p.bookmarksCount) : ''}</span></button>
+        <button data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 24)}</button>
       </div>
     </section>`;
 }

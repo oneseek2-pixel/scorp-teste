@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230qa2143';
-import { videoPlayerHtml } from './player.js?v=20261230qa2143';
-import { mediaUrl, api } from './api.js?v=20261230qa2143';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230qa2143';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230curtosanim2';
+import { videoPlayerHtml } from './player.js?v=20261230curtosanim2';
+import { mediaUrl, api } from './api.js?v=20261230curtosanim2';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230curtosanim2';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -821,7 +821,7 @@ export function activitySheet(post) {
 // Configurações do vídeo (4:12 A): folha cinza com os itens dos frames.
 // Velocidade/legendas agem no vídeo atual; qualidade é a única fonte
 // que o servidor entrega (Automático, sem inventar resolução).
-export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
+export function videoConfigSheet(post, { speed = 1, captions = false, autoplay = true } = {}) {
   const u = userById(post.authorId);
   const mine = S.me && post.authorId === S.me.id;
   const following = u && S.me && (S.followEdges[S.me.id] || []).includes(u.id);
@@ -836,9 +836,12 @@ export function videoConfigSheet(post, { speed = 1, captions = false } = {}) {
     <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 19)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>` : ''}
     <button class="sheet-item" data-action="report-post" data-post="${esc(post.id)}">${icon('flag', 19)} Denunciar post</button>
     <button class="sheet-item" data-action="speed-menu" data-post="${esc(post.id)}">${icon('gauge', 19)} Velocidade de reprodução ${val(String(speed).replace('.', ',') + 'x')}</button>
-    <button class="sheet-item" data-action="quality-note">${icon('settings', 19)} Qualidade ${val('Automático')}</button>
+    <button class="sheet-item" data-action="quality-menu" data-post="${esc(post.id)}">${icon('settings', 19)} Qualidade ${val('Automático')}</button>
     <div class="sheet-item" role="presentation">${icon('captions', 19)} <span class="grow">Legendas</span>
-      <button class="toggle ${captions ? 'on' : ''}" data-action="captions-toggle" data-post="${esc(post.id)}" aria-label="Legendas"></button></div>
+      <button class="toggle toggle-purple ${captions ? 'on' : ''}" data-action="captions-toggle" data-post="${esc(post.id)}" aria-label="Legendas"></button></div>
+    <div class="sheet-item" role="presentation">${icon('play', 19)} <span class="grow">Avançar automaticamente</span>
+      <button class="toggle toggle-purple ${autoplay ? 'on' : ''}" data-action="autoplay-toggle" data-post="${esc(post.id)}" aria-label="Avançar automaticamente"></button></div>
+    <button class="sheet-item" data-action="download-video" data-post="${esc(post.id)}">${icon('share', 19)} Baixar vídeo</button>
   `, { head: 'Configurações' });
 }
 // ---------- fundo da DM (por conversa, preferência do usuário) ----------

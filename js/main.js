@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230qa2143';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230qa2143';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230qa2143';
+import { icon, logo, seal } from './icons.js?v=20261230curtosanim2';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230curtosanim2';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230curtosanim2';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230qa2143';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230qa2143';
+} from './ui.js?v=20261230curtosanim2';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230curtosanim2';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230qa2143';
+} from './views2.js?v=20261230curtosanim2';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230qa2143';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230qa2143';
+} from './views3.js?v=20261230curtosanim2';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230curtosanim2';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -267,8 +267,72 @@ function bindShorts(startId = '', restore = null) {
     });
     if (localStorage.getItem('scorp_clean_captions') === '1')
       for (const t of v.textTracks) t.mode = 'showing';
-    // Toque no curto: play/pause (som é no botão de mudo, embaixo).
-    v.addEventListener('click', () => { if (v.paused) v.play().catch(() => {}); else v.pause(); });
+    // UI some sozinha tocando (fade do video de referencia) e
+    // volta em qualquer toque; pausado, fica visivel.
+    let fadeTimer = null;
+    const showUi = () => { sec?.classList.remove('ui-hidden');
+      clearTimeout(fadeTimer);
+      fadeTimer = setTimeout(() => { if (!v.paused) sec?.classList.add('ui-hidden'); }, 2600); };
+    v.addEventListener('play', showUi);
+    v.addEventListener('pause', () => { clearTimeout(fadeTimer); sec?.classList.remove('ui-hidden'); });
+    sec?.addEventListener('pointerdown', showUi);
+    // Spinner de carregamento (waiting/seeking), sem caixa preta.
+    const spinner = sec?.querySelector('[data-short-spinner]');
+    const spin = (on) => { if (spinner) spinner.hidden = !on; };
+    v.addEventListener('waiting', () => spin(true));
+    v.addEventListener('seeking', () => spin(true));
+    ['playing', 'canplay', 'seeked', 'pause'].forEach(ev => v.addEventListener(ev, () => spin(false)));
+    // Legenda real da trilha (cue) em pilula; sem trilha, nada falso.
+    const capBox = sec?.querySelector('[data-short-caption]');
+    const syncCaption = () => {
+      const on = localStorage.getItem('scorp_clean_captions') === '1';
+      let text = '';
+      for (const t of v.textTracks) { t.mode = on ? 'showing' : 'hidden';
+        if (on && t.activeCues?.length) text = t.activeCues[0].text || ''; }
+      if (capBox) { capBox.textContent = text; capBox.hidden = !text; }
+    };
+    v.addEventListener('loadedmetadata', syncCaption);
+    // Avancar automaticamente: acabou, desliza p/ o proximo; desligado, repete.
+    v.addEventListener('ended', () => {
+      if (localStorage.getItem('scorp_clean_autoplay') === '0') {
+        v.currentTime = 0; v.play().catch(() => {}); return;
+      }
+      const next = sec?.nextElementSibling;
+      if (next?.classList.contains('short'))
+        next.scrollIntoView({ behavior: 'smooth' });
+      else { v.currentTime = 0; v.play().catch(() => {}); }
+    });
+    // Toque: 1x play/pause; 2x esquerda -10s, direita +20s,
+    // centro coracao grande + curtir (animacoes do referencia).
+    let tapTimer = null, lastTap = 0;
+    v.addEventListener('click', (e) => {
+      showUi();
+      const now = Date.now();
+      if (now - lastTap < 300) {
+        clearTimeout(tapTimer); lastTap = 0;
+        const r = v.getBoundingClientRect();
+        const x = (e.clientX - r.left) / Math.max(1, r.width);
+        const skip = sec?.querySelector('[data-short-skip]');
+        const flashSkip = (label, side) => { if (!skip) return;
+          skip.textContent = label;
+          skip.className = 'short-skip show ' + side;
+          setTimeout(() => skip.classList.remove('show'), 550); };
+        if (x < 0.34) { v.currentTime = Math.max(0, v.currentTime - 10); flashSkip('-10s', 'left'); }
+        else if (x > 0.66) { v.currentTime = Math.min(v.duration || 0, v.currentTime + 20); flashSkip('+20s', 'right'); }
+        else {
+          const burst = sec?.querySelector('[data-heart-burst]');
+          if (burst) { burst.classList.remove('pop'); void burst.offsetWidth; burst.classList.add('pop'); }
+          const likeBtn = sec?.querySelector('.short-actions [data-action="like"]');
+          if (likeBtn && S.me && !likeBtn.classList.contains('liked')) likeBtn.click();
+        }
+        if (v.paused) v.play().catch(() => {});
+        return;
+      }
+      lastTap = now;
+      tapTimer = setTimeout(() => {
+        if (v.paused) v.play().catch(() => {}); else v.pause();
+      }, 300);
+    });
     const paint = () => {
       const bar = sec?.querySelector('[data-short-progress]');
       const seek = sec?.querySelector('[data-short-seek]');
@@ -276,7 +340,10 @@ function bindShorts(startId = '', restore = null) {
       if (bar && v.duration) bar.style.width = (v.currentTime / v.duration * 100) + '%';
       if (seek && v.duration) seek.setAttribute('aria-valuenow',
         String(Math.round(v.currentTime / v.duration * 100)));
-      if (time && v.duration) time.textContent = '-' + Math.max(0, Math.ceil(v.duration - v.currentTime)) + 's';
+      if (time && v.duration) { const r = Math.max(0, Math.ceil(v.duration - v.currentTime));
+        time.textContent = '-' + Math.floor(r / 60) + ':' + String(r % 60).padStart(2, '0'); }
+      const thumb = sec?.querySelector('[data-seek-thumb]');
+      if (thumb && v.duration) thumb.style.left = (v.currentTime / v.duration * 100) + '%';
     };
     v.addEventListener('timeupdate', paint);
     // Tempo assistido nos Curtos alimenta o algoritmo (store).
@@ -306,18 +373,26 @@ function bindShorts(startId = '', restore = null) {
     const seek = sec?.querySelector('[data-short-seek]');
     if (seek) {
       let seeking = false;
+      const bubble = sec?.querySelector('[data-seek-bubble]');
+      const fmtT = (s) => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
       const seekTo = (clientX) => {
         const r = seek.getBoundingClientRect();
         if (!r.width || !v.duration) return;
-        v.currentTime = Math.min(1, Math.max(0, (clientX - r.left) / r.width)) * v.duration;
+        const frac = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+        v.currentTime = frac * v.duration;
         paint();
+        if (bubble) { bubble.hidden = false;
+          bubble.textContent = fmtT(v.currentTime) + ' / ' + fmtT(v.duration);
+          bubble.style.left = (frac * 100) + '%'; }
+        sec?.classList.add('is-seeking');
       };
       seek.addEventListener('pointerdown', (e) => {
         e.preventDefault(); e.stopPropagation(); seeking = true;
         seek.setPointerCapture?.(e.pointerId); seekTo(e.clientX);
       });
       seek.addEventListener('pointermove', (e) => { if (seeking) seekTo(e.clientX); });
-      const end = () => { seeking = false; };
+      const end = () => { seeking = false; sec?.classList.remove('is-seeking');
+        const b = sec?.querySelector('[data-seek-bubble]'); if (b) b.hidden = true; };
       seek.addEventListener('pointerup', end);
       seek.addEventListener('pointercancel', end);
       seek.addEventListener('keydown', (e) => {
@@ -1505,7 +1580,8 @@ document.addEventListener('click', async (e) => {
         if (!post) break;
         const v = el.closest('.short')?.querySelector('video');
         videoConfigSheet(post, { speed: v?.playbackRate || 1,
-          captions: localStorage.getItem('scorp_clean_captions') === '1' });
+          captions: localStorage.getItem('scorp_clean_captions') === '1',
+          autoplay: localStorage.getItem('scorp_clean_autoplay') !== '0' });
         break; }
       case 'speed-menu': {
         if (!post) break;
@@ -1527,9 +1603,44 @@ document.addEventListener('click', async (e) => {
         if (btn) btn.textContent = String(rate).replace('.', ',') + 'x';
         closeOverlay();
         break; }
-      case 'quality-note':
-        toast('Automático: o servidor entrega uma única qualidade deste vídeo.');
+      case 'quality-menu': {
+        if (!post) break;
+        const v = document.querySelector(`.short[data-post="${CSS.escape(post.id)}"] video`);
+        const h = v?.videoHeight || 0;
+        openSheet([['Auto', 'Automático' + (h ? ` (${h}p)` : '')],
+          ['320p', '320p'], ['480p', '480p'], ['576p', '576p']].map(([k, label]) =>
+          `<button class="sheet-item" data-action="quality-set" data-post="${esc(post.id)}" data-q="${k}">
+            ${label}${k === 'Auto' ? `<span class="check-right">${icon('check', 18)}</span>` : ''}</button>`).join('') +
+          '<p class="legal">O servidor entrega uma única qualidade por vídeo; Auto usa a original, sem inventar resolução.</p>',
+          { head: 'Qualidade' });
+        break; }
+      case 'quality-set':
+        closeOverlay();
+        toast(el.dataset.q === 'Auto' ? 'Qualidade automática.'
+          : 'O servidor entrega uma única qualidade deste vídeo; mantido no Automático.');
         break;
+      case 'autoplay-toggle': {
+        const on = localStorage.getItem('scorp_clean_autoplay') === '0';
+        localStorage.setItem('scorp_clean_autoplay', on ? '1' : '0');
+        el.classList.toggle('on', on);
+        toast(on ? 'Avançar automaticamente ligado.' : 'Avançar automaticamente desligado.');
+        break; }
+      case 'download-video': {
+        if (!post) break;
+        closeOverlay();
+        const m = (post.media || []).find(x => x.type === 'video');
+        const url = m ? mediaUrl(m.url) : '';
+        if (!url) { toast('Vídeo indisponível para baixar.'); break; }
+        try {
+          const blob = await (await fetch(url)).blob();
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'scorp-' + post.id + '.mp4';
+          document.body.appendChild(a); a.click(); a.remove();
+          setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+          toast('Baixando vídeo.');
+        } catch { window.open(url, '_blank'); }
+        break; }
       case 'captions-toggle': {
         const on = localStorage.getItem('scorp_clean_captions') !== '1';
         localStorage.setItem('scorp_clean_captions', on ? '1' : '0');
@@ -1579,6 +1690,15 @@ document.addEventListener('click', async (e) => {
               const n = b.querySelector('span.num');
               if (n) n.textContent = post.likesCount ? fmt(post.likesCount) : '';
             });
+          } else if (a === 'bookmark' && el.closest('.short')) {
+            document.querySelectorAll(
+              `[data-action="bookmark"][data-post="${CSS.escape(post.id)}"]`).forEach(b => {
+              b.classList.toggle('saved', !!post.bookmarkedByMe);
+              const n = b.querySelector('span.num');
+              if (n) n.textContent = post.bookmarksCount ? fmt(post.bookmarksCount) : '';
+            });
+            if (post.bookmarkedByMe)
+              toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
           } else {
             const inSheet = !!el.closest('.replies-sheet');
             if (inSheet) repliesSheet(post);
