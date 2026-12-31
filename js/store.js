@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230curtosanim2';
+import { api, getToken, setToken } from './api.js?v=20261230tipografia';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -12,6 +12,48 @@ export const S = {
   feedTab: localStorage.getItem('scorp_clean_feedtab') || 'para-voce',
   theme: localStorage.getItem('scorp_clean_theme') || 'preto',
 };
+// Som dos vídeos (Ítalo 30/12): abre/toca COM áudio ativo, todos.
+// Padrão ligado; silenciar num vídeo vale p/ os próximos (preferência
+// do aparelho). Navegador pode exigir gesto p/ autoplay com som:
+// tenta com som, se recusar toca mudo e o 1º toque/clique/tecla
+// destrava e liga o áudio do vídeo tocando e de todos os próximos.
+export const soundOn = () => localStorage.getItem('scorp_clean_sound') !== '0';
+export function setSoundOn(on) {
+  localStorage.setItem('scorp_clean_sound', on ? '1' : '0');
+  document.querySelectorAll('video[data-sound-video]').forEach(v => {
+    v.muted = !on; if (on && v.volume === 0) v.volume = 1;
+  });
+  document.dispatchEvent(new CustomEvent('scorp-sound', { detail: { on } }));
+}
+export function applySound(v) {
+  if (!v) return;
+  v.dataset.soundVideo = '1';
+  v.muted = !soundOn();
+  if (soundOn() && v.volume === 0) v.volume = 1;
+}
+export async function playWithSound(v) {
+  if (!v) return;
+  applySound(v);
+  try { await v.play(); }
+  catch {
+    // Autoplay com som recusado: toca mudo agora, som entra no
+    // primeiro gesto (unlockSound abaixo), sem pausar o vídeo.
+    if (!v.muted) { v.muted = true; try { await v.play(); } catch {} }
+  }
+}
+let soundUnlocked = false;
+function unlockSound() {
+  if (soundUnlocked) return;
+  soundUnlocked = true;
+  if (!soundOn()) return;
+  document.querySelectorAll('video[data-sound-video]').forEach(v => {
+    if (!v.paused) { v.muted = false; if (v.volume === 0) v.volume = 1; }
+  });
+  document.dispatchEvent(new CustomEvent('scorp-sound', { detail: { on: true } }));
+}
+for (const ev of ['pointerdown', 'keydown', 'touchstart'])
+  document.addEventListener(ev, unlockSound, { passive: true, capture: true });
+
 export const userById = (id) => S.users.find(u => u.id === id) || null;
 export const userByHandle = (h) =>
   S.users.find(u => (u.username || '').toLowerCase() === String(h || '').replace(/^@/, '').toLowerCase()) || null;

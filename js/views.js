@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230curtosanim2';
-import { mediaUrl } from './api.js?v=20261230curtosanim2';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230curtosanim2';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230curtosanim2';
-import { logo as logoMark } from './icons.js?v=20261230curtosanim2';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230tipografia';
+import { mediaUrl } from './api.js?v=20261230tipografia';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230tipografia';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230tipografia';
+import { logo as logoMark } from './icons.js?v=20261230tipografia';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -460,7 +460,7 @@ function shortSectionHtml(p, cycle) {
     const category = isCategoryPost(p);
     const landscape = Number(v.width) > Number(v.height) && Number(v.height) > 0;
     return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}" data-cycle="${cycle}">
-      <video src="${esc(mediaUrl(v.url))}"${posterFor(p, v) ? ` poster="${esc(posterFor(p, v))}"` : ''} playsinline webkit-playsinline muted preload="none" disableremoteplayback data-short-video></video>
+      <video src="${esc(mediaUrl(v.url))}"${posterFor(p, v) ? ` poster="${esc(posterFor(p, v))}"` : ''} playsinline webkit-playsinline preload="none" disableremoteplayback data-short-video data-sound-video></video>
       <div class="short-spinner" data-short-spinner hidden aria-hidden="true"></div>
       <div class="short-heart-burst" data-heart-burst aria-hidden="true">${icon('heart', 96)}</div>
       <div class="short-skip" data-short-skip aria-hidden="true"></div>
@@ -477,7 +477,7 @@ function shortSectionHtml(p, cycle) {
         <span class="short-time" data-short-time></span>
         <span class="spacer"></span>
         <button class="short-speed" data-action="speed-menu" data-post="${esc(p.id)}" aria-label="Velocidade de reprodução">1x</button>
-        <button data-action="short-mute" aria-label="Som">${icon('volumeX',20)}</button>
+        <button data-action="short-mute" aria-label="Silenciar">${icon('volume',20)}</button>
         <button data-action="captions-toggle" data-post="${esc(p.id)}" aria-label="Legendas">${icon('captions',20)}</button>
         <button data-action="short-pip" aria-label="Picture in picture">${icon('pip',20)}</button>
         <button data-action="short-full" aria-label="Tela cheia">${icon('expand',20)}</button>

@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230curtosanim2';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230curtosanim2';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount } from './store.js?v=20261230curtosanim2';
+import { icon, logo, seal } from './icons.js?v=20261230tipografia';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230tipografia';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230tipografia';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230curtosanim2';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230curtosanim2';
+} from './ui.js?v=20261230tipografia';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230tipografia';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView,
-} from './views2.js?v=20261230curtosanim2';
+} from './views2.js?v=20261230tipografia';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230curtosanim2';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230curtosanim2';
+} from './views3.js?v=20261230tipografia';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230tipografia';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -41,6 +41,8 @@ window.__solidBlue=(img,hide=false)=>{try{
   if(blue/n>.92){ if(hide)img.closest('.post-media')?.remove();
     else img.outerHTML=`<span class="${img.className.replace(/\bavatar\b/,'avatar-fallback')}">${img.dataset.letter||'?'}</span>`; }
 }catch{}};
+window.__mediaRatio=(img)=>{try{const r=img.naturalWidth/Math.max(1,img.naturalHeight);
+  img.closest('.post-media--img')?.classList.toggle('is-square',Math.abs(r-1)<0.12);}catch{}};
 let focusReply = false;
 let shortsObserver = null;
 let lastHash = '';
@@ -243,7 +245,7 @@ function bindShorts(startId = '', restore = null) {
         // mesmo se pular rapido sem assistir metade.
         const curPost = postById(e.target.closest('.short')?.dataset.post || '');
         if (curPost) markSeenPost(curPost);
-        e.target.play().catch(() => {});
+        playWithSound(e.target);
       } else { sec?.classList.remove('is-current'); e.target.pause(); }
     }
   }, { root: box || null, threshold: 0.6 });
@@ -256,6 +258,15 @@ function bindShorts(startId = '', restore = null) {
       if (b) b.innerHTML = icon(v.paused ? 'playFill' : 'pauseFill', 20);
     };
     syncBtn();
+    applySound(v);
+    const syncMuteBtn = () => {
+      const b = sec?.querySelector('[data-action="short-mute"]');
+      if (b) { b.innerHTML = icon(v.muted ? 'volumeX' : 'volume', 20);
+        b.setAttribute('aria-label', v.muted ? 'Ativar som' : 'Silenciar'); }
+    };
+    syncMuteBtn();
+    v.addEventListener('volumechange', syncMuteBtn);
+    document.addEventListener('scorp-sound', syncMuteBtn);
     v.addEventListener('play', syncBtn);
     v.addEventListener('pause', syncBtn);
     // PiP (frame 4:04 A): placeholder no lugar do vídeo.
@@ -295,12 +306,12 @@ function bindShorts(startId = '', restore = null) {
     // Avancar automaticamente: acabou, desliza p/ o proximo; desligado, repete.
     v.addEventListener('ended', () => {
       if (localStorage.getItem('scorp_clean_autoplay') === '0') {
-        v.currentTime = 0; v.play().catch(() => {}); return;
+        v.currentTime = 0; playWithSound(v); return;
       }
       const next = sec?.nextElementSibling;
       if (next?.classList.contains('short'))
         next.scrollIntoView({ behavior: 'smooth' });
-      else { v.currentTime = 0; v.play().catch(() => {}); }
+      else { v.currentTime = 0; playWithSound(v); }
     });
     // Toque: 1x play/pause; 2x esquerda -10s, direita +20s,
     // centro coracao grande + curtir (animacoes do referencia).
@@ -325,12 +336,12 @@ function bindShorts(startId = '', restore = null) {
           const likeBtn = sec?.querySelector('.short-actions [data-action="like"]');
           if (likeBtn && S.me && !likeBtn.classList.contains('liked')) likeBtn.click();
         }
-        if (v.paused) v.play().catch(() => {});
+        if (v.paused) playWithSound(v);
         return;
       }
       lastTap = now;
       tapTimer = setTimeout(() => {
-        if (v.paused) v.play().catch(() => {}); else v.pause();
+        if (v.paused) playWithSound(v); else v.pause();
       }, 300);
     });
     const paint = () => {
@@ -954,50 +965,14 @@ function endCall() {
   closeOverlay();
 }
 
-// Curtir (vídeo do Ítalo 30/12): o coração encolhe com o ponto rosa no
-// meio, estoura grande, vira foguete listrado laranja/rosa, acende,
-// sobe soltando faísca e explode em coração de fogos; o coração rosa
-// volta embaixo e fica. UMA vez só, no clique, sem re-render.
-const LIKE_DOTS = ['#f91880', '#ff7a1a', '#ffd93b', '#35d3e8', '#b8e62e', '#8b5cf6'];
+// Curtir sem foguete (Ítalo 30/12): coração rosa simples, pop
+// curto no clique, sem re-render. Nada de foguete/fogos.
 function animateLike(btn) {
   if (!btn) return;
-  const svg = btn.querySelector('svg');
-  const b = btn.getBoundingClientRect();
-  const r = svg?.getBoundingClientRect();
-  btn.querySelector('.like-fx')?.remove();
   btn.classList.remove('like-anim'); void btn.offsetWidth;
-  const fx = document.createElement('span');
-  fx.className = 'like-fx';
-  fx.setAttribute('aria-hidden', 'true');
-  fx.style.setProperty('--hs', `${Math.max(25, r?.width || 18)}px`);
-  if (r) {
-    fx.style.left = (r.left - b.left + r.width / 2) + 'px';
-    fx.style.top = (r.top - b.top + r.height / 2) + 'px';
-  }
-  const dots = Array.from({ length: 12 }, (_, i) => {
-    const a = (i / 12) * Math.PI * 2;
-    return `<i class="like-dot" style="--dx:${Math.round(Math.cos(a) * 24)}px;` +
-      `--dy:${Math.round(Math.sin(a) * 24)}px;--c:${LIKE_DOTS[i % LIKE_DOTS.length]}"></i>`;
-  }).join('');
-  const sparks = Array.from({ length: 20 }, (_, i) => {
-    const a = (i / 20) * 360;
-    return `<i class="like-spark" style="--a:${a}deg;--d:${26 + (i % 4) * 5}px;` +
-      `--c:${i % 3 ? '#f91880' : '#ff9f2e'}"></i>`;
-  }).join('');
-  const trail = Array.from({ length: 10 }, (_, i) =>
-    `<i class="like-trail" style="--x:${(i % 5 - 2) * 3}px;--y:${14 + i * 5}px;--d:${i * 18}ms"></i>`).join('');
-  fx.innerHTML = `<span class="like-core"></span>${dots}
-    <span class="like-rocket"><span class="like-rocket-body"></span>
-      <span class="like-flame"></span>${trail}</span>
-    <span class="like-firework"><svg viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M19 14c1.5-1.5 3-3.2 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.8 0-3.4 1-4.5 2.5C10.9 4 9.3 3 7.5 3A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4 3 5.5l7 7Z"/>
-      </svg>${sparks}</span>`;
-  btn.appendChild(fx);
   btn.classList.add('like-anim');
   clearTimeout(btn._likeFxTimer);
-  btn._likeFxTimer = setTimeout(() => {
-    fx.remove(); btn.classList.remove('like-anim');
-  }, 1850);
+  btn._likeFxTimer = setTimeout(() => btn.classList.remove('like-anim'), 480);
 }
 
 // FAB publicar: toque abre o composer; apertar e segurar abre o menu
@@ -1902,14 +1877,15 @@ document.addEventListener('click', async (e) => {
         break;
       case 'short-play': {
         const v = el.closest('.short')?.querySelector('video'); if (!v) break;
-        if (v.paused) v.play().catch(() => {}); else v.pause();
+        if (v.paused) playWithSound(v); else v.pause();
         if (!el.classList.contains('short-center-play'))
           el.innerHTML = icon(v.paused ? 'playFill' : 'pauseFill', 20);
         break; }
       case 'short-mute': {
-        const v = el.closest('.short')?.querySelector('video'); if (!v) break;
-        v.muted = !v.muted;
-        el.innerHTML = icon(v.muted ? 'volumeX' : 'volume', 20);
+        // Som global: silenciar/ativar vale p/ este e todos os próximos.
+        setSoundOn(!soundOn());
+        el.innerHTML = icon(soundOn() ? 'volume' : 'volumeX', 20);
+        el.setAttribute('aria-label', soundOn() ? 'Silenciar' : 'Ativar som');
         break; }
       case 'short-pip': {
         const v = el.closest('.short')?.querySelector('video'); if (!v) break;

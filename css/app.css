@@ -167,17 +167,25 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
 .post-body{white-space:pre-wrap;word-break:break-word;margin-top:1px}
 .post-body a{text-decoration:underline;font-weight:600}
 .reply-to{color:var(--muted);font-size:14px}
-/* Midia do feed (Italo 30/12): menor e SEM borda lateral —
-   foto/video encostam nas laterais da coluna (full-bleed),
-   sem moldura nem canto arredondado. */
+/* Midia do feed (Italo 30/12): menor, SEM borda lateral e nos
+   formatos dele — imagem normal 4:5, imagem quadrada 1:1, video
+   no feed 1.22:1 (vertical 9:16 so nos Curtos). Cover centrado,
+   sem esticar; horizontal contain natural dentro do 1.22:1.
+   Avatar sempre a esquerda, ... sempre a direita (.post flex +
+   .post-dots margin-left:auto; categoria sem avatar, ... direita). */
 .post-media{margin:12px -16px 0 -68px;border-radius:0;overflow:hidden;border:0}
 .post--category .post-media,.detail-post .post-media{margin-left:-16px}
 .quote .post-media{margin-left:0;margin-right:0;border-radius:12px}
-.post-media img,.post-media video{width:100%;max-height:400px;object-fit:cover;display:block}
-.post-media .vplayer{max-height:400px}
-.post-media .vplayer video{height:100%}
-.post-media.grid2{display:grid;grid-template-columns:1fr 1fr;gap:2px;border:0}
-.post-media.grid2 img{height:100%;aspect-ratio:1;border-radius:0}
+.post-media img,.post-media video{width:100%;object-fit:cover;object-position:center;display:block}
+.post-media--img>img,.post-media--img>.media-wrap>img{aspect-ratio:4/5;height:auto}
+.post-media--img.is-square>img,.post-media--img.is-square>.media-wrap>img{aspect-ratio:1/1}
+.post-media--video .vplayer{aspect-ratio:1.22/1}
+.post-media--video .vplayer video{height:100%}
+.post-media.grid2,.post-media.grid3,.post-media.grid4{display:grid;gap:2px;border:0}
+.post-media.grid2{grid-template-columns:1fr 1fr}
+.post-media.grid3{grid-template-columns:2fr 1fr}
+.post-media.grid4{grid-template-columns:1fr 1fr}
+.post-media.grid2 img,.post-media.grid3 img,.post-media.grid4 img{height:100%;aspect-ratio:1;border-radius:0}
 .post-media--video{border-radius:0}
 .post-media.post-media--video.grid2 .vplayer,
 .post-media.post-media--video.grid2 img{border-radius:0}
@@ -187,8 +195,8 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
   user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
 .vplayer:focus-visible{outline:2px solid #fff;outline-offset:-2px}
 .vplayer video{width:100%;background:#000}
-.post-media.grid2 .vplayer{height:100%;aspect-ratio:1;border-radius:0}
-.post-media.grid2 .vplayer video{height:100%;object-fit:cover}
+.post-media.grid2 .vplayer,.post-media.grid3 .vplayer,.post-media.grid4 .vplayer{height:100%;aspect-ratio:1;border-radius:0}
+.post-media.grid2 .vplayer video,.post-media.grid3 .vplayer video,.post-media.grid4 .vplayer video{height:100%;object-fit:cover}
 .post-media.grid2 .vp-time{display:none}
 .bubble .vplayer{width:min(260px,72vw);border-radius:14px;margin:2px 0 6px}
 .bubble>.vplayer{white-space:normal}
@@ -486,8 +494,10 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 .shorts{position:relative;height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;background:#000;color:#fff;
   scrollbar-width:none}
 .shorts::-webkit-scrollbar{display:none}
-.short{height:100dvh;scroll-snap-align:start;position:relative;background:#000}
-.short video{width:100%;height:100%;object-fit:cover}
+.short{height:100dvh;scroll-snap-align:start;position:relative;background:#000;
+  display:flex;justify-content:center}
+.short video{width:min(100%,calc(100dvh * 9 / 16));height:100%;object-fit:cover;object-position:center}
+.short.is-landscape video{width:100%}
 .short-shade{position:absolute;inset:auto 0 0 0;height:45%;
   background:linear-gradient(transparent,rgba(0,0,0,.72));pointer-events:none}
 .short-info{position:absolute;left:16px;right:16px;bottom:calc(104px + var(--safe-b));z-index:2;
@@ -684,96 +694,18 @@ html[data-theme="branco"] .bubble.me{color:#fff}
 .article-kicker{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 .article-title{font-size:17px;font-weight:800;line-height:22px;margin-top:4px}
 .article-body{color:var(--muted);font-size:14px;line-height:19px;margin-top:6px;word-break:break-word}
-/* curtir foguete (vídeo do Ítalo 30/12): encolhe, estoura rosa, vira
-   foguete listrado, sobe com faísca e explode em coração de fogos */
+/* curtir sem foguete (Italo 30/12): coracao rosa simples, pop curto */
 [data-action="like"]{position:relative;overflow:visible}
 [data-action="like"].like-anim>svg{transform-origin:center;position:relative;z-index:2;
-  animation:like-heart 1.8s cubic-bezier(.22,.9,.3,1) both}
-@keyframes like-heart{
-  0%{transform:scale(1);opacity:1;fill:none;stroke:var(--fg)}
-  8%{transform:scale(.45);opacity:1;fill:none;stroke:var(--fg)}
-  16%{transform:scale(1.55);opacity:1;fill:var(--pink);stroke:var(--pink)}
-  23%,78%{transform:scale(0);opacity:0;fill:var(--pink);stroke:var(--pink)}
-  88%{transform:scale(1.18);opacity:1;fill:var(--pink);stroke:var(--pink)}
-  94%{transform:scale(.94);opacity:1}100%{transform:scale(1);opacity:1;
-    fill:var(--pink);stroke:var(--pink)}}
-.short-actions [data-action="like"].like-anim>svg,
-.photo-actions [data-action="like"].like-anim>svg{animation-name:like-heart-dark}
-@keyframes like-heart-dark{
-  0%{transform:scale(1);opacity:1;fill:none;stroke:#fff}
-  8%{transform:scale(.45);opacity:1;fill:none;stroke:#fff}
-  16%{transform:scale(1.55);opacity:1;fill:var(--pink);stroke:var(--pink)}
-  23%,78%{transform:scale(0);opacity:0;fill:var(--pink);stroke:var(--pink)}
-  88%{transform:scale(1.18);opacity:1;fill:var(--pink);stroke:var(--pink)}
-  94%{transform:scale(.94);opacity:1}100%{transform:scale(1);opacity:1;
-    fill:var(--pink);stroke:var(--pink)}}
-.like-fx{position:absolute;left:50%;top:50%;width:0;height:0;
-  pointer-events:none;z-index:6}
-.like-core{position:absolute;left:0;top:0;width:6px;height:6px;border-radius:999px;
-  background:var(--pink);transform:translate(-50%,-50%) scale(0);
-  animation:like-core 1.8s ease both}
-@keyframes like-core{0%,4%{transform:translate(-50%,-50%) scale(0);opacity:0}
-  9%{transform:translate(-50%,-50%) scale(1);opacity:1}
-  15%{transform:translate(-50%,-50%) scale(5.2);opacity:.95}
-  22%,100%{transform:translate(-50%,-50%) scale(6);opacity:0}}
-.like-dot{position:absolute;left:0;top:0;width:4px;height:4px;border-radius:999px;
-  background:var(--c);opacity:0;animation:like-dot 1.8s ease-out both}
-@keyframes like-dot{0%,14%{transform:translate(-50%,-50%) scale(.4);opacity:0}
-  20%{opacity:1}34%,100%{transform:translate(calc(-50% + var(--dx)),
-    calc(-50% + var(--dy))) scale(.75);opacity:0}}
-.like-rocket{position:absolute;left:0;top:0;width:calc(var(--hs)*.82);
-  height:calc(var(--hs)*1.55);opacity:0;transform-origin:50% 65%;
-  animation:like-rocket 1.8s cubic-bezier(.25,.8,.35,1) both}
-@keyframes like-rocket{
-  0%,19%{transform:translate(-50%,-58%) scale(.35);opacity:0}
-  25%{transform:translate(-50%,-58%) scale(1);opacity:1}
-  38%{transform:translate(-50%,-58%) rotate(-2deg) scale(1);opacity:1}
-  48%{transform:translate(-50%,-60%) rotate(2deg) scale(1.04);opacity:1}
-  56%{transform:translate(-50%,-62%) rotate(-2deg) scale(1.06);opacity:1}
-  68%{transform:translate(-50%,calc(-58% - 74px)) rotate(2deg) scale(.72);opacity:1}
-  73%,100%{transform:translate(-50%,calc(-58% - 96px)) scale(.3);opacity:0}}
-.like-rocket::before{content:"";position:absolute;left:50%;top:0;width:112%;
-  height:34%;transform:translateX(-50%);background:linear-gradient(90deg,#ff5a1f,#ff9f2e);
-  clip-path:polygon(50% 0,100% 100%,0 100%);border-radius:3px}
-.like-rocket-body{position:absolute;left:14%;right:14%;top:31%;height:46%;
-  border-radius:2px 2px 3px 3px;border-top:3px solid #ffb020;border-bottom:3px solid #ffb020;
-  background:repeating-linear-gradient(135deg,#fff 0 5px,var(--pink) 5px 10px);
-  box-shadow:inset -3px 0 5px rgba(0,0,0,.18)}
-.like-rocket::after{content:"";position:absolute;left:50%;top:74%;width:3px;height:30%;
-  border-radius:999px;background:#f59e0b;transform:translateX(-50%) rotate(3deg);
-  transform-origin:top}
-.like-flame{position:absolute;left:31%;top:76%;width:34%;height:28%;opacity:0;
-  background:radial-gradient(ellipse at 50% 25%,#fff7ae 0 18%,#ffb020 42%,#ff5a1f 72%,transparent 74%);
-  clip-path:polygon(50% 100%,8% 28%,28% 0,50% 22%,74% 0,94% 30%);
-  transform-origin:50% 0;animation:like-flame 1.8s ease both}
-@keyframes like-flame{0%,39%{opacity:0;transform:scale(.3)}
-  46%{opacity:1;transform:scale(.75) rotate(-4deg)}
-  54%{opacity:1;transform:scale(1.15) rotate(4deg)}
-  64%{opacity:1;transform:scale(1.45) rotate(-3deg)}
-  72%,100%{opacity:0;transform:scale(.7)}}
-.like-trail{position:absolute;left:50%;top:88%;width:3px;height:3px;border-radius:999px;
-  background:#ffd93b;opacity:0;animation:like-trail 1.8s ease-out var(--d) both}
-@keyframes like-trail{0%,52%{transform:translate(-50%,0);opacity:0}
-  60%{opacity:1}74%,100%{transform:translate(calc(-50% + var(--x)),var(--y));
-    opacity:0}}
-.like-firework{position:absolute;left:0;top:-92px;width:66px;height:66px;opacity:0;
-  transform:translate(-50%,-50%) scale(.2);animation:like-firework 1.8s ease-out both}
-@keyframes like-firework{0%,69%{transform:translate(-50%,-50%) scale(.18);opacity:0}
-  76%{transform:translate(-50%,-50%) scale(.72);opacity:1}
-  86%{transform:translate(-50%,-50%) scale(1.12);opacity:.95}
-  100%{transform:translate(-50%,-50%) scale(1.25);opacity:0}}
-.like-firework>svg{position:absolute;inset:4px;width:58px;height:58px;fill:none;
-  stroke:var(--pink);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:.1 3.4;
-  filter:drop-shadow(0 0 3px rgba(249,24,128,.85))}
-.like-spark{position:absolute;left:50%;top:50%;width:2px;height:9px;border-radius:999px;
-  background:var(--c);opacity:0;transform-origin:50% 0;
-  animation:like-spark 1.8s ease-out both}
-@keyframes like-spark{0%,70%{transform:rotate(var(--a)) translateY(0) scaleY(.3);opacity:0}
-  77%{opacity:1}92%,100%{transform:rotate(var(--a)) translateY(calc(var(--d)*-1))
-    scaleY(.55);opacity:0}}
+  animation:like-pop .45s cubic-bezier(.22,.9,.3,1) both}
+@keyframes like-pop{
+  0%{transform:scale(1)}
+  30%{transform:scale(.7);fill:var(--pink);stroke:var(--pink)}
+  60%{transform:scale(1.35);fill:var(--pink);stroke:var(--pink)}
+  80%{transform:scale(.95);fill:var(--pink);stroke:var(--pink)}
+  100%{transform:scale(1);fill:var(--pink);stroke:var(--pink)}}
 @media(prefers-reduced-motion:reduce){
-  [data-action="like"].like-anim>svg,.like-fx *{animation:none!important}
-  .like-fx{display:none}}
+  [data-action="like"].like-anim>svg{animation:none!important}}
 .drafts-btn{font-size:14px;color:var(--fg);padding:8px 10px}
 .poll-box{margin:4px 16px 12px 68px;display:flex;flex-direction:column;gap:8px}
 .poll-opt{height:44px;border-radius:999px;background:var(--surface);border:1px solid var(--border);color:var(--fg);padding:0 16px;font-size:16px;outline:none}
@@ -1472,10 +1404,9 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .post-media--landscape,.post-media .vplayer.is-landscape{background:var(--bg)}
 .post-media--landscape video,.post-media .vplayer.is-landscape video{
   object-fit:contain;background:var(--bg)}
-.post-media .vplayer.is-landscape{max-height:400px}
-.post-media .vplayer.is-landscape video{width:100%;height:100%;max-height:400px}
+.post-media .vplayer.is-landscape video{width:100%;height:100%}
 .post-media.grid2 .vplayer.is-landscape,.post-media.grid3 .vplayer.is-landscape,
-.post-media.grid4 .vplayer.is-landscape{aspect-ratio:auto!important}
+.post-media.grid4 .vplayer.is-landscape{aspect-ratio:1!important}
 .short.is-landscape{background:var(--bg)}
 .short.is-landscape video{object-fit:contain;background:var(--bg)}
 .short.is-landscape .short-shade{height:52%;
@@ -1522,3 +1453,38 @@ html[data-nav-style="classico"] .fab{
   .rail-user{padding:8px 10px!important;flex:none}
   .rail-nav{padding-bottom:4px}
 }
+
+/* ---------- tipografia (Italo 30/12, site inteiro) ----------
+   Nome 16/700 · @ e horario 15/400 · texto do post 16/400 ·
+   contadores 14/400 · botoes 15/500 · titulos 20/700.
+   Excecoes de regra anterior ficam: Parceria paga 900, logo,
+   codigo de convite, emoji e selos/badges pequenos. */
+.post-name,.who-name,.conv-name,.user-row .bold,.space-person-name,
+.banner-name b,.quote-head b,.ph-author b,.drawer-user b,.rail-user b,
+.fc-who b,.dm-who-name{font-size:16px;font-weight:700}
+.post-meta,.who-handle,.profile-handle,.conv-when,.ph-handle,
+.quote-head .muted,.detail-meta,.banner-name span,.reply-to{
+  font-size:15px;font-weight:400}
+.post-body,.detail-post .post-body,.post--category .post-body,
+.short-info .cap,.quote-text,.space-shared-text,.composer textarea{
+  font-size:16px;font-weight:400;line-height:22px}
+.action,.action .num,.short-actions button,.photo-actions .action,
+.counters,.counters b,.counters span,.char-count,.ph-count{
+  font-size:14px;font-weight:400}
+.action.liked,.short-actions .liked{font-weight:400}
+.btn,.btn-sm,.btn-block,.tab,.sheet-item,.segmented button,.seg-link,
+.drafts-btn,.short-follow,.poll-add,.sort-btn,.folder-chip,.show-more,
+.settings-item,.rail-item,.rail .fab-static,.chat-filter{
+  font-size:15px;font-weight:500}
+.tab.active,.rail-item.active,.segmented button.active,.seg-link.active{
+  font-weight:700}
+.page-title,.chat-head .page-title,.section-title,.sheet-head h2,
+.modal h2,.empty h2,.profile-name,.big-title,.auth h1,.rail-card-title,
+.fc-bar-title,.fc-head-title,.space-title,.space-preview-title,
+.space-big-title,.space-welcome h2,.seal-sheet h2,.call-head h2,
+.room-info-head h2,.article-title,.verify-card h3,.fc-empty h3,
+.invite-people h3,.space-post-title{
+  font-size:20px;font-weight:700;line-height:24px}
+/* horizontal no feed: contain vence o cover do poster */
+.post-media--landscape .vplayer video,
+.post-media .vplayer.is-landscape video{object-fit:contain}

@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230curtosanim2';
-import { postById, recordWatch, markSeenPost } from './store.js?v=20261230curtosanim2';
+import { icon } from './icons.js?v=20261230tipografia';
+import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230tipografia';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -27,13 +27,13 @@ function playerHtml(src, { cls = '', audio = false, openPost = '', preview = fal
   // Poster (frame real) aparece antes de qualquer byte do vídeo:
   // nada de caixa preta/spinner esperando carregar (QA 30/12).
   const posterAttr = !audio && poster ? ` poster="${escAttr(poster)}"` : '';
-  const ratio = !audio && Number(width) > 0 && Number(height) > 0
+  const ratio = !audio && !open && Number(width) > 0 && Number(height) > 0
     ? ` style="aspect-ratio:${Number(width)}/${Number(height)}"` : '';
   const media = audio
     ? `<audio src="${escAttr(src)}" preload="metadata"></audio>`
     : open
       ? `<video data-src="${escAttr(src)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
-      : `<video src="${escAttr(src)}"${posterAttr} playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
+      : `<video src="${escAttr(src)}"${posterAttr} data-sound-video playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
   return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''} ${cls}" data-vplayer tabindex="0"${ratio}
       ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
       aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
@@ -185,7 +185,8 @@ function bindOne(wrap) {
       if (media.ended) media.currentTime = 0;
       // Um de cada vez: pausa qualquer outro vídeo/áudio da página.
       document.querySelectorAll('video, audio').forEach(v => { if (v !== media) v.pause(); });
-      media.play().catch(() => syncPlay());
+      if (isAudio) media.play().catch(() => syncPlay());
+      else playWithSound(media).catch(() => syncPlay());
     } else media.pause();
   };
 
@@ -216,7 +217,10 @@ function bindOne(wrap) {
     // (CSS .is-landscape), nunca esticado/cortado no feed/detalhe.
     if (!isAudio && media.videoWidth > media.videoHeight && media.videoHeight > 0) {
       wrap.classList.add('is-landscape');
-      wrap.style.aspectRatio = media.videoWidth + ' / ' + media.videoHeight;
+      // Prévia do feed fica 1.22:1 (CSS), horizontal contain dentro;
+      // player avulso (chat/composer) usa a proporção natural.
+      if (!openPost && !wrap.dataset.previewOnly)
+        wrap.style.aspectRatio = media.videoWidth + ' / ' + media.videoHeight;
     }
     paint();
     const dur = wrap.querySelector('[data-vp-dur]');
@@ -238,7 +242,7 @@ function bindOne(wrap) {
     if (openPost) { e.preventDefault(); openShort(); return; }
     const btn = e.target.closest('[data-vp]');
     if (btn?.dataset.vp === 'seek') return; // progresso trata no pointer
-    if (btn?.dataset.vp === 'mute') { media.muted = !media.muted; if (!media.muted && media.volume === 0) media.volume = 1; showControls(true); return; }
+    if (btn?.dataset.vp === 'mute') { setSoundOn(!soundOn()); applySound(media); syncMute(); showControls(true); return; }
     if (btn?.dataset.vp === 'full') { toggleFull(wrap); showControls(true); return; }
     if (!isAudio && e.target.closest('.vp-bar') && btn?.dataset.vp !== 'toggle') { showControls(true); return; }
     toggle();
@@ -251,7 +255,7 @@ function bindOne(wrap) {
     }
     if (e.target.closest('button')) return;
     if (e.key === ' ' || e.key.toLowerCase() === 'k') { e.preventDefault(); toggle(); }
-    else if (e.key.toLowerCase() === 'm') { media.muted = !media.muted; }
+    else if (e.key.toLowerCase() === 'm') { setSoundOn(!soundOn()); applySound(media); syncMute(); }
     else if (e.key.toLowerCase() === 'f' && !isAudio) toggleFull(wrap);
   });
 

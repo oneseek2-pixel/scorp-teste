@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230curtosanim2';
-import { videoPlayerHtml } from './player.js?v=20261230curtosanim2';
-import { mediaUrl, api } from './api.js?v=20261230curtosanim2';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230curtosanim2';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230tipografia';
+import { videoPlayerHtml } from './player.js?v=20261230tipografia';
+import { mediaUrl, api } from './api.js?v=20261230tipografia';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230tipografia';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -461,23 +461,25 @@ export function posterFor(post, m) {
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
-  // Vídeo de post: tocar abre direto os Curtos (fullscreen, ações
-  // embaixo); a prévia no feed é mais quadrada (raio 10, via classe).
-  // Grade dos frames: 2 lado a lado, 3 = grande à esquerda + 2 à
-  // direita, 4 = 2x2. GIF leva selo "GIF" no canto (frame 0:36 A).
+  // Formatos (Ítalo 30/12), mídia menor sem borda lateral:
+  // imagem normal 4:5, imagem quadrada 1:1, vídeo no feed 1.22:1
+  // (vertical 9:16 é nos Curtos). Cover centrado, sem esticar;
+  // vídeo horizontal: contain natural dentro do 1.22:1.
   const item = (m, i) => {
     if (m.type === 'video') return videoPlayerHtml(mediaUrl(m.url),
       { openPost: post.id, poster: posterFor(post, m), width: m.width, height: m.height });
-    const img = `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
+    const img = `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__mediaRatio&&__mediaRatio(this);window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
     return /\.gif(\?|$)/i.test(m.url || '')
       ? `<span class="media-wrap">${img}<span class="gif-badge">GIF</span></span>` : img;
   };
   const hasVideo = media.some(m => m.type === 'video');
-  // Vídeo horizontal (metadados do servidor quando vêm; senão o
-  // player marca is-landscape ao carregar): contain, sem esticar.
   const landscape = media.some(m => m.type === 'video' &&
     Number(m.width) > Number(m.height) && Number(m.height) > 0);
-  const cls = `post-media${hasVideo ? ' post-media--video' : ''}${landscape ? ' post-media--landscape' : ''}`;
+  const first = media[0];
+  const squareImg = !hasVideo && Number(first.width) > 0 && Number(first.height) > 0 &&
+    Math.abs(Number(first.width) / Number(first.height) - 1) < 0.12;
+  const cls = `post-media${hasVideo ? ' post-media--video' : ' post-media--img'}` +
+    `${landscape ? ' post-media--landscape' : ''}${squareImg ? ' is-square' : ''}`;
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
