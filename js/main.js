@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231menucontas';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231menucontas';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231menucontas';
+import { icon, logo, seal } from './icons.js?v=20261231buscacarrossel';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231buscacarrossel';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231buscacarrossel';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231menucontas';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231menucontas';
+} from './ui.js?v=20261231buscacarrossel';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231buscacarrossel';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView,
-} from './views2.js?v=20261231menucontas';
+} from './views2.js?v=20261231buscacarrossel';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231menucontas';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231menucontas';
-import { skeletonView } from './skeleton.js?v=20261231menucontas';
+} from './views3.js?v=20261231buscacarrossel';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231buscacarrossel';
+import { skeletonView } from './skeleton.js?v=20261231buscacarrossel';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -135,6 +135,52 @@ function bindViewTracking() {
   app.querySelectorAll('article.post[data-post],.short[data-post],.detail-post[data-post]')
     .forEach(el => viewObserver.observe(el));
 }
+// Carrossel de imagens do feed: desliza (scroll-snap) e os
+// quadradinhos embaixo acompanham a imagem atual.
+function bindCarousels() {
+  app.querySelectorAll('[data-carousel]').forEach(box => {
+    const track = box.querySelector('[data-carousel-track]');
+    if (!track || track.dataset.bound) return;
+    track.dataset.bound = '1';
+    let raf = 0;
+    track.addEventListener('scroll', () => {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(() => {
+        const total = track.children.length;
+        const idx = Math.min(total - 1,
+          Math.max(0, Math.round(track.scrollLeft / Math.max(1, track.clientWidth))));
+        box.querySelectorAll('.media-thumb-dot').forEach((t, i) =>
+          t.classList.toggle('on', i === idx));
+        const count = box.querySelector('[data-carousel-count]');
+        if (count) count.textContent = `${idx + 1}/${total}`;
+      });
+    }, { passive: true });
+  });
+}
+// Topbar do feed (Ítalo 31/12): deslizando pra baixo ela sobe e
+// some; subindo, volta. Só no feed; topo sempre visível.
+let lastScrollY = 0, topbarHidden = false;
+function resetTopbarScroll() {
+  lastScrollY = window.scrollY; topbarHidden = false;
+  document.querySelector('.topbar')?.classList.remove('topbar--hidden');
+}
+addEventListener('scroll', () => {
+  const head = parseRoute().parts[0];
+  const bar = document.querySelector('.topbar');
+  if (!bar) return;
+  const y = window.scrollY;
+  if (head !== undefined || y < 90) {
+    if (topbarHidden) { topbarHidden = false; bar.classList.remove('topbar--hidden'); }
+    lastScrollY = y; return;
+  }
+  const delta = y - lastScrollY;
+  if (delta > 10 && !topbarHidden) {
+    topbarHidden = true; bar.classList.add('topbar--hidden');
+  } else if (delta < -10 && topbarHidden) {
+    topbarHidden = false; bar.classList.remove('topbar--hidden');
+  }
+  if (Math.abs(delta) > 10) lastScrollY = y;
+}, { passive: true });
 function render({ keepScroll = false } = {}) {
   const scrollY = window.scrollY;
   const savedInputs = {};
@@ -240,6 +286,8 @@ function render({ keepScroll = false } = {}) {
       localStorage.setItem('scorp_clean_history', JSON.stringify(h.slice(0, 50))); } catch {}
   }
   bindForms();
+  bindCarousels();
+  resetTopbarScroll();
   bindViewTracking();
   syncFloatChat(head);
   bindPlayers(app);
@@ -1724,6 +1772,19 @@ document.addEventListener('click', async (e) => {
   try {
     switch (a) {
       case 'nav': location.hash = el.dataset.route; break;
+      case 'media-thumb': {
+        e.preventDefault(); e.stopPropagation();
+        const box = el.closest('[data-carousel]');
+        const track = box?.querySelector('[data-carousel-track]');
+        const idx = Number(el.dataset.idx) || 0;
+        if (track) track.scrollTo({ left: idx * track.clientWidth, behavior: 'smooth' });
+        break; }
+      case 'search-clear-recents': {
+        try { localStorage.removeItem('scorp_recent_searches'); } catch {}
+        const panel = document.getElementById('search-suggest');
+        if (panel) panel.innerHTML = searchSuggestHtml(
+          document.getElementById('search-input')?.value || '');
+        break; }
       case 'fc-open': floatChat.open = true; syncFloatChat(parseRoute().parts[0]); break;
       case 'fc-min': floatChat.open = false; syncFloatChat(parseRoute().parts[0]); break;
       case 'fc-close': floatChat.convId = ''; floatChat.otherId = ''; floatChat.open = false;
@@ -3102,14 +3163,29 @@ function bindForms() {
   on('search-form', 'submit', (e) => {
     e.preventDefault();
     const q = document.getElementById('search-input').value.trim();
+    saveRecentSearch(q);
     location.hash = '#/explorar' + (q ? '?q=' + encodeURIComponent(q) : '');
+  });
+  // Sugestões ao vivo: quanto mais digita, mais afina perfis/assuntos.
+  const searchInput = document.getElementById('search-input');
+  const suggestPanel = document.getElementById('search-suggest');
+  searchInput?.addEventListener('input', () => {
+    if (suggestPanel) suggestPanel.innerHTML = searchSuggestHtml(searchInput.value);
+  });
+  searchInput?.addEventListener('focus', () => {
+    if (suggestPanel && !suggestPanel.innerHTML.trim())
+      suggestPanel.innerHTML = searchSuggestHtml(searchInput.value);
+  });
+  suggestPanel?.addEventListener('click', (e) => {
+    const row = e.target.closest('[data-search-term]');
+    if (row) saveRecentSearch(row.dataset.searchTerm);
   });
 
   // Composer
   const text = document.getElementById('composer-text');
   const postBtn = document.getElementById('composer-post');
   const fileInput = document.getElementById('composer-file');
-  let composerFile = null;
+  let composerFiles = [];
   const isArtigo = parseRoute().params.get('artigo') === '1';
   let lastVideoPreview = null;
   const syncComposer = () => {
@@ -3123,7 +3199,7 @@ function bindForms() {
     const count = document.getElementById('composer-count');
     if (count) { count.textContent = left; count.classList.toggle('over', left < 0); }
     const titleOk = !isArtigo || document.getElementById('article-title')?.value.trim();
-    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile || parseRoute().params.get('citar')) || left < 0 || !titleOk;
+    if (postBtn) postBtn.disabled = !(text.value.trim() || composerFiles.length || gifUrl || parseRoute().params.get('citar')) || left < 0 || !titleOk;
   };
   const draftKey='scorp_clean_draft' + (parseRoute().params.get('responder') ? '_reply_' + parseRoute().params.get('responder') : '');
   if(text && !text.value) text.value=localStorage.getItem(draftKey)||'';
@@ -3213,21 +3289,40 @@ function bindForms() {
   });
   syncComposer();
   if (parseRoute().params.get('responder')) setTimeout(() => text?.focus(), 80);
-  fileInput?.addEventListener('change', () => {
-    composerFile = fileInput.files?.[0] || null;
+  // Várias imagens (Ítalo 31/12): selecionar de uma vez ou ir
+  // adicionando; vídeo continua um só (troca as imagens).
+  const paintComposerPreview = () => {
     const prev = document.getElementById('composer-preview');
-    if (prev && composerFile) {
-      const url = URL.createObjectURL(composerFile);
-      prev.innerHTML = `<div class="preview-media">${composerFile.type.startsWith('video/')
-        ? videoPlayerHtml(url) : `<img src="${url}" alt="">`}
-        <button class="preview-remove" id="composer-remove" aria-label="Remover mídia">${icon('x', 16)}</button></div>`;
-      bindPlayers(prev);
-      document.getElementById('composer-remove').onclick = () => {
-        prev.querySelector('video')?.pause();
-        URL.revokeObjectURL(url);
-        composerFile = null; fileInput.value = ''; prev.innerHTML = ''; syncComposer();
-      };
+    if (!prev) return;
+    prev.innerHTML = composerFiles.length
+      ? `<div class="preview-grid">${composerFiles.map((f, i) => {
+          const url = URL.createObjectURL(f);
+          return `<div class="preview-media">${f.type.startsWith('video/')
+            ? videoPlayerHtml(url) : `<img src="${url}" alt="">`}
+            <button type="button" class="preview-remove" data-remove-media="${i}"
+              aria-label="Remover mídia ${i + 1}">${icon('x', 16)}</button></div>`;
+        }).join('')}</div>
+        ${composerFiles.length > 1 ? `<p class="hint preview-count">${composerFiles.length} imagens — deslize no feed para ver todas.</p>` : ''}`
+      : '';
+    bindPlayers(prev);
+    prev.querySelectorAll('[data-remove-media]').forEach(b => b.onclick = () => {
+      composerFiles.splice(Number(b.dataset.removeMedia), 1);
+      paintComposerPreview(); syncComposer();
+    });
+  };
+  fileInput?.addEventListener('change', () => {
+    const picked = [...(fileInput.files || [])];
+    const video = picked.find(f => f.type.startsWith('video/'));
+    if (video) composerFiles = [video];
+    else {
+      const images = picked.filter(f => f.type.startsWith('image/'));
+      composerFiles = [...composerFiles.filter(f => f.type.startsWith('image/')),
+        ...images].slice(0, 10);
+      if (images.length && composerFiles.length >= 10)
+        toast('Até 10 imagens por post.');
     }
+    fileInput.value = '';
+    paintComposerPreview();
     syncComposer();
   });
   postBtn?.addEventListener('click', async () => {
@@ -3235,15 +3330,23 @@ function bindForms() {
     postBtn.disabled = true; postBtn.textContent = 'Postando…';
     try {
       const media = [];
-      if (composerFile) {
-        const url = await uploadFile(composerFile);
-        if (composerFile.type.startsWith('video/')) {
-          const cap = await captureVideoPoster(composerFile).catch(() => null);
+      for (const file of composerFiles) {
+        const url = await uploadFile(file);
+        if (file.type.startsWith('video/')) {
+          const cap = await captureVideoPoster(file).catch(() => null);
           const poster = cap ? await uploadFile(cap.file).catch(() => '') : '';
           media.push({ type: 'video', url,
             ...(poster ? { poster } : {}),
             ...(cap?.width ? { width: cap.width, height: cap.height } : {}) });
-        } else media.push({ type: 'image', url });
+        } else {
+          const dims = await new Promise(res => {
+            const img = new Image();
+            img.onload = () => res({ width: img.naturalWidth, height: img.naturalHeight });
+            img.onerror = () => res({});
+            img.src = URL.createObjectURL(file);
+          });
+          media.push({ type: 'image', url, ...dims });
+        }
       }
       if (gifUrl && /^https:\/\//.test(gifUrl)) media.push({ type: 'image', url: gifUrl });
       const replyId = parseRoute().params.get('responder');

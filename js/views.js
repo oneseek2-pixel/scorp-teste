@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231menucontas';
-import { mediaUrl } from './api.js?v=20261231menucontas';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231menucontas';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231menucontas';
-import { logo as logoMark } from './icons.js?v=20261231menucontas';
-import { feedSkeleton } from './skeleton.js?v=20261231menucontas';
+import { icon, seal, logo } from './icons.js?v=20261231buscacarrossel';
+import { mediaUrl } from './api.js?v=20261231buscacarrossel';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231buscacarrossel';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231buscacarrossel';
+import { logo as logoMark } from './icons.js?v=20261231buscacarrossel';
+import { feedSkeleton } from './skeleton.js?v=20261231buscacarrossel';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -98,6 +98,61 @@ export function adHtml(ad) {
     </div>
   </div>`;
 }
+// Pesquisa (Ítalo 31/12): abre com Recentes + Sugeridos (perfis
+// possíveis) e, conforme digita, sugere perfis/assuntos ao vivo.
+export const recentSearches = () => {
+  try { return JSON.parse(localStorage.getItem('scorp_recent_searches') || '[]')
+    .filter(x => typeof x === 'string' && x.trim()).slice(0, 8); }
+  catch { return []; }
+};
+export function saveRecentSearch(q) {
+  q = String(q || '').trim(); if (!q) return;
+  try {
+    const list = [q, ...recentSearches().filter(x =>
+      x.toLowerCase() !== q.toLowerCase())].slice(0, 8);
+    localStorage.setItem('scorp_recent_searches', JSON.stringify(list));
+  } catch {}
+}
+export function searchSuggestHtml(raw = '') {
+  const q = String(raw || '').trim();
+  const ql = q.toLowerCase().replace(/^[@#]/, '');
+  const norm = (s) => String(s || '').toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const qn = norm(ql);
+  const people = S.users
+    .filter(u => !isOfficialCategoryAccount(u) && (!S.me || u.id !== S.me.id))
+    .filter(u => !qn || norm(u.name).includes(qn) || norm(u.username).includes(qn))
+    .sort((a, b) => (b.followersCount || 0) - (a.followersCount || 0))
+    .slice(0, q ? 8 : 5);
+  const tags = new Map();
+  for (const p of S.posts) {
+    if (isShortsOnly(p)) continue;
+    for (const m of String(p.content || '').matchAll(/#([\p{L}\p{N}_]+)/gu))
+      tags.set(m[1], (tags.get(m[1]) || 0) + 1);
+  }
+  const tagList = [...tags.entries()]
+    .filter(([t]) => !qn || norm(t).includes(qn))
+    .sort((a, b) => b[1] - a[1]).slice(0, q ? 5 : 4);
+  const recents = q ? [] : recentSearches();
+  const termRow = (term, label, sub = '') =>
+    `<a class="search-suggest-row" href="#/explorar?q=${encodeURIComponent(term)}" data-search-term="${esc(term)}">
+      <span class="search-suggest-ic">${icon(term.startsWith('#') ? 'chart' : 'clock', 19)}</span>
+      <span class="grow"><b>${esc(label)}</b>${sub ? `<span class="muted block">${esc(sub)}</span>` : ''}</span>
+      ${icon('chevR', 17)}</a>`;
+  return `<div class="search-suggest" aria-label="Sugestões de pesquisa">
+    ${recents.length ? `<div class="search-suggest-head"><h2>Recentes</h2>
+      <button type="button" data-action="search-clear-recents">Limpar</button></div>
+      ${recents.map(t => termRow(t, t)).join('')}` : ''}
+    ${q ? termRow(q, `Buscar por “${q}”`) : ''}
+    ${people.length ? `<h2 class="search-suggest-title">${q ? 'Perfis' : 'Sugeridos'}</h2>
+      ${people.map(u => userRow(u, followBtn(u))).join('')}` : ''}
+    ${tagList.length ? `<h2 class="search-suggest-title">Assuntos</h2>
+      ${tagList.map(([t, n]) => termRow('#' + t, '#' + t,
+        `${fmt(n)} post${n > 1 ? 's' : ''}`)).join('')}` : ''}
+    ${q && !people.length && !tagList.length
+      ? `<p class="search-suggest-empty">Nenhum perfil ou assunto com “${esc(q)}” ainda. Toque em buscar para ver posts.</p>` : ''}
+  </div>`;
+}
 export function exploreView(params) {
   const q = (params.get('q') || '').trim();
   const aba = params.get('aba') || 'explorar';
@@ -124,7 +179,7 @@ export function exploreView(params) {
     body = trendsHtml() + hotPostsHtml();
   } else {
     body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) +
-      trendsHtml(false) + whoToFollow() + hotPostsHtml();
+      trendsHtml(false) + hotPostsHtml();
   }
   return `<div class="col">
     ${topbar(`<form id="search-form"><div class="searchbar">${icon('search', 18)}
@@ -134,6 +189,7 @@ export function exploreView(params) {
         <a class="tab ${aba === 'explorar' ? 'active' : ''}" href="#/explorar">Explorar</a>
         <a class="tab ${aba === 'assuntos' ? 'active' : ''}" href="#/explorar?aba=assuntos">Assuntos</a>
       </nav>`}`)}
+    <div id="search-suggest">${q ? '' : searchSuggestHtml('')}</div>
     ${body}
   </div>`;
 }
@@ -435,7 +491,7 @@ export function composerView(params) {
     <div id="composer-disclosure"></div><div id="composer-preview"></div><div id="composer-video-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
-        <input type="file" id="composer-file" accept="image/*,video/*" hidden></label>
+        <input type="file" id="composer-file" accept="image/*,video/*" multiple hidden></label>
       <button class="icon-btn" id="composer-gif-btn" aria-label="GIF"><span class="gif-label">GIF</span></button>
       <button class="icon-btn" id="composer-emoji-btn" aria-label="Emoji">${icon('smile',20)}</button>
       <button class="icon-btn" id="composer-poll-btn" aria-label="Enquete">${icon('poll',20)}</button>

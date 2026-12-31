@@ -1,10 +1,12 @@
 // Ícones de traço (estilo Lucide, desenhados à mão — sem marca alheia).
 const P = {
-  home: '<path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/>',
-  search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
-  play: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="m10 9 5 3-5 3z"/>',
-  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
-  mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  // Barra de navegação estilo Meta (Ítalo 31/12): outline bem
+  // arredondado, traço grosso, identidade Scorp (sem marca alheia).
+  home: '<path d="M4.5 10.8 12 4l7.5 6.8V19a1.8 1.8 0 0 1-1.8 1.8h-3.4v-5.6a2.3 2.3 0 0 0-4.6 0v5.6H6.3A1.8 1.8 0 0 1 4.5 19Z"/>',
+  search: '<circle cx="10.8" cy="10.8" r="6.8"/><path d="m20.5 20.5-4.6-4.6"/>',
+  play: '<rect x="3.2" y="4.2" width="17.6" height="15.6" rx="5"/><path d="m10.2 9.2 4.8 2.8-4.8 2.8Z"/>',
+  bell: '<path d="M6.2 16.2v-5.4a5.8 5.8 0 0 1 11.6 0v5.4l1.7 2.6H4.5Z"/><path d="M10.2 20.4a2 2 0 0 0 3.6 0"/>',
+  mail: '<path d="M12 4.2c4.9 0 8.3 3.3 8.3 7.6 0 4.4-3.4 7.7-8.3 7.7-1 0-2-.2-2.9-.5L4.6 20l1.2-3.4A7.2 7.2 0 0 1 3.7 11.8C3.7 7.5 7.1 4.2 12 4.2Z"/><path d="m7.6 13.6 2.5-2.7 2 1.9 3.3-3.4"/>',
   compose: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
   feather: '<path d="M20.2 3.8a6 6 0 0 0-8.5 0L5 10.5V19h8.5l6.7-6.7a6 6 0 0 0 0-8.5Z"/><path d="m16 8-9.5 9.5"/><path d="M17.5 15H9"/>',
   comment: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5c-1.5 0-3-.4-4.2-1.1L3 20l1.1-5.3A8.5 8.5 0 1 1 21 11.5Z"/>',

@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231menucontas';
-import { videoPlayerHtml } from './player.js?v=20261231menucontas';
-import { mediaUrl, api } from './api.js?v=20261231menucontas';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231menucontas';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231buscacarrossel';
+import { videoPlayerHtml } from './player.js?v=20261231buscacarrossel';
+import { mediaUrl, api } from './api.js?v=20261231buscacarrossel';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231buscacarrossel';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -504,6 +504,23 @@ export function mediaHtml(post, { detail = false } = {}) {
   const overlay = hasVideo ? originalOverlayHtml(post) : '';
   const cls = `post-media${hasVideo ? ' post-media--video' : ' post-media--img'}` +
     `${landscape ? ' post-media--landscape' : vertical ? ' post-media--vertical' : ''}${squareImg ? ' is-square' : ''}${overlay ? ' has-orig' : ''}`;
+  // Várias imagens (Ítalo 31/12): carrossel que desliza no feed,
+  // com quadradinhos (miniaturas) em linha embaixo; tocar numa
+  // miniatura vai para aquela imagem. Vídeo segue player próprio.
+  if (media.length >= 2 && !hasVideo) {
+    const slides = media.map((m, i) =>
+      `<div class="media-slide" data-slide="${i}">${item(m, i)}</div>`).join('');
+    const thumbs = media.map((m, i) =>
+      `<button type="button" class="media-thumb-dot${i === 0 ? ' on' : ''}"
+        data-action="media-thumb" data-post="${esc(post.id)}" data-idx="${i}"
+        aria-label="Imagem ${i + 1} de ${media.length}">
+        <img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy"></button>`).join('');
+    return `<div class="${cls} post-media--carousel" data-carousel="${esc(post.id)}">
+      <div class="media-track" data-carousel-track>${slides}</div>
+      <span class="media-count num" data-carousel-count>1/${media.length}</span>
+      <div class="media-thumbs" data-carousel-thumbs>${thumbs}</div>
+    </div>`;
+  }
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
