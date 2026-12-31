@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231botoesvolta';
-import { videoPlayerHtml } from './player.js?v=20261231botoesvolta';
-import { mediaUrl, api } from './api.js?v=20261231botoesvolta';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231botoesvolta';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231curtosmini';
+import { videoPlayerHtml } from './player.js?v=20261231curtosmini';
+import { mediaUrl, api } from './api.js?v=20261231curtosmini';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231curtosmini';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -723,6 +723,7 @@ export async function interact(post, kind) {
   } catch (e) {
     post[flag] = !active; post[count] = Math.max(0, post[count] + (active ? -1 : 1));
     toast(e.message);
+    return false;
   }
   return true;
 }

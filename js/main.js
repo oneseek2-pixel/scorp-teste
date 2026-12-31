@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231botoesvolta';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231botoesvolta';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231botoesvolta';
+import { icon, logo, seal } from './icons.js?v=20261231curtosmini';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231curtosmini';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231curtosmini';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231botoesvolta';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231botoesvolta';
+} from './ui.js?v=20261231curtosmini';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231curtosmini';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231botoesvolta';
+} from './views2.js?v=20261231curtosmini';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231botoesvolta';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231botoesvolta';
-import { skeletonView } from './skeleton.js?v=20261231botoesvolta';
+} from './views3.js?v=20261231curtosmini';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231curtosmini';
+import { skeletonView } from './skeleton.js?v=20261231curtosmini';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -1110,12 +1110,53 @@ function endCall() {
 
 // Curtir sem foguete (Ítalo 30/12): coração rosa simples, pop
 // curto no clique, sem re-render. Nada de foguete/fogos.
+// Haptic feedback (Italo 31/12): vibrate onde o aparelho deixa
+// (Android/Chrome); iPhone Safari ignora sem quebrar nada.
+function haptic(pattern = 10) {
+  try { navigator.vibrate?.(pattern); } catch {}
+}
 function animateLike(btn) {
   if (!btn) return;
   btn.classList.remove('like-anim'); void btn.offsetWidth;
   btn.classList.add('like-anim');
   clearTimeout(btn._likeFxTimer);
   btn._likeFxTimer = setTimeout(() => btn.classList.remove('like-anim'), 480);
+}
+// Numero sobe (curtiu) ou desce (descurtiu) rolando, sem re-render.
+function rollNum(span, from, to) {
+  if (!span) return;
+  const fromTxt = from ? fmt(from) : '';
+  const toTxt = to ? fmt(to) : '';
+  if (fromTxt === toTxt) { span.textContent = toTxt; return; }
+  const up = to > from;
+  span.innerHTML = `<span class="num-roll ${up ? 'down' : 'up'}">` +
+    (up ? `<span>${esc(fromTxt || '0')}</span><span>${esc(toTxt)}</span>`
+        : `<span>${esc(toTxt || '0')}</span><span>${esc(fromTxt)}</span>`) +
+    '</span>';
+  const roll = span.querySelector('.num-roll');
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    roll.classList.toggle('up', up);
+    roll.classList.toggle('down', !up);
+  }));
+  clearTimeout(span._rollTimer);
+  span._rollTimer = setTimeout(() => { span.textContent = toTxt; }, 380);
+}
+// Atualiza TODAS as copias do botao na tela (feed/detalhe/Curtos)
+// no lugar: coracao, contador rolando. Sem render: a animacao de
+// curtir nao falha mais por re-render no meio dela.
+function syncInteractButtons(post, kind, fromCount) {
+  const flag = { like: 'likedByMe', repost: 'repostedByMe',
+    bookmark: 'bookmarkedByMe' }[kind];
+  const count = { like: 'likesCount', repost: 'repostsCount',
+    bookmark: 'bookmarksCount' }[kind];
+  const cls = { like: 'liked', repost: 'reposted',
+    bookmark: 'saved' }[kind];
+  document.querySelectorAll(
+    `[data-action="${kind}"][data-post="${CSS.escape(post.id)}"]`)
+    .forEach(b => {
+      b.classList.toggle(cls, !!post[flag]);
+      rollNum(b.querySelector('span.num'), fromCount, post[count] || 0);
+    });
 }
 
 // FAB publicar: toque abre o composer; apertar e segurar abre o menu
@@ -1608,6 +1649,13 @@ document.addEventListener('click', async (e) => {
   if (!el) return;
   const a = el.dataset.action;
   const post = el.dataset.post ? postById(el.dataset.post) : null;
+  // Haptic em varias acoes (curtir tem o seu, mais forte, abaixo).
+  const HAPTICS = { repost: 12, bookmark: 8, share: 6, reply: 6,
+    replies: 6, 'follow-toggle': [10, 40, 10], compose: 8, 'short-play': 6,
+    'short-mute': 6, 'dm-msg-menu': 8, 'dm-conv-menu': 8,
+    'post-menu': 8, 'short-menu': 8, 'delete-post': [18, 40, 18],
+    'dm-msg-delete': [18, 40, 18], 'dm-conv-delete': [18, 40, 18] };
+  if (HAPTICS[a]) haptic(HAPTICS[a]);
   try {
     switch (a) {
       case 'nav': location.hash = el.dataset.route; break;
@@ -1832,36 +1880,25 @@ document.addEventListener('click', async (e) => {
         closeOverlay(); toast(on ? 'Respostas ativadas.' : 'Respostas desativadas neste aparelho.');
         render({ keepScroll: true }); break; }
       case 'like': case 'repost': case 'bookmark': {
-        const liking = a === 'like' && post && !post.likedByMe && !!S.me;
-        if (liking) { el.classList.add('liked'); animateLike(el); recordInterest(post, 'like'); }
-        if (post && await interact(post, a)) {
-          if (a === 'like') {
-            // Sem re-render e sem animar de novo: atualiza coração e
-            // contador no lugar (todas as cópias do post na tela).
-            // Era isso que fazia a animação aparecer duas vezes.
-            document.querySelectorAll(
-              `[data-action="like"][data-post="${CSS.escape(post.id)}"]`).forEach(b => {
-              b.classList.toggle('liked', !!post.likedByMe);
-              const n = b.querySelector('span.num');
-              if (n) n.textContent = post.likesCount ? fmt(post.likesCount) : '';
-            });
-          } else if (a === 'bookmark' && el.closest('.short')) {
-            document.querySelectorAll(
-              `[data-action="bookmark"][data-post="${CSS.escape(post.id)}"]`).forEach(b => {
-              b.classList.toggle('saved', !!post.bookmarkedByMe);
-              const n = b.querySelector('span.num');
-              if (n) n.textContent = post.bookmarksCount ? fmt(post.bookmarksCount) : '';
-            });
-            if (post.bookmarkedByMe)
-              toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
-          } else {
-            const inSheet = !!el.closest('.replies-sheet');
-            if (inSheet) repliesSheet(post);
-            else render({ keepScroll: true });
-            if (a === 'bookmark' && post.bookmarkedByMe)
-              toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
-          }
-        } else if (liking) el.classList.remove('liked');
+        if (!post) break;
+        const countKey = { like: 'likesCount', repost: 'repostsCount',
+          bookmark: 'bookmarksCount' }[a];
+        const before = post[countKey] || 0;
+        const wasActive = !!post[{ like: 'likedByMe',
+          repost: 'repostedByMe', bookmark: 'bookmarkedByMe' }[a]];
+        if (a === 'like' && S.me) haptic(wasActive ? 8 : [14, 35, 20]);
+        // Otimista na hora: coracao + numero rolando, sem esperar
+        // o servidor e sem re-render (era a falha da animacao).
+        const pending = interact(post, a);
+        syncInteractButtons(post, a, before);
+        if (a === 'like' && !wasActive && S.me) {
+          animateLike(el); recordInterest(post, 'like');
+        }
+        const ok = await pending;
+        // Reconcilia com o servidor (ou desfaz rolando de volta).
+        syncInteractButtons(post, a, before);
+        if (ok && a === 'bookmark' && post.bookmarkedByMe)
+          toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
         break; }
       case 'share': if (post) shareSheet(post); break;
       case 'save-card': closeOverlay(); if (post) await savePostCard(post); break;
@@ -2109,7 +2146,8 @@ document.addEventListener('click', async (e) => {
           ${other ? `<a class="sheet-item" href="#/perfil/${esc(other.username)}">${icon('user', 20)} Ver perfil de @${esc(other.username)}</a>` : ''}
           ${mine
             ? `<button class="sheet-item danger" data-action="dm-msg-delete" data-conv="${esc(conv.id)}" data-msg="${esc(m.id)}">${icon('trash', 20)} Apagar mensagem</button>`
-            : other ? `<button class="sheet-item danger" data-action="report-user" data-user="${esc(other.id)}">${icon('flag', 20)} Denunciar @${esc(other.username)}</button>` : ''}`);
+            : other ? `<button class="sheet-item danger" data-action="report-user" data-user="${esc(other.id)}">${icon('flag', 20)} Denunciar @${esc(other.username)}</button>` : ''}
+          <button class="sheet-item danger" data-action="dm-conv-delete" data-conv="${esc(conv.id)}">${icon('trash', 20)} Excluir conversa</button>`);
         break; }
       case 'dm-msg-copy': {
         const conv = S.conversations.find(c => c.id === el.dataset.conv);
@@ -2131,7 +2169,31 @@ document.addEventListener('click', async (e) => {
           <button class="sheet-item" data-action="dm-bg-open" data-conv="${esc(convId)}">${icon('palette', 20)} Tema da conversa</button>` : ''}
           <button class="sheet-item" data-action="mute-user" data-user="${esc(u.id)}">${icon('volumeX', 20)} ${(S.mutedUserIds || []).includes(u.id) ? 'Desilenciar' : 'Silenciar'} @${esc(u.username)}</button>
           <button class="sheet-item danger" data-action="block-user" data-user="${esc(u.id)}">${icon('ban', 20)} ${(S.blockedUserIds || []).includes(u.id) ? 'Desbloquear' : 'Bloquear'} @${esc(u.username)}</button>
-          <button class="sheet-item danger" data-action="report-user" data-user="${esc(u.id)}">${icon('flag', 20)} Denunciar @${esc(u.username)}</button>`);
+          <button class="sheet-item danger" data-action="report-user" data-user="${esc(u.id)}">${icon('flag', 20)} Denunciar @${esc(u.username)}</button>
+          ${convId ? `<button class="sheet-item danger" data-action="dm-conv-delete" data-conv="${esc(convId)}">${icon('trash', 20)} Excluir conversa</button>` : ''}`);
+        break; }
+      case 'dm-conv-delete': {
+        const convId = el.dataset.conv;
+        if (!convId) break;
+        confirmModal({ title: 'Excluir conversa?',
+          body: 'Ela some da sua lista e do seu Bate-papo. A outra pessoa continua com a dela; se ela mandar mensagem nova, a conversa volta só com as mensagens novas.',
+          actionLabel: 'Excluir', danger: true,
+          onConfirm: async () => {
+            try {
+              await api('/api/dm/conversations', { method: 'DELETE',
+                body: { conversationId: convId } });
+              S.conversations = (S.conversations || [])
+                .filter(c => c.id !== convId);
+              haptic([18, 40, 18]);
+              toast('Conversa excluída.');
+              if (parseRoute().parts[0] === 'mensagens' &&
+                  parseRoute().parts[1] === convId)
+                location.hash = '#/mensagens';
+              else render({ keepScroll: true });
+              await loadState().catch(() => {});
+              render({ keepScroll: true });
+            } catch (err) { toast(err.message || 'Não deu para excluir a conversa.'); }
+          } });
         break; }
       case 'dm-msg-delete': {
         const convId = el.dataset.conv, messageId = el.dataset.msg;
