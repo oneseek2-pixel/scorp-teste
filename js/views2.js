@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230poster';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230poster';
-import { mediaUrl } from './api.js?v=20261230poster';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230poster';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230poster';
-import { roomRow } from './views3.js?v=20261230poster';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230curtos100';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230curtos100';
+import { mediaUrl } from './api.js?v=20261230curtos100';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230curtos100';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230curtos100';
+import { roomRow } from './views3.js?v=20261230curtos100';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -393,7 +393,7 @@ export function messagesView(params = new URLSearchParams()) {
   // 48/nome+selo/hora à direita/prévia (sem @ na lista).
   return `<div class="col">
     <header class="topbar chat-topbar"><div class="topbar-row chat-head">
-      <a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>
+      ${S.me ? `<a class="icon-btn" href="#/mensagens/nova" aria-label="Nova conversa">${icon('compose', 20)}</a>` : '<span></span>'}
       <span class="page-title">Bate-papo</span>
       ${S.me ? `<button type="button" class="chat-filter" data-action="msg-filter"
         aria-haspopup="menu">${filterLabel} ${icon('chevD', 15)}</button>` : '<span></span>'}

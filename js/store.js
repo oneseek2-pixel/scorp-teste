@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261230poster';
+import { api, getToken, setToken } from './api.js?v=20261230curtos100';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -94,6 +94,12 @@ export function isCategoryPost(post) {
   if (isCountryThemeAccount(userById(post.authorId))) return true;
   return !!postCategory(post) && isOfficialCategoryAccount(userById(post.authorId));
 }
+// So nos Curtos (dono 30/12): video oficial com shortsOnly=true
+// vive SO nos Curtos — fora do feed (Para voce e Seguindo),
+// Explorar/busca e perfil. Detalhe/link direto /p/ abre normal.
+// Servidor so aceita o campo de oficial/@italo (API v58).
+export const isShortsOnly = (post) =>
+  !!post && !post.replyToId && post.shortsOnly === true;
 export const isBrasilPost = (post) =>
   normTxt(postCategory(post)) === 'brasil' ||
   normTxt(userById(post?.authorId)?.username).replace(/^@/, '') === 'scorpbrasil';

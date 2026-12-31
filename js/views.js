@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230poster';
-import { mediaUrl } from './api.js?v=20261230poster';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230poster';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230poster';
-import { logo as logoMark } from './icons.js?v=20261230poster';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230curtos100';
+import { mediaUrl } from './api.js?v=20261230curtos100';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230curtos100';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230curtos100';
+import { logo as logoMark } from './icons.js?v=20261230curtos100';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -33,6 +33,9 @@ export function feedView() {
       for (const rid of reposters) list.push({ p, repostedBy: userById(rid) });
     }
   } else list = topLevel.map(p => ({ p }));
+  // shortsOnly: so nos Curtos, nunca no feed (Para voce, Seguindo
+  // e repost de quem segue inclusive).
+  list = list.filter(({ p }) => !isShortsOnly(p));
   // Categorias no feed: desligado nas Configurações/cadastro some;
   // ligado, o Para você ranqueia por afinidade e intercala
   // (1 de categoria a cada 3 reais). Seguindo mantém a ordem.
@@ -100,7 +103,9 @@ export function exploreView(params) {
     const ql = q.toLowerCase().replace(/^[@#]/, '');
     const users = S.users.filter(u =>
       (u.name || '').toLowerCase().includes(ql) || (u.username || '').toLowerCase().includes(ql));
-    const posts = S.posts.filter(p => (p.content || '').toLowerCase().includes(ql));
+    // Busca nao lista shortsOnly (so Curtos + link direto).
+    const posts = S.posts.filter(p => !isShortsOnly(p) &&
+      (p.content || '').toLowerCase().includes(ql));
     const stab=params.get('stab')||'principais';
     const mediaPosts=posts.filter(p=>(p.media||[]).length);
     const recent=[...posts].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt));
@@ -129,9 +134,11 @@ export function exploreView(params) {
 }
 function trendsHtml(showEmpty = true) {
   const tags = new Map();
-  for (const p of S.posts)
+  for (const p of S.posts) {
+    if (isShortsOnly(p)) continue; // Explorar nao lista shortsOnly
     for (const m of String(p.content || '').matchAll(/#([\p{L}\p{N}_]+)/gu))
       tags.set(m[1], (tags.get(m[1]) || 0) + 1);
+  }
   const fromServer = (S.trends || []).map(t => ({ tag: t.tag || t.name || t.title, count: t.count || t.postsCount })).filter(t => t.tag);
   const list = fromServer.length ? fromServer
     : [...tags.entries()].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count);
@@ -157,14 +164,17 @@ export function profileView(handle, params) {
   // (mediaUrl descarta) ou marcador de cor; banner real enviado vence.
   const bannerBlack = !banner && (handleOf(u) === 's' ||
     /black|preto|#000/i.test(String(u.banner || '') + ' ' + String(u.bannerColor || '')));
-  const own = S.posts.filter(p => p.authorId === u.id);
+  // Perfil nao lista shortsOnly (posts/respostas/midia/contador):
+  // eles vivem so nos Curtos + link direto.
+  const own = S.posts.filter(p => p.authorId === u.id && !isShortsOnly(p));
   let tabBody = '';
   if (aba === 'respostas') {
     const list = own.filter(p => p.replyToId);
     tabBody = list.length ? list.map(p => postHtml(p)).join('')
       : `<div class="empty"><h2>Sem respostas</h2><p>Respostas de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else if (aba === 'reposts') {
-    const list = S.posts.filter(p => (p.repostedByUserIds || []).includes(u.id));
+    const list = S.posts.filter(p => !isShortsOnly(p) &&
+      (p.repostedByUserIds || []).includes(u.id));
     tabBody = list.length ? list.map(p => postHtml(p, { repostedBy: u })).join('')
       : `<div class="empty"><h2>Sem reposts</h2><p>Reposts de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else if (aba === 'assinaturas') {
