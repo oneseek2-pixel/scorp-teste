@@ -1,11 +1,11 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230espacamento';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230espacamento';
-import { mediaUrl } from './api.js?v=20261230espacamento';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230espacamento';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230espacamento';
-import { roomRow } from './views3.js?v=20261230espacamento';
+import { icon, logo, loadingLogo, seal } from './icons.js?v=20261230italo60';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261230italo60';
+import { mediaUrl } from './api.js?v=20261230italo60';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230italo60';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230italo60';
+import { roomRow } from './views3.js?v=20261230italo60';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -91,6 +91,16 @@ export function empresasView() {
     ${S.me ? `<div class="page-pad" style="padding-top:0">
       <a class="btn btn-primary btn-block" href="#/empresas/criar?passo=1">Criar campanha</a></div>`
     : `<div class="page-pad"><a class="btn btn-primary btn-block" href="#/entrar">Entrar para anunciar</a></div>`}
+    <h2 class="section-title">Premium para empresas</h2>
+    <div class="page-pad" style="padding-top:0">
+      <p class="muted" style="margin:0 0 10px">${seal('gold', 18, 'Empresas')}
+      Selo dourado de empresa, perfil oficial e anúncio na Pesquisa
+      ${S.me?.premiumTier === 'premium'
+        ? '— sua conta já é Premium.'
+        : '— ative o Premium sem sair daqui.'}</p>
+      <a class="btn btn-outline" href="#/premium">${S.me?.premiumTier === 'premium' ? 'Ver meu Premium' : 'Seja Premium'}</a>
+      <a class="btn btn-outline" href="#/perfil/empresas">Ver @empresas</a>
+    </div>
     ${S.ads?.ads?.[0] ? `<h2 class="section-title">Como aparece na Pesquisa</h2>${adHtml(S.ads.ads[0])}` : ''}
     ${mine.length ? `<h2 class="section-title">Seus anúncios</h2>` + mine.map(ad => `
       ${adHtml(ad)}
@@ -563,3 +573,27 @@ export function listView(id) {
   </div>`;
 }
 export { followBtn };
+
+/* ---------------- Downloads (Baixar o app) ---------------- */
+export function downloadsView() {
+  return `<div class="col">
+    ${backBar('Baixar o app')}
+    <div class="page-pad">
+      <div class="big-title">Baixar a Scorp</div>
+      <p class="muted">Vídeos curtos, posts e salas ao vivo — no
+      celular e no computador, sem loja de aplicativos.</p>
+      <h2 class="section-title" style="padding-left:0">Android</h2>
+      <p class="muted">Abra a Scorp no Chrome e toque em
+      <b>Instalar app</b> no menu do navegador. O app nativo
+      (APK) é distribuído direto pela Scorp.</p>
+      <h2 class="section-title" style="padding-left:0">iPhone</h2>
+      <p class="muted">Abra a Scorp no Safari, toque em
+      <b>Compartilhar</b> e depois em
+      <b>Adicionar à Tela de Início</b>.</p>
+      <h2 class="section-title" style="padding-left:0">Computador</h2>
+      <p class="muted">No Chrome ou Edge, use o ícone de instalar
+      na barra de endereço.</p>
+      <p style="margin-top:18px"><a class="btn btn-primary" href="#/">Abrir a Scorp</a></p>
+    </div>
+  </div>`;
+}

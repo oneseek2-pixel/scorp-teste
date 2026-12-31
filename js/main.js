@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230espacamento';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230espacamento';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230espacamento';
+import { icon, logo, seal } from './icons.js?v=20261230italo60';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230italo60';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230italo60';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230espacamento';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230espacamento';
+} from './ui.js?v=20261230italo60';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230italo60';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
-  listsView, listView,
-} from './views2.js?v=20261230espacamento';
+  listsView, listView, downloadsView,
+} from './views2.js?v=20261230italo60';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230espacamento';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230espacamento';
+} from './views3.js?v=20261230italo60';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230italo60';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -123,6 +123,7 @@ function render({ keepScroll = false } = {}) {
     case 'curtos': html = shortsView(arg || '', shortsRestore?.postId || ''); break;
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
+    case 'downloads': html = downloadsView(); break;
     case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
     case 'configuracoes': html = settingsView(arg || ''); break;
     case 'spaces': html = arg === 'criar' ? requireAuthView(createSpaceView()) : spacesView(params); break;
@@ -165,6 +166,24 @@ function render({ keepScroll = false } = {}) {
   if (head === 'notificacoes' && S.me && S.notifications.some(n => !n.read)) {
     api('/api/notifications/read-all', { method: 'POST', body: {} })
       .then(() => { S.notifications.forEach(n => { n.read = true; }); }).catch(() => {});
+  }
+  // Perfil fora do state (handle trocado/alias antigo): busca no
+  // servidor por by-handle (resolve historico) e cai no @ atual.
+  if (head === 'perfil' && arg && !userByHandle(arg) &&
+      !window.__profileTried?.has(arg.toLowerCase())) {
+    (window.__profileTried ||= new Set()).add(arg.toLowerCase());
+    api('/api/users/by-handle/' + encodeURIComponent(arg))
+      .then(({ data }) => {
+        const u = data?.user; if (!u) return;
+        const i = S.users.findIndex(x => x.id === u.id);
+        if (i >= 0) S.users[i] = { ...S.users[i], ...u };
+        else S.users.push(u);
+        if (parseRoute().parts[0] !== 'perfil') return;
+        if (u.username.toLowerCase() !== arg.toLowerCase())
+          location.hash = '#/perfil/' + u.username +
+            (arg2 ? '/' + arg2 : '');
+        else render({ keepScroll: true });
+      }).catch(() => {});
   }
   if ((head === 'explorar' || head === 'empresas') && !S.ads)
     loadAds().then(() => render({ keepScroll: true })).catch(() => {});
@@ -459,6 +478,66 @@ function bindShorts(startId = '', restore = null) {
     if (remaining < box.clientHeight * 3) appendBatch();
   };
   box.addEventListener('scroll', maybeAppend, { passive: true });
+  // Desktop: teclado (setas/PageDown/PageUp/j/k) e arraste do
+  // mouse trocam de video; espaco play/pause, m som. Um handler
+  // so (substituido a cada bind, sem acumular).
+  const stepShort = (dir) => {
+    const secs = [...box.querySelectorAll('.short')];
+    if (!secs.length) return;
+    const boxTop = box.getBoundingClientRect().top;
+    let idx = secs.findIndex(sec =>
+      sec.getBoundingClientRect().bottom > boxTop + 4);
+    if (idx < 0) idx = secs.length - 1;
+    const next = secs[Math.min(secs.length - 1, Math.max(0, idx + dir))];
+    if (next) { goTo(next); maybeAppend(); }
+  };
+  if (window.__shortsKey) document.removeEventListener('keydown', window.__shortsKey);
+  window.__shortsKey = (e) => {
+    if (!box.isConnected || parseRoute().parts[0] !== 'curtos') return;
+    if (e.target.closest?.('input,textarea,select,[contenteditable]')) return;
+    if (overlayOpen()) return;
+    const cur = box.querySelector('.short.is-current video') ||
+      box.querySelector('[data-short-video]');
+    if (['ArrowDown', 'PageDown'].includes(e.key) ||
+        e.key.toLowerCase() === 'j') { e.preventDefault(); stepShort(1); }
+    else if (['ArrowUp', 'PageUp'].includes(e.key) ||
+        e.key.toLowerCase() === 'k') { e.preventDefault(); stepShort(-1); }
+    else if (e.key === ' ' && cur) {
+      e.preventDefault();
+      if (cur.paused) playWithSound(cur); else cur.pause();
+    } else if (e.key.toLowerCase() === 'm' && cur) {
+      setSoundOn(cur.muted); applySound(cur);
+    }
+  };
+  document.addEventListener('keydown', window.__shortsKey);
+  let drag = null;
+  box.addEventListener('pointerdown', (e) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (e.target.closest('button,a,input,[data-short-seek]')) return;
+    drag = { y: e.clientY, top: box.scrollTop, moved: false };
+  });
+  box.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    if (Math.abs(dy) > 6) drag.moved = true;
+    if (drag.moved) box.scrollTop = drag.top - dy;
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const dy = e.clientY - drag.y;
+    const wasDrag = drag.moved && Math.abs(dy) > 60;
+    drag = null;
+    if (wasDrag) {
+      stepShort(dy < 0 ? 1 : -1);
+      // Arraste nao vira clique (play/pause) no video.
+      const swallow = (ev) => { ev.stopPropagation(); ev.preventDefault(); };
+      box.addEventListener('click', swallow, { capture: true, once: true });
+      setTimeout(() => box.removeEventListener('click', swallow, true), 350);
+    } else if (Math.abs(dy) > 6) stepShort(0);
+  };
+  box.addEventListener('pointerup', endDrag);
+  box.addEventListener('pointercancel', () => { drag = null; });
+  box.style.cursor = 'grab';
   maybeAppend();
 }
 function drawerHtml() {
@@ -483,6 +562,7 @@ function drawerHtml() {
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/empresas', 'megaphone', 'Ads')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
+    ${item('#/downloads', 'share', 'Baixar o app')}
     <div class="menu-more-wrap">
       <button class="drawer-item menu-more-btn" data-action="menu-more" aria-expanded="false">
         <span class="menu-more-ic">${icon('chevD', 24)}</span> <span class="menu-more-label">Ver mais</span></button>
@@ -518,6 +598,7 @@ function railLeft(head) {
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil', 'perfil') : ''}
     ${item('#/premium', 'seal', 'Premium', 'premium')}${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
     ${item('#/configuracoes', 'settings', 'Configurações', 'configuracoes')}
+    ${item('#/downloads', 'share', 'Baixar o app', 'downloads')}
     <div class="menu-more-wrap">
       <button class="rail-item menu-more-btn" data-action="menu-more" aria-expanded="false" aria-label="Ver mais">
         <span class="rail-ic menu-more-ic">${icon('chevD', 26)}</span><span class="rail-label menu-more-label">Ver mais</span></button>

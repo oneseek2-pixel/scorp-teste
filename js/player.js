@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230espacamento';
-import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230espacamento';
+import { icon } from './icons.js?v=20261230italo60';
+import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230italo60';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -34,7 +34,9 @@ function playerHtml(src, { cls = '', audio = false, openPost = '', preview = fal
     : open
       ? `<video data-src="${escAttr(src)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
       : `<video src="${escAttr(src)}"${posterAttr} data-sound-video playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
-  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''} ${cls}" data-vplayer tabindex="0"${ratio}
+  const posterBg = !audio && poster
+    ? ` style="background-image:url('${escAttr(poster)}')"` : '';
+  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''} ${cls}" data-vplayer tabindex="0"${ratio || posterBg}
       ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
       aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
     ${media}
@@ -232,10 +234,31 @@ function bindOne(wrap) {
   media.addEventListener('waiting', () => { if (!media.paused) wrap.classList.add('is-loading'); });
   media.addEventListener('playing', () => wrap.classList.remove('is-loading'));
   media.addEventListener('canplay', () => wrap.classList.remove('is-loading'));
+  // Erro de rede/codec: tenta de novo 2x (cache-bust) mantendo o
+  // poster visivel; so depois mostra aviso pequeno sobre o poster,
+  // nunca area preta "Unable to play media" (QA 30/12).
+  let mediaRetries = 0;
   media.addEventListener('error', () => {
     wrap.classList.remove('is-loading');
+    const src0 = media.dataset.src || media.currentSrc || media.src;
+    if (!isAudio && src0 && mediaRetries < 2) {
+      mediaRetries++;
+      setTimeout(() => {
+        if (!wrap.isConnected) return;
+        media.src = src0.split('?')[0] + '?r=' + mediaRetries;
+        media.load();
+        if (wrap.classList.contains('is-previewing'))
+          media.play().catch(() => {});
+      }, 700 * mediaRetries);
+      return;
+    }
+    wrap.classList.add('is-error');
     if (errorEl) errorEl.hidden = false;
   }, true);
+  media.addEventListener('canplay', () => {
+    wrap.classList.remove('is-error');
+    if (errorEl) errorEl.hidden = true;
+  });
 
   wrap.addEventListener('click', (e) => {
     e.stopPropagation(); // toque no vídeo nunca abre o post por baixo
