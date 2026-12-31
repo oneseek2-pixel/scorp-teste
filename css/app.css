@@ -68,9 +68,14 @@ img,video{display:block;max-width:100%}
    cada pagina (js/skeleton.js + bloco no fim deste arquivo). */
 .logo-mark{color:#fff}
 html[data-theme="branco"] .logo-mark{color:#000}
-/* Puxar pra atualizar: logo fixa no lugar (nada desce), so a cor
-   muda de leve conforme o puxao. Sem spin, sem pulso. */
-.topbar .logo-mark{transition:color .15s ease}
+/* Puxar pra atualizar (Italo 31/12): logo fixa no lugar (nada
+   desce) e DIMINUI conforme desliza; soltou no ponto, vira o GIF
+   da logo animando e depois volta ao normal. Sem spin. */
+.topbar .logo-mark{transition:color .15s ease,transform .18s ease;transform-origin:center}
+.pull-gif-wrap{width:32px;height:32px;border-radius:9px;overflow:hidden;display:block;background:#1d1b1d;flex:none}
+.pull-gif-wrap img{width:100%;height:100%;object-fit:cover;transform:scale(1.9);display:block}
+html[data-theme="branco"] .pull-gif-wrap{background:#f2f0f2}
+html[data-theme="branco"] .pull-gif-wrap img{filter:invert(1)}
 .topbar-seal{color:var(--fg)}
 /* selo em linha flex (topbar/menu/trilho/config): sem margem/deslocamento */
 .topbar-seal .seal,.drawer-item .seal,.rail-item .seal,.settings-item .seal{

@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231logonova';
-import { videoPlayerHtml } from './player.js?v=20261231logonova';
-import { mediaUrl, api } from './api.js?v=20261231logonova';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logonova';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231logogrossa';
+import { videoPlayerHtml } from './player.js?v=20261231logogrossa';
+import { mediaUrl, api } from './api.js?v=20261231logogrossa';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logogrossa';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

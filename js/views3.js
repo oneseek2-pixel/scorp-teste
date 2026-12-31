@@ -1,12 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20261231logonova';
-import { mediaUrl } from './api.js?v=20261231logonova';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231logonova';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logonova';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231logonova';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231logonova';
-import { chatSkeleton } from './skeleton.js?v=20261231logonova';
+import { icon, seal } from './icons.js?v=20261231logogrossa';
+import { mediaUrl } from './api.js?v=20261231logogrossa';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231logogrossa';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logogrossa';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231logogrossa';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231logogrossa';
+import { chatSkeleton } from './skeleton.js?v=20261231logogrossa';
 
 export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {
