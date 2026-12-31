@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231semlinha';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231semlinha';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231semlinha';
+import { icon, logo, seal } from './icons.js?v=20261231sembarra';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231sembarra';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231sembarra';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231semlinha';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231semlinha';
+} from './ui.js?v=20261231sembarra';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231sembarra';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231semlinha';
+} from './views2.js?v=20261231sembarra';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231semlinha';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231semlinha';
+} from './views3.js?v=20261231sembarra';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231sembarra';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -43,7 +43,6 @@ window.__solidBlue=(img,hide=false)=>{try{
 }catch{}};
 window.__mediaRatio=(img)=>{try{const r=img.naturalWidth/Math.max(1,img.naturalHeight);
   img.closest('.post-media--img')?.classList.toggle('is-square',Math.abs(r-1)<0.12);}catch{}};
-let focusReply = false;
 // Sala em segundo plano (video Italo 30/12): descer minimiza p/
 // miniplayer acima do dock; audio/polling seguem navegando.
 let activeSpaceId = sessionStorage.getItem('scorp_active_space') || '';
@@ -228,11 +227,6 @@ function render({ keepScroll = false } = {}) {
   if (head === 'space' && arg && !localStorage.getItem('scorp_clean_space_welcome'))
     setTimeout(() => { if (parseRoute().parts[0] === 'space') spaceWelcomeSheet(); }, 60);
   syncPolling(head, arg);
-  if (focusReply) {
-    focusReply = false;
-    const input = document.getElementById('reply-input');
-    if (input) setTimeout(() => input.focus(), 60);
-  }
   window.scrollTo(0, keepScroll ? scrollY : 0);
 }
 function requireAuthView(html, title = 'Entre para postar', text = 'Você precisa de uma conta para publicar na Scorp.') {
@@ -3148,35 +3142,6 @@ function bindForms() {
     else if (abrir === 'rascunhos') document.getElementById('composer-drafts')?.click();
     else if (abrir === 'midia') setTimeout(() => fileInput?.click(), 60);
   }
-
-  on('reply-input', 'input', (e) => {
-    const box = document.getElementById('reply-video-preview');
-    if (box) {
-      const html = videoLinkPreviewHtml(e.target.value);
-      if (box.innerHTML !== html) box.innerHTML = html;
-    }
-  });
-  on('reply-form', 'submit', async (e) => {
-    e.preventDefault();
-    if (!requireAuth()) return;
-    const input = document.getElementById('reply-input');
-    const content = input.value.trim();
-    if (!content) return;
-    const post = {
-      id: 'p_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      authorId: S.me.id, content, media: [], replyToId: e.target.dataset.post,
-      createdAt: new Date().toISOString(),
-      likesCount: 0, repostsCount: 0, bookmarksCount: 0, viewsCount: 0,
-      likedByUserIds: [], repostedByUserIds: [], bookmarkedByUserIds: [], viewedByUserIds: [],
-    };
-    try {
-      await api('/api/posts', { method: 'POST', body: { posts: [post] } });
-      recordInterest(postById(e.target.dataset.post), 'comment');
-      input.value = '';
-      await loadState(); render({ keepScroll: true });
-      toast('Resposta publicada.');
-    } catch (e2) { toast(e2.message); }
-  });
 
   on('chat-file', 'change', (e) => {
     if (e.target.files?.[0]) toast('Foto pronta: toque em enviar.'); });

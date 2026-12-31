@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261231semlinha';
-import { mediaUrl } from './api.js?v=20261231semlinha';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231semlinha';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231semlinha';
-import { logo as logoMark } from './icons.js?v=20261231semlinha';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261231sembarra';
+import { mediaUrl } from './api.js?v=20261231sembarra';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231sembarra';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231sembarra';
+import { logo as logoMark } from './icons.js?v=20261231sembarra';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -340,7 +340,7 @@ export function postDetailView(id, params = new URLSearchParams()) {
       Date.parse(a.createdAt) - Date.parse(b.createdAt));
   const parent = p.replyToId ? postById(p.replyToId) : null;
   const category = isCategoryPost(p);
-  return `<div class="col has-reply-bar">
+  return `<div class="col">
     ${backBar('Post')}
     ${parent ? postHtml(parent) : ''}
     <article class="detail-post${category ? ' detail-post--category' : ''}">
@@ -381,12 +381,7 @@ export function postDetailView(id, params = new URLSearchParams()) {
         ${{ seguidores: 'Só quem o autor segue pode responder.', verificados: 'Só contas verificadas podem responder.',
             mencionados: 'Só quem foi mencionado pode responder.' }[pol] || ''}</div></div>`;
     })()}
-    <div class="quick-video-preview" id="reply-video-preview"></div>
-    <form class="reply-bar" id="reply-form" data-post="${esc(p.id)}">
-      ${S.me ? avatar(S.me) : ''}
-      <input id="reply-input" placeholder="Postar sua resposta" autocomplete="off" maxlength="${S.me?.premiumTier === 'premium' ? 1000 : 280}" ${S.me ? '' : 'readonly'}>
-      <button class="btn btn-primary btn-sm" type="submit" ${S.me ? '' : 'data-action="go-login"'}>Responder</button>
-    </form>
+    <!-- sem barra de responder no detalhe (Italo 31/12): responder pelo botao comentar -->
   </div>`;
 }
 
