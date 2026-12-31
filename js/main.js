@@ -1,26 +1,26 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261230italo60';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230italo60';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230italo60';
+import { icon, logo, seal } from './icons.js?v=20261230sala-posts';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261230sala-posts';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261230sala-posts';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
-  msgPreview, richText, chatMediaHtml,
+  msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261230italo60';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230italo60';
+} from './ui.js?v=20261230sala-posts';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261230sala-posts';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261230italo60';
+} from './views2.js?v=20261230sala-posts';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261230italo60';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230italo60';
+} from './views3.js?v=20261230sala-posts';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261230sala-posts';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -44,6 +44,34 @@ window.__solidBlue=(img,hide=false)=>{try{
 window.__mediaRatio=(img)=>{try{const r=img.naturalWidth/Math.max(1,img.naturalHeight);
   img.closest('.post-media--img')?.classList.toggle('is-square',Math.abs(r-1)<0.12);}catch{}};
 let focusReply = false;
+// Sala em segundo plano (video Italo 30/12): descer minimiza p/
+// miniplayer acima do dock; audio/polling seguem navegando.
+let activeSpaceId = sessionStorage.getItem('scorp_active_space') || '';
+let lastNonSpaceHash = '#/';
+function setActiveSpace(id) {
+  activeSpaceId = id || '';
+  if (id) sessionStorage.setItem('scorp_active_space', id);
+  else sessionStorage.removeItem('scorp_active_space');
+}
+function activeSpace() {
+  const sp = S.spaces.find(x => x.id === activeSpaceId);
+  if (!sp || !spaceLive(sp) || !spaceRole(sp, S.me?.id)) return null;
+  return sp;
+}
+function spaceMiniHtml(head) {
+  if (head === 'space') return '';
+  const sp = activeSpace(); if (!sp) return '';
+  const host = userById(sp.hostId);
+  const n = (sp.participants || []).length + (sp.anonymousCount || 0);
+  return `<div class="space-mini" id="space-mini" role="region" aria-label="Sala ao vivo em segundo plano">
+    <button type="button" class="space-mini-main" data-action="space-mini-open" data-space="${esc(sp.id)}">
+      <span class="space-mini-live" aria-hidden="true"></span>
+      <span class="space-mini-text"><b data-mini-title>${esc(sp.title || 'Sala')}</b>
+      <span data-mini-sub>${host ? esc(host.name) + ' · ' : ''}<span class="num">${fmt(n)}</span> ouvindo</span></span>
+      ${icon('chevD', 18)}</button>
+    <button type="button" class="space-mini-x" data-action="space-mini-leave" data-space="${esc(sp.id)}" aria-label="Sair da Sala">${icon('x', 18)}</button>
+  </div>`;
+}
 let shortsObserver = null;
 let lastHash = '';
 let lastHead = null;
@@ -90,6 +118,7 @@ function render({ keepScroll = false } = {}) {
   }
   lastHash = location.hash;
   const { parts, params } = parseRoute();
+  if (parts[0] !== 'space') lastNonSpaceHash = location.hash || '#/';
   let [head, arg, arg2] = parts;
   // Link antigo de vídeo (#/foto/<post>/<i>): abre nos Curtos, já nele.
   if (head === 'foto' && arg) {
@@ -149,7 +178,12 @@ function render({ keepScroll = false } = {}) {
   }
   // Detalhe e conversa: sem dock/FAB — a barra de responder é o rodapé.
   const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg) || (head==='empresas' && arg==='criar');
-  app.innerHTML = railLeft(head) + html + railRight() + (hideDock ? '' : dockHtml(head));
+  if (head === 'space' && arg) {
+    const spNow = S.spaces.find(x => x.id === arg);
+    if (spNow && spaceLive(spNow) && spaceRole(spNow, S.me?.id)) setActiveSpace(arg);
+  }
+  app.innerHTML = railLeft(head) + html + railRight() + (hideDock ? '' : dockHtml(head)) + spaceMiniHtml(head);
+  document.body.classList.toggle('has-space-mini', !!document.getElementById('space-mini'));
   for (const [id, v] of Object.entries(savedInputs)) {
     const el = document.getElementById(id);
     if (el && el.type !== 'file' && !el.value) el.value = v;
@@ -839,7 +873,30 @@ async function ensureRoom(id, force = false) {
 
 // ---------- polling leve (sala/space/conversa/feed) ----------
 let pollTimer = 0, pollKey = '';
+let spaceBgTimer = 0;
+function syncSpaceBackground(head) {
+  clearInterval(spaceBgTimer); spaceBgTimer = 0;
+  if (head === 'space' || !activeSpace()) return;
+  const tick = async () => {
+    const id = activeSpaceId; if (!id) return;
+    try {
+      await loadState();
+      const sp = activeSpace();
+      if (!sp) { setActiveSpace(''); stopSpaceAudio(); document.getElementById('space-mini')?.remove(); document.body.classList.remove('has-space-mini'); return; }
+      pollSpaceAudio(id);
+      const host = userById(sp.hostId);
+      const n = (sp.participants || []).length + (sp.anonymousCount || 0);
+      const title = document.querySelector('[data-mini-title]');
+      const subEl = document.querySelector('[data-mini-sub]');
+      if (title) title.textContent = sp.title || 'Sala';
+      if (subEl) subEl.textContent = (host ? host.name + ' · ' : '') + n + ' ouvindo';
+    } catch {}
+  };
+  tick();
+  spaceBgTimer = setInterval(tick, 4000);
+}
 function syncPolling(head, arg) {
+  syncSpaceBackground(head);
   const key = head === 'sala' ? 'sala:' + arg
     : head === 'space' ? 'space:' + arg
     : head === 'mensagens' && arg && arg !== 'nova' && arg !== 'criar-sala' ? 'dm:' + arg
@@ -848,8 +905,8 @@ function syncPolling(head, arg) {
   if (key === pollKey) return;
   pollKey = key;
   clearInterval(pollTimer);
-  if (!key) { stopSpaceAudio(); return; }
-  if (head !== 'space') stopSpaceAudio();
+  if (!key) return; // fundo: audio segue no syncSpaceBackground
+  if (head !== 'space' && !activeSpace()) stopSpaceAudio();
   pollTimer = setInterval(async () => {
     try {
       if (key.startsWith('sala:')) await ensureRoom(arg, true);
@@ -1199,6 +1256,43 @@ async function syncSpace(sp, mutate) {
   await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
   await loadState();
   return spaceById(sp.id);
+}
+// Pagina Posts da Sala (botao roxo, Italo 30/12): posts
+// compartilhados ficam aqui; enviar post (escolher ou colar link
+// no chat) e chat de quem fala, tudo numa folha so.
+function spacePostsSheet(sp) {
+  if (!sp) return;
+  const role = spaceRole(sp, S.me?.id);
+  const canSpeak = ['host', 'cohost', 'speaker'].includes(role);
+  const chat = sp.chatMessages || [];
+  const shared = (sp.sharedPosts || []).map(x => {
+    const post = postById(x.postId); if (!post) return '';
+    const sharer = userById(x.userId);
+    return `<div class="space-post-item">
+      <div class="space-post-by">${sharer ? avatar(sharer, 'avatar-20') : ''}
+        <span>Enviado por <b>${esc(sharer?.name || 'alguém')}</b></span></div>
+      ${postHtml(post)}</div>`;
+  }).join('');
+  openSheet(`<div class="space-posts-page">
+    ${role ? `<button type="button" class="btn btn-primary btn-block space-send-post"
+      data-action="space-share-post-open" data-space="${esc(sp.id)}">${icon('compose', 18)} Enviar post</button>` : ''}
+    <h3 class="sheet-sub">Posts compartilhados</h3>
+    <div class="space-posts-list">${shared ||
+      '<p class="muted" style="padding:0 16px">Nenhum post compartilhado ainda. Toque em Enviar post.</p>'}</div>
+    <h3 class="sheet-sub">Chat da Sala</h3>
+    <div class="chat" id="space-chat">
+      ${chat.length ? chat.map(m => `<div class="bubble ${(m.userId || m.authorId) === S.me?.id ? 'me' : ''}">
+        <b>${esc(m.authorName || '')}</b><div>${esc(m.text || m.content || '')}</div></div>`).join('')
+        : '<p class="muted" style="padding:0 16px">Sem mensagens no chat ainda.</p>'}
+    </div>
+    ${canSpeak ? `<form class="reply-bar in-sheet" id="space-chat-form" data-space="${esc(sp.id)}">
+        <input id="space-chat-input" placeholder="Mensagem ou link de um post" autocomplete="off" maxlength="500">
+        <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button></form>`
+      : role ? '<p class="legal">Quem está falando posta no chat. Você pode enviar posts pelo botão acima.</p>'
+      : '<p class="legal">Entre na Sala para enviar posts.</p>'}
+  </div>`, { head: 'Posts' });
+  const chatEl = document.getElementById('space-chat');
+  if (chatEl) chatEl.scrollTop = chatEl.scrollHeight;
 }
 function spacePreviewSheet(sp) {
   if (!sp) return;
@@ -1583,7 +1677,7 @@ document.addEventListener('click', async (e) => {
         location.hash = '#/curtos/' + encodeURIComponent(el.dataset.post); break;
       case 'reply':
         if (!requireAuth()) break;
-        focusReply = true; location.hash = '#/post/' + el.dataset.post; break;
+        location.hash = '#/postar?responder=' + encodeURIComponent(el.dataset.post); break;
       case 'replies': if (post) repliesSheet(post); break;
       case 'replies-sort': if (post) repliesSheet(post, el.dataset.sort); break;
       case 'repost-menu': e.stopPropagation(); if (post) repostMenu(post, el); break;
@@ -2226,16 +2320,17 @@ document.addEventListener('click', async (e) => {
           next.participants.push({ userId: S.me.id, id: S.me.id, name: S.me.name,
             username: S.me.username, role: 'listener',
             anonymous: a === 'space-join-anon' });
-        if (a === 'space-leave') { next.participants = next.participants.filter(p => (p.userId || p.id) !== S.me.id); stopSpaceAudio(); }
+        if (a === 'space-leave') { next.participants = next.participants.filter(p => (p.userId || p.id) !== S.me.id); stopSpaceAudio(); if (activeSpaceId === sp.id) setActiveSpace(''); }
         if (a === 'space-hand') next.participants = next.participants.map(p =>
           (p.userId || p.id) === S.me.id ? { ...p, handRaised: !p.handRaised } : p);
         if (a === 'space-promote') next.participants = next.participants.map(p =>
           (p.userId || p.id) === el.dataset.user ? { ...p, role: 'speaker', handRaised: false } : p);
         if (a === 'space-demote') next.participants = next.participants.map(p =>
           (p.userId || p.id) === el.dataset.user ? { ...p, role: 'listener' } : p);
-        if (a === 'space-end') { next.status = 'ended'; next.endedAt = new Date().toISOString(); stopSpaceAudio(); }
+        if (a === 'space-end') { next.status = 'ended'; next.endedAt = new Date().toISOString(); stopSpaceAudio(); if (activeSpaceId === sp.id) setActiveSpace(''); }
         await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
         await loadState();
+        if (a === 'space-join' || a === 'space-join-anon') setActiveSpace(sp.id);
         closeOverlay();
         if ((a === 'space-join' || a === 'space-join-anon') &&
             parseRoute().parts[0] !== 'space')
@@ -2369,6 +2464,29 @@ document.addEventListener('click', async (e) => {
         }
         break; }
       /* ---- Space ---- */
+      case 'space-minimize': {
+        setActiveSpace(el.dataset.space);
+        location.hash = lastNonSpaceHash && !lastNonSpaceHash.startsWith('#/space/')
+          ? lastNonSpaceHash : '#/';
+        break; }
+      case 'space-mini-open':
+        location.hash = '#/space/' + encodeURIComponent(el.dataset.space); break;
+      case 'space-mini-leave': {
+        const sp = spaceById(el.dataset.space); if (!sp) break;
+        const leave = async (end) => {
+          const next = JSON.parse(JSON.stringify(sp));
+          if (end) { next.status = 'ended'; next.endedAt = new Date().toISOString(); }
+          else next.participants = (next.participants || []).filter(q => (q.userId || q.id) !== S.me.id);
+          stopSpaceAudio(); setActiveSpace('');
+          await api('/api/sync', { method: 'POST', body: { spaces: [next] } });
+          await loadState(); render({ keepScroll: true });
+          toast(end ? 'Sala encerrada.' : 'Você saiu da Sala.');
+        };
+        if (spaceRole(sp, S.me?.id) === 'host')
+          confirmModal({ title: 'Encerrar a Sala?', body: 'Você é o anfitrião. Sair pelo X encerra a Sala para todo mundo.',
+            actionLabel: 'Encerrar', onConfirm: () => leave(true) });
+        else await leave(false);
+        break; }
       case 'space-preview': spacePreviewSheet(spaceById(el.dataset.space)); break;
       case 'space-share': spaceShareSheet(spaceById(el.dataset.space)); break;
       case 'space-post-this':
@@ -2442,23 +2560,7 @@ document.addEventListener('click', async (e) => {
             ? `<p class="legal">Mais <span class="num">${fmt(sp.anonymousCount)}</span> ouvinte(s) anônimo(s), sem nome na lista.</p>` : ''),
           { head: 'Quem está no Space' });
         break; }
-      case 'space-chat-open': {
-        const sp = spaceById(el.dataset.space); if (!sp) break;
-        const role = spaceRole(sp, S.me?.id);
-        const canSpeak = ['host', 'cohost', 'speaker'].includes(role);
-        const chat = sp.chatMessages || [];
-        openSheet(`<div class="space-chat-sheet">
-          <div class="chat" id="space-chat">
-            ${chat.length ? chat.map(m => `<div class="bubble ${(m.userId || m.authorId) === S.me?.id ? 'me' : ''}">
-              <b>${esc(m.authorName || '')}</b><div>${esc(m.text || m.content || '')}</div></div>`).join('')
-              : '<p class="muted" style="padding:0 16px">Sem mensagens no chat ainda.</p>'}
-          </div>
-          ${canSpeak ? `<form class="reply-bar in-sheet" id="space-chat-form" data-space="${esc(sp.id)}">
-              <input id="space-chat-input" placeholder="Mensagem no chat" autocomplete="off" maxlength="500">
-              <button class="btn btn-primary btn-sm" type="submit" aria-label="Enviar">${icon('send', 16)}</button></form>`
-            : '<p class="legal">Só o anfitrião e quem está falando postam no chat. Peça a palavra no microfone.</p>'}
-        </div>`, { head: 'Comentários do Space' });
-        break; }
+      case 'space-chat-open': spacePostsSheet(spaceById(el.dataset.space)); break;
       case 'space-react': {
         if (!requireAuth()) break;
         const sp = spaceById(el.dataset.space); if (!sp) break;
@@ -2500,18 +2602,20 @@ document.addEventListener('click', async (e) => {
       case 'space-share-post-open': {
         if (!requireAuth()) break;
         const sp = spaceById(el.dataset.space); if (!sp) break;
-        const mine = S.posts.filter(p => p.authorId === S.me.id && !p.replyToId).slice(0, 10);
-        const recent = S.posts.filter(p => !p.replyToId && p.authorId !== S.me.id).slice(0, 10);
+        const mine = S.posts.filter(p => p.authorId === S.me.id && !p.replyToId).slice(0, 15);
+        const recent = S.posts.filter(p => !p.replyToId && p.authorId !== S.me.id).slice(0, 25);
         const row = (p) => { const u = userById(p.authorId);
-          return `<button class="sheet-item" data-action="space-share-post"
+          const cat = isOfficialCategoryAccount(u);
+          return `<button class="sheet-item" data-action="space-share-post" data-search="${esc(((p.content || '') + ' ' + (cat ? '' : (u?.username || ''))).toLowerCase())}"
             data-space="${esc(sp.id)}" data-post="${esc(p.id)}">
-            ${u ? avatar(u, 'avatar-32') : ''}
+            ${u && !cat ? avatar(u, 'avatar-32') : ''}
             <span>${esc((p.content || 'Post com mídia').slice(0, 90))}
-            <span class="sub">@${esc(u?.username || '')}</span></span></button>`; };
-        openSheet((mine.length ? '<h3 class="sheet-sub">Seus posts</h3>' + mine.map(row).join('') : '')
+            ${cat ? '' : `<span class="sub">@${esc(u?.username || '')}</span>`}</span></button>`; };
+        openSheet(`<div class="field" style="padding:4px 16px 0"><input id="space-share-search" placeholder="Buscar post para enviar" autocomplete="off"></div>`
+          + (mine.length ? '<h3 class="sheet-sub">Seus posts</h3>' + mine.map(row).join('') : '')
           + (recent.length ? '<h3 class="sheet-sub">Posts recentes</h3>' + recent.map(row).join('') : '')
           || '<p class="muted" style="padding:0 16px">Sem posts para compartilhar ainda.</p>',
-          { head: 'Compartilhar post no Space' });
+          { head: 'Enviar post para a Sala' });
         break; }
       case 'space-share-post': {
         const sp = spaceById(el.dataset.space); if (!sp) break;
@@ -2522,8 +2626,9 @@ document.addEventListener('click', async (e) => {
               userId: S.me.id, postId: el.dataset.post,
               at: new Date().toISOString() });
         });
-        closeOverlay(); render({ keepScroll: true });
-        toast('Post compartilhado no Space.');
+        render({ keepScroll: true });
+        spacePostsSheet(spaceById(sp.id));
+        toast('Post enviado para a Sala.');
         break; }
       /* ---- Grupo ---- */
       case 'room-pinned-list': {
@@ -2721,6 +2826,14 @@ document.addEventListener('click', async (e) => {
     }
   } catch (err) { toast(err.message || 'Algo deu errado.'); }
 });
+document.addEventListener('input', (e) => {
+  if (e.target.id === 'space-share-search') {
+    const q = e.target.value.trim().toLowerCase();
+    document.querySelectorAll('[data-action="space-share-post"]').forEach(b => {
+      b.style.display = !q || (b.dataset.search || '').includes(q) ? '' : 'none';
+    });
+  }
+});
 document.addEventListener('submit', async (e) => {
   // Formularios dentro de folha (overlay nasce depois do render).
   if (e.target.id === 'space-chat-form') {
@@ -2728,12 +2841,26 @@ document.addEventListener('submit', async (e) => {
     const input = document.getElementById('space-chat-input');
     const text = input?.value.trim(); if (!text) return;
     try {
+      const linkId = /(?:\/p\/|#\/post\/|#\/curtos\/)([A-Za-z0-9_-]+)/.exec(text)?.[1];
+      const linked = linkId ? postById(linkId) : null;
+      if (linked) {
+        const sp0 = spaceById(e.target.dataset.space);
+        await syncSpace(sp0, (next) => {
+          next.sharedPosts = next.sharedPosts || [];
+          if (!next.sharedPosts.some(x => x.postId === linked.id))
+            next.sharedPosts.push({ id: 'sh_' + Date.now().toString(36),
+              userId: S.me.id, postId: linked.id, at: new Date().toISOString() });
+        });
+        render({ keepScroll: true });
+        spacePostsSheet(spaceById(e.target.dataset.space));
+        toast('Post enviado para a Sala.');
+        return;
+      }
       await api(`/api/spaces/${encodeURIComponent(e.target.dataset.space)}/chat`,
         { method: 'POST', body: { text } });
       await loadState();
-      const sp = spaceById(e.target.dataset.space);
-      closeOverlay(); render({ keepScroll: true });
-      if (sp) document.querySelector('[data-action="space-chat-open"]')?.click();
+      render({ keepScroll: true });
+      spacePostsSheet(spaceById(e.target.dataset.space));
     } catch (err) { toast(err.message); }
   }
   if (e.target.id === 'space-rules-form') {
@@ -2849,7 +2976,7 @@ function bindForms() {
     const titleOk = !isArtigo || document.getElementById('article-title')?.value.trim();
     if (postBtn) postBtn.disabled = !(text.value.trim() || composerFile || parseRoute().params.get('citar')) || left < 0 || !titleOk;
   };
-  const draftKey='scorp_clean_draft';
+  const draftKey='scorp_clean_draft' + (parseRoute().params.get('responder') ? '_reply_' + parseRoute().params.get('responder') : '');
   if(text && !text.value) text.value=localStorage.getItem(draftKey)||'';
   text?.addEventListener('input',()=>{localStorage.setItem(draftKey,text.value);syncComposer();});
   document.getElementById('composer-drafts')?.addEventListener('click',()=>{
@@ -2936,6 +3063,7 @@ function bindForms() {
     });
   });
   syncComposer();
+  if (parseRoute().params.get('responder')) setTimeout(() => text?.focus(), 80);
   fileInput?.addEventListener('change', () => {
     composerFile = fileInput.files?.[0] || null;
     const prev = document.getElementById('composer-preview');

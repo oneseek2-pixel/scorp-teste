@@ -1,11 +1,11 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js?v=20261230italo60';
-import { mediaUrl } from './api.js?v=20261230italo60';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230italo60';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230italo60';
-import { backBar, followBtn, adHtml } from './views.js?v=20261230italo60';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230italo60';
+import { icon, seal, loadingLogo } from './icons.js?v=20261230sala-posts';
+import { mediaUrl } from './api.js?v=20261230sala-posts';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261230sala-posts';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261230sala-posts';
+import { backBar, followBtn, adHtml } from './views.js?v=20261230sala-posts';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261230sala-posts';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
@@ -329,6 +329,7 @@ export function spaceView(id) {
   const lastCaption = captionsOn ? (sp.captions || []).slice(-1)[0] : null;
   return `<div class="col space-full">
     <header class="topbar"><div class="topbar-row">
+      <button class="icon-btn" data-action="space-minimize" data-space="${esc(sp.id)}" aria-label="Descer e usar o site ouvindo a Sala">${icon('chevD', 24)}</button>
       <button class="icon-btn" data-action="space-share" data-space="${esc(sp.id)}" aria-label="Compartilhar Space">${icon('share', 20)}</button>
       <button class="icon-btn" data-action="space-menu" data-space="${esc(sp.id)}" aria-label="Mais opções do Space">${icon('dots', 20)}</button>
       <span class="spacer"></span>
@@ -370,8 +371,8 @@ export function spaceView(id) {
           <button type="button" class="space-bottom-btn ${myReaction ? 'reacted' : ''}" data-action="space-react" data-space="${esc(sp.id)}" aria-label="Reagir com coração">
             <span class="space-bottom-circle">${icon('heart', 22)}</span>
             <span>${reactions.length ? `<span class="num">${fmt(reactions.length)}</span>` : 'Reagir'}</span></button>
-          <button type="button" class="space-chat-pill" data-action="space-chat-open" data-space="${esc(sp.id)}" aria-label="Comentários do Space">
-            ${icon('comment', 19)}<span class="num">${fmt(chat.length)}</span></button>
+          <button type="button" class="space-chat-pill" data-action="space-chat-open" data-space="${esc(sp.id)}" aria-label="Posts e chat da Sala">
+            ${icon('comment', 19)}<span class="num">${fmt(chat.length + (sp.sharedPosts || []).length)}</span></button>
         </div>`}
   </div>`;
 }

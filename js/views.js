@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230italo60';
-import { mediaUrl } from './api.js?v=20261230italo60';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230italo60';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230italo60';
-import { logo as logoMark } from './icons.js?v=20261230italo60';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230sala-posts';
+import { mediaUrl } from './api.js?v=20261230sala-posts';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230sala-posts';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230sala-posts';
+import { logo as logoMark } from './icons.js?v=20261230sala-posts';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -398,13 +398,33 @@ export function composerView(params) {
   const parent = replyId ? postById(replyId) : null;
   const parentUser = parent ? userById(parent.authorId) : null;
   const quoted = params.get('citar') ? postById(params.get('citar')) : null;
-  return `<div class="col no-bar">
+  const category = parent ? isCategoryPost(parent) : false;
+  // Responder (imagem do Ítalo 30/12): post original no topo com
+  // linha vertical até o avatar de quem responde, "Respondendo a
+  // @x" roxo, ferramentas foto/GIF/emoji/enquete/... e pill
+  // Responder à direita. Categoria oficial segue sem foto/@/nome.
+  const parentHtml = !parent ? '' : `<div class="reply-thread">
+    <div class="reply-orig">
+      ${category ? '<span class="reply-orig-av" aria-hidden="true"></span>'
+        : `<a href="#/perfil/${esc(parentUser?.username || '')}">${avatar(parentUser)}</a>`}
+      <div class="reply-orig-main">
+        ${category ? '' : `<div class="reply-orig-head"><a class="bold" href="#/perfil/${esc(parentUser?.username || '')}">${nameHtml(parentUser)}</a>
+          <span class="muted">@${esc(parentUser?.username || '')} · ${timeAgo(parent.createdAt)}</span></div>`}
+        ${postDisplayText(parent) ? `<div class="reply-orig-text">${richText(postDisplayText(parent))}</div>` : ''}
+        ${mediaHtml(parent)}
+        ${quoteCardHtml(parent)}
+      </div>
+    </div>
+    <div class="reply-to-line">${category
+      ? 'Respondendo a <span class="reply-to-handle">esta publicação</span>'
+      : `Respondendo a <a class="reply-to-handle" href="#/perfil/${esc(parentUser?.username || '')}">@${esc(parentUser?.username || '')}</a>`}</div>
+  </div>`;
+  return `<div class="col no-bar${parent ? ' reply-composer' : ''}">
     ${topbar(`<div class="topbar-row">
       <button class="icon-btn" data-action="back" aria-label="Fechar">${icon('x', 20)}</button>
       <span class="spacer"></span><button class="drafts-btn" id="composer-drafts">Rascunhos</button>
     </div>`)}
-    ${parent ? `<div style="padding:12px 16px 0" class="muted">Respondendo a <b style="color:var(--fg)">@${esc(parentUser?.username || '')}</b>
-      ${parent.content ? `<div class="quote" style="margin-top:10px">${richText(parent.content)}</div>` : ''}</div>` : ''}
+    ${parentHtml}
     ${comunidade ? `<p class="legal" style="padding-top:12px">Postando na comunidade — o post aparece lá e no seu perfil.</p>` : ''}
     ${artigo ? `<div class="field" style="margin-top:16px"><label for="article-title">Título do artigo</label>
       <input id="article-title" maxlength="120" placeholder="Título"></div>` : ''}
@@ -412,26 +432,26 @@ export function composerView(params) {
       ${avatar(S.me)}
       <textarea id="composer-text" placeholder="${parent ? 'Postar sua resposta' : artigo ? 'Escreva seu artigo…' : 'O que está acontecendo?'}" maxlength="${artigo ? 10000 : 1000}">${esc(params.get('texto') || '')}</textarea>
     </div>
-    <div class="composer-who">
+    ${parent ? '' : `<div class="composer-who">
       <button class="who-chip" id="composer-who" data-policy="todos">${icon('globe',15)} <span>Todos podem responder</span> ${icon('chevD',14)}</button>
-    </div>
+    </div>`}
     ${quoted ? `<div class="composer-quote">${quoteCardHtml({ quotedPostId: quoted.id }, { previewOnly: true })}</div>` : ''}
     <div id="composer-disclosure"></div><div id="composer-preview"></div><div id="composer-video-preview"></div><div id="composer-poll"></div>
     <div class="composer-tools">
       <label class="icon-btn" aria-label="Adicionar foto ou vídeo" style="cursor:pointer">${icon('image', 20)}
         <input type="file" id="composer-file" accept="image/*,video/*" hidden></label>
-      <button class="icon-btn" id="composer-poll-btn" aria-label="Enquete">${icon('poll',20)}</button>
       <button class="icon-btn" id="composer-gif-btn" aria-label="GIF"><span class="gif-label">GIF</span></button>
       <button class="icon-btn" id="composer-emoji-btn" aria-label="Emoji">${icon('smile',20)}</button>
-      <a class="icon-btn" href="#/postar?artigo=1" aria-label="Artigo">${icon('article',20)}</a>
-      <button class="icon-btn" id="composer-schedule-btn" aria-label="Programar">${icon('calendar',20)}</button>
+      <button class="icon-btn" id="composer-poll-btn" aria-label="Enquete">${icon('poll',20)}</button>
+      ${parent ? '' : `<a class="icon-btn" href="#/postar?artigo=1" aria-label="Artigo">${icon('article',20)}</a>
+      <button class="icon-btn" id="composer-schedule-btn" aria-label="Programar">${icon('calendar',20)}</button>`}
       <button class="icon-btn" id="composer-more-btn" aria-label="Mais opções de divulgação">${icon('dots',20)}</button>
       <span class="spacer"></span>
-      <span class="char-count" id="composer-count">${artigo ? 10000 : S.me?.premiumTier === 'premium' ? 1000 : 280}</span>
-      <button class="btn btn-primary btn-sm" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
+      ${parent ? '' : `<span class="char-count" id="composer-count">${artigo ? 10000 : S.me?.premiumTier === 'premium' ? 1000 : 280}</span>`}
+      <button class="btn btn-primary btn-sm reply-submit" id="composer-post" disabled>${parent ? 'Responder' : artigo ? 'Publicar artigo' : 'Postar'}</button>
     </div>
     <div id="composer-extra"></div>
-    <p class="legal">Só vídeos curtos. A mídia sobe para o servidor da Scorp ao postar.</p>
+    ${parent ? '' : '<p class="legal">Só vídeos curtos. A mídia sobe para o servidor da Scorp ao postar.</p>'}
   </div>`;
 }
 
