@@ -17,6 +17,14 @@ export function setToken(t) {
   if (token) localStorage.setItem('scorp_clean_token', token);
   else localStorage.removeItem('scorp_clean_token');
 }
+/* Multi-conta neste aparelho (Italo 31/12): sessões salvas localmente
+   para trocar/adicionar sem sair da atual. Token nunca vai p/ tela. */
+const ACC_KEY='scorp_clean_accounts';
+export function savedAccounts(){try{const v=JSON.parse(localStorage.getItem(ACC_KEY)||'[]');return Array.isArray(v)?v.filter(a=>a&&a.token&&a.user?.id):[]}catch{return[]}}
+function writeAccounts(v){try{localStorage.setItem(ACC_KEY,JSON.stringify(v.slice(0,8)))}catch{}}
+export function rememberAccount(user,tok=token){if(!user?.id||!tok)return;const snap={id:user.id,name:user.name||'',username:user.username||'',avatar:user.avatar||user.avatarUrl||'',verified:user.verified||'none',premiumTier:user.premiumTier||'',sticker:user.sticker||null};
+ const rest=savedAccounts().filter(a=>a.user.id!==user.id);writeAccounts([{token:tok,user:snap},...rest]);}
+export function forgetAccount(userId){writeAccounts(savedAccounts().filter(a=>a.user.id!==userId));}
 export async function api(path, { method = 'GET', body, raw, headers = {} } = {}) {
   const h = { ...headers };
   if (token) h.Authorization = 'Bearer ' + token;

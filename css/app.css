@@ -1888,3 +1888,27 @@ html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
 .orig-overlay-sticker--logo .logo-mark{width:14px;height:14px}
 .short-info .orig-overlay{position:relative;left:auto;bottom:auto;margin-top:8px}
 .post--category .actions{margin-left:44px}
+
+/* Menu: Ver mais + legal/LGPD + multi-conta (Italo 31/12) */
+.drawer{position:relative}
+.account-plus{width:40px;height:40px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;background:var(--surface2);color:var(--fg);flex:none}
+.account-plus:active{opacity:.65}
+.drawer-plus{position:absolute;top:14px;right:14px;z-index:2}
+.rail-logo-row{position:relative}
+.rail-plus{margin-left:auto;width:36px;height:36px}
+@media(max-width:1024px){.rail-plus{margin-left:0}}
+.menu-legal{display:flex;flex-wrap:wrap;gap:6px 12px;padding:22px 4px 8px;color:var(--muted);font-size:13px;line-height:18px}
+.menu-legal a{color:var(--muted)}
+.menu-legal a:hover{color:var(--fg);text-decoration:underline}
+.rail-legal{padding:14px 10px 4px}
+@media(max-width:1024px){.rail-legal{display:none}}
+.account-row .avatar,.account-row .avatar-fallback{width:40px;height:40px;flex:none}
+.account-row .grow{flex:1;min-width:0}
+.info-page{padding:20px 16px 40px;max-width:680px}
+.info-page h1{font-size:28px;line-height:34px;margin:0 0 8px}
+.info-intro{color:var(--muted);font-size:16px;line-height:23px;margin:0 0 24px}
+.info-page section{margin:0 0 22px}
+.info-page h2{font-size:18px;line-height:24px;margin:0 0 6px}
+.info-page p{font-size:16px;line-height:24px;margin:0}
+.info-links{display:flex;flex-wrap:wrap;gap:8px;margin-top:30px}
+.info-links a{border:1px solid var(--border);border-radius:999px;padding:8px 13px;font-size:14px;font-weight:600}

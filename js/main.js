@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231logogifalign';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231logogifalign';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231logogifalign';
+import { icon, logo, seal } from './icons.js?v=20261231menucontas';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231menucontas';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231menucontas';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231logogifalign';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231logogifalign';
+} from './ui.js?v=20261231menucontas';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231menucontas';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
-  listsView, listView, downloadsView,
-} from './views2.js?v=20261231logogifalign';
+  listsView, listView, downloadsView, infoView,
+} from './views2.js?v=20261231menucontas';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231logogifalign';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231logogifalign';
-import { skeletonView } from './skeleton.js?v=20261231logogifalign';
+} from './views3.js?v=20261231menucontas';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231menucontas';
+import { skeletonView } from './skeleton.js?v=20261231menucontas';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -198,6 +198,7 @@ function render({ keepScroll = false } = {}) {
     case 'foto': html = photoView(arg || '', arg2 || 0); break;
     case 'premium': html = premiumView(); break;
     case 'downloads': html = downloadsView(); break;
+    case 'info': html = infoView(arg || 'privacidade'); break;
     case 'empresas': html = arg === 'criar' ? adsWizardView(params) : empresasView(); break;
     case 'configuracoes': html = settingsView(arg || ''); break;
     case 'spaces': html = arg === 'criar' ? requireAuthView(createSpaceView()) : spacesView(params); break;
@@ -620,11 +621,27 @@ function bindShorts(startId = '', restore = null) {
   box.style.cursor = 'grab';
   maybeAppend();
 }
+function legalLinks(cls='menu-legal'){return `<nav class="${cls}" aria-label="Informações da Scorp">
+ <a href="#/info/privacidade">Privacidade · LGPD</a><a href="#/info/termos">Termos</a>
+ <a href="#/info/sobre">Sobre</a><a href="#/info/ajuda">Ajuda</a>
+ <a href="#/info/cookies">Cookies</a><a href="#/info/regras">Regras</a>
+ <span>© 2026 Scorp</span></nav>`;}
+function accountPlusBtn(cls=''){return S.me?`<button type="button" class="account-plus ${cls}" data-action="accounts-open" aria-label="Adicionar ou trocar de conta" title="Adicionar ou trocar de conta">${icon('plus',22)}</button>`:'';}
+function openAccountsSheet(){
+ if(S.me) rememberAccount(S.me,getToken());
+ const accs=savedAccounts();
+ const rows=accs.map(a=>{const cur=S.me&&a.user.id===S.me.id;return `<button type="button" class="sheet-item account-row" data-action="account-switch" data-user="${esc(a.user.id)}" ${cur?'aria-current="true"':''}>${avatar(a.user)}<span class="grow"><b>${nameHtml(a.user)}</b><span class="sub">@${esc(a.user.username)}${cur?' · conta atual':''}</span></span>${cur?icon('check',20):''}</button>`;}).join('');
+ openSheet(`<div class="sheet-head"><h2>Contas</h2><button class="icon-btn" data-action="close-overlay" aria-label="Fechar">${icon('x',20)}</button></div>
+  <p class="legal" style="text-align:left;margin:0 16px 8px">Toque numa conta salva para trocar. As sessões ficam só neste aparelho.</p>
+  ${rows||'<p class="legal">Nenhuma conta salva ainda.</p>'}
+  <button type="button" class="sheet-item" data-action="account-add" data-mode="entrar">${icon('plus',20)}<span>Adicionar conta existente<span class="sub">Entrar com outra conta</span></span></button>
+  <button type="button" class="sheet-item" data-action="account-add" data-mode="criar">${icon('user',20)}<span>Criar nova conta<span class="sub">Cadastro em 6 passos</span></span></button>`);
+}
 function drawerHtml() {
   const me = S.me;
   const item = (href, ic, label) =>
     `<a class="drawer-item" href="${href}">${ic === 'seal' ? seal('white', 24, 'Premium') : icon(ic, 24)} ${label}</a>`;
-  return `${me ? `<div class="drawer-user">
+  return `${accountPlusBtn('drawer-plus')}${me ? `<div class="drawer-user">
       <a href="#/perfil/${esc(me.username)}">${avatar(me)}</a>
       <div style="margin-top:10px"><a href="#/perfil/${esc(me.username)}"><b>${nameHtml(me)}</b></a>
       <div class="muted">@${esc(me.username)}</div>
@@ -636,17 +653,17 @@ function drawerHtml() {
        <p class="muted">Entre para postar, seguir e conversar.</p>
        <a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil') : ''}
-    ${item('#/spaces', 'mic', 'Sala')}
-    ${item('#/comunidades', 'users', 'Comunidades')}
-    ${item('#/premium', 'seal', 'Premium')}
     ${item('#/empresas', 'briefcase', 'Empresas')}
     ${item('#/empresas', 'megaphone', 'Ads')}
     ${item('#/configuracoes', 'settings', 'Configurações')}
-    ${item('#/downloads', 'share', 'Baixar o app')}
     <div class="menu-more-wrap">
       <button class="drawer-item menu-more-btn" data-action="menu-more" aria-expanded="false">
         <span class="menu-more-ic">${icon('chevD', 24)}</span> <span class="menu-more-label">Ver mais</span></button>
       <div class="menu-more-items" hidden>
+        ${item('#/spaces', 'mic', 'Sala')}
+        ${item('#/comunidades', 'users', 'Comunidades')}
+        ${item('#/premium', 'seal', 'Premium')}
+        ${item('#/downloads', 'share', 'Baixar o app')}
         ${item('#/listas', 'list', 'Listas')}
         ${item('#/historia', 'chart', 'História')}
         ${item('#/artigos', 'article', 'Artigos')}
@@ -655,7 +672,8 @@ function drawerHtml() {
           Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</button>
       </div>
     </div>
-    ${me ? `<button class="drawer-item" data-action="logout">${icon('logout', 24)} Sair</button>` : ''}`;
+    ${me ? `<button class="drawer-item" data-action="logout">${icon('logout', 24)} Sair</button>` : ''}
+    ${legalLinks()}`;
 }
 
 
@@ -670,19 +688,21 @@ function railLeft(head) {
   const item = (href, ic, label, key, badge = 0) =>
     `<a class="rail-item${(head || '') === key ? ' active' : ''}" href="${href}" aria-label="${label}"><span class="rail-ic">${ic === 'seal' ? seal('white', 26, 'Premium') : icon(ic, 26)}${badge ? `<span class="rail-badge">${badge > 99 ? '99+' : badge}</span>` : ''}</span><span class="rail-label">${label}</span></a>`;
   return `<aside class="rail rail-left"><nav class="rail-nav" aria-label="Menu">
-    <div class="logo logo-row">${logo(40)}<span>Scorp</span></div>
+    <div class="logo logo-row rail-logo-row">${logo(40)}<span>Scorp</span>${accountPlusBtn('rail-plus')}</div>
     ${item('#/', 'home', 'Início', '')}${item('#/explorar', 'search', 'Explorar', 'explorar')}
     ${item('#/curtos', 'play', 'Curtos', 'curtos')}${item('#/notificacoes', 'bell', 'Notificações', 'notificacoes', unreadN)}
-    ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}${item('#/spaces', 'mic', 'Sala', 'spaces')}
-    ${item('#/comunidades', 'users', 'Comunidades', 'comunidades')}
+    ${item('#/mensagens', 'mail', 'Bate-papo', 'mensagens', unreadM)}
     ${me ? item('#/perfil/' + esc(me.username), 'user', 'Perfil', 'perfil') : ''}
-    ${item('#/premium', 'seal', 'Premium', 'premium')}${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
+    ${item('#/empresas', 'briefcase', 'Empresas', 'empresas')}
     ${item('#/configuracoes', 'settings', 'Configurações', 'configuracoes')}
-    ${item('#/downloads', 'share', 'Baixar o app', 'downloads')}
     <div class="menu-more-wrap">
       <button class="rail-item menu-more-btn" data-action="menu-more" aria-expanded="false" aria-label="Ver mais">
         <span class="rail-ic menu-more-ic">${icon('chevD', 26)}</span><span class="rail-label menu-more-label">Ver mais</span></button>
       <div class="menu-more-items" hidden>
+        ${item('#/spaces', 'mic', 'Sala', 'spaces')}
+        ${item('#/comunidades', 'users', 'Comunidades', 'comunidades')}
+        ${item('#/premium', 'seal', 'Premium', 'premium')}
+        ${item('#/downloads', 'share', 'Baixar o app', 'downloads')}
         ${item('#/listas', 'list', 'Listas', 'listas')}
         ${item('#/historia', 'chart', 'História', 'historia')}
         ${item('#/artigos', 'article', 'Artigos', 'artigos')}
@@ -691,6 +711,7 @@ function railLeft(head) {
           <span class="rail-ic">${icon(S.theme === 'preto' ? 'sun' : 'moon', 26)}</span><span class="rail-label">Tema ${S.theme === 'preto' ? 'Branco' : 'Preto'}</span></button>
       </div>
     </div>
+    ${legalLinks('menu-legal rail-legal')}
     </nav>
     <div class="rail-foot-actions">
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
@@ -1731,6 +1752,17 @@ document.addEventListener('click', async (e) => {
         break; }
       case 'back': if (history.length > 1) history.back(); else location.hash = '#/'; break;
       case 'drawer': openDrawer(drawerHtml()); break;
+      case 'accounts-open': openAccountsSheet(); break;
+      case 'account-add': closeOverlay(); location.hash='#/entrar'+(el.dataset.mode==='criar'?'?modo=criar':''); break;
+      case 'account-switch': {
+        const acc=savedAccounts().find(a=>a.user.id===el.dataset.user);
+        if(!acc||acc.user.id===S.me?.id){closeOverlay();break;}
+        if(S.me) rememberAccount(S.me,getToken());
+        setToken(acc.token); S.me=acc.user; closeOverlay();
+        await refresh().catch(()=>{});
+        if(!S.me){forgetAccount(acc.user.id);toast('Essa sessão expirou. Entre de novo.');location.hash='#/entrar';}
+        else {rememberAccount(S.me,getToken());toast('Agora você é @'+S.me.username+'.');location.hash='#/';}
+        render(); break; }
       case 'menu-more': {
         const wrap = el.closest('.menu-more-wrap');
         const items = wrap?.querySelector('.menu-more-items');
@@ -2931,9 +2963,12 @@ document.addEventListener('click', async (e) => {
           title: 'Sair da Scorp?', body: 'Você pode entrar de novo quando quiser.',
           actionLabel: 'Sair',
           onConfirm: async () => {
+            const leaving=S.me;
             await api('/api/auth/logout', { method: 'POST', body: {} }).catch(() => {});
-            setToken(''); S.me = null;
-            await loadState().catch(() => {});
+            if(leaving) forgetAccount(leaving.id);
+            const next=savedAccounts()[0];
+            if(next){setToken(next.token);S.me=next.user;await refresh().catch(()=>{});toast(S.me?'Agora você é @'+S.me.username+'.':'Você saiu.');}
+            else {setToken('');S.me=null;await loadState().catch(()=>{});}
             location.hash = '#/'; render();
           },
         }); break;
@@ -3293,7 +3328,7 @@ function bindForms() {
         identifier: document.getElementById('login-id').value.trim(),
         password: document.getElementById('login-pw').value,
       } });
-      setToken(data.token); S.me = data.user;
+      setToken(data.token); S.me = data.user; rememberAccount(data.user,data.token);
       await loadState();
       toast('Bem-vindo de volta, @' + data.user.username + '.');
       location.hash = '#/';
@@ -3356,7 +3391,7 @@ function bindForms() {
         password: sessionStorage.getItem('scorp_reg_pw') || '',
       } });
       sessionStorage.removeItem('scorp_reg'); sessionStorage.removeItem('scorp_reg_pw');
-      setToken(data.token); S.me = data.user;
+      setToken(data.token); S.me = data.user; rememberAccount(data.user,data.token);
       setReceiveCategoryContent(d.receiveCategoryContent !== false);
       await loadState();
       toast('Conta criada. Bem-vindo à Scorp, @' + data.user.username + '.');

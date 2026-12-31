@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231logogifalign';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231logogifalign';
-import { mediaUrl } from './api.js?v=20261231logogifalign';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logogifalign';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231logogifalign';
-import { roomRow } from './views3.js?v=20261231logogifalign';
-import { conversationsSkeleton } from './skeleton.js?v=20261231logogifalign';
+import { icon, logo, seal } from './icons.js?v=20261231menucontas';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231menucontas';
+import { mediaUrl } from './api.js?v=20261231menucontas';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231menucontas';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231menucontas';
+import { roomRow } from './views3.js?v=20261231menucontas';
+import { conversationsSkeleton } from './skeleton.js?v=20261231menucontas';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -602,4 +602,55 @@ export function downloadsView() {
       <p style="margin-top:18px"><a class="btn btn-primary" href="#/">Abrir a Scorp</a></p>
     </div>
   </div>`;
+}
+
+/* ---------------- Informações / LGPD (Italo 31/12) ---------------- */
+const INFO_PAGES={
+ privacidade:{title:'Política de Privacidade',intro:'Como a Scorp trata seus dados pessoais, conforme a LGPD (Lei nº 13.709/2018).',sections:[
+  ['Quem trata seus dados','A Scorp é a controladora dos dados tratados para operar a rede social. Dúvidas e pedidos sobre privacidade podem ser enviados pelo perfil oficial de suporte dentro da Scorp ou pelas Configurações da sua conta.'],
+  ['Dados que coletamos','Dados de cadastro (nome, @, e-mail, ano de nascimento e senha protegida), perfil (foto, banner e bio), conteúdo que você publica, mensagens e interações, dados técnicos do aparelho e registros de acesso e segurança. A Scorp é para maiores de 18 anos.'],
+  ['Para que usamos','Criar e proteger sua conta, mostrar feed, Curtos, mensagens, Salas e notificações, personalizar recomendações, prevenir fraude e abuso, moderar conteúdo, cumprir obrigações legais e melhorar o serviço.'],
+  ['Bases legais','Execução do serviço que você pede, cumprimento de obrigação legal, legítimo interesse em segurança e melhoria (com equilíbrio dos seus direitos) e consentimento quando ele for solicitado de forma específica.'],
+  ['Compartilhamento','Não vendemos seus dados pessoais. Eles podem ser tratados por provedores de hospedagem, banco de dados, mídia e segurança apenas para operar a Scorp, e compartilhados com autoridades quando houver obrigação legal ou ordem válida. Conteúdo público pode ser visto por outras pessoas.'],
+  ['Cookies e armazenamento local','Usamos armazenamento local para manter sua sessão, contas salvas neste aparelho, tema, som e preferências. Você pode apagar esses dados nas configurações do navegador; isso pode encerrar sessões salvas.'],
+  ['Retenção e segurança','Mantemos os dados enquanto a conta existir e pelo prazo necessário para segurança, disputas e obrigações legais. Usamos controles de acesso e proteção de senha, mas nenhum sistema é totalmente livre de risco.'],
+  ['Seus direitos na LGPD','Você pode pedir confirmação e acesso aos dados, correção, anonimização, bloqueio ou eliminação quando cabível, portabilidade, informação sobre compartilhamentos e revisão de decisões automatizadas, além de revogar consentimento. Também pode peticionar à ANPD.'],
+  ['Exclusão da conta','Ao excluir a conta, removemos ou anonimizamos dados pessoais, ressalvados registros que a lei exija guardar e cópias de segurança por prazo limitado. Conteúdo já compartilhado por terceiros pode permanecer fora do nosso controle.'],
+  ['Atualizações','Esta política pode mudar para refletir o serviço e a lei. Mudanças relevantes serão avisadas na Scorp. Última atualização: 31 de dezembro de 2026.']]},
+ termos:{title:'Termos de Uso',intro:'Regras para usar a Scorp com segurança e respeito.',sections:[
+  ['Conta','Você precisa ter 18 anos ou mais, fornecer informações verdadeiras e proteger sua senha. Você é responsável pelo uso da sua conta e pode adicionar mais de uma conta neste aparelho.'],
+  ['Seu conteúdo','Você mantém seus direitos sobre o que publica e autoriza a Scorp a armazenar, exibir e distribuir esse conteúdo para operar o serviço. Não publique conteúdo ilegal, que viole direitos de terceiros ou exponha dados pessoais de outra pessoa sem autorização.'],
+  ['Conduta','Não são permitidos assédio, ameaça, fraude, spam, impersonação, exploração de menores, incentivo a violência ou tentativa de invadir, sobrecarregar ou burlar a segurança da plataforma.'],
+  ['Moderação','Podemos remover conteúdo, limitar recursos ou suspender contas que violem estes termos ou a lei, com registro do motivo quando possível e canal de suporte para contestação.'],
+  ['Premium, empresas e anúncios','Recursos pagos ou por código seguem as condições mostradas na página de cada recurso. Anúncios devem ser identificados e o anunciante responde pelo conteúdo anunciado.'],
+  ['Disponibilidade','Trabalhamos para manter a Scorp no ar, mas podem ocorrer manutenção, falhas e limites de capacidade. Não garantimos disponibilidade ininterrupta.'],
+  ['Alterações','Estes termos podem ser atualizados. O uso contínuo após aviso de mudança relevante significa aceitação da nova versão. Última atualização: 31 de dezembro de 2026.']]},
+ sobre:{title:'Sobre a Scorp',intro:'Vídeos curtos, posts, Salas ao vivo e pessoas reais.',sections:[
+  ['O que é','A Scorp é uma rede social brasileira focada em vídeos curtos, posts, conversas e Salas ao vivo, com feed transparente e algoritmo que aprende com o que você assiste neste aparelho.'],
+  ['Selos','Selo azul indica Premium verificado, dourado indica empresa ou conta oficial e branco indica político. Conta oficial de país ou tema aparece só com conteúdo e descrição no feed.'],
+  ['Comunidade','A meta é reunir criadores pequenos postando conteúdo real todos os dias, sem bots fingindo pessoas reais.']]},
+ ajuda:{title:'Ajuda',intro:'Respostas rápidas para usar a Scorp.',sections:[
+  ['Adicionar outra conta','Abra o menu, toque no botão + no canto de cima e escolha entrar com outra conta ou criar uma nova. Toque numa conta salva para trocar sem digitar a senha de novo neste aparelho.'],
+  ['Vídeo sem som','Toque no vídeo ou no ícone de volume. Se o navegador bloquear som automático, o primeiro toque libera o áudio dos próximos vídeos.'],
+  ['Privacidade','Veja a Política de Privacidade e LGPD no rodapé do menu. Nas Configurações você controla tema, categorias do feed e sua conta.'],
+  ['Problema ou denúncia','Use os três pontinhos do post, perfil ou mensagem para denunciar. Para suporte, procure o perfil oficial de suporte dentro da Scorp.']]},
+ cookies:{title:'Cookies e armazenamento local',intro:'O que fica salvo neste aparelho.',sections:[
+  ['Essenciais','Sessão da conta, contas salvas para troca rápida, tema Preto/Branco, som dos vídeos e preferências do feed. Sem isso, login e ajustes não se mantêm.'],
+  ['Medição e recomendações','Sinais de vídeos assistidos e curtidos podem ficar neste aparelho para ordenar seu feed e Curtos.'],
+  ['Como apagar','Limpe os dados do site no navegador. Isso encerra sessões salvas neste aparelho e volta preferências ao padrão.']]},
+ regras:{title:'Regras da comunidade',intro:'Para a Scorp continuar boa para todo mundo.',sections:[
+  ['Respeito','Debata ideias sem atacar pessoas. Assédio, ameaça, discurso de ódio e exposição de dados pessoais não são permitidos.'],
+  ['Segurança','Nada de exploração de menores, fraude, golpe, spam ou conteúdo ilegal. Denuncie pelos três pontinhos.'],
+  ['Conteúdo','Publique só o que você tem direito de publicar e identifique parceria paga quando houver.']]}
+};
+export function infoView(page='privacidade'){
+ const d=INFO_PAGES[page]||INFO_PAGES.privacidade;
+ return `<div class="col">${backBar(d.title)}<div class="info-page">
+  <h1>${esc(d.title)}</h1><p class="info-intro">${esc(d.intro)}</p>
+  ${d.sections.map(([h,t])=>`<section><h2>${esc(h)}</h2><p>${esc(t)}</p></section>`).join('')}
+  <nav class="info-links" aria-label="Informações da Scorp">
+   <a href="#/info/privacidade">Privacidade e LGPD</a><a href="#/info/termos">Termos</a>
+   <a href="#/info/sobre">Sobre</a><a href="#/info/ajuda">Ajuda</a>
+   <a href="#/info/cookies">Cookies</a><a href="#/info/regras">Regras</a></nav>
+ </div></div>`;
 }

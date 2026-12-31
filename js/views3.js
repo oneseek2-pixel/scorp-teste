@@ -1,12 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20261231logogifalign';
-import { mediaUrl } from './api.js?v=20261231logogifalign';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231logogifalign';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logogifalign';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231logogifalign';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231logogifalign';
-import { chatSkeleton } from './skeleton.js?v=20261231logogifalign';
+import { icon, seal } from './icons.js?v=20261231menucontas';
+import { mediaUrl } from './api.js?v=20261231menucontas';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231menucontas';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231menucontas';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231menucontas';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231menucontas';
+import { chatSkeleton } from './skeleton.js?v=20261231menucontas';
 
 export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {
