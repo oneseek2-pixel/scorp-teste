@@ -52,7 +52,7 @@ img,video{display:block;max-width:100%}
   padding-bottom:calc(var(--bar-h) + 28px + var(--safe-b))}
 @media(min-width:768px){
   .col{border-left:1px solid var(--border);border-right:1px solid var(--border)}
-  /* topbar do feed (avatar/logo/Convidar) duplica o trilho: fora;
+  /* topbar do feed (avatar/logo) duplica o trilho: fora;
      as abas Para você/Seguindo ficam */
   header.topbar .topbar-row--feed{display:none}
 }
@@ -376,7 +376,7 @@ body.vp-lock{overflow:hidden}
   -webkit-backdrop-filter:blur(16px) saturate(1.4);
   border-radius:999px;height:42px;padding:0 16px;margin:6px 12px}
 .searchbar svg{width:18px;height:18px;color:var(--muted);flex:none}
-.searchbar input{flex:1;background:none;border:0;outline:0;font-size:15px;min-width:0}
+.searchbar input{flex:1;background:none;border:0;outline:0;font-size:16px;min-width:0}
 .ad-wrap{padding:12px 16px 2px}
 .ad-card{border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;
   background:var(--surface)}
@@ -889,7 +889,6 @@ html[data-theme="branco"] .seg-link.active{background:#000}
     padding:0 5px;border-radius:999px;background:var(--blue);color:#fff;
     font-size:11px;font-weight:700;line-height:18px;text-align:center}
   .rail .fab-static{width:100%;min-height:52px;margin-top:14px;font-size:17px}
-  .rail .rail-invite{width:100%;min-height:44px;margin-top:10px}
   .rail-user{border-radius:999px}
   .dock,.fab{display:none}
   .col{width:100%;padding-bottom:40px}
@@ -909,7 +908,6 @@ html[data-theme="branco"] .seg-link.active{background:#000}
   .rail .logo span,.rail-label,.rail-user{display:none}
   .rail-item{justify-content:center;padding:13px 0;width:auto}
   .rail .fab-static{width:52px;height:52px;min-height:52px;margin:14px auto 0;padding:0}
-  .rail .rail-invite{width:52px;height:52px;min-height:52px;margin:10px auto 0;padding:0}
   .col{max-width:640px}
   .reply-bar,.reply-bar.chat-composer,.composer-panel,.quick-video-preview{
     width:min(640px,calc(100% - 76px))}
@@ -1134,49 +1132,13 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .quote-head b{white-space:nowrap}
 .quote-head .muted{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-/* ---------- Convidar (Premium gratis mutuo): modal linha pontilhada ---------- */
-.invite-modal{max-width:430px;max-height:calc(100dvh - 32px);overflow-y:auto}
-.invite-modal h2{display:flex;align-items:center;gap:10px}
-.invite-modal h2 svg{color:var(--purple)}
-.invite-sub{color:var(--muted);margin:0 0 16px;line-height:20px}
-.invite-ticket{border:2px dashed var(--muted);border-radius:20px;
-  padding:16px;text-align:center;background:var(--surface)}
-.invite-ticket .lbl{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.invite-code{font-size:40px;line-height:48px;font-weight:900;letter-spacing:.32em;
-  margin:4px 0 2px 12px;font-variant-numeric:tabular-nums}
-.invite-dotted{border:0;border-top:2px dotted var(--muted);margin:18px 0;position:relative}
-.invite-steps{display:grid;gap:0;margin:0 0 4px}
-.invite-step{display:flex;gap:12px;position:relative;padding-bottom:16px}
-.invite-step:last-child{padding-bottom:2px}
-.invite-step::before{content:"";position:absolute;left:13px;top:30px;bottom:2px;
-  border-left:2px dotted var(--muted)}
-.invite-step:last-child::before{display:none}
-.invite-step .n{width:28px;height:28px;border-radius:999px;flex:none;z-index:1;
-  background:var(--primary-bg);color:var(--primary-fg);font-weight:800;
-  display:flex;align-items:center;justify-content:center}
-.invite-step p{margin:3px 0 0;color:var(--muted)}
-.invite-step p b{color:var(--fg)}
-.invite-actions{display:flex;gap:10px;margin-top:14px}
-.invite-actions .btn{flex:1}
-.invite-form{display:flex;gap:10px;align-items:stretch}
-.invite-form input{flex:1;min-width:0;background:transparent;border:1px solid var(--border);
-  border-radius:14px;padding:0 14px;font-size:22px;font-weight:800;letter-spacing:.3em;
-  text-align:center;outline:0;height:52px}
-.invite-form input:focus{border-color:var(--fg)}
-.invite-people h3{font-size:15px;margin:0 0 6px}
-.invite-person{display:flex;align-items:center;gap:10px;padding:8px 0}
-.invite-person .grow{flex:1;min-width:0}
-.invite-person .st{font-size:13px;color:var(--muted)}
-.invite-person .done{color:var(--green);font-weight:700}
-.invite-card .btn{margin-top:10px}
-
 /* ---------- leva print/DM/video-link/numeros ---------- */
 /* numeros: mesma fonte do site (pedido do Italo, revertida a fonte
    mono diferente); tabular so p/ contador nao pular de largura */
 .num,.action>span,.short-actions button>span,.photo-actions .action>span,
 .counters b,.char-count,.vp-time,.vp-dur,.short-time,.short-speed,
 .ph-count,.detail-meta b,.metric b,.price-card .price,.price-card .per,
-.dock .badge,.invite-code,.banner-name span,.orig-num{
+.dock .badge,.banner-name span,.orig-num{
   font-variant-numeric:tabular-nums}
 /* Marca do post (Italo): NUNCA no rodape sempre visivel. Ela so
    aparece no print (@media print abaixo, logo + scorpx.pages.dev em
@@ -1461,7 +1423,6 @@ html[data-nav-style="classico"] .fab{
   .rail-item{padding:6px 10px;font-size:17px;gap:14px}
   .rail-item svg{width:23px;height:23px}
   .rail .fab-static{min-height:44px;margin-top:8px;font-size:16px}
-  .rail .rail-invite{min-height:40px;margin-top:8px}
   .rail-user{padding:8px 10px!important;flex:none}
   .rail-nav{padding-bottom:4px}
 }
@@ -1470,7 +1431,7 @@ html[data-nav-style="classico"] .fab{
    Nome 16/700 · @ e horario 15/400 · texto do post 16/400 ·
    contadores 14/400 · botoes 15/500 · titulos 20/700.
    Excecoes de regra anterior ficam: Parceria paga 900, logo,
-   codigo de convite, emoji e selos/badges pequenos. */
+   emoji e selos/badges pequenos. */
 .post-name,.who-name,.conv-name,.user-row .bold,.space-person-name,
 .banner-name b,.quote-head b,.ph-author b,.drawer-user b,.rail-user b,
 .fc-who b,.dm-who-name{font-size:16px;font-weight:700}
@@ -1677,7 +1638,7 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
 .vplayer.has-poster.has-frame video{opacity:1}
 .vplayer.is-error video{opacity:0}
 .vplayer:not(.has-poster){background:var(--surface2)}
-/* trilho: Postar/Convidar fora da rolagem do menu (Ver mais aberto
+/* trilho: Postar fora da rolagem do menu (Ver mais aberto
    nao empurra o Postar pra fora da tela) */
 .rail-foot-actions{flex:none;padding-bottom:6px}
 @media(max-width:767px){.rail-foot-actions{display:none}}
@@ -1999,3 +1960,40 @@ html[data-nav-style="classico"] .dock{border-top:0;box-shadow:none;
 @media(prefers-reduced-motion:reduce){.welcome-sheet,.dm-lock{animation:none}}
 .dm-lock .field{display:block;margin:0 0 12px}
 .dm-lock .field>span{display:block;font-size:13px;color:var(--muted);margin-bottom:6px}
+
+
+/* Pesquisa nova + categorias/No mundo + profissão (Ítalo 31/12) */
+.searchbar--link{text-decoration:none;color:var(--fg)}
+.searchbar-text{flex:1;min-width:0;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.search-top-row{gap:4px}
+.search-form-grow{flex:1;min-width:0}
+.searchbar--page{margin:6px 8px 6px 0}
+.search-page .search-suggest{border-bottom:0}
+.feed-categories{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  padding:10px 12px 12px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.feed-categories::-webkit-scrollbar{display:none}
+.feed-category{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:36px;
+  padding:0 14px;border:1px solid var(--border);border-radius:999px;
+  color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap}
+.feed-category.on{background:var(--primary-bg);color:var(--primary-fg);border-color:transparent}
+.feed-category--world{color:var(--fg);font-weight:800}
+.world-banner{position:relative;overflow:hidden;background:#101827}
+.world-banner img{display:block;width:100%;aspect-ratio:16/7;object-fit:cover}
+.world-banner-text{position:absolute;left:0;right:0;bottom:0;padding:42px 16px 16px;
+  color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.78))}
+.world-banner-text h1{font-size:28px;line-height:32px;margin:0 0 4px}
+.world-banner-text p{margin:0;font-size:15px;line-height:20px;color:rgba(255,255,255,.88)}
+.world-region{display:flex;align-items:center;gap:7px;flex-wrap:wrap;
+  padding:14px 16px 4px;color:var(--muted);font-size:14px;line-height:20px}
+.world-region b{color:var(--fg)}
+.world-flags{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;
+  padding:12px 16px 6px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.world-flags::-webkit-scrollbar{display:none}
+.world-flag{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;
+  min-width:76px;padding:10px 8px;border:1px solid var(--border);border-radius:16px;
+  color:var(--muted);font-size:13px;font-weight:600}
+.world-flag.on{border-color:var(--fg);color:var(--fg);background:var(--surface)}
+.world-flag-emoji{font-size:28px;line-height:32px}
+.world-flag-count{font-size:12px;color:var(--muted)}
+.field--dotted input{border:1.5px dashed var(--muted);border-radius:14px}
+.field--dotted input:focus{border-color:var(--fg)}

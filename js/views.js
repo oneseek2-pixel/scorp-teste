@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231boasvindas';
-import { mediaUrl } from './api.js?v=20261231boasvindas';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231boasvindas';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231boasvindas';
-import { logo as logoMark } from './icons.js?v=20261231boasvindas';
-import { feedSkeleton } from './skeleton.js?v=20261231boasvindas';
+import { icon, seal, logo } from './icons.js?v=20261231mundo';
+import { mediaUrl } from './api.js?v=20261231mundo';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231mundo';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231mundo';
+import { logo as logoMark } from './icons.js?v=20261231mundo';
+import { feedSkeleton } from './skeleton.js?v=20261231mundo';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -19,8 +19,28 @@ export const followBtn = (u, cls = 'btn-sm') => {
 };
 
 /* ---------------- Feed ---------------- */
-export function feedView() {
+const FEED_CATEGORIES = [
+  ['', 'Todos'], ['brasil', 'Brasil'], ['noticias', 'Notícias'],
+  ['esportes', 'Esportes'], ['musica', 'Música'], ['memes', 'Memes'],
+  ['games', 'Games'], ['cinema', 'Cinema'], ['viagens', 'Viagens'],
+  ['culinaria', 'Culinária'], ['tecnologia', 'Tecnologia'],
+  ['humor', 'Humor'], ['podcast', 'Podcast'], ['lives', 'Lives'],
+  ['acao', 'Ação'],
+];
+const normCat = (v) => String(v || '').toLowerCase()
+  .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
+function feedCategoryStrip(active) {
+  // No mundo fica no FIM da faixa: só aparece deslizando as
+  // categorias para o lado (pedido do Ítalo).
+  return `<nav class="feed-categories" aria-label="Categorias do feed">
+    ${FEED_CATEGORIES.map(([id, label]) =>
+      `<a class="feed-category${active === id ? ' on' : ''}" href="#/${id ? '?categoria=' + id : ''}">${label}</a>`).join('')}
+    <a class="feed-category feed-category--world" href="#/mundo">${icon('globe', 16)} No mundo</a>
+  </nav>`;
+}
+export function feedView(params = new URLSearchParams()) {
   const tab = S.me ? S.feedTab : 'para-voce';
+  const categoria = normCat(params.get('categoria') || '');
   const hidden = new Set([...(S.mutedUserIds||[]), ...(S.blockedUserIds||[])]);
   const hiddenPosts = new Set(hiddenPostIds());
   const topLevel = S.posts.filter(p => !p.replyToId && !hidden.has(p.authorId) && !hiddenPosts.has(p.id));
@@ -42,6 +62,9 @@ export function feedView() {
   // (1 de categoria a cada 3 reais). Seguindo mantém a ordem.
   if (!receiveCategoryContent()) list = list.filter(({ p }) => !isCategoryPost(p));
   else if (tab !== 'seguindo') list = interleaveCategoryPosts(list, { loggedOut: !S.me });
+  if (categoria) list = list.filter(({ p }) =>
+    normCat(postCategory(p)) === categoria ||
+    normCat(p.content).includes(categoria));
   const me = S.me;
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
@@ -52,7 +75,7 @@ export function feedView() {
     <nav class="tabs" role="tablist">
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
-    </nav>`)}
+    </nav>${feedCategoryStrip(categoria)}`)}
     ${S.newPosts ? `<button class="show-new" data-action="show-new"><span class="show-new-avs">${(S.newPostAuthors||[]).slice(0,3).map(id=>avatar(userById(id),'avatar-20')).join('')}</span> Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
     ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>{const h=userById(sp.hostId);
       const n=(sp.participants||[]).length+(sp.anonymousCount||0);
@@ -66,7 +89,7 @@ export function feedView() {
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>
            <p>${me ? 'Siga pessoas para ver os posts delas nesta aba.' : 'Sua aba Seguindo aparece depois do login.'}</p></div>
            ${me ? whoToFollow() : `<div class="center"><a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}`
-        : `<div class="empty"><h2>Sem posts ainda</h2><p>Quando alguém postar, aparece aqui.</p></div>`}
+        : `<div class="empty"><h2>${categoria ? 'Nada nesta categoria ainda' : 'Sem posts ainda'}</h2><p>${categoria ? 'Deslize as categorias ou volte para Todos.' : 'Quando alguém postar, aparece aqui.'}</p></div>`}
   </div>`;
 }
 export function whoToFollow(limit = 5, title = 'Quem seguir', excludeId = '') {
@@ -98,8 +121,8 @@ export function adHtml(ad) {
     </div>
   </div>`;
 }
-// Pesquisa (Ítalo 31/12): abre com Recentes + Sugeridos (perfis
-// possíveis) e, conforme digita, sugere perfis/assuntos ao vivo.
+// Pesquisa (Ítalo 31/12): página própria só com Recentes +
+// pesquisas possíveis; conforme digita, afina perfis/assuntos.
 export const recentSearches = () => {
   try { return JSON.parse(localStorage.getItem('scorp_recent_searches') || '[]')
     .filter(x => typeof x === 'string' && x.trim()).slice(0, 8); }
@@ -144,9 +167,9 @@ export function searchSuggestHtml(raw = '') {
       <button type="button" data-action="search-clear-recents">Limpar</button></div>
       ${recents.map(t => termRow(t, t)).join('')}` : ''}
     ${q ? termRow(q, `Buscar por “${q}”`) : ''}
-    ${people.length ? `<h2 class="search-suggest-title">${q ? 'Perfis' : 'Sugeridos'}</h2>
+    ${people.length ? `<h2 class="search-suggest-title">${q ? 'Perfis possíveis' : 'Pesquisas possíveis'}</h2>
       ${people.map(u => userRow(u, followBtn(u))).join('')}` : ''}
-    ${tagList.length ? `<h2 class="search-suggest-title">Assuntos</h2>
+    ${tagList.length ? `<h2 class="search-suggest-title">Assuntos possíveis</h2>
       ${tagList.map(([t, n]) => termRow('#' + t, '#' + t,
         `${fmt(n)} post${n > 1 ? 's' : ''}`)).join('')}` : ''}
     ${q && !people.length && !tagList.length
@@ -176,21 +199,38 @@ export function exploreView(params) {
       : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p,{feed:true})).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
     );
   } else if (aba === 'assuntos') {
-    body = trendsHtml() + hotPostsHtml();
+    // Assuntos: SÓ assuntos em alta. Nada de sugeridos/posts aqui.
+    // Anúncio logo abaixo das abas, acima dos assuntos.
+    body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) + trendsHtml();
   } else {
+    // Anúncio logo abaixo das abas Explorar/Assuntos, acima dos
+    // assuntos do momento (lugar certo; Premium não vê anúncio).
     body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) +
       trendsHtml(false) + hotPostsHtml();
   }
   return `<div class="col">
-    ${topbar(`<form id="search-form"><div class="searchbar">${icon('search', 18)}
-      <input id="search-input" type="search" placeholder="Buscar" value="${esc(q)}" autocomplete="off" enterkeyhint="search">
-      </div></form>
+    ${topbar(`<a class="searchbar searchbar--link" href="#/pesquisa${q ? '?q=' + encodeURIComponent(q) : ''}" aria-label="Abrir pesquisa">${icon('search', 18)}
+      <span class="searchbar-text${q ? '' : ' muted'}">${esc(q || 'Buscar')}</span>
+      </a>
       ${q ? '' : `<nav class="tabs">
         <a class="tab ${aba === 'explorar' ? 'active' : ''}" href="#/explorar">Explorar</a>
         <a class="tab ${aba === 'assuntos' ? 'active' : ''}" href="#/explorar?aba=assuntos">Assuntos</a>
       </nav>`}`)}
-    <div id="search-suggest">${q ? '' : searchSuggestHtml('')}</div>
     ${body}
+  </div>`;
+}
+// Página nova da pesquisa: SÓ recentes + pesquisas possíveis.
+// Digitar não aproxima a página (input 16px no CSS, sem zoom iOS).
+export function searchView(params) {
+  const q = (params.get('q') || '').trim();
+  return `<div class="col search-page">
+    ${topbar(`<div class="topbar-row search-top-row">
+      <button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
+      <form id="search-form" class="search-form-grow"><div class="searchbar searchbar--page">${icon('search', 18)}
+        <input id="search-input" type="search" placeholder="Buscar" value="${esc(q)}" autocomplete="off" enterkeyhint="search" aria-label="Buscar na Scorp">
+      </div></form>
+    </div>`)}
+    <div id="search-suggest">${searchSuggestHtml(q)}</div>
   </div>`;
 }
 // Explorar nunca vazio: posts em alta de verdade (engajamento do
@@ -228,6 +268,69 @@ function trendsHtml(showEmpty = true) {
     `<a class="trend" href="#/explorar?q=%23${encodeURIComponent(t.tag)}" style="display:block">
        <div class="cat">Assunto do momento</div><div class="tag">#${esc(String(t.tag).replace(/^#/, ''))}</div>
        ${t.count ? `<div class="cat"><span class="num">${fmt(t.count)}</span> posts</div>` : ''}</a>`).join('');
+}
+
+/* ---------------- No mundo (países oficiais) ---------------- */
+const WORLD_COUNTRIES = [
+  ['brasil', 'Brasil', '🇧🇷', 'BR'], ['china', 'China', '🇨🇳', 'CN'],
+  ['russia', 'Rússia', '🇷🇺', 'RU'], ['argentina', 'Argentina', '🇦🇷', 'AR'],
+  ['mexico', 'México', '🇲🇽', 'MX'], ['colombia', 'Colômbia', '🇨🇴', 'CO'],
+  ['chile', 'Chile', '🇨🇱', 'CL'], ['peru', 'Peru', '🇵🇪', 'PE'],
+  ['uruguai', 'Uruguai', '🇺🇾', 'UY'], ['paraguai', 'Paraguai', '🇵🇾', 'PY'],
+];
+function detectedCountry() {
+  // Região do aparelho (idioma/fuso), sem pedir localização nem
+  // mandar IP para serviço de fora.
+  try {
+    const region = new Intl.Locale(navigator.language || '').region;
+    const byRegion = WORLD_COUNTRIES.find(([, , , code]) => code === region);
+    if (byRegion) return byRegion[0];
+  } catch {}
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  const byTz = [
+    [/Sao_Paulo|Fortaleza|Manaus|Belem|Recife|Bahia|Cuiaba|Porto_Velho|Boa_Vista|Rio_Branco|Maceio|Araguaina|Campo_Grande|Santarem|Eirunepe|Noronha/, 'brasil'],
+    [/Shanghai|Urumqi|Harbin|Chongqing/, 'china'],
+    [/Moscow|Kaliningrad|Samara|Yekaterinburg|Novosibirsk|Krasnoyarsk|Irkutsk|Yakutsk|Vladivostok|Magadan|Kamchatka/, 'russia'],
+    [/Argentina|Buenos_Aires|Cordoba|Mendoza|Salta|Tucuman|Jujuy|Catamarca|La_Rioja|Rio_Gallegos|Ushuaia|San_Juan|San_Luis/, 'argentina'],
+    [/Mexico_City|Cancun|Merida|Monterrey|Mazatlan|Chihuahua|Tijuana|Hermosillo/, 'mexico'],
+    [/Bogota/, 'colombia'], [/Santiago|Punta_Arenas/, 'chile'],
+    [/Lima/, 'peru'], [/Montevideo/, 'uruguai'], [/Asuncion/, 'paraguai'],
+  ].find(([re]) => re.test(tz));
+  return byTz ? byTz[1] : 'brasil';
+}
+export function worldView(params) {
+  const detected = detectedCountry();
+  const selectedRaw = normCat(params.get('pais') || '');
+  const selected = WORLD_COUNTRIES.some(([id]) => id === selectedRaw)
+    ? selectedRaw : detected;
+  const countryPosts = (id) => S.posts
+    .filter(p => !p.replyToId && normCat(postCategory(p)) === id)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
+  const selectedInfo = WORLD_COUNTRIES.find(([id]) => id === selected);
+  const list = countryPosts(selected);
+  return `<div class="col world-page">
+    ${backBar('No mundo')}
+    <div class="world-banner">
+      <img src="./assets/mundo-banner.jpg" alt="Planeta e nave no espaço">
+      <div class="world-banner-text"><h1>No mundo</h1>
+      <p>Posts de outros países, pelas contas oficiais de cada país.</p></div>
+    </div>
+    <p class="world-region">${icon('pin', 16)} Sua região detectada:
+      <b>${esc(WORLD_COUNTRIES.find(([id]) => id === detected)?.[1] || 'Brasil')}</b>.
+      Toque numa bandeira para ver outro país.</p>
+    <nav class="world-flags" aria-label="Escolher país">
+      ${WORLD_COUNTRIES.map(([id, label, flag]) => {
+        const n = countryPosts(id).length;
+        return `<a class="world-flag${id === selected ? ' on' : ''}" href="#/mundo?pais=${id}" aria-current="${id === selected ? 'true' : 'false'}">
+          <span class="world-flag-emoji" aria-hidden="true">${flag}</span>
+          <span>${label}</span><span class="world-flag-count num">${fmt(n)}</span></a>`;
+      }).join('')}
+    </nav>
+    <h2 class="section-title">${selectedInfo?.[2] || ''} ${esc(selectedInfo?.[1] || '')}</h2>
+    ${list.length ? list.map(p => postHtml(p, { feed: true })).join('')
+      : `<div class="empty"><h2>Nada deste país ainda</h2>
+         <p>Quando a conta oficial postar, aparece aqui.</p></div>`}
+  </div>`;
 }
 
 /* ---------------- Perfil largura cheia ---------------- */
@@ -317,6 +420,7 @@ export function profileView(handle, params) {
       ${affiliationHtml(u)}
       ${u.bio ? clampText(u.bio, 180, 'profile-bio') : ''}
       <div class="profile-meta">
+        ${professionFor(u) ? `<span>${icon('briefcase', 17)} ${esc(professionFor(u))}</span>` : ''}
         ${u.location ? `<span>${icon('pin', 17)} ${esc(u.location)}</span>` : ''}
         ${u.website ? `<span>${icon('link', 17)} <a href="${esc(/^https?:\/\//.test(u.website) ? u.website : 'https://' + u.website)}" target="_blank" rel="noopener noreferrer">${esc(u.website.replace(/^https?:\/\//, ''))}</a></span>` : ''}
         ${u.joinedDate ? `<span>${icon('calendar', 17)} Participa desde ${esc(u.joinedDate)}</span>` : ''}

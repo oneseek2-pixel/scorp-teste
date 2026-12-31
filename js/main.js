@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231boasvindas';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231boasvindas';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231boasvindas';
+import { icon, logo, seal } from './icons.js?v=20261231mundo';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231mundo';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231mundo';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231boasvindas';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231boasvindas';
+} from './ui.js?v=20261231mundo';
+import { feedView, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231mundo';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
-} from './views2.js?v=20261231boasvindas';
+} from './views2.js?v=20261231mundo';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231boasvindas';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231boasvindas';
-import { skeletonView } from './skeleton.js?v=20261231boasvindas';
+} from './views3.js?v=20261231mundo';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231mundo';
+import { skeletonView } from './skeleton.js?v=20261231mundo';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -258,8 +258,10 @@ function render({ keepScroll = false } = {}) {
   // nunca logo pulsando nem pagina vazia esperando o /api/state.
   if (!S.ready) html = skeletonView(head, arg, arg2);
   else switch (head) {
-    case undefined: html = feedView(); break;
+    case undefined: html = feedView(params); break;
     case 'explorar': html = exploreView(params); break;
+    case 'pesquisa': html = searchView(params); break;
+    case 'mundo': html = worldView(params); break;
     case 'perfil': html = (arg2 === 'seguidores' || arg2 === 'seguindo')
         ? followListView(arg || '', arg2) : profileView(arg || '', params); break;
     case 'post': html = postDetailView(arg || '', params); break;
@@ -292,7 +294,7 @@ function render({ keepScroll = false } = {}) {
           : arg === 'criar-sala' ? createRoomView(params)
           : chatView(arg), 'Entre para conversar', 'Suas mensagens, grupos e canais aparecem aqui.');
       break;
-    default: html = feedView();
+    default: html = feedView(params);
   }
   // Detalhe e conversa: sem dock/FAB — a barra de responder é o rodapé.
   const hideDock = (NO_DOCK.has(head) && !(head==='curtos' && html.includes('Sem vídeos curtos'))) || head === 'post' || (head === 'mensagens' && !!arg) || (head==='empresas' && arg==='criar');
@@ -758,7 +760,7 @@ function drawerHtml() {
 
 
 // ---------- trilhos: tablet ícones / PC três colunas ----------
-// Esquerda: menu com rótulos + ativo em negrito + Convidar + Postar +
+// Esquerda: menu com rótulos + ativo em negrito + Postar +
 // conta fixada embaixo. Direita (PC): busca pílula + cards Quem
 // seguir (contas reais, botão Seguir de verdade) e Assuntos.
 function railLeft(head) {
@@ -796,7 +798,6 @@ function railLeft(head) {
     </nav>
     <div class="rail-foot-actions">
     <button class="btn btn-primary fab-static" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}<span class="rail-label">Postar</span></button>
-    ${me ? `<button class="btn btn-outline rail-invite" data-action="invite-open" aria-label="Convidar e ganhar Premium de graça">${icon('gift', 19)}<span class="rail-label">Convidar</span></button>` : ''}
     </div>
     ${me ? `<a class="user-row rail-user" href="#/perfil/${esc(me.username)}" style="padding:12px 10px">${avatar(me)}
       <div class="grow"><b>${nameHtml(me)}</b><div class="muted">@${esc(me.username)}</div></div>${icon('dots', 19)}</a>`
@@ -822,8 +823,8 @@ function railRight(head) {
   const card = (title, inner, more = '') => inner
     ? `<section class="rail-card"><h2 class="rail-card-title">${title}</h2>${inner}${more}</section>` : '';
   return `<aside class="rail rail-right">
-    ${head === 'explorar' ? '' : `<div class="rail-search-wrap"><form id="rail-search"><div class="searchbar">${icon('search', 18)}
-      <input id="rail-search-input" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar na Scorp"></div></form></div>`}
+    ${(head === 'explorar' || head === 'pesquisa') ? '' : `<div class="rail-search-wrap"><a class="searchbar searchbar--link" href="#/pesquisa" aria-label="Abrir pesquisa">${icon('search', 18)}
+      <span class="searchbar-text muted">Buscar</span></a></div>`}
     ${card('Spaces ao vivo', live.map(sp => `<a class="live-strip" href="#/space/${esc(sp.id)}">
         <span class="live-badge">AO VIVO</span><span class="grow-left"><b>${esc(sp.title || 'Space')}</b></span></a>`).join(''))}
     ${card('Assuntos do momento', trends.map(([t, n]) =>
@@ -1359,86 +1360,6 @@ document.addEventListener('contextmenu', (e) => {
 });
 
 
-// ---------- Convidar: Premium gratis mutuo (modal linha pontilhada) ----------
-// Todo usuario tem codigo de 6 digitos (servidor). Um ativa o codigo
-// do outro, o outro ativa o dele: perfis aparecem e os dois ganham
-// 30 dias. Modal tipo bilhete: codigo em caixa tracejada, linha
-// pontilhada separando, passos ligados por linha pontilhada.
-function invitePersonRow(item) {
-  const u = item.profile || {};
-  const st = item.completedAt ? '<span class="st done">Vocês ganharam Premium</span>'
-    : item.iActivated && !item.theyActivated
-      ? '<span class="st">Você ativou · falta ela ativar o seu</span>'
-      : '<span class="st">Ela ativou o seu · ative o código dela</span>';
-  return `<div class="invite-person">${avatar(u, 'avatar-32')}
-    <div class="grow"><a href="#/perfil/${esc(u.username || '')}"><b>${nameHtml(u)}</b></a>
-    <div class="muted small">@${esc(u.username || '')}</div></div>${st}</div>`;
-}
-async function openInviteModal() {
-  if (!requireAuth()) return;
-  openModal(`<h2>${icon('gift', 24)} Convidar</h2>
-    <p class="invite-sub">Carregando seu código…</p>`, 'invite-modal');
-  let d;
-  try { ({ data: d } = await api('/api/premium/invite')); }
-  catch (e) { toast(e.message); closeOverlay(); return; }
-  const people = [...(d.pending || []), ...(d.completed || [])];
-  openModal(`
-    <h2>${icon('gift', 24)} Convidar e ganhar Premium</h2>
-    <p class="invite-sub">De graça, os dois juntos: um ativa o código do
-      outro e vocês ganham <b>${d.rewardDays || 30} dias de Premium</b>.</p>
-    <div class="invite-ticket">
-      <div class="lbl">Seu código</div>
-      <div class="invite-code" id="invite-my-code">${esc(d.code || '------')}</div>
-      <div class="muted small">@${esc(S.me.username)} · passe pra outra pessoa ativar</div>
-    </div>
-    <div class="invite-actions">
-      <button class="btn btn-outline" data-action="invite-copy">${icon('link', 17)} Copiar código</button>
-      <button class="btn btn-primary" data-action="invite-share">${icon('share', 17)} Compartilhar</button>
-    </div>
-    <hr class="invite-dotted">
-    <div class="invite-steps">
-      <div class="invite-step"><span class="n">1</span>
-        <p><b>Você ativa o código dela</b> aqui embaixo.</p></div>
-      <div class="invite-step"><span class="n">2</span>
-        <p><b>Ela ativa o seu código</b> ${esc(d.code || '')} na conta dela.</p></div>
-      <div class="invite-step"><span class="n">3</span>
-        <p><b>Os perfis aparecem aqui</b> e os dois ganham Premium.</p></div>
-    </div>
-    <hr class="invite-dotted">
-    <form class="invite-form" id="invite-form">
-      <input id="invite-input" inputmode="numeric" autocomplete="one-time-code"
-        maxlength="6" placeholder="000000" aria-label="Código de 6 dígitos da outra pessoa">
-      <button class="btn btn-primary" type="submit">Ativar</button>
-    </form>
-    <div class="form-error" id="invite-error" style="padding:8px 0 0"></div>
-    ${people.length ? `<hr class="invite-dotted"><div class="invite-people">
-      <h3>Seus convites</h3>${people.map(invitePersonRow).join('')}</div>` : ''}
-    ${d.premium ? `<p class="muted small" style="margin-top:14px">Premium ativo nesta conta${d.premiumExpiresAt ? ' até ' + new Date(d.premiumExpiresAt).toLocaleDateString('pt-BR') : ''}. Convite com pessoa nova renova +${d.rewardDays || 30} dias.</p>` : ''}
-    <button class="btn btn-outline btn-block" data-action="close-overlay">Fechar</button>
-  `, 'invite-modal');
-  const input = document.getElementById('invite-input');
-  input?.addEventListener('input', () => {
-    input.value = input.value.replace(/\D/g, '').slice(0, 6);
-  });
-  document.getElementById('invite-form')?.addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('invite-error');
-    const code = input.value.trim();
-    if (!/^\d{6}$/.test(code)) {
-      if (errEl) errEl.textContent = 'Digite o código de 6 dígitos da outra pessoa.';
-      return;
-    }
-    try {
-      const { data } = await api('/api/premium/invite/activate',
-        { method: 'POST', body: { code } });
-      if (data.user) S.me = data.user;
-      toast(data.message || 'Código ativado.');
-      await loadState().catch(() => {});
-      openInviteModal(); // perfis/status atualizados no modal
-    } catch (e2) { if (errEl) errEl.textContent = e2.message; }
-  });
-}
-
 // ---------- Space: folhas (video 185s itens 3,6,7,8) ----------
 const spaceUrl = (id) => 'https://scorpx.pages.dev/#/space/' + id;
 const spaceById = (id) => S.spaces.find(x => x.id === id);
@@ -1879,18 +1800,6 @@ document.addEventListener('click', async (e) => {
         el.setAttribute('aria-label', open ? 'Ver menos' : 'Ver mais');
         const label = el.querySelector('.menu-more-label');
         if (label) label.textContent = open ? 'Ver menos' : 'Ver mais';
-        break; }
-      case 'invite-open': closeOverlay(); openInviteModal(); break;
-      case 'invite-copy': {
-        const code = document.getElementById('invite-my-code')?.textContent.trim();
-        if (code) { await navigator.clipboard.writeText(code).catch(() => {}); toast('Código copiado: ' + code); }
-        break; }
-      case 'invite-share': {
-        const code = document.getElementById('invite-my-code')?.textContent.trim();
-        const text = 'Ativa meu código ' + code + ' na Scorp e eu ativo o seu: a gente ganha 30 dias de Premium de graça. ' +
-          location.origin + location.pathname;
-        if (navigator.share) await navigator.share({ text }).catch(() => {});
-        else { await navigator.clipboard.writeText(text).catch(() => {}); toast('Convite copiado.'); }
         break; }
       case 'welcome-close': pendingWelcomeUser = null; closeOverlay(); break;
       case 'close-overlay': suppressComposeClickAt = 0; pendingWelcomeUser = null; closeOverlay(); break;
@@ -3217,6 +3126,8 @@ function bindForms() {
   searchInput?.addEventListener('input', () => {
     if (suggestPanel) suggestPanel.innerHTML = searchSuggestHtml(searchInput.value);
   });
+  if (parseRoute().parts[0] === 'pesquisa')
+    requestAnimationFrame(() => searchInput?.focus({ preventScroll: true }));
   searchInput?.addEventListener('focus', () => {
     if (suggestPanel && !suggestPanel.innerHTML.trim())
       suggestPanel.innerHTML = searchSuggestHtml(searchInput.value);
@@ -3653,7 +3564,7 @@ function bindForms() {
     const bio=document.getElementById('edit-bio')?.value||'';
     box.hidden=!box.hidden;
     box.innerHTML=`<div class="edit-preview-card"><b>${esc(name)}</b> <span class="muted">@${esc(S.me.username)}</span>
-      ${bio?`<div>${esc(bio)}</div>`:''}<div class="muted small">Prévia — ainda não salvo</div></div>`;
+      ${bio?`<div>${esc(bio)}</div>`:''}${document.getElementById('edit-profession')?.value.trim()?`<div class="muted">${esc(document.getElementById('edit-profession').value.trim())}</div>`:''}<div class="muted small">Prévia — ainda não salvo</div></div>`;
   });
   const saveEdit = async () => {
     err('edit-error', '');
@@ -3661,6 +3572,7 @@ function bindForms() {
       const body = {
         name: document.getElementById('edit-name').value.trim(),
         bio: document.getElementById('edit-bio').value,
+        profession: document.getElementById('edit-profession')?.value.trim() || '',
         location: document.getElementById('edit-location').value.trim(),
         website: document.getElementById('edit-website').value.trim(),
         bannerDisabled: document.getElementById('edit-banner-disabled')
@@ -3676,6 +3588,7 @@ function bindForms() {
           ? data.user.bannerDisabled : body.bannerDisabled };
       else if (S.me) S.me = { ...S.me, bannerDisabled: body.bannerDisabled };
       setBannerDisabled(S.me?.id, body.bannerDisabled);
+      setProfession(S.me?.id, body.profession);
       await loadState();
       if (S.me && typeof S.me.bannerDisabled !== 'boolean')
         S.me = { ...S.me, bannerDisabled: body.bannerDisabled };
@@ -3685,12 +3598,6 @@ function bindForms() {
   };
   on('edit-form', 'submit', (e) => { e.preventDefault(); saveEdit(); });
   on('edit-save', 'click', saveEdit);
-
-  on('rail-search', 'submit', (e) => {
-    e.preventDefault();
-    const q = document.getElementById('rail-search-input').value.trim();
-    location.hash = '#/explorar' + (q ? '?q=' + encodeURIComponent(q) : '');
-  });
 
   on('username-form', 'submit', async (e) => {
     e.preventDefault(); err('username-error', '');

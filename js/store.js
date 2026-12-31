@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261231boasvindas';
+import { api, getToken, setToken } from './api.js?v=20261231mundo';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -189,6 +189,28 @@ export function setBannerDisabled(userId, on) {
   if (!userId) return;
   const map = bannerOffMap(); map[userId] = !!on;
   try { localStorage.setItem('scorp_clean_banner_disabled', JSON.stringify(map)); } catch {}
+}
+
+// Profissão do perfil (Ítalo 31/12): campo enviado ao servidor e
+// cópia por conta neste aparelho, igual ao banner desativado, para
+// não sumir se a API ainda não guardar o campo.
+const professionMap = () => {
+  try { const v = JSON.parse(localStorage.getItem('scorp_clean_profession') || '{}');
+    return v && typeof v === 'object' ? v : {}; } catch { return {}; }
+};
+export function professionFor(u) {
+  if (!u) return '';
+  const map = professionMap();
+  if (Object.prototype.hasOwnProperty.call(map, u.id))
+    return String(map[u.id] || '').trim();
+  return String(u.profession || u.occupation || '').trim();
+}
+export function setProfession(userId, profession) {
+  if (!userId) return;
+  const map = professionMap();
+  map[userId] = String(profession || '').trim().slice(0, 80);
+  try { localStorage.setItem('scorp_clean_profession', JSON.stringify(map)); } catch {}
+  if (S.me?.id === userId) S.me = { ...S.me, profession: map[userId] };
 }
 
 /* ---------- algoritmo de interesses (só neste aparelho) ----------

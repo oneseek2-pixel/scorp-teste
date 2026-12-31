@@ -2,7 +2,7 @@
 // Cada pagina nasce no formato dela em shimmer skeleton suave:
 // feed = posts, perfil = banner/avatar/linhas/posts, Explorar =
 // busca/assuntos, Curtos = video/botoes, e assim por diante.
-import { icon, logo } from './icons.js?v=20261231boasvindas';
+import { icon, logo } from './icons.js?v=20261231mundo';
 
 const rep = (n, fn) => Array.from({ length: n }, (_, i) => fn(i)).join('');
 const line = (w = '100%', cls = '') =>
@@ -183,7 +183,8 @@ function genericPage(title) {
 export function skeletonView(head, arg, arg2) {
   switch (head) {
     case undefined: return feedPage();
-    case 'explorar': return explorePage();
+    case 'explorar': case 'pesquisa': return explorePage();
+    case 'mundo': return genericPage('No mundo');
     case 'perfil': return (arg2 === 'seguidores' || arg2 === 'seguindo')
       ? `<div class="col">${backHead('Perfil')}${tabs(['Seguidores', 'Seguindo'], arg2 === 'seguindo' ? 1 : 0)}${rowsSkeleton(7, 'Carregando pessoas')}</div>`
       : profilePage();

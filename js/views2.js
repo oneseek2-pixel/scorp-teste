@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231boasvindas';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231boasvindas';
-import { mediaUrl } from './api.js?v=20261231boasvindas';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231boasvindas';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231boasvindas';
-import { roomRow } from './views3.js?v=20261231boasvindas';
-import { conversationsSkeleton } from './skeleton.js?v=20261231boasvindas';
+import { icon, logo, seal } from './icons.js?v=20261231mundo';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor, professionFor } from './store.js?v=20261231mundo';
+import { mediaUrl } from './api.js?v=20261231mundo';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231mundo';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231mundo';
+import { roomRow } from './views3.js?v=20261231mundo';
+import { conversationsSkeleton } from './skeleton.js?v=20261231mundo';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -19,15 +19,14 @@ export function premiumView() {
     'Respostas Premium primeiro nos comentários',
     'Figurinha ao lado do nome',
     'Arco personalizado na foto de perfil',
-    'Convite mútuo: você e a outra pessoa ganham 30 dias de graça',
-    '30 dias por código, renovável com outro código ou convite novo',
+    '30 dias por código, renovável com outro código',
   ];
   return `<div class="col">
     ${backBar('Premium')}
     <div class="page-pad" style="padding-bottom:0">
       <div class="premium-head">${seal('blue', 30, 'Premium')}<div class="big-title">Premium</div></div>
       <p class="muted" style="margin:0">Verificação e recursos extras na Scorp.
-      ${isPremium ? 'Sua conta já é Premium.' : 'Ganhe de graça convidando: um ativa o código do outro e os dois ganham 30 dias.'}</p>
+      ${isPremium ? 'Sua conta já é Premium.' : 'Ative com um código Premium.'}</p>
     </div>
     <div class="card">
       <div class="segmented" role="tablist">
@@ -46,12 +45,7 @@ export function premiumView() {
       <button class="price-card" data-action="premium-period" data-period="anual">
         <div class="price">Anual</div><div class="per">em breve — sem cobrança hoje</div></button>
     </div>
-    ${S.me ? `<div class="card invite-card">
-      <div class="benefit">${icon('gift', 19)}<span><b>Convidar e ganhar Premium de graça</b><br>
-      <span class="muted">Seu código tem 6 dígitos. Você ativa o código de outra pessoa, ela ativa o seu — os perfis aparecem e os dois ganham 30 dias.</span></span></div>
-      <button class="btn btn-primary btn-block" data-action="invite-open">${icon('gift', 18)} Convidar</button>
-    </div>
-    <form id="redeem-form">
+    ${S.me ? `    <form id="redeem-form">
       <div class="field"><label for="redeem-code">Código Premium</label>
       <input id="redeem-code" autocomplete="off" autocapitalize="characters" placeholder="Cole seu código"></div>
       <div class="form-error" id="redeem-error"></div>
@@ -228,6 +222,9 @@ export function editProfileView() {
         <input id="edit-name" maxlength="80" value="${esc(me.name || '')}"><div class="hint" data-count-for="edit-name"></div></div>
       <div class="field"><label for="edit-bio">Bio</label>
         <textarea id="edit-bio" maxlength="500">${esc(me.bio || '')}</textarea><div class="hint" data-count-for="edit-bio"></div></div>
+      <div class="field field--dotted"><label for="edit-profession">Profissão</label>
+        <input id="edit-profession" maxlength="80" value="${esc(professionFor(me))}" placeholder="Ex.: designer, motorista, professora">
+        <div class="hint" style="text-align:left">Aparece no seu perfil, junto da localização.</div></div>
       <div class="field"><label for="edit-location">Localização</label>
         <input id="edit-location" maxlength="120" value="${esc(me.location || '')}"></div>
       <div class="field"><label for="edit-website">Site</label>
