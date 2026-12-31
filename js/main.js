@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231curtosmini';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231curtosmini';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231curtosmini';
+import { icon, logo, seal } from './icons.js?v=20261231pilulaviews';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231pilulaviews';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231pilulaviews';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231curtosmini';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231curtosmini';
+} from './ui.js?v=20261231pilulaviews';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231pilulaviews';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231curtosmini';
+} from './views2.js?v=20261231pilulaviews';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231curtosmini';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231curtosmini';
-import { skeletonView } from './skeleton.js?v=20261231curtosmini';
+} from './views3.js?v=20261231pilulaviews';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231pilulaviews';
+import { skeletonView } from './skeleton.js?v=20261231pilulaviews';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -92,6 +92,48 @@ function dockHtml(active) {
     ${item('#/curtos', 'play', 'Curtos')}${item('#/notificacoes', 'bell', 'Notificações', unread)}
     ${item('#/mensagens', 'mail', 'Mensagens')}</nav>
     ${(!active||active==='explorar')?`<button class="fab" data-action="compose" aria-haspopup="menu" aria-label="Postar — segure para mais opções">${icon('feather', 22)}</button>`:''}`;
+}
+/* Visualizações (Ítalo 31/12): post >=50% na tela por 800ms conta
+   1x por conta/sessão no servidor (batch, dedup lá). Autor não
+   conta o próprio (servidor barra). */
+let viewObserver = null, viewQueue = new Set(), viewFlushTimer = 0;
+const viewSessionId = () => {
+  let id = sessionStorage.getItem('scorp_view_session');
+  if (!id) { id = 's_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+    sessionStorage.setItem('scorp_view_session', id); }
+  return id;
+};
+function flushViews() {
+  const ids = [...viewQueue].slice(0, 50); viewQueue.clear();
+  if (!ids.length) return;
+  api('/api/posts/views', { method: 'POST',
+    body: { ids, sessionId: viewSessionId() } })
+    .then(({ data }) => {
+      for (const [id, n] of Object.entries(data?.views || {})) {
+        const post = postById(id); if (post) post.viewsCount = n;
+        document.querySelectorAll(`[data-views-for="${CSS.escape(id)}"] .num,[data-views-num="${CSS.escape(id)}"]`)
+          .forEach(el => { el.textContent = fmt(n); });
+      }
+    }).catch(() => {});
+}
+function bindViewTracking() {
+  viewObserver?.disconnect();
+  if (!S.ready || !('IntersectionObserver' in window)) return;
+  const timers = new Map();
+  viewObserver = new IntersectionObserver((entries) => {
+    for (const en of entries) {
+      const id = en.target.dataset.post; if (!id) continue;
+      if (en.isIntersecting && en.intersectionRatio >= 0.5) {
+        if (!timers.has(id)) timers.set(id, setTimeout(() => {
+          timers.delete(id); viewQueue.add(id);
+          clearTimeout(viewFlushTimer);
+          viewFlushTimer = setTimeout(flushViews, 600);
+        }, 800));
+      } else { clearTimeout(timers.get(id)); timers.delete(id); }
+    }
+  }, { threshold: [0, 0.5] });
+  app.querySelectorAll('article.post[data-post],.short[data-post],.detail-post[data-post]')
+    .forEach(el => viewObserver.observe(el));
 }
 function render({ keepScroll = false } = {}) {
   const scrollY = window.scrollY;
@@ -197,6 +239,7 @@ function render({ keepScroll = false } = {}) {
       localStorage.setItem('scorp_clean_history', JSON.stringify(h.slice(0, 50))); } catch {}
   }
   bindForms();
+  bindViewTracking();
   syncFloatChat(head);
   bindPlayers(app);
   if (head === 'curtos') bindShorts(arg || '', shortsRestore);
@@ -1129,6 +1172,7 @@ function rollNum(span, from, to) {
   const toTxt = to ? fmt(to) : '';
   if (fromTxt === toTxt) { span.textContent = toTxt; return; }
   const up = to > from;
+  span.style.minWidth = Math.max(fromTxt.length, toTxt.length, 1) + 'ch';
   span.innerHTML = `<span class="num-roll ${up ? 'down' : 'up'}">` +
     (up ? `<span>${esc(fromTxt || '0')}</span><span>${esc(toTxt)}</span>`
         : `<span>${esc(toTxt || '0')}</span><span>${esc(fromTxt)}</span>`) +
@@ -1139,7 +1183,7 @@ function rollNum(span, from, to) {
     roll.classList.toggle('down', !up);
   }));
   clearTimeout(span._rollTimer);
-  span._rollTimer = setTimeout(() => { span.textContent = toTxt; }, 380);
+  span._rollTimer = setTimeout(() => { span.textContent = toTxt; span.style.minWidth = ''; }, 380);
 }
 // Atualiza TODAS as copias do botao na tela (feed/detalhe/Curtos)
 // no lugar: coracao, contador rolando. Sem render: a animacao de
@@ -1894,9 +1938,12 @@ document.addEventListener('click', async (e) => {
         if (a === 'like' && !wasActive && S.me) {
           animateLike(el); recordInterest(post, 'like');
         }
+        const optimistic = post[countKey] || 0;
         const ok = await pending;
-        // Reconcilia com o servidor (ou desfaz rolando de volta).
-        syncInteractButtons(post, a, before);
+        // Reconcilia só se servidor mudou do otimista (repetir
+        // reiniciava a animação e os números colidiam).
+        if ((post[countKey] || 0) !== optimistic)
+          syncInteractButtons(post, a, optimistic);
         if (ok && a === 'bookmark' && post.bookmarkedByMe)
           toastAction('Adicionado aos itens salvos', 'Adicionar à pasta', () => folderSheet(post));
         break; }

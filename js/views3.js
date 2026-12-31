@@ -1,12 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20261231curtosmini';
-import { mediaUrl } from './api.js?v=20261231curtosmini';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231curtosmini';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231curtosmini';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231curtosmini';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231curtosmini';
-import { chatSkeleton } from './skeleton.js?v=20261231curtosmini';
+import { icon, seal } from './icons.js?v=20261231pilulaviews';
+import { mediaUrl } from './api.js?v=20261231pilulaviews';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231pilulaviews';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231pilulaviews';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231pilulaviews';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231pilulaviews';
+import { chatSkeleton } from './skeleton.js?v=20261231pilulaviews';
 
 export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {

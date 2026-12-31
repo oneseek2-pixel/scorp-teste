@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231curtosmini';
-import { mediaUrl } from './api.js?v=20261231curtosmini';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231curtosmini';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231curtosmini';
-import { logo as logoMark } from './icons.js?v=20261231curtosmini';
-import { feedSkeleton } from './skeleton.js?v=20261231curtosmini';
+import { icon, seal, logo } from './icons.js?v=20261231pilulaviews';
+import { mediaUrl } from './api.js?v=20261231pilulaviews';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231pilulaviews';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231pilulaviews';
+import { logo as logoMark } from './icons.js?v=20261231pilulaviews';
+import { feedSkeleton } from './skeleton.js?v=20261231pilulaviews';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -344,7 +344,7 @@ export function postDetailView(id, params = new URLSearchParams()) {
   return `<div class="col">
     ${backBar('Post')}
     ${parent ? postHtml(parent) : ''}
-    <article class="detail-post${category ? ' detail-post--category' : ''}">
+    <article class="detail-post${category ? ' detail-post--category' : ''}" data-post="${esc(p.id)}">
       ${category ? `<div class="post-head post-head--category">
         <button class="post-dots" data-action="post-menu" data-post="${esc(p.id)}" aria-label="Mais opções">${icon('dots', 18)}</button>
       </div>`
@@ -361,7 +361,7 @@ export function postDetailView(id, params = new URLSearchParams()) {
       ${mediaHtml(p, { detail: true })}
       ${category ? sourceCreditHtml(p)
         : spaceCardHtml(p) + originalChipHtml(p) + quoteCardHtml(p)}
-      <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span>${p.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(p.viewsCount)}</b> visualizações` : ''}</div>
+      <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span> · <b class="num" data-views-num="${esc(p.id)}" style="color:var(--fg)">${fmt(p.viewsCount || 0)}</b> visualizações</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
     ${replies.length ? `<div class="relevant-row">
@@ -618,7 +618,7 @@ export function photoView(postId, idx) {
       <button class="action" data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 21)}<span class="num">${replies ? fmt(replies) : ''}</span></button>
       <button class="action ${p.repostedByMe ? 'reposted' : ''}" data-action="repost" data-post="${esc(p.id)}" aria-label="Repostar">${icon('repost', 21)}<span class="num">${p.repostsCount ? fmt(p.repostsCount) : ''}</span></button>
       <button class="action ${p.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(p.id)}" aria-label="Curtir">${icon('heart', 21)}<span class="num">${p.likesCount ? fmt(p.likesCount) : ''}</span></button>
-      ${p.viewsCount ? `<span class="action" aria-label="Visualizações">${icon('chart', 21)}<span class="num">${fmt(p.viewsCount)}</span></span>` : ''}
+      <span class="action" data-views-for="${esc(p.id)}" aria-label="Visualizações">${icon('chart', 21)}<span class="num">${fmt(p.viewsCount || 0)}</span></span>
       <button class="action ${p.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(p.id)}" aria-label="Salvar">${icon('bookmark', 21)}</button>
       <button class="action" data-action="share" data-post="${esc(p.id)}" aria-label="Compartilhar">${icon('share', 21)}</button>
     </div>

@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231curtosmini';
-import { videoPlayerHtml } from './player.js?v=20261231curtosmini';
-import { mediaUrl, api } from './api.js?v=20261231curtosmini';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231curtosmini';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231pilulaviews';
+import { videoPlayerHtml } from './player.js?v=20261231pilulaviews';
+import { mediaUrl, api } from './api.js?v=20261231pilulaviews';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231pilulaviews';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -468,6 +468,14 @@ export function posterFor(post, m) {
   const id = String(post?.id || '');
   return /^p_cat_[A-Za-z0-9_-]+$/.test(id) ? `./assets/posters/${id}.jpg` : '';
 }
+export function originalOverlayHtml(post) {
+  if (!post?.originalPostId) return '';
+  const orig = postById(post.originalPostId);
+  const author = userById(post.originalAuthorId || orig?.authorId);
+  if (!author || isCategoryPost(orig || post)) return '';
+  const sticker = author.profileSticker || author.sticker || author.emoji || '';
+  return `<a class="orig-overlay" href="#/curtos/${esc(post.originalPostId)}" data-stop aria-label="Vídeo original de ${esc(author.name || author.username)}">${avatar(author, 'avatar-24')}<span class="orig-overlay-name">${esc(author.name || author.username)}${sealFor(author)}${sticker ? `<span class="orig-overlay-sticker">${esc(sticker)}</span>` : ''}</span></a><span class="orig-overlay-mute" aria-hidden="true">${icon('volumeX', 18)}</span>`;
+}
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
@@ -496,7 +504,7 @@ export function mediaHtml(post, { detail = false } = {}) {
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
-  return `<div class="${cls}">${item(media[0], 0)}</div>`;
+  return `<div class="${cls}">${item(media[0], 0)}${hasVideo ? originalOverlayHtml(post) : ''}</div>`;
 }
 // Cartão de post citado (frames 0:24/3:20 A): autor, texto e miniatura
 // à direita, clicável para o post original. Sem o original no estado,
@@ -531,6 +539,7 @@ export function actionsHtml(post, { directRepost = false, bookmarkCount = false 
     <button class="action" data-action="reply" data-post="${esc(post.id)}" aria-label="Comentar">${icon('comment', 18)}<span class="num">${replies ? fmt(replies) : ''}</span></button>
     <button class="action ${post.repostedByMe ? 'reposted' : ''}" data-action="${directRepost ? 'repost' : 'repost-menu'}" data-post="${esc(post.id)}" aria-label="Repostar ou citar">${icon('repost', 18)}<span class="num">${post.repostsCount ? fmt(post.repostsCount) : ''}</span></button>
     <button class="action ${post.likedByMe ? 'liked' : ''}" data-action="like" data-post="${esc(post.id)}" aria-label="Curtir">${icon('heart', 18)}<span class="num">${post.likesCount ? fmt(post.likesCount) : ''}</span></button>
+    <span class="action action-views" data-views-for="${esc(post.id)}" aria-label="Visualizações">${icon('chart', 18)}<span class="num">${fmt(post.viewsCount || 0)}</span></span>
     <button class="action ${post.bookmarkedByMe ? 'saved' : ''}" data-action="bookmark" data-post="${esc(post.id)}" aria-label="Salvar">${icon('bookmark', 18)}${bookmarkCount && post.bookmarksCount ? `<span class="num">${fmt(post.bookmarksCount)}</span>` : ''}</button>
     <button class="action" data-action="share" data-post="${esc(post.id)}" aria-label="Compartilhar">${icon('share', 18)}</button>
   </div>`;
@@ -792,7 +801,7 @@ export function repliesSheet(post, sort = 'relevante') {
       </div>`}
       ${postDisplayText(post) ? `<div class="post-body" style="margin-top:8px">${richText(postDisplayText(post))}</div>` : ''}
       ${category ? sourceCreditHtml(post) : spaceCardHtml(post) + originalChipHtml(post) + quoteCardHtml(post)}
-      <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span>${post.viewsCount ? ` · <b class="num" style="color:var(--fg)">${fmt(post.viewsCount)}</b> visualizações` : ''}</div>
+      <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span> · <b class="num" data-views-num="${esc(post.id)}" style="color:var(--fg)">${fmt(post.viewsCount || 0)}</b> visualizações</div>
     </div>
     <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
     <div class="relevant-row">

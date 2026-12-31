@@ -1843,3 +1843,29 @@ html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
 .num-roll.up{transform:translateY(-1.15em)}
 .num-roll.down{transform:translateY(0)}
 @media(prefers-reduced-motion:reduce){.num-roll{transition:none}}
+
+/* ---------- Pílula larga Curtos + números + original (31/12) ---------- */
+.short-actions{left:12px;right:12px;gap:8px;padding:0;justify-content:stretch}
+.short-actions button{flex:1 1 0;width:auto;min-width:0;height:46px;min-height:46px;
+  flex-direction:row;gap:6px;padding:0 8px;border-radius:999px;
+  background:rgba(0,0,0,.42);border:1px solid rgba(255,255,255,.18);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);font-size:13px}
+.short-actions button:active{transform:scale(.94)}
+.short-actions svg{width:20px;height:20px;flex:none}
+.sk-short-actions{left:12px;right:12px;gap:8px;padding:0}
+.sk-short-action{flex:1 1 0;width:auto;height:46px;border-radius:999px}
+/* número rolando: altura fixa de 1 linha, sem colidir/pular */
+.num{height:1.15em;line-height:1.15;overflow:hidden;white-space:nowrap}
+.num-roll>span{white-space:nowrap;text-align:left}
+.action .num,.short-actions .num{min-width:1ch}
+.action-views{cursor:default}
+.post-media{position:relative}
+.orig-overlay{position:absolute;left:14px;bottom:14px;z-index:4;display:inline-flex;
+  align-items:center;gap:7px;max-width:calc(100% - 76px);color:#fff;text-decoration:none;
+  font-size:14px;font-weight:600;text-shadow:0 1px 6px rgba(0,0,0,.8)}
+.orig-overlay .avatar,.orig-overlay .avatar-fallback{width:24px;height:24px;flex:none}
+.orig-overlay-name{display:inline-flex;align-items:center;gap:4px;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
+.orig-overlay-sticker{font-size:16px}
+.orig-overlay-mute{position:absolute;right:14px;bottom:14px;z-index:4;color:#fff;
+  display:flex;filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
