@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231mundo';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231mundo';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231mundo';
+import { icon, logo, seal } from './icons.js?v=20261231mundoaba';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231mundoaba';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231mundoaba';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231mundo';
-import { feedView, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231mundo';
+} from './ui.js?v=20261231mundoaba';
+import { feedView, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231mundoaba';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
-} from './views2.js?v=20261231mundo';
+} from './views2.js?v=20261231mundoaba';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231mundo';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231mundo';
-import { skeletonView } from './skeleton.js?v=20261231mundo';
+} from './views3.js?v=20261231mundoaba';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231mundoaba';
+import { skeletonView } from './skeleton.js?v=20261231mundoaba';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS

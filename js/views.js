@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231mundo';
-import { mediaUrl } from './api.js?v=20261231mundo';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231mundo';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231mundo';
-import { logo as logoMark } from './icons.js?v=20261231mundo';
-import { feedSkeleton } from './skeleton.js?v=20261231mundo';
+import { icon, seal, logo } from './icons.js?v=20261231mundoaba';
+import { mediaUrl } from './api.js?v=20261231mundoaba';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231mundoaba';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231mundoaba';
+import { logo as logoMark } from './icons.js?v=20261231mundoaba';
+import { feedSkeleton } from './skeleton.js?v=20261231mundoaba';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -19,28 +19,10 @@ export const followBtn = (u, cls = 'btn-sm') => {
 };
 
 /* ---------------- Feed ---------------- */
-const FEED_CATEGORIES = [
-  ['', 'Todos'], ['brasil', 'Brasil'], ['noticias', 'Notícias'],
-  ['esportes', 'Esportes'], ['musica', 'Música'], ['memes', 'Memes'],
-  ['games', 'Games'], ['cinema', 'Cinema'], ['viagens', 'Viagens'],
-  ['culinaria', 'Culinária'], ['tecnologia', 'Tecnologia'],
-  ['humor', 'Humor'], ['podcast', 'Podcast'], ['lives', 'Lives'],
-  ['acao', 'Ação'],
-];
 const normCat = (v) => String(v || '').toLowerCase()
   .normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-function feedCategoryStrip(active) {
-  // No mundo fica no FIM da faixa: só aparece deslizando as
-  // categorias para o lado (pedido do Ítalo).
-  return `<nav class="feed-categories" aria-label="Categorias do feed">
-    ${FEED_CATEGORIES.map(([id, label]) =>
-      `<a class="feed-category${active === id ? ' on' : ''}" href="#/${id ? '?categoria=' + id : ''}">${label}</a>`).join('')}
-    <a class="feed-category feed-category--world" href="#/mundo">${icon('globe', 16)} No mundo</a>
-  </nav>`;
-}
 export function feedView(params = new URLSearchParams()) {
   const tab = S.me ? S.feedTab : 'para-voce';
-  const categoria = normCat(params.get('categoria') || '');
   const hidden = new Set([...(S.mutedUserIds||[]), ...(S.blockedUserIds||[])]);
   const hiddenPosts = new Set(hiddenPostIds());
   const topLevel = S.posts.filter(p => !p.replyToId && !hidden.has(p.authorId) && !hiddenPosts.has(p.id));
@@ -62,9 +44,6 @@ export function feedView(params = new URLSearchParams()) {
   // (1 de categoria a cada 3 reais). Seguindo mantém a ordem.
   if (!receiveCategoryContent()) list = list.filter(({ p }) => !isCategoryPost(p));
   else if (tab !== 'seguindo') list = interleaveCategoryPosts(list, { loggedOut: !S.me });
-  if (categoria) list = list.filter(({ p }) =>
-    normCat(postCategory(p)) === categoria ||
-    normCat(p.content).includes(categoria));
   const me = S.me;
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
@@ -75,7 +54,7 @@ export function feedView(params = new URLSearchParams()) {
     <nav class="tabs" role="tablist">
       <button class="tab ${tab === 'para-voce' ? 'active' : ''}" data-action="feed-tab" data-tab="para-voce">Para você</button>
       <button class="tab ${tab === 'seguindo' ? 'active' : ''}" data-action="feed-tab" data-tab="seguindo">Seguindo</button>
-    </nav>${feedCategoryStrip(categoria)}`)}
+    </nav>`)}
     ${S.newPosts ? `<button class="show-new" data-action="show-new"><span class="show-new-avs">${(S.newPostAuthors||[]).slice(0,3).map(id=>avatar(userById(id),'avatar-20')).join('')}</span> Mostrar ${S.newPosts} post${S.newPosts>1?'s':''}</button>` : ''}
     ${S.spaces.filter(spaceLive).slice(0,3).map(sp=>{const h=userById(sp.hostId);
       const n=(sp.participants||[]).length+(sp.anonymousCount||0);
@@ -89,7 +68,7 @@ export function feedView(params = new URLSearchParams()) {
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>
            <p>${me ? 'Siga pessoas para ver os posts delas nesta aba.' : 'Sua aba Seguindo aparece depois do login.'}</p></div>
            ${me ? whoToFollow() : `<div class="center"><a class="btn btn-primary" href="#/entrar">Entrar</a></div>`}`
-        : `<div class="empty"><h2>${categoria ? 'Nada nesta categoria ainda' : 'Sem posts ainda'}</h2><p>${categoria ? 'Deslize as categorias ou volte para Todos.' : 'Quando alguém postar, aparece aqui.'}</p></div>`}
+        : `<div class="empty"><h2>Sem posts ainda</h2><p>Quando alguém postar, aparece aqui.</p></div>`}
   </div>`;
 }
 export function whoToFollow(limit = 5, title = 'Quem seguir', excludeId = '') {
@@ -198,6 +177,10 @@ export function exploreView(params) {
       : stab==='recentes' ? (recent.length?recent.map(p=>postHtml(p,{feed:true})).join(''):`<div class="empty"><h2>Sem posts</h2></div>`)
       : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p,{feed:true})).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
     );
+  } else if (aba === 'mundo') {
+    // No mundo: aba da Pesquisa/Explorar, depois de Assuntos.
+    // Banner + bandeiras + posts, sem número de posts publicados.
+    body = worldContent(params, '#/explorar?aba=mundo');
   } else if (aba === 'assuntos') {
     // Assuntos: SÓ assuntos em alta. Nada de sugeridos/posts aqui.
     // Anúncio logo abaixo das abas, acima dos assuntos.
@@ -215,6 +198,7 @@ export function exploreView(params) {
       ${q ? '' : `<nav class="tabs">
         <a class="tab ${aba === 'explorar' ? 'active' : ''}" href="#/explorar">Explorar</a>
         <a class="tab ${aba === 'assuntos' ? 'active' : ''}" href="#/explorar?aba=assuntos">Assuntos</a>
+        <a class="tab ${aba === 'mundo' ? 'active' : ''}" href="#/explorar?aba=mundo">No mundo</a>
       </nav>`}`)}
     ${body}
   </div>`;
@@ -298,7 +282,7 @@ function detectedCountry() {
   ].find(([re]) => re.test(tz));
   return byTz ? byTz[1] : 'brasil';
 }
-export function worldView(params) {
+function worldContent(params, baseHref = '#/mundo') {
   const detected = detectedCountry();
   const selectedRaw = normCat(params.get('pais') || '');
   const selected = WORLD_COUNTRIES.some(([id]) => id === selectedRaw)
@@ -308,8 +292,9 @@ export function worldView(params) {
     .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt));
   const selectedInfo = WORLD_COUNTRIES.find(([id]) => id === selected);
   const list = countryPosts(selected);
-  return `<div class="col world-page">
-    ${backBar('No mundo')}
+  const flagHref = (id) => baseHref.includes('?')
+    ? `${baseHref}&pais=${id}` : `${baseHref}?pais=${id}`;
+  return `<div class="world-content">
     <div class="world-banner">
       <img src="./assets/mundo-banner.jpg" alt="Planeta e nave no espaço">
       <div class="world-banner-text"><h1>No mundo</h1>
@@ -319,18 +304,19 @@ export function worldView(params) {
       <b>${esc(WORLD_COUNTRIES.find(([id]) => id === detected)?.[1] || 'Brasil')}</b>.
       Toque numa bandeira para ver outro país.</p>
     <nav class="world-flags" aria-label="Escolher país">
-      ${WORLD_COUNTRIES.map(([id, label, flag]) => {
-        const n = countryPosts(id).length;
-        return `<a class="world-flag${id === selected ? ' on' : ''}" href="#/mundo?pais=${id}" aria-current="${id === selected ? 'true' : 'false'}">
+      ${WORLD_COUNTRIES.map(([id, label, flag]) =>
+        `<a class="world-flag${id === selected ? ' on' : ''}" href="${flagHref(id)}" aria-current="${id === selected ? 'true' : 'false'}">
           <span class="world-flag-emoji" aria-hidden="true">${flag}</span>
-          <span>${label}</span><span class="world-flag-count num">${fmt(n)}</span></a>`;
-      }).join('')}
+          <span>${label}</span></a>`).join('')}
     </nav>
     <h2 class="section-title">${selectedInfo?.[2] || ''} ${esc(selectedInfo?.[1] || '')}</h2>
     ${list.length ? list.map(p => postHtml(p, { feed: true })).join('')
       : `<div class="empty"><h2>Nada deste país ainda</h2>
          <p>Quando a conta oficial postar, aparece aqui.</p></div>`}
   </div>`;
+}
+export function worldView(params) {
+  return `<div class="col world-page">${backBar('No mundo')}${worldContent(params)}</div>`;
 }
 
 /* ---------------- Perfil largura cheia ---------------- */
