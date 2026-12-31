@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231mundoaba';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor, professionFor } from './store.js?v=20261231mundoaba';
-import { mediaUrl } from './api.js?v=20261231mundoaba';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231mundoaba';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231mundoaba';
-import { roomRow } from './views3.js?v=20261231mundoaba';
-import { conversationsSkeleton } from './skeleton.js?v=20261231mundoaba';
+import { icon, logo, seal } from './icons.js?v=20261231paginacao5000';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor, professionFor } from './store.js?v=20261231paginacao5000';
+import { mediaUrl } from './api.js?v=20261231paginacao5000';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231paginacao5000';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231paginacao5000';
+import { roomRow } from './views3.js?v=20261231paginacao5000';
+import { conversationsSkeleton } from './skeleton.js?v=20261231paginacao5000';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

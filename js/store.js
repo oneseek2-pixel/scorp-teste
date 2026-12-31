@@ -1,6 +1,6 @@
 // Estado único em memória. Sem cache de posts/usuários em disco:
 // reload busca /api/state de novo (zero fantasma de época antiga).
-import { api, getToken, setToken } from './api.js?v=20261231mundoaba';
+import { api, getToken, setToken } from './api.js?v=20261231paginacao5000';
 
 export const S = {
   ready: false, error: '', me: null,
@@ -9,6 +9,7 @@ export const S = {
   closeFriendIds: [], userPreferences: {}, rooms: null, roomCache: {},
   followEdges: {}, followingIds: [], trends: [], updatedAt: '',
   ads: null, newPosts: 0, newPostAuthors: [], // {ads, credit, mine}
+  shortsPage: { total: 0, nextOffset: null },
   feedTab: localStorage.getItem('scorp_clean_feedtab') || 'para-voce',
   theme: localStorage.getItem('scorp_clean_theme') || 'preto',
 };
@@ -694,11 +695,47 @@ export function orderShorts(items, { loggedOut = false, startId = '', cycle = 0,
   return out;
 }
 
+// Paginacao dos Curtos (meta 5.000 videos): o state traz o feed
+// inteiro + 300 curtos embaralhados pela semente do aparelho;
+// o resto vem em paginas de /api/posts/page conforme rola.
+export function shortsSeed() {
+  let seed = '';
+  try { seed = localStorage.getItem('scorp_clean_persona') || ''; } catch {}
+  if (!seed) {
+    seed = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    try { localStorage.setItem('scorp_clean_persona', seed); } catch {}
+  }
+  return seed;
+}
+export async function loadMoreShorts() {
+  const next = S.shortsPage?.nextOffset;
+  if (next == null) return 0;
+  const { data } = await api('/api/posts/page?kind=shorts&limit=300' +
+    '&offset=' + next + '&seed=' + encodeURIComponent(shortsSeed()));
+  const have = new Set(S.posts.map(p => p.id));
+  let added = 0;
+  for (const p of (Array.isArray(data.posts) ? data.posts : []))
+    if (p && !have.has(p.id)) { S.posts.push(p); have.add(p.id); added++; }
+  S.shortsPage = { total: data.total || S.shortsPage.total,
+    nextOffset: data.nextOffset ?? null };
+  return added;
+}
 export async function loadState() {
-  const { data, headers } = await api('/api/state');
+  const { data, headers } = await api('/api/state?shortsLimit=300' +
+    '&shortsSeed=' + encodeURIComponent(shortsSeed()));
   S.users = Array.isArray(data.users) ? data.users : [];
+  const prevShorts = (S.posts || []).filter(p => p.shortsOnly);
   S.posts = (Array.isArray(data.posts) ? data.posts : [])
     .slice().sort((a, b) => Date.parse(b.createdAt || 0) - Date.parse(a.createdAt || 0));
+  // Paginas ja baixadas nao somem num reload de state.
+  const haveNow = new Set(S.posts.map(p => p.id));
+  for (const p of prevShorts) if (!haveNow.has(p.id)) S.posts.push(p);
+  if (data.postsPage) {
+    const knownShorts = S.posts.filter(p => p.shortsOnly).length;
+    S.shortsPage = { total: data.postsPage.shortsTotal || 0,
+      nextOffset: knownShorts >= (data.postsPage.shortsTotal || 0)
+        ? null : (S.shortsPage?.nextOffset ?? data.postsPage.shortsNextOffset) };
+  }
   S.notifications = Array.isArray(data.notifications) ? data.notifications : [];
   S.conversations = Array.isArray(data.conversations) ? data.conversations : [];
   S.followEdges = data.followEdges || {};

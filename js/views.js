@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231mundoaba';
-import { mediaUrl } from './api.js?v=20261231mundoaba';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231mundoaba';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231mundoaba';
-import { logo as logoMark } from './icons.js?v=20261231mundoaba';
-import { feedSkeleton } from './skeleton.js?v=20261231mundoaba';
+import { icon, seal, logo } from './icons.js?v=20261231paginacao5000';
+import { mediaUrl } from './api.js?v=20261231paginacao5000';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor, postCategory, professionFor } from './store.js?v=20261231paginacao5000';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231paginacao5000';
+import { logo as logoMark } from './icons.js?v=20261231paginacao5000';
+import { feedSkeleton } from './skeleton.js?v=20261231paginacao5000';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -696,11 +696,25 @@ export function shortsNextBatchHtml(n = SHORTS_BATCH) {
   if (!shortsQueue) return { html: '', count: 0, exhausted: true };
   let part = takeShortsBatch(n);
   if (!part.count) {
+    // Ainda ha pagina de curtos no servidor: busca antes de
+    // repetir ciclo (5.000 videos nao cabem num state so).
+    if (S.shortsPage?.nextOffset != null)
+      return { html: '', count: 0, exhausted: true, needPage: true };
     const prev = shortsQueue;
     buildShortsQueue(prev.startId, prev.cycle + 1, [...prev.shown]);
     part = takeShortsBatch(n);
   }
   return part;
+}
+// Pagina nova chegou: entra no fim da fila, sem repetir mostrados.
+export function shortsExtendQueue() {
+  if (!shortsQueue) return 0;
+  const known = new Set([...shortsQueue.ids, ...shortsQueue.shown]);
+  const fresh = shortsList('', shortsQueue.cycle, '',
+    [...shortsQueue.shown]).map(p => p.id)
+    .filter(id => !known.has(id));
+  shortsQueue.ids.push(...fresh);
+  return fresh.length;
 }
 export function shortsView(startId = '', restoreId = '') {
   // Re-render na mesma entrada (curtir/comentar): mantém a fila e
