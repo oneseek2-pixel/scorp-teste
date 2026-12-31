@@ -1,10 +1,10 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230curtos100';
-import { mediaUrl } from './api.js?v=20261230curtos100';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230curtos100';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, sealKind as sealKindOf } from './ui.js?v=20261230curtos100';
-import { logo as logoMark } from './icons.js?v=20261230curtos100';
+import { icon, seal, logo, loadingLogo } from './icons.js?v=20261230qa2143';
+import { mediaUrl } from './api.js?v=20261230qa2143';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261230qa2143';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261230qa2143';
+import { logo as logoMark } from './icons.js?v=20261230qa2143';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -80,10 +80,13 @@ export function whoToFollow(limit = 5, title = 'Quem seguir', excludeId = '') {
 /* ---------------- Explorar + anúncio ---------------- */
 export function adHtml(ad) {
   if (!ad) return '';
-  const img = mediaUrl(ad.imageUrl);
+  // Anúncio da casa: imagem local (a remota demorava e ficava cinza).
+  const house = ad.id === 'ad_house_clash' ||
+    String(ad.imageUrl || '').includes('ads-clash-royale');
+  const img = house ? './assets/ads-clash-royale.jpg' : mediaUrl(ad.imageUrl);
   return `<div class="ad-wrap">
     <div class="ad-card" data-action="ad-open" data-url="${esc(ad.url || '')}" role="link" tabindex="0">
-      <img src="${esc(img || './assets/ads-clash-royale.jpg')}" alt="" loading="lazy" onerror="this.onerror=null;this.src='./assets/ads-clash-royale.jpg'">
+      <img src="${esc(img || './assets/ads-clash-royale.jpg')}" alt="" loading="eager" onerror="this.onerror=null;this.src='./assets/ads-clash-royale.jpg'">
       <div class="ad-body"><div class="ad-title">${esc(ad.title)}</div>
       <div class="ad-text">${esc(ad.text)}</div>
       ${ad.advertiser ? `<div class="ad-text">${esc(ad.advertiser)}</div>` : ''}</div>
@@ -117,9 +120,10 @@ export function exploreView(params) {
       : (users.length?`<h2 class="section-title">Pessoas</h2>`+users.map(u=>userRow(u,followBtn(u))).join(''):'')+(posts.length?`<h2 class="section-title">Posts</h2>`+posts.map(p=>postHtml(p,{feed:true})).join(''):'')+(!users.length&&!posts.length?`<div class="empty"><h2>Nada encontrado</h2><p>Sem resultados para “${esc(q)}”.</p></div>`:'')
     );
   } else if (aba === 'assuntos') {
-    body = trendsHtml();
+    body = trendsHtml() + hotPostsHtml();
   } else {
-    body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) + trendsHtml(false) + whoToFollow();
+    body = (S.me?.premiumTier === 'premium' ? '' : adHtml(ad)) +
+      trendsHtml(false) + whoToFollow() + hotPostsHtml();
   }
   return `<div class="col">
     ${topbar(`<form id="search-form"><div class="searchbar">${icon('search', 18)}
@@ -131,6 +135,25 @@ export function exploreView(params) {
       </nav>`)}
     ${body}
   </div>`;
+}
+// Explorar nunca vazio: posts em alta de verdade (engajamento do
+// estado), sem shortsOnly (só Curtos) e respeitando o opt-out de
+// categorias. Sem post nenhum, seção some (nada inventado).
+function hotPostsHtml() {
+  const hiddenPosts = new Set(hiddenPostIds());
+  const hiddenUsers = new Set([...(S.mutedUserIds || []), ...(S.blockedUserIds || [])]);
+  const score = (p) => (p.likesCount || 0) * 3 + (p.repostsCount || 0) * 2 +
+    (p.viewsCount || 0) / 100;
+  const list = S.posts
+    .filter(p => !p.replyToId && !isShortsOnly(p) &&
+      !hiddenPosts.has(p.id) && !hiddenUsers.has(p.authorId) &&
+      (receiveCategoryContent() || !isCategoryPost(p)))
+    .sort((a, b) => score(b) - score(a) ||
+      Date.parse(b.createdAt) - Date.parse(a.createdAt))
+    .slice(0, 15);
+  if (!list.length) return '';
+  return `<h2 class="section-title">Posts em alta</h2>` +
+    list.map(p => postHtml(p, { feed: true })).join('');
 }
 function trendsHtml(showEmpty = true) {
   const tags = new Map();
@@ -190,7 +213,7 @@ export function profileView(handle, params) {
       .map((m, i) => ({ p, m, i })).filter(x => mediaUrl(x.m.url)));
     tabBody = items.length ? `<div class="media-grid">${items.map(({ p, m, i }) =>
       m.type === 'video'
-        ? `<button class="media-thumb" data-action="open-short" data-post="${esc(p.id)}" aria-label="Abrir vídeo nos Curtos"><video src="${esc(mediaUrl(m.url))}" muted playsinline webkit-playsinline preload="none" disableremoteplayback></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
+        ? `<button class="media-thumb" data-action="open-short" data-post="${esc(p.id)}" aria-label="Abrir vídeo nos Curtos"><video src="${esc(mediaUrl(m.url))}"${posterFor(p, m) ? ` poster="${esc(posterFor(p, m))}"` : ''} muted playsinline webkit-playsinline preload="none" disableremoteplayback></video><span class="thumb-play">${icon('playFill', 15)}</span></button>`
         : `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" data-action="photo" data-post="${esc(p.id)}" data-idx="${i}">`).join('')}</div>`
       : `<div class="empty"><h2>Sem mídia</h2><p>Fotos e vídeos de @${esc(u.username)} aparecem aqui.</p></div>`;
   } else {
@@ -203,14 +226,14 @@ export function profileView(handle, params) {
   return `<div class="col">
     ${noBanner ? `<header class="topbar"><div class="topbar-row">
         <button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button>
-        <div class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line"><span class="num">${fmt(own.length)}</span> posts</span></div>
+        <div class="grow-left"><b>${nameHtml(u)}</b><span class="sub-line"><span class="num">${fmt(own.length)}</span>&nbsp;${own.length===1?'post':'posts'}</span></div>
         <a class="icon-btn" href="#/explorar?q=${encodeURIComponent('@'+u.username)}" aria-label="Buscar">${icon('search', 19)}</a>
       </div></header>`
     : `<div class="profile-banner-wrap">
       ${banner ? `<img class="profile-banner" src="${esc(banner)}" alt="">` : `<div class="profile-banner-empty${bannerBlack ? ' profile-banner-black' : ''}"></div>`}
       <div class="profile-banner-head">
         <button class="banner-btn" data-action="back" aria-label="Voltar">${icon('back', 19)}</button>
-        <div class="grow-left banner-name"><b>${nameHtml(u)}</b><span><span class="num">${fmt(own.length)}</span> posts</span></div>
+        <div class="grow-left banner-name"><b>${nameHtml(u)}</b><span><span class="num">${fmt(own.length)}</span>&nbsp;${own.length===1?'post':'posts'}</span></div>
         <a class="banner-btn" href="#/explorar?q=${encodeURIComponent('@'+u.username)}" aria-label="Buscar">${icon('search', 19)}</a>
       </div>
     </div>`}
@@ -437,7 +460,8 @@ function shortSectionHtml(p, cycle) {
     const category = isCategoryPost(p);
     const landscape = Number(v.width) > Number(v.height) && Number(v.height) > 0;
     return `<section class="short${landscape ? ' is-landscape' : ''}${category ? ' short--category' : ''}" data-post="${esc(p.id)}" data-cycle="${cycle}">
-      <video src="${esc(mediaUrl(v.url))}" loop playsinline webkit-playsinline muted preload="none" disableremoteplayback data-short-video></video>
+      <video src="${esc(mediaUrl(v.url))}"${posterFor(p, v) ? ` poster="${esc(posterFor(p, v))}"` : ''} loop playsinline webkit-playsinline muted preload="none" disableremoteplayback data-short-video></video>
+      <button type="button" class="short-center-play" data-action="short-play" aria-label="Tocar vídeo">${icon('playFill', 34)}</button>
       <div class="short-pip-note" data-pip-note hidden>${icon('pip', 54)}
         <p>Este vídeo está tocando em picture in picture.</p></div>
       <div class="short-shade"></div>
@@ -468,28 +492,73 @@ function shortSectionHtml(p, cycle) {
       </div>
     </section>`;
 }
-// Um ciclo da rolagem infinita: todos os curtos de novo, em outra
-// ordem (entrega desta pessoa, ciclo a ciclo). Nunca acaba: ao
-// chegar perto do fim, o roteador anexa o ciclo seguinte.
-export function shortsCycleHtml(startId = '', cycle = 1, avoidFirstId = '', avoidIds = []) {
-  const shorts = shortsList(startId, cycle, avoidFirstId, avoidIds);
-  return { html: shorts.map(p => shortSectionHtml(p, cycle)).join(''),
-    count: shorts.length, lastId: shorts.length ? shorts[shorts.length - 1].id : '',
-    lastIds: shorts.slice(-8).map(p => p.id) };
+// Rolagem infinita SEM pesar: a ordem do ciclo fica congelada numa
+// fila (ids) e o DOM recebe lotes de 12 — nunca os ~194 de uma vez
+// (QA 30/12). Perto do fim, o roteador pede o lote seguinte; fila
+// acabou, entra ciclo novo em outra ordem, sem repetir o já visto
+// desta entrada até esgotar os não vistos.
+export const SHORTS_BATCH = 12;
+let shortsQueue = null; // { startId, cycle, ids, cursor, shown:Set }
+function buildShortsQueue(startId, cycle, avoidIds = []) {
+  const avoidFirstId = avoidIds[avoidIds.length - 1] || '';
+  const ids = shortsList(startId, cycle, avoidFirstId, avoidIds).map(p => p.id);
+  shortsQueue = { startId, cycle, ids, cursor: 0, shown: new Set() };
+  return shortsQueue;
 }
-export function shortsView(startId = '', cycles = 1, firstCycle = 0) {
-  let body = ''; let lastId = ''; let lastIds = []; let total = 0;
-  for (let cycle = firstCycle; cycle < firstCycle + Math.max(1, cycles); cycle++) {
-    const part = shortsCycleHtml(startId, cycle, lastId, lastIds);
-    if (!part.count) break;
-    body += part.html; total += part.count; lastId = part.lastId; lastIds = part.lastIds;
+export function resetShortsQueue() { shortsQueue = null; }
+function takeShortsBatch(n = SHORTS_BATCH) {
+  const q = shortsQueue;
+  if (!q) return { html: '', count: 0, exhausted: true };
+  const batch = [];
+  while (q.cursor < q.ids.length && batch.length < n) {
+    const id = q.ids[q.cursor++];
+    if (q.shown.has(id)) continue;
+    const post = postById(id);
+    if (!post) continue;
+    q.shown.add(id);
+    batch.push(post);
   }
-  if (!total) return `<div class="col no-bar" style="background:#000;color:#fff">
+  return { html: batch.map(p => shortSectionHtml(p, q.cycle)).join(''),
+    count: batch.length, exhausted: q.cursor >= q.ids.length };
+}
+// Lote seguinte da rolagem: mesma fila; acabou, ciclo novo (busca
+// posts novos fica com o roteador, que chama de novo se vier vazio).
+export function shortsNextBatchHtml(n = SHORTS_BATCH) {
+  if (!shortsQueue) return { html: '', count: 0, exhausted: true };
+  let part = takeShortsBatch(n);
+  if (!part.count) {
+    const prev = shortsQueue;
+    buildShortsQueue(prev.startId, prev.cycle + 1, [...prev.shown]);
+    part = takeShortsBatch(n);
+  }
+  return part;
+}
+export function shortsView(startId = '', restoreId = '') {
+  // Re-render na mesma entrada (curtir/comentar): mantém a fila e
+  // remonta só a janela em volta do vídeo atual.
+  if (!shortsQueue || shortsQueue.startId !== startId)
+    buildShortsQueue(startId, 0);
+  const q = shortsQueue;
+  let body = '';
+  const restoreIdx = restoreId ? q.ids.indexOf(restoreId) : -1;
+  if (restoreIdx >= 0) {
+    const from = Math.max(0, restoreIdx - 1);
+    const slice = q.ids.slice(from, from + SHORTS_BATCH)
+      .map(postById).filter(Boolean);
+    slice.forEach(p => q.shown.add(p.id));
+    q.cursor = Math.max(q.cursor, from + slice.length);
+    body = slice.map(p => shortSectionHtml(p, q.cycle)).join('');
+  } else {
+    if (restoreId && !q.ids.includes(restoreId))
+      buildShortsQueue(restoreId, 0);
+    body = takeShortsBatch().html;
+  }
+  if (!body) return `<div class="col no-bar" style="background:#000;color:#fff">
     <div class="topbar-row"><button class="icon-btn" data-action="back" aria-label="Voltar">${icon('back', 20)}</button></div>
     <div class="empty"><h2>Sem vídeos curtos ainda</h2>
     <p>Quando alguém postar um vídeo, ele aparece aqui em tela cheia.</p>
     <p style="margin-top:18px"><a class="btn" href="#/postar" style="background:#fff;color:#000">Postar vídeo</a></p></div></div>`;
-  return `<div class="shorts" id="shorts" data-start="${esc(startId)}" data-cycles="${firstCycle + Math.max(1, cycles)}" data-first-cycle="${firstCycle}">${body}</div>`;
+  return `<div class="shorts" id="shorts" data-start="${esc(startId)}">${body}</div>`;
 }
 
 /* ---------------- Foto (ações embaixo) ---------------- */

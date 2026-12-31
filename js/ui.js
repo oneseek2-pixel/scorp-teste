@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230curtos100';
-import { videoPlayerHtml } from './player.js?v=20261230curtos100';
-import { mediaUrl, api } from './api.js?v=20261230curtos100';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230curtos100';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261230qa2143';
+import { videoPlayerHtml } from './player.js?v=20261230qa2143';
+import { mediaUrl, api } from './api.js?v=20261230qa2143';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261230qa2143';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -449,6 +449,15 @@ export async function savePostCard(post) {
   return blob;
 }
 
+// Poster do vídeo: o que o servidor gravou (upload novo) ou o frame
+// gerado p/ os vídeos de categoria já postados (assets/posters/<id>.jpg,
+// mesmo arquivo do preview /p/<id>). Sem poster, '' (nunca inventado).
+export function posterFor(post, m) {
+  const own = m?.poster ? mediaUrl(m.poster) : '';
+  if (own) return own;
+  const id = String(post?.id || '');
+  return /^p_cat_[A-Za-z0-9_-]+$/.test(id) ? `./assets/posters/${id}.jpg` : '';
+}
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
   if (!media.length) return '';
@@ -457,7 +466,8 @@ export function mediaHtml(post, { detail = false } = {}) {
   // Grade dos frames: 2 lado a lado, 3 = grande à esquerda + 2 à
   // direita, 4 = 2x2. GIF leva selo "GIF" no canto (frame 0:36 A).
   const item = (m, i) => {
-    if (m.type === 'video') return videoPlayerHtml(mediaUrl(m.url), { openPost: post.id });
+    if (m.type === 'video') return videoPlayerHtml(mediaUrl(m.url),
+      { openPost: post.id, poster: posterFor(post, m), width: m.width, height: m.height });
     const img = `<img src="${esc(mediaUrl(m.url))}" alt="" loading="lazy" onload="window.__solidBlue&&__solidBlue(this,true)" data-action="photo" data-post="${esc(post.id)}" data-idx="${i}">`;
     return /\.gif(\?|$)/i.test(m.url || '')
       ? `<span class="media-wrap">${img}<span class="gif-badge">GIF</span></span>` : img;
@@ -489,7 +499,9 @@ export function quoteCardHtml(post, { previewOnly = false } = {}) {
   // citação e reproduz (prévia viva muda ao aparecer, toque abre
   // os Curtos no original) — não é miniatura parada.
   const media = m ? (m.type === 'video'
-    ? `<span class="quote-media">${videoPlayerHtml(mediaUrl(m.url), previewOnly ? { preview: true } : { openPost: q.id })}</span>`
+    ? `<span class="quote-media">${videoPlayerHtml(mediaUrl(m.url),
+        { ...(previewOnly ? { preview: true } : { openPost: q.id }),
+          poster: posterFor(q, m), width: m.width, height: m.height })}</span>`
     : `<img class="quote-media quote-img" src="${esc(mediaUrl(m.url))}" alt="" loading="lazy">`) : '';
   return `<div class="quote-card" data-quote-post="${esc(q.id)}">
     <a class="quote-main" href="#/post/${esc(q.id)}" data-stop>
@@ -627,8 +639,9 @@ let toastTimer = 0;
 export function toast(msg) {
   const el = document.getElementById('toast');
   el.textContent = msg; el.classList.add('show');
+  el.onclick = () => el.classList.remove('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2000);
 }
 // Toast dos frames: "Adicionado aos itens salvos" + acao "Adicionar a pasta".
 export function toastAction(msg, label, onAction) {
@@ -664,8 +677,11 @@ export function clampText(text, limit = 320, cls = 'post-body') {
 // ---------- interações reais ----------
 export function requireAuth() {
   if (S.me) return true;
-  location.hash = '#/entrar';
-  toast('Entre para continuar.');
+  // Já na tela de entrar: não repete o toast por cima das abas.
+  if (!location.hash.startsWith('#/entrar')) {
+    location.hash = '#/entrar';
+    toast('Entre para continuar.');
+  }
   return false;
 }
 export async function interact(post, kind) {

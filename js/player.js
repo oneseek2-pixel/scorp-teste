@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261230curtos100';
-import { postById, recordWatch, markSeenPost } from './store.js?v=20261230curtos100';
+import { icon } from './icons.js?v=20261230qa2143';
+import { postById, recordWatch, markSeenPost } from './store.js?v=20261230qa2143';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -18,18 +18,23 @@ export const fmtTime = (s) => {
   return (h ? h + ':' : '') + mm + ':' + String(r).padStart(2, '0');
 };
 
-function playerHtml(src, { cls = '', audio = false, openPost = '', preview = false } = {}) {
+function playerHtml(src, { cls = '', audio = false, openPost = '', preview = false, poster = '', width = 0, height = 0 } = {}) {
   const open = !audio && (openPost || preview);
   // Prévia do feed: NÃO carrega o arquivo ao renderizar (era isso que
   // pesava/travava o feed: todo vídeo baixando junto). O src fica em
   // data-src e só entra quando a prévia aparece na tela; aí toca muda
   // em loop, pausando ao sair. Toque abre os Curtos.
+  // Poster (frame real) aparece antes de qualquer byte do vídeo:
+  // nada de caixa preta/spinner esperando carregar (QA 30/12).
+  const posterAttr = !audio && poster ? ` poster="${escAttr(poster)}"` : '';
+  const ratio = !audio && Number(width) > 0 && Number(height) > 0
+    ? ` style="aspect-ratio:${Number(width)}/${Number(height)}"` : '';
   const media = audio
     ? `<audio src="${escAttr(src)}" preload="metadata"></audio>`
     : open
-      ? `<video data-src="${escAttr(src)}" muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
-      : `<video src="${escAttr(src)}" playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
-  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''} ${cls}" data-vplayer tabindex="0"
+      ? `<video data-src="${escAttr(src)}"${posterAttr} muted loop playsinline webkit-playsinline preload="none" disableremoteplayback></video>`
+      : `<video src="${escAttr(src)}"${posterAttr} playsinline webkit-playsinline preload="metadata" disableremoteplayback></video>`;
+  return `<div class="vplayer${audio ? ' is-audio' : ''}${open ? ' is-open-short' : ''}${posterAttr ? ' has-poster' : ''} ${cls}" data-vplayer tabindex="0"${ratio}
       ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
       aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
     ${media}

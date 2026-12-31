@@ -200,6 +200,8 @@ html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
   border-radius:999px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;
   opacity:0;pointer-events:none}
 .vplayer.is-loading .vp-spin{opacity:1;animation:vp-spin .8s linear infinite}
+.vplayer.is-open-short.has-poster .vp-spin{display:none}
+.vplayer.has-poster video{height:100%;object-fit:cover}
 @keyframes vp-spin{to{transform:rotate(360deg)}}
 .vp-error{position:absolute;inset:0;z-index:6;display:flex;align-items:center;justify-content:center;
   padding:20px;text-align:center;color:#fff;background:rgba(0,0,0,.55);font-size:14px}
@@ -331,7 +333,7 @@ body.vp-lock{overflow:hidden}
 /* Barrinha toast (Italo, print): em CIMA, menor, fundo leve com
    transparencia mas legivel (quase opaco) + blur. */
 #toast{position:fixed;left:50%;transform:translate(-50%,-10px);
-  top:calc(env(safe-area-inset-top,0px) + 10px);
+  top:calc(env(safe-area-inset-top,0px) + 108px);
   z-index:60;background:color-mix(in srgb,var(--primary-bg) 84%,transparent);
   color:var(--primary-fg);padding:7px 13px;min-height:34px;
   backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
@@ -350,7 +352,7 @@ body.vp-lock{overflow:hidden}
 .ad-wrap{padding:16px 16px 4px}
 .ad-card{border:1px solid var(--border);border-radius:16px;overflow:hidden;cursor:pointer;
   background:var(--surface)}
-.ad-card img{width:100%;aspect-ratio:16/8;object-fit:cover;background:var(--surface2)}
+.ad-card img{width:100%;aspect-ratio:16/8;object-fit:cover;background:#000}
 .ad-body{padding:12px 14px}
 .ad-title{font-weight:700;font-size:16px}
 .ad-text{color:var(--muted);font-size:14px;margin-top:2px}
@@ -496,7 +498,16 @@ html[data-theme="branco"] .segmented button.active{background:#000;color:#fff}
 .short-actions .liked svg{fill:var(--pink);stroke:var(--pink)}
 .short-actions .reposted{color:var(--green)}
 .short-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;
-  padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;gap:16px}
+  padding:calc(18px + env(safe-area-inset-top,0px)) 16px 10px;gap:16px;
+  background:linear-gradient(rgba(0,0,0,.45),transparent)}
+.short-top .icon-btn{background:rgba(0,0,0,.35);color:#fff}
+/* pausa nos Curtos: play grande no centro, so no video atual */
+.short-center-play{position:absolute;left:50%;top:50%;z-index:3;
+  transform:translate(-50%,-50%);width:72px;height:72px;border-radius:999px;
+  background:rgba(0,0,0,.5);color:#fff;display:flex;align-items:center;
+  justify-content:center;opacity:0;pointer-events:none;transition:opacity .16s ease}
+.short-center-play svg{margin-left:4px}
+.short.is-current.is-paused .short-center-play{opacity:1;pointer-events:auto}
 .short-top .title{font-size:17px;font-weight:800;text-shadow:0 1px 6px rgba(0,0,0,.7)}
 
 /* ---------- foto (ações embaixo) ---------- */
@@ -724,7 +735,7 @@ html[data-theme="branco"] .bubble.me{color:#fff}
 .edit-preview-card{margin:14px 16px 0;border:1px solid var(--border);border-radius:16px;padding:14px 16px}
 .col{padding-bottom:calc(var(--bar-h) + 64px + var(--safe-b))}
 .col.no-bar{padding-bottom:24px}
-.ad-card img{background:var(--surface2)}
+.ad-card img{background:#000}
 
 /* lote juiz+videos: perfil sobreposto, bate-papo, space, ads, desktop */
 .avatar-32{width:32px!important;height:32px!important}
@@ -1430,3 +1441,17 @@ html[data-nav-style="classico"] .fab{
 .edit-media--no-banner{height:96px;margin-bottom:14px}
 .edit-media--no-banner .edit-banner,.edit-media--no-banner .cam-banner{display:none}
 .edit-media--no-banner .edit-avatar-wrap{bottom:0}
+
+/* QA 30/12: trilho PC/tablet em altura curta — menu compacto p/
+   Ver mais/Postar/Entrar caberem sem cortar atras do Entrar. */
+@media(min-width:768px) and (max-height:820px){
+  .rail{padding-top:8px;padding-bottom:8px}
+  .rail .logo{padding:2px 10px 8px}
+  .rail .logo .logo-mark{width:30px;height:30px}
+  .rail-item{padding:6px 10px;font-size:17px;gap:14px}
+  .rail-item svg{width:23px;height:23px}
+  .rail .fab-static{min-height:44px;margin-top:8px;font-size:16px}
+  .rail .rail-invite{min-height:40px;margin-top:8px}
+  .rail-user{padding:8px 10px!important;flex:none}
+  .rail-nav{padding-bottom:4px}
+}
