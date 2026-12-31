@@ -1186,19 +1186,6 @@ html[data-theme="branco"] .seg-link.active{background:#000}
     background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%20512%20512%27%3E%3Cg%20transform%3D%27translate%2825%2024%29%20scale%280.96%29%27%3E%3Cpath%20fill%3D%27%23000%27%20d%3D%27M475%201%20L468%200%20L165%20264%20L160%20264%20L155%20260%20L153%20256%20L155%20224%20L159%20212%20L166%20201%20L197%20172%20L206%20168%20L228%20163%20L253%20149%20L336%2074%20L337%2070%20L335%2066%20L320%2055%20L304%2047%20L279%2039%20L252%2036%20L210%2039%20L173%2048%20L135%2065%20L107%2085%20L82%20109%20L68%20127%20L53%20152%20L46%20168%20L38%20194%20L33%20230%20L33%20253%20L40%20303%20L40%20356%20L35%20385%20L25%20419%20L0%20474%20L0%20480%20L2%20483%20L10%20484%20L173%20338%20L306%20221%20L313%20221%20L317%20224%20L319%20228%20L319%20240%20L316%20270%20L305%20291%20L276%20318%20L263%20324%20L246%20327%20L236%20331%20L216%20344%20L148%20407%20L148%20416%20L154%20422%20L172%20433%20L207%20446%20L240%20450%20L265%20449%20L300%20443%20L328%20433%20L355%20419%20L371%20408%20L388%20393%20L414%20363%20L422%20350%20L434%20326%20L444%20295%20L449%20259%20L449%20232%20L447%20208%20L439%20161%20L439%20138%20L447%2088%20L463%2041%20L477%2011%20L477%204%20Z%27%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left center/15px 15px no-repeat;
     -webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
-/* chip do video original (link Scorp colado virou video anexado) */
-.orig-chip{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap;
-  margin-top:10px;padding:6px 12px 6px 7px;border-radius:999px;
-  background:var(--surface2);color:var(--fg);font-size:13px;font-weight:600;
-  max-width:100%}
-.orig-chip:active{opacity:.65}
-.orig-chip .avatar,.orig-chip .avatar-fallback{width:20px;height:20px;font-size:10px}
-.orig-nums{display:inline-flex;align-items:center;gap:10px;color:var(--muted);
-  font-size:12.5px;font-weight:600}
-.orig-num{display:inline-flex;align-items:center;gap:3px}
-.orig-chip--compact{background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(8px);
-  -webkit-backdrop-filter:blur(8px);margin-top:10px}
-.orig-chip--compact .orig-nums{color:rgba(255,255,255,.85)}
 /* previa do link de video no composer/resposta rapida */
 .video-link-preview{display:flex;align-items:center;gap:12px;margin:4px 16px 10px 68px;
   padding:10px 14px;border-radius:16px;background:var(--surface)}
@@ -1871,3 +1858,13 @@ html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
 .orig-overlay-sticker{font-size:14px}
 .orig-overlay-mute{position:absolute;right:12px;bottom:12px;z-index:4;color:#fff;
   display:flex;filter:drop-shadow(0 1px 4px rgba(0,0,0,.8))}
+
+/* ---------- autor original so dentro do video (31/12) ----------
+   Chip vermelho abaixo da midia apagado; verde fica. Curtos:
+   perfil de origem estatico na info, sem mudo duplicado.
+   Post sem perfil (categoria): botoes alinhados igual ao post
+   com perfil (avatar40+gap12 -> actions comeca no mesmo x). */
+.orig-overlay-sticker--logo{display:inline-flex;align-items:center}
+.orig-overlay-sticker--logo svg{width:14px;height:14px}
+.short-info .orig-overlay{position:relative;left:auto;bottom:auto;margin-top:8px}
+.post--category .actions{margin-left:44px}

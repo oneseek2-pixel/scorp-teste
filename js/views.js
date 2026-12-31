@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231origmini';
-import { mediaUrl } from './api.js?v=20261231origmini';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231origmini';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231origmini';
-import { logo as logoMark } from './icons.js?v=20261231origmini';
-import { feedSkeleton } from './skeleton.js?v=20261231origmini';
+import { icon, seal, logo } from './icons.js?v=20261231origverde';
+import { mediaUrl } from './api.js?v=20261231origverde';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231origverde';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231origverde';
+import { logo as logoMark } from './icons.js?v=20261231origverde';
+import { feedSkeleton } from './skeleton.js?v=20261231origverde';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -360,7 +360,7 @@ export function postDetailView(id, params = new URLSearchParams()) {
       ${postDisplayText(p) ? `<div class="post-body">${richText(postDisplayText(p))}</div>` : ''}
       ${mediaHtml(p, { detail: true })}
       ${category ? sourceCreditHtml(p)
-        : spaceCardHtml(p) + originalChipHtml(p) + quoteCardHtml(p)}
+        : spaceCardHtml(p) + quoteCardHtml(p)}
       <div class="detail-meta"><span class="num">${fullDate(p.createdAt)}</span> · <b class="num" data-views-num="${esc(p.id)}" style="color:var(--fg)">${fmt(p.viewsCount || 0)}</b> visualizações</div>
       <div class="detail-actions">${actionsHtml(p, { bookmarkCount: true }).replace('class="actions"', 'style="display:contents"')}</div>
     </article>
@@ -504,7 +504,7 @@ function shortSectionHtml(p, cycle) {
           <span class="who-names"><a class="who-name" href="#/perfil/${esc(u.username)}">${esc(u.name || u.username)}${sealFor(u)}</a>
           <a class="who-handle" href="#/perfil/${esc(u.username)}">@${esc(u.username)}</a></span>${followBtn(u, 'btn-sm short-follow')}</div>`}
         ${postDisplayText(p) ? clampText(postDisplayText(p), 140, 'cap') : ''}
-        ${category ? '' : originalChipHtml(p, { compact: true })}
+        ${category ? '' : originalOverlayHtml(p, { mute: false })}
       </div>
       <div class="short-actions">
         <button data-action="replies" data-post="${esc(p.id)}" aria-label="Comentários">${icon('comment', 24)}<span class="num">${replies ? fmt(replies) : ''}</span></button>

@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231origmini';
-import { videoPlayerHtml } from './player.js?v=20261231origmini';
-import { mediaUrl, api } from './api.js?v=20261231origmini';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231origmini';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231origverde';
+import { videoPlayerHtml } from './player.js?v=20261231origverde';
+import { mediaUrl, api } from './api.js?v=20261231origverde';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231origverde';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -194,22 +194,6 @@ export function sealSheet(u) {
     ${kind === 'blue' && S.me?.premiumTier !== 'premium'
       ? '<a class="btn btn-primary btn-block" href="#/premium">Fazer upgrade para ganhar verificação</a>' : ''}
   </div>`);
-}
-// Chip do vídeo original: avatar + @autor + números do original,
-// clicável p/ o original nos Curtos. Números só se o original estiver
-// no estado (nada inventado); autor pelo originalAuthorId do servidor.
-export function originalChipHtml(post, { compact = false } = {}) {
-  const oid = post?.originalPostId;
-  if (!oid) return '';
-  const orig = postById(oid);
-  const author = userById(post.originalAuthorId || orig?.authorId);
-  const replies = orig ? S.posts.filter(p => p.replyToId === orig.id).length : 0;
-  const num = (ic, n) => `<span class="orig-num">${icon(ic, 13)}<span class="num">${fmt(n || 0)}</span></span>`;
-  return `<a class="orig-chip${compact ? ' orig-chip--compact' : ''}" href="#/curtos/${esc(oid)}" data-stop>
-    ${author ? avatar(author, 'avatar-20') : ''}
-    <span class="orig-label">${author ? `@${esc(author.username)}${sealFor(author)} · ` : ''}vídeo original</span>
-    ${orig ? `<span class="orig-nums">${num('heart', orig.likesCount)}${num('comment', replies)}${num('repost', orig.repostsCount)}${num('chart', orig.viewsCount)}</span>` : ''}
-  </a>`;
 }
 // Prévia no composer/resposta rápida ao colar o link: só quando o post
 // original está no estado e tem vídeo (é o que o servidor anexa).
@@ -468,13 +452,27 @@ export function posterFor(post, m) {
   const id = String(post?.id || '');
   return /^p_cat_[A-Za-z0-9_-]+$/.test(id) ? `./assets/posters/${id}.jpg` : '';
 }
-export function originalOverlayHtml(post) {
+// Figurinha do perfil: servidor manda string (emoji) ou objeto
+// ({type:'logo'} = logo Scorp, {emoji/text/label}); nunca [object Object].
+export function stickerHtml(u) {
+  const st = u?.profileSticker ?? u?.sticker ?? u?.emoji ?? '';
+  if (!st) return '';
+  if (typeof st === 'string') return `<span class="orig-overlay-sticker">${esc(st)}</span>`;
+  if (st.type === 'logo') return `<span class="orig-overlay-sticker orig-overlay-sticker--logo">${logo(14)}</span>`;
+  const t = st.emoji || st.text || st.label || st.value || '';
+  return typeof t === 'string' && t ? `<span class="orig-overlay-sticker">${esc(t)}</span>` : '';
+}
+const textOf = (v) => typeof v === 'string' ? v : '';
+// Autor original DENTRO do video (verde do print 31/12): avatar+nome+
+// selo+figurinha inferior esquerdo, mudo inferior direito. Sem chip
+// abaixo da midia (vermelho apagado). Curtos: mute=false, estatico.
+export function originalOverlayHtml(post, { mute = true } = {}) {
   if (!post?.originalPostId) return '';
   const orig = postById(post.originalPostId);
   const author = userById(post.originalAuthorId || orig?.authorId);
   if (!author || isCategoryPost(orig || post)) return '';
-  const sticker = author.profileSticker || author.sticker || author.emoji || '';
-  return `<a class="orig-overlay" href="#/curtos/${esc(post.originalPostId)}" data-stop aria-label="Vídeo original de ${esc(author.name || author.username)}">${avatar(author, 'avatar-20')}<span class="orig-overlay-name">${esc(author.name || author.username)}${sealFor(author)}${sticker ? `<span class="orig-overlay-sticker">${esc(sticker)}</span>` : ''}</span></a><span class="orig-overlay-mute" aria-hidden="true">${icon('volumeX', 16)}</span>`;
+  const name = textOf(author.name) || textOf(author.username) || 'Scorp';
+  return `<a class="orig-overlay" href="#/curtos/${esc(post.originalPostId)}" data-stop aria-label="Vídeo original de ${esc(name)}">${avatar(author, 'avatar-20')}<span class="orig-overlay-name">${esc(name)}${sealFor(author)}${stickerHtml(author)}</span></a>${mute ? `<span class="orig-overlay-mute" aria-hidden="true">${icon('volumeX', 16)}</span>` : ''}`;
 }
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
@@ -800,7 +798,7 @@ export function repliesSheet(post, sort = 'relevante') {
         ${S.me && S.me.id !== u.id ? `<button class="btn ${(S.followEdges[S.me.id] || []).includes(u.id) ? 'btn-outline' : 'btn-primary'} btn-sm" data-action="follow-toggle" data-user="${esc(u.id)}">${(S.followEdges[S.me.id] || []).includes(u.id) ? 'Seguindo' : 'Seguir'}</button>` : ''}
       </div>`}
       ${postDisplayText(post) ? `<div class="post-body" style="margin-top:8px">${richText(postDisplayText(post))}</div>` : ''}
-      ${category ? sourceCreditHtml(post) : spaceCardHtml(post) + originalChipHtml(post) + quoteCardHtml(post)}
+      ${category ? sourceCreditHtml(post) : spaceCardHtml(post) + quoteCardHtml(post)}
       <div class="detail-meta"><span class="num">${fullDate(post.createdAt)}</span> · <b class="num" data-views-num="${esc(post.id)}" style="color:var(--fg)">${fmt(post.viewsCount || 0)}</b> visualizações</div>
     </div>
     <div class="replies-actions">${actionsHtml(post, { directRepost: true, bookmarkCount: true })}</div>
