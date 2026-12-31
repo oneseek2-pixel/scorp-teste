@@ -1,26 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231sembarra';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231sembarra';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231sembarra';
+import { icon, logo, seal } from './icons.js?v=20261231skeleton';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231skeleton';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231skeleton';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231sembarra';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231sembarra';
+} from './ui.js?v=20261231skeleton';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231skeleton';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231sembarra';
+} from './views2.js?v=20261231skeleton';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231sembarra';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231sembarra';
+} from './views3.js?v=20261231skeleton';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231skeleton';
+import { skeletonView } from './skeleton.js?v=20261231skeleton';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -141,7 +142,10 @@ function render({ keepScroll = false } = {}) {
     resetShortsQueue();
   lastHead = headKey;
   let html;
-  switch (head) {
+  // Carregando: skeleton shimmer no formato da pagina (Italo 31/12),
+  // nunca logo pulsando nem pagina vazia esperando o /api/state.
+  if (!S.ready) html = skeletonView(head, arg, arg2);
+  else switch (head) {
     case undefined: html = feedView(); break;
     case 'explorar': html = exploreView(params); break;
     case 'perfil': html = (arg2 === 'seguidores' || arg2 === 'seguindo')
@@ -202,7 +206,7 @@ function render({ keepScroll = false } = {}) {
   }
   // Perfil fora do state (handle trocado/alias antigo): busca no
   // servidor por by-handle (resolve historico) e cai no @ atual.
-  if (head === 'perfil' && arg && !userByHandle(arg) &&
+  if (S.ready && head === 'perfil' && arg && !userByHandle(arg) &&
       !window.__profileTried?.has(arg.toLowerCase())) {
     (window.__profileTried ||= new Set()).add(arg.toLowerCase());
     api('/api/users/by-handle/' + encodeURIComponent(arg))
@@ -3502,8 +3506,9 @@ function setPull(dist, refreshing = false) {
   pullDist = dist;
   const el = pullLogoEl();
   if (!el) return;
-  if (refreshing) { el.style.color = ''; el.classList.add('logo-pulse'); return; }
-  el.classList.remove('logo-pulse');
+  // Atualizando: logo parada na cor do tema (sem pulso de logo;
+  // carregamento agora e skeleton shimmer, Italo 31/12).
+  if (refreshing) { el.style.color = ''; return; }
   if (dist <= 0) { el.style.color = ''; return; }
   const t = Math.min(dist / 64, 1); // 0 no repouso, 1 no ponto de atualizar
   const [a, b] = S.theme === 'branco' ? [[0, 0, 0], [168, 176, 184]] : [[255, 255, 255], [104, 110, 118]];
@@ -3607,7 +3612,7 @@ document.addEventListener('submit', async (e) => {
 });
 window.addEventListener('hashchange', () => render());
 (async () => {
-  render(); // casca imediata (logo pulsando a cor), sem fantasma de dados antigos
+  render(); // casca imediata em skeleton shimmer, sem fantasma de dados antigos
   try {
     await refresh();
   } catch (e) {

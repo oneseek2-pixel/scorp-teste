@@ -87,9 +87,7 @@ export const LOGO_PATH = 'M475 1 L468 0 L165 264 L160 264 L155 260 L153 256 L155
 export const LOGO_TRANSFORM = 'translate(25 24) scale(0.96)';
 export const logo = (size = 32, cls = '') =>
   `<svg class="logo-mark ${cls}" width="${size}" height="${size}" viewBox="0 0 512 512" role="img" aria-label="Scorp"><g transform="${LOGO_TRANSFORM}"><path fill="currentColor" d="${LOGO_PATH}"/></g></svg>`;
-// Carregamento: a própria logo mudando de cor (pulso), sem girar.
-export const loadingLogo = (size = 44) =>
-  `<div class="loading-logo" role="status" aria-label="Carregando">${logo(size, 'logo-pulse')}</div>`;
+// Carregamento nao e a logo: skeleton shimmer em js/skeleton.js.
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;
 // Selo de verificação: medalha ondulada de 12 lobos, simétrica e centrada

@@ -1,11 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, loadingLogo, seal } from './icons.js?v=20261231sembarra';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231sembarra';
-import { mediaUrl } from './api.js?v=20261231sembarra';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231sembarra';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231sembarra';
-import { roomRow } from './views3.js?v=20261231sembarra';
+import { icon, logo, seal } from './icons.js?v=20261231skeleton';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231skeleton';
+import { mediaUrl } from './api.js?v=20261231skeleton';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231skeleton';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231skeleton';
+import { roomRow } from './views3.js?v=20261231skeleton';
+import { conversationsSkeleton } from './skeleton.js?v=20261231skeleton';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {
@@ -360,7 +361,7 @@ export function messagesView(params = new URLSearchParams()) {
         data-conv="${esc(c.id)}" data-user="${esc(other.id)}"
         aria-label="Mais opções da conversa" aria-haspopup="menu">${icon('dots', 20)}</button></div>`;
   };
-  const skeleton = `<div class="skeleton-rows" aria-hidden="true">${'<div class="skeleton-row"><span class="sk-av"></span><span class="sk-lines"><i></i><i class="short"></i></span></div>'.repeat(4)}</div>`;
+  const skeleton = conversationsSkeleton();
   let body = '';
   if (!S.me) body = `<div class="empty"><h2>Entre para conversar</h2><p>Suas mensagens, grupos e canais aparecem aqui.</p>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div>`;

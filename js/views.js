@@ -1,10 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo, loadingLogo } from './icons.js?v=20261231sembarra';
-import { mediaUrl } from './api.js?v=20261231sembarra';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231sembarra';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231sembarra';
-import { logo as logoMark } from './icons.js?v=20261231sembarra';
+import { icon, seal, logo } from './icons.js?v=20261231skeleton';
+import { mediaUrl } from './api.js?v=20261231skeleton';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231skeleton';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalChipHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231skeleton';
+import { logo as logoMark } from './icons.js?v=20261231skeleton';
+import { feedSkeleton } from './skeleton.js?v=20261231skeleton';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(
@@ -45,7 +46,7 @@ export function feedView() {
   return `<div class="col">
     ${topbar(`<div class="topbar-row topbar-row--feed">
       <button class="icon-btn" data-action="drawer" aria-label="Menu">${me ? avatar(me, 'avatar-32') : `<span class="avatar-fallback" style="width:32px;height:32px">${icon('user', 18)}</span>`}</button>
-      <span class="logo" aria-label="Scorp">${logo(32, S.ready ? '' : 'logo-pulse')}</span>
+      <span class="logo" aria-label="Scorp">${logo(32)}</span>
       ${me ? '<span></span>' : `<a class="btn btn-outline btn-sm" href="#/entrar">Entrar</a>`}
     </div>
     <nav class="tabs" role="tablist">
@@ -59,7 +60,7 @@ export function feedView() {
       ${h?avatar(h,'avatar-32'):''}<span class="live-dot" aria-hidden="true"></span>
       <span class="grow-left"><b>${esc(sp.title||'Space')}</b>
       <span class="sub-line">${h?`@${esc(h.username)} está ao vivo · `:''}<span class="num">${fmt(n)}</span> ouvindo</span></span>${icon('chevR',18)}</button>`;}).join('')}
-    ${!S.ready ? loadingLogo(46)
+    ${!S.ready ? feedSkeleton()
       : list.length ? list.map(({ p, repostedBy }) => postHtml(p, { repostedBy, feed: true })).join('')
       : tab === 'seguindo'
         ? `<div class="empty"><h2>${me ? 'Nada por aqui ainda' : 'Entre para ver quem você segue'}</h2>

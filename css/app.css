@@ -16,6 +16,7 @@ html[data-theme="preto"]{
   --dm-bubble:rgba(30,33,39,.56);--dm-bubble-me:rgba(58,63,72,.62);
   --dm-border:rgba(255,255,255,.14);--dm-muted:#b7bcc4;
   --green-card:#0a2e1f;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
+  --sk-base:#202227;--sk-shine:#2e3138;
 }
 html[data-theme="branco"]{
   --bg:#fff;--fg:#0f1419;--muted:#536471;--border:#f0f2f3;--border-soft:#f3f5f6;
@@ -26,6 +27,7 @@ html[data-theme="branco"]{
   --dm-bubble:rgba(255,255,255,.62);--dm-bubble-me:rgba(15,20,25,.88);
   --dm-border:rgba(15,20,25,.12);--dm-muted:#536471;
   --green-card:#e6f6ef;--green:#00ba7c;--yellow:#ffd400;--danger:#f4212e;
+  --sk-base:#e9edf0;--sk-shine:#f6f8f9;
 }
 html,body{margin:0;padding:0;background:var(--bg);color:var(--fg)}
 body{font:15px/20px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
@@ -61,21 +63,14 @@ img,video{display:block;max-width:100%}
 .empty{padding:48px 32px;text-align:center}
 .empty h2{font-size:20px;line-height:24px;margin:0 0 8px}
 .empty p{color:var(--muted);margin:0}
-.loading-logo{display:flex;justify-content:center;padding:36px 16px}
-/* Logo: branca no Preto, preta no Branco. Carregando/atualizando ela só
-   muda de cor (pulso) — sem spin, sem girar, sem escalar. */
+/* Logo: branca no Preto, preta no Branco. Carregamento NAO e mais a
+   logo pulsando (Italo 31/12): e skeleton shimmer no formato de
+   cada pagina (js/skeleton.js + bloco no fim deste arquivo). */
 .logo-mark{color:#fff}
 html[data-theme="branco"] .logo-mark{color:#000}
-.logo-pulse{animation:logo-color-pulse 1s ease-in-out infinite}
-@keyframes logo-color-pulse{0%,100%{color:#fff}50%{color:#3d4147}}
-html[data-theme="branco"] .logo-pulse{animation-name:logo-color-pulse-branco}
-@keyframes logo-color-pulse-branco{0%,100%{color:#000}50%{color:#c3ccd4}}
-@media(prefers-reduced-motion:reduce){.logo-pulse{animation:none}}
-/* Puxar pra atualizar: logo fixa no lugar (nada desce), só a cor muda
-   de leve conforme o puxão; atualizando, pulso de cor. Sem spin. */
+/* Puxar pra atualizar: logo fixa no lugar (nada desce), so a cor
+   muda de leve conforme o puxao. Sem spin, sem pulso. */
 .topbar .logo-mark{transition:color .15s ease}
-body.refreshing .topbar .logo-mark{animation:logo-color-pulse 1s ease-in-out infinite}
-html[data-theme="branco"] body.refreshing .topbar .logo-mark{animation-name:logo-color-pulse-branco}
 .topbar-seal{color:var(--fg)}
 /* selo em linha flex (topbar/menu/trilho/config): sem margem/deslocamento */
 .topbar-seal .seal,.drawer-item .seal,.rail-item .seal,.settings-item .seal{
@@ -1292,12 +1287,6 @@ html[data-theme="branco"] .seg-link.active{background:#000}
 .unread-dot{width:10px;height:10px;border-radius:50%;background:#9333ea;flex:none}
 .typing-text{color:#9333ea;font-weight:600}
 .typing-line{padding:6px 16px;color:#9333ea;font-weight:600;font-size:14px}
-.skeleton-rows{padding:8px 16px}
-.skeleton-row{display:flex;gap:12px;align-items:center;padding:10px 0}
-.sk-av{width:44px;height:44px;border-radius:50%;background:var(--surface2);flex:none;animation:skpulse 1.2s ease-in-out infinite}
-.sk-lines{flex:1;display:flex;flex-direction:column;gap:8px}
-.sk-lines i{display:block;height:12px;border-radius:6px;background:var(--surface2);animation:skpulse 1.2s ease-in-out infinite}
-.sk-lines i.short{width:55%}
 @keyframes skpulse{0%,100%{opacity:.55}50%{opacity:1}}
 .voice-msg{display:flex;align-items:center;gap:10px;min-width:210px;padding:2px 0}
 .voice-play{width:38px;height:38px;border-radius:50%;border:0;background:var(--primary-bg);color:var(--primary-fg);display:flex;align-items:center;justify-content:center;cursor:pointer;flex:none}
@@ -1548,3 +1537,102 @@ body.has-space-mini .col{padding-bottom:calc(var(--bar-h) + 124px + var(--safe-b
 .reply-composer .reply-submit{border-radius:999px;padding:0 22px;min-height:38px;font-weight:700}
 .reply-composer .reply-submit:disabled{opacity:.45}
 .space-mini-main>svg{transform:rotate(180deg);flex:none}
+
+/* ---------- skeleton shimmer (Italo 31/12) ----------
+   Carregamento no formato de cada pagina, sem logo pulsando.
+   Brilho suave varrendo da esquerda p/ direita; Preto e Branco
+   via --sk-base/--sk-shine; reduced motion = parado. */
+.sk{display:block;flex:none;border-radius:8px;
+  background:linear-gradient(100deg,var(--sk-base) 40%,var(--sk-shine) 50%,var(--sk-base) 60%);
+  background-size:200% 100%;animation:sk-shimmer 1.5s ease-in-out infinite}
+@keyframes sk-shimmer{0%{background-position:120% 0}100%{background-position:-80% 0}}
+.sk-line{height:13px;border-radius:7px;max-width:100%}
+.sk-line--name{height:15px}
+.sk-line--big{height:17px;border-radius:9px}
+.sk-line--title{height:20px;border-radius:10px;margin:18px 16px 10px}
+.sk-line--when{height:11px}
+.sk-line--on-media{--sk-base:rgba(255,255,255,.22);--sk-shine:rgba(255,255,255,.42)}
+.sk-circle{border-radius:50%}
+.sk-circle--soft{opacity:.75}
+.sk-circle--media{--sk-base:rgba(255,255,255,.22);--sk-shine:rgba(255,255,255,.42)}
+.sk-pill{border-radius:999px}
+.sk-top-avatar{display:inline-flex}
+.sk-search-line{flex:1;display:flex}
+.sk-dots{margin-left:auto;display:flex;gap:3px;align-items:center}
+.sk-actions{display:flex;justify-content:space-between;max-width:420px;margin-top:12px}
+.sk-action{display:flex;align-items:center;gap:6px}
+.sk-media{width:calc(100% + 68px);margin:10px 0 0 -68px;border-radius:0}
+.sk-media--video{aspect-ratio:1.22/1}
+.sk-media--image{aspect-ratio:4/5;max-height:488px}
+.sk-media--detail{width:calc(100% + 32px);margin-left:-16px;aspect-ratio:1.22/1}
+.sk-post{display:flex;gap:12px;padding:12px 16px;border-bottom:1px solid var(--border)}
+.sk-post-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sk-post-head{display:flex;align-items:center;gap:8px}
+.sk-rows{padding:6px 0}
+.sk-row{display:flex;gap:12px;align-items:center;padding:12px 16px}
+.sk-row-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.sk-settings{padding:8px 0}
+.sk-setting{display:flex;gap:16px;align-items:center;padding:15px 16px}
+.sk-explore .sk-ad{margin:14px 16px 4px;aspect-ratio:16/7;border-radius:18px}
+.sk-trend{display:flex;flex-direction:column;gap:7px;padding:10px 16px}
+.sk-profile-banner{position:relative;height:130px;background:var(--sk-base);overflow:hidden}
+.sk-profile-banner::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,transparent 40%,var(--sk-shine) 50%,transparent 60%);
+  background-size:200% 100%;animation:sk-shimmer 1.5s ease-in-out infinite;opacity:.7}
+.sk-profile-banner .banner-btn{position:relative;z-index:2}
+.sk-banner-lines{position:absolute;left:64px;top:16px;z-index:2;display:flex;flex-direction:column;gap:7px}
+.sk-profile-banner .banner-btn:last-child{position:absolute;right:12px;top:12px}
+.sk-profile{padding:0 16px;display:flex;flex-direction:column;gap:9px}
+.sk-profile-top{display:flex;align-items:flex-end;justify-content:space-between;margin-top:-36px;position:relative;z-index:2}
+.sk-profile-avatar{border:4px solid var(--bg)}
+.sk-profile-btns{display:flex;gap:8px;padding-bottom:6px}
+.sk-counters{display:flex;gap:22px;margin-top:4px}
+.sk-detail{padding:14px 16px 8px;display:flex;flex-direction:column;gap:9px}
+.sk-detail-head{display:flex;gap:12px;align-items:center}
+.sk-detail-title{margin-left:16px}
+.sk-shorts{position:relative;height:100dvh;background:#000;color:#fff;overflow:hidden}
+.sk-shorts::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(100deg,#101114 40%,#1d1f24 50%,#101114 60%);
+  background-size:200% 100%;animation:sk-shimmer 1.5s ease-in-out infinite}
+.sk-short-top{position:absolute;top:0;left:0;right:0;z-index:2;display:flex;align-items:center;
+  padding:calc(12px + env(safe-area-inset-top,0px)) 16px 12px}
+.sk-short-top .spacer{flex:1}
+.sk-short-info{position:absolute;left:16px;right:16px;bottom:calc(116px + var(--safe-b));z-index:2;
+  display:flex;flex-direction:column;gap:9px}
+.sk-short-who{display:flex;align-items:center;gap:10px}
+.sk-short-info .sk-pill{--sk-base:rgba(255,255,255,.28);--sk-shine:rgba(255,255,255,.5)}
+.sk-short-actions{position:absolute;left:4px;right:4px;bottom:calc(50px + var(--safe-b));z-index:2;
+  display:flex}
+.sk-short-action{flex:1;display:flex;align-items:center;justify-content:center;gap:6px}
+.sk-short-progress{position:absolute;left:0;right:0;bottom:calc(34px + var(--safe-b));height:3px;
+  background:rgba(255,255,255,.22);z-index:2}
+.sk-short-progress span{display:block;width:34%;height:100%;background:rgba(255,255,255,.75)}
+.sk-chat{padding:18px 16px;display:flex;flex-direction:column;gap:16px}
+.sk-chat-row{display:flex;gap:9px;align-items:flex-end}
+.sk-chat-row.me{justify-content:flex-end}
+.sk-bubble{height:44px;border-radius:22px}
+.sk-chat-row.me .sk-bubble{--sk-base:var(--surface2);--sk-shine:var(--sk-base)}
+.sk-composer{display:flex;gap:10px;align-items:center;padding:12px 16px}
+.sk-composer-pill{flex:1;height:44px;border-radius:999px}
+.sk-premium{padding:16px;display:flex;flex-direction:column;gap:10px}
+.sk-premium-head{display:flex;align-items:center;gap:12px}
+.sk-premium-head .sk-line--title{margin:0}
+.sk-card{border-radius:24px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.sk-segmented{display:flex;gap:8px;flex-wrap:wrap}
+.sk-benefit{display:flex;align-items:center;gap:10px}
+.sk-price-row{display:flex;gap:12px}
+.sk-price{flex:1;height:84px;border-radius:20px}
+.sk-composer-page{display:flex;gap:12px;padding:18px 16px}
+.sk-composer-tools{display:flex;gap:18px;align-items:center;padding:14px 16px}
+.sk-composer-tools .spacer{flex:1}
+.sk-spaces{padding:14px 16px;display:flex;flex-direction:column;gap:14px}
+.sk-space-card{border-radius:22px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.sk-space-foot{display:flex;align-items:center;gap:10px}
+.sk-space-foot .sk-pill{margin-left:auto}
+.sk-space{padding:18px 16px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.sk-space-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:20px 12px;width:100%;margin-top:14px}
+.sk-space-person{display:flex;flex-direction:column;align-items:center;gap:8px}
+.sk-space-bottom{display:flex;gap:16px;align-items:center;margin-top:26px}
+@media(prefers-reduced-motion:reduce){
+  .sk,.sk-profile-banner::after,.sk-shorts::before{animation:none}
+}

@@ -1,11 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal, loadingLogo } from './icons.js?v=20261231sembarra';
-import { mediaUrl } from './api.js?v=20261231sembarra';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231sembarra';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231sembarra';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231sembarra';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231sembarra';
+import { icon, seal } from './icons.js?v=20261231skeleton';
+import { mediaUrl } from './api.js?v=20261231skeleton';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20261231skeleton';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231skeleton';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231skeleton';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20261231skeleton';
+import { chatSkeleton } from './skeleton.js?v=20261231skeleton';
 
 export const roomAvatar = (r, cls = '') => {
   if (r.verified === 'gold') cls = (cls + ' avatar-gold').trim();
@@ -97,7 +98,7 @@ export function roomView(id) {
   const d = S.roomCache[id];
   if (!S.me) return `<div class="col">${backBar('Bate-papo')}<div class="empty"><h2>Entre para conversar</h2>
     <p style="margin-top:18px"><a class="btn btn-primary" href="#/entrar">Entrar</a></p></div></div>`;
-  if (!d) return `<div class="col">${backBar('Bate-papo')}${loadingLogo(44)}</div>`;
+  if (!d) return `<div class="col">${backBar('Bate-papo')}${chatSkeleton()}</div>`;
   if (d.error) return `<div class="col">${backBar('Bate-papo')}<div class="empty"><h2>Não encontrado</h2><p>${esc(d.error)}</p></div></div>`;
   const r = d.room;
   const canPost = r.joined && (r.kind === 'group' || ['owner', 'admin'].includes(r.role));
