@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231pilulaviews';
-import { videoPlayerHtml } from './player.js?v=20261231pilulaviews';
-import { mediaUrl, api } from './api.js?v=20261231pilulaviews';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231pilulaviews';
+import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231origmini';
+import { videoPlayerHtml } from './player.js?v=20261231origmini';
+import { mediaUrl, api } from './api.js?v=20261231origmini';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231origmini';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -474,7 +474,7 @@ export function originalOverlayHtml(post) {
   const author = userById(post.originalAuthorId || orig?.authorId);
   if (!author || isCategoryPost(orig || post)) return '';
   const sticker = author.profileSticker || author.sticker || author.emoji || '';
-  return `<a class="orig-overlay" href="#/curtos/${esc(post.originalPostId)}" data-stop aria-label="Vídeo original de ${esc(author.name || author.username)}">${avatar(author, 'avatar-24')}<span class="orig-overlay-name">${esc(author.name || author.username)}${sealFor(author)}${sticker ? `<span class="orig-overlay-sticker">${esc(sticker)}</span>` : ''}</span></a><span class="orig-overlay-mute" aria-hidden="true">${icon('volumeX', 18)}</span>`;
+  return `<a class="orig-overlay" href="#/curtos/${esc(post.originalPostId)}" data-stop aria-label="Vídeo original de ${esc(author.name || author.username)}">${avatar(author, 'avatar-20')}<span class="orig-overlay-name">${esc(author.name || author.username)}${sealFor(author)}${sticker ? `<span class="orig-overlay-sticker">${esc(sticker)}</span>` : ''}</span></a><span class="orig-overlay-mute" aria-hidden="true">${icon('volumeX', 16)}</span>`;
 }
 export function mediaHtml(post, { detail = false } = {}) {
   const media = Array.isArray(post.media) ? post.media.filter(m => m && mediaUrl(m.url)) : [];
@@ -499,12 +499,13 @@ export function mediaHtml(post, { detail = false } = {}) {
   const first = media[0];
   const squareImg = !hasVideo && Number(first.width) > 0 && Number(first.height) > 0 &&
     Math.abs(Number(first.width) / Number(first.height) - 1) < 0.12;
+  const overlay = hasVideo ? originalOverlayHtml(post) : '';
   const cls = `post-media${hasVideo ? ' post-media--video' : ' post-media--img'}` +
-    `${landscape ? ' post-media--landscape' : vertical ? ' post-media--vertical' : ''}${squareImg ? ' is-square' : ''}`;
+    `${landscape ? ' post-media--landscape' : vertical ? ' post-media--vertical' : ''}${squareImg ? ' is-square' : ''}${overlay ? ' has-orig' : ''}`;
   const n = Math.min(media.length, 4);
   if (n >= 2)
     return `<div class="${cls} grid${n}">${media.slice(0, n).map(item).join('')}</div>`;
-  return `<div class="${cls}">${item(media[0], 0)}${hasVideo ? originalOverlayHtml(post) : ''}</div>`;
+  return `<div class="${cls}">${item(media[0], 0)}${overlay}</div>`;
 }
 // Cartão de post citado (frames 0:24/3:20 A): autor, texto e miniatura
 // à direita, clicável para o post original. Sem o original no estado,
@@ -586,7 +587,6 @@ export function postHtml(post, { repostedBy = null, feed = false } = {}) {
       ${articleHtml(post)}
       ${mediaHtml(post)}
       ${spaceCardHtml(post)}
-      ${originalChipHtml(post)}
       ${quoteCardHtml(post)}
       ${actionsHtml(post)}
     </div>

@@ -5,8 +5,8 @@
 // cheia nativa, entra a tela cheia própria (fixa), nunca o do aparelho.
 // Com `openPost`, tocar no vídeo de um post abre direto a versão
 // vídeos curtos (#/curtos/<post>, fullscreen, ações embaixo).
-import { icon } from './icons.js?v=20261231pilulaviews';
-import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231pilulaviews';
+import { icon } from './icons.js?v=20261231origmini';
+import { postById, recordWatch, markSeenPost, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231origmini';
 
 const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,17 +42,17 @@ function playerHtml(src, { cls = '', audio = false, openPost = '', preview = fal
       ${openPost ? `data-open-short="${escAttr(openPost)}" role="button"` : preview ? 'data-preview-only="1" role="button"' : ''}
       aria-label="${audio ? 'Áudio' : openPost ? 'Abrir vídeo nos Curtos' : preview ? 'Vídeo citado' : 'Vídeo'}">
     ${media}
-    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${openPost ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 30)}</button>
+    ${audio ? '' : `<button type="button" class="vp-center" data-vp="toggle" aria-label="${openPost ? 'Abrir vídeo nos Curtos' : 'Tocar vídeo'}">${icon('playFill', 20)}</button>
     <div class="vp-spin" aria-hidden="true"></div>
     <div class="vp-error" hidden>Não foi possível carregar este vídeo.</div>
     ${openPost ? `<span class="vp-dur" data-vp-dur hidden></span>
-    <span class="vp-open-ic" aria-hidden="true">${icon('expand', 15)}</span>` : ''}`}
+    <span class="vp-open-ic" aria-hidden="true">${icon('expand', 13)}</span>` : ''}`}
     ${`<div class="vp-bar">
-      <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 19)}</button>
+      <button type="button" class="vp-btn" data-vp="toggle" aria-label="Tocar">${icon('playFill', 16)}</button>
       <span class="vp-time">0:00 / 0:00</span>
       <span class="vp-spacer"></span>
-      <button type="button" class="vp-btn" data-vp="mute" aria-label="Silenciar" aria-pressed="false">${icon('volume', 20)}</button>
-      ${audio ? '' : `<button type="button" class="vp-btn" data-vp="full" aria-label="Tela cheia">${icon('expand', 19)}</button>`}
+      <button type="button" class="vp-btn" data-vp="mute" aria-label="Silenciar" aria-pressed="false">${icon('volume', 17)}</button>
+      ${audio ? '' : `<button type="button" class="vp-btn" data-vp="full" aria-label="Tela cheia">${icon('expand', 16)}</button>`}
     </div>
     <div class="vp-progress" data-vp="seek" role="slider" tabindex="0"
       aria-label="Progresso ${audio ? 'do áudio' : 'do vídeo'}"
@@ -74,7 +74,7 @@ function syncFull(wrap) {
   wrap.classList.toggle('is-fs', on);
   const btn = wrap.querySelector('[data-vp="full"]');
   if (btn) {
-    btn.innerHTML = icon(on ? 'shrink' : 'expand', 19);
+    btn.innerHTML = icon(on ? 'shrink' : 'expand', 16);
     btn.setAttribute('aria-label', on ? 'Sair da tela cheia' : 'Tela cheia');
   }
 }
@@ -163,7 +163,7 @@ function bindOne(wrap) {
     wrap.classList.toggle('is-playing', !paused);
     wrap.classList.toggle('is-ended', !!media.ended);
     if (barToggle) {
-      barToggle.innerHTML = icon(paused ? 'playFill' : 'pauseFill', 19);
+      barToggle.innerHTML = icon(paused ? 'playFill' : 'pauseFill', 16);
       barToggle.setAttribute('aria-label', paused ? 'Tocar' : 'Pausar');
     }
     if (center) center.setAttribute('aria-label', openPost ? 'Abrir vídeo nos Curtos'
@@ -180,7 +180,7 @@ function bindOne(wrap) {
   const syncMute = () => {
     if (!muteBtn) return;
     const muted = media.muted || media.volume === 0;
-    muteBtn.innerHTML = icon(muted ? 'volumeX' : 'volume', 20);
+    muteBtn.innerHTML = icon(muted ? 'volumeX' : 'volume', 17);
     muteBtn.setAttribute('aria-label', muted ? 'Ativar som' : 'Silenciar');
     muteBtn.setAttribute('aria-pressed', String(muted));
   };
