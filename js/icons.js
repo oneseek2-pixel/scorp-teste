@@ -77,13 +77,11 @@ const P = {
   palette: '<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1" fill="currentColor" stroke="none"/><circle cx="12" cy="7.5" r="1" fill="currentColor" stroke="none"/><circle cx="16" cy="10" r="1" fill="currentColor" stroke="none"/><path d="M12 21c4 0 3-3 6-3"/>',
   quote: '<path d="M8 7H5a2 2 0 0 0-2 2v6h6v-6H6c0-1 .8-2 2-2Z"/><path d="M20 7h-3a2 2 0 0 0-2 2v6h6v-6h-3c0-1 .8-2 2-2Z"/>',
 };
-// Logo Scorp nova (Ítalo, 31/12): SVG enviado por ele, viewBox
-// original 0 0 380 470; caixa quadrada centrada p/ alinhar com
-// avatar/botão/texto. Branca no Preto, preta no Branco (.logo-mark).
-export const LOGO_PATH = 'M84 450 C50 366 53 258 76 174 C99 91 153 43 207 43 C271 43 309 96 309 153 C309 178 302 199 291 217 C320 239 345 272 351 309 C362 369 328 423 278 445 C230 466 173 449 132 409 L154 382 C188 409 227 421 260 402 C297 382 316 346 307 308 C300 278 283 252 261 238 C240 267 209 290 174 293 C136 296 108 275 108 246 C108 215 139 190 177 178 C207 169 243 172 274 188 C284 158 286 132 276 108 C258 84 228 70 196 74 C152 80 116 120 94 179 C72 258 76 356 100 432 Z M160 246 C180 254 210 245 231 219 C207 213 179 220 160 246 Z';
-export const LOGO_VIEWBOX = '-39 19 470 470';
+// Logo Scorp (Ítalo, 31/12): imagem nova enviada por ele, recortada
+// com fundo transparente. Branca no Preto; no Branco o CSS inverte
+// para preta (.logo-mark). A logo HTML/CSS anterior foi apagada.
 export const logo = (size = 32, cls = '') =>
-  `<svg class="logo-mark ${cls}" width="${size}" height="${size}" viewBox="${LOGO_VIEWBOX}" role="img" aria-label="Scorp"><path fill="currentColor" d="${LOGO_PATH}"/></svg>`;
+  `<img class="logo-mark ${cls}" src="./assets/logo-new.png" width="${size}" height="${size}" alt="Scorp" draggable="false">`;
 // Carregamento nao e a logo: skeleton shimmer em js/skeleton.js.
 export const icon = (name, size = 24) =>
   `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name] || ''}</svg>`;

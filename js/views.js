@@ -1,11 +1,11 @@
 // Telas principais. Cada função devolve o HTML de UMA rota;
 // o roteador substitui #app inteiro (nunca página sobre página).
-import { icon, seal, logo } from './icons.js?v=20261231logogrossa';
-import { mediaUrl } from './api.js?v=20261231logogrossa';
-import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231logogrossa';
-import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231logogrossa';
-import { logo as logoMark } from './icons.js?v=20261231logogrossa';
-import { feedSkeleton } from './skeleton.js?v=20261231logogrossa';
+import { icon, seal, logo } from './icons.js?v=20261231logoimagem';
+import { mediaUrl } from './api.js?v=20261231logoimagem';
+import { S, userById, userByHandle, postById, isFollowing, followersOf, followingOf, spaceLive, hiddenPostIds, isCategoryPost, isShortsOnly, isOfficialCategoryAccount, receiveCategoryContent, interleaveCategoryPosts, orderShorts, bannerDisabledFor } from './store.js?v=20261231logoimagem';
+import { esc, fmt, timeAgo, fullDate, richText, avatar, nameHtml, sealKind, sealFor, postHtml, actionsHtml, mediaHtml, userRow, clampText, quoteCardHtml, affiliationHtml, isLogoAvatar, handleOf, postDisplayText, originalOverlayHtml, spaceCardHtml, sourceCreditHtml, posterFor, sealKind as sealKindOf } from './ui.js?v=20261231logoimagem';
+import { logo as logoMark } from './icons.js?v=20261231logoimagem';
+import { feedSkeleton } from './skeleton.js?v=20261231logoimagem';
 
 export const topbar = (inner) => `<header class="topbar">${inner}</header>`;
 export const backBar = (title, right = '') => topbar(

@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231logogrossa';
-import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231logogrossa';
-import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231logogrossa';
+import { icon, logo, seal } from './icons.js?v=20261231logoimagem';
+import { api, setToken, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231logoimagem';
+import { S, applyTheme, setTheme, loadState, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231logoimagem';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231logogrossa';
-import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231logogrossa';
+} from './ui.js?v=20261231logoimagem';
+import { feedView, exploreView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, resetShortsQueue, photoView } from './views.js?v=20261231logoimagem';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView,
-} from './views2.js?v=20261231logogrossa';
+} from './views2.js?v=20261231logoimagem';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231logogrossa';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231logogrossa';
-import { skeletonView } from './skeleton.js?v=20261231logogrossa';
+} from './views3.js?v=20261231logoimagem';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231logoimagem';
+import { skeletonView } from './skeleton.js?v=20261231logoimagem';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -3624,11 +3624,10 @@ function setPull(dist, refreshing = false) {
   pullDist = dist;
   const el = pullLogoEl();
   if (!el || refreshing) return;
-  if (dist <= 0) { el.style.color = ''; el.style.transform = ''; return; }
+  if (dist <= 0) { el.style.opacity = ''; el.style.transform = ''; return; }
   const t = Math.min(dist / 64, 1); // 0 no repouso, 1 no ponto de atualizar
   el.style.transform = `scale(${(1 - 0.38 * t).toFixed(3)})`; // diminui deslizando
-  const [a, b] = S.theme === 'branco' ? [[0, 0, 0], [168, 176, 184]] : [[255, 255, 255], [104, 110, 118]];
-  el.style.color = `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(',')})`;
+  el.style.opacity = String(1 - 0.45 * t); // clareia deslizando
 }
 // Soltou: troca a logo do topbar pelo GIF animado (cache-bust p/
 // animação começar do início) e devolve a logo normal no fim.
@@ -3645,23 +3644,23 @@ function pullGifOff(state) {
   if (!state) return;
   if (state.wrap.isConnected) state.wrap.replaceWith(state.original);
   const el = pullLogoEl();
-  if (el) { el.style.color = ''; el.style.transform = ''; }
+  if (el) { el.style.opacity = ''; el.style.transform = ''; }
 }
 async function pullRefresh() {
   if (pullBusy) return;
   pullBusy = true;
   document.body.classList.add('refreshing');
   const gif = pullGifOn();
-  const started = Date.now();
   let ok = true;
+  // Ítalo 31/12: a animação aparece primeiro e SÓ carrega depois que
+  // ela termina (GIF logo-auth.gif = 153 quadros, 5120ms), aí volta
+  // a logo nova já com o feed atualizado.
+  await new Promise((r) => setTimeout(r, 5120));
   try {
     await refresh();
     S.newPosts = 0;
     rotateDelivery();
   } catch (e) { ok = false; toast('Não deu pra atualizar: ' + e.message); }
-  // GIF visível um mínimo pra animação aparecer, depois logo normal.
-  const wait = 900 - (Date.now() - started);
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   pullGifOff(gif);
   if (ok) render({ keepScroll: true });
   document.body.classList.remove('refreshing');

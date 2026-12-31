@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231logogrossa';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231logogrossa';
-import { mediaUrl } from './api.js?v=20261231logogrossa';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logogrossa';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231logogrossa';
-import { roomRow } from './views3.js?v=20261231logogrossa';
-import { conversationsSkeleton } from './skeleton.js?v=20261231logogrossa';
+import { icon, logo, seal } from './icons.js?v=20261231logoimagem';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor } from './store.js?v=20261231logoimagem';
+import { mediaUrl } from './api.js?v=20261231logoimagem';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231logoimagem';
+import { backBar, followBtn, adHtml } from './views.js?v=20261231logoimagem';
+import { roomRow } from './views3.js?v=20261231logoimagem';
+import { conversationsSkeleton } from './skeleton.js?v=20261231logoimagem';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

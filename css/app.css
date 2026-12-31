@@ -66,12 +66,12 @@ img,video{display:block;max-width:100%}
 /* Logo: branca no Preto, preta no Branco. Carregamento NAO e mais a
    logo pulsando (Italo 31/12): e skeleton shimmer no formato de
    cada pagina (js/skeleton.js + bloco no fim deste arquivo). */
-.logo-mark{color:#fff}
-html[data-theme="branco"] .logo-mark{color:#000}
+.logo-mark{object-fit:contain}
+html[data-theme="branco"] .logo-mark{filter:invert(1)}
 /* Puxar pra atualizar (Italo 31/12): logo fixa no lugar (nada
    desce) e DIMINUI conforme desliza; soltou no ponto, vira o GIF
    da logo animando e depois volta ao normal. Sem spin. */
-.topbar .logo-mark{transition:color .15s ease,transform .18s ease;transform-origin:center}
+.topbar .logo-mark{transition:opacity .15s ease,transform .18s ease;transform-origin:center}
 .pull-gif-wrap{width:32px;height:32px;border-radius:9px;overflow:hidden;display:block;background:#1d1b1d;flex:none}
 .pull-gif-wrap img{width:100%;height:100%;object-fit:cover;transform:scale(1.9);display:block}
 html[data-theme="branco"] .pull-gif-wrap{background:#f2f0f2}
@@ -135,8 +135,8 @@ html[data-theme="branco"] .tab.active::after{background:#000}
 /* logo da Scorp como avatar (@s/oficiais): fundo preto, logo branca
    nos dois temas (marca), foto levemente quadrada via avatar-gold */
 .avatar-logo{background:#000!important;color:#fff}
-.avatar-logo svg{width:62%;height:62%}
-html[data-theme="branco"] .avatar-logo .logo-mark{color:#fff}
+.avatar-logo .logo-mark{width:72%;height:72%}
+html[data-theme="branco"] .avatar-logo .logo-mark{filter:none}
 .profile-banner-black{background:#000!important}
 /* afiliacao oficial ao @s: chip discreto clicavel no perfil */
 .affiliation-chip{display:inline-flex;align-items:center;gap:4px;margin-top:8px;
@@ -1193,7 +1193,7 @@ html[data-theme="branco"] .seg-link.active{background:#000}
     display:none!important}
   .col{max-width:none;padding-bottom:0;border:0!important}
   .post,.detail-post,.replies-sheet .quote{break-inside:avoid}
-  .logo-mark{color:#000!important}
+  .logo-mark{filter:invert(1)!important}
   .seal.white{color:#fff}
   /* logo + URL no fim de cada post impresso (so no print) */
   .post-main::after,.detail-post::after,.replies-sheet .quote::after{
@@ -1882,6 +1882,6 @@ html[data-nav-style="classico"] .dock button svg{width:21px;height:21px}
    Post sem perfil (categoria): botoes alinhados igual ao post
    com perfil (avatar40+gap12 -> actions comeca no mesmo x). */
 .orig-overlay-sticker--logo{display:inline-flex;align-items:center}
-.orig-overlay-sticker--logo svg{width:14px;height:14px}
+.orig-overlay-sticker--logo .logo-mark{width:14px;height:14px}
 .short-info .orig-overlay{position:relative;left:auto;bottom:auto;margin-top:8px}
 .post--category .actions{margin-left:44px}

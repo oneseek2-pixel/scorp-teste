@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, LOGO_PATH, SEAL_PATH } from './icons.js?v=20261231logogrossa';
-import { videoPlayerHtml } from './player.js?v=20261231logogrossa';
-import { mediaUrl, api } from './api.js?v=20261231logogrossa';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logogrossa';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231logoimagem';
+import { videoPlayerHtml } from './player.js?v=20261231logoimagem';
+import { mediaUrl, api } from './api.js?v=20261231logoimagem';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231logoimagem';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -59,7 +59,7 @@ export function richText(text) {
 export const handleOf = (u) =>
   String(u?.username || u?.handle || '').replace(/^@/, '').toLowerCase();
 // Avatar que e a LOGO da Scorp (asset do site antigo/servidor, ex.:
-// ./assets/logo.svg): mediaUrl descarta asset local e a logo branca
+// ./assets/logo-new.png): mediaUrl descarta asset local e a logo branca
 // sumiria no tema Branco — desenha a logo inline (preta no Branco,
 // branca no Preto) sobre fundo preto, como a marca do @s.
 export const isLogoAvatar = (u) => {
@@ -281,10 +281,12 @@ export async function savePostCard(post) {
   const media = (Array.isArray(post.media) ? post.media : [])
     .filter(m => m && mediaUrl(m.url));
   const first = media[0];
-  const [avatarImg, mediaEl] = await Promise.all([
+  const [avatarImg, mediaEl, logoImg, logoBlackImg] = await Promise.all([
     isLogoAvatar(u) ? null : cardImg(mediaUrl(u.avatar)),
     !first ? null : first.type === 'video'
       ? cardVideoFrame(mediaUrl(first.url)) : cardImg(mediaUrl(first.url)),
+    cardImg('./assets/logo-new.png'),
+    cardImg('./assets/logo-new-black.png'),
   ]);
   const mediaW = mediaEl ? (mediaEl.videoWidth || mediaEl.naturalWidth) : 0;
   const mediaH0 = mediaEl ? (mediaEl.videoHeight || mediaEl.naturalHeight) : 0;
@@ -313,9 +315,8 @@ export async function savePostCard(post) {
     x.arcTo(a, b, a + w, b, r); x.closePath();
   };
   const drawLogo = (a, b, size, color) => {
-    x.save(); x.translate(a, b); x.scale(size / 470, size / 470);
-    x.translate(39, -19);
-    x.fillStyle = color; x.fill(new Path2D(LOGO_PATH)); x.restore();
+    const img = color === '#000' ? logoBlackImg : logoImg;
+    if (img) x.drawImage(img, a, b, size, size);
   };
   const drawSeal = (a, b, size, kind) => {
     const color = { gold: '#d4a017', blue: '#1d9bf0', white: '#fff' }[kind];
