@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231feedinfinito';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231feedinfinito';
-import { S, applyTheme, setTheme, loadState, loadMoreShorts, shortsSeed, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231feedinfinito';
+import { icon, logo, seal } from './icons.js?v=20261231uploadfix';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231uploadfix';
+import { S, applyTheme, setTheme, loadState, loadMoreShorts, shortsSeed, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231uploadfix';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231feedinfinito';
-import { feedView, feedNextBatchHtml, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231feedinfinito';
+} from './ui.js?v=20261231uploadfix';
+import { feedView, feedNextBatchHtml, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231uploadfix';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
-} from './views2.js?v=20261231feedinfinito';
+} from './views2.js?v=20261231uploadfix';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231feedinfinito';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231feedinfinito';
-import { skeletonView } from './skeleton.js?v=20261231feedinfinito';
+} from './views3.js?v=20261231uploadfix';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231uploadfix';
+import { skeletonView } from './skeleton.js?v=20261231uploadfix';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS

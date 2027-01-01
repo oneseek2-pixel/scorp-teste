@@ -30,7 +30,9 @@ export async function api(path, { method = 'GET', body, raw, headers = {} } = {}
   if (token) h.Authorization = 'Bearer ' + token;
   let payload = raw;
   if (body !== undefined) { h['Content-Type'] = 'application/json'; payload = JSON.stringify(body); }
-  const res = await fetch(API + path, { method, headers: h, body: payload });
+  let res;
+  try { res = await fetch(API + path, { method, headers: h, body: payload }); }
+  catch { throw new Error('Sem conexão com a Scorp. Confira a internet e tente de novo.'); }
   const text = await res.text();
   let data = {};
   try { data = text ? JSON.parse(text) : {}; } catch { data = {}; }
@@ -43,11 +45,39 @@ export const mediaUrl = (u) => {
   if (u.startsWith('./assets/') || u.startsWith('assets/')) return ''; // asset do site antigo: sem fantasma
   return u;
 };
+// Imagem grande do celular (HEIC/JPEG de vários MB) é reduzida no
+// aparelho antes de subir: máx. 1600px, JPEG 0.82. GIF fica como está.
+async function shrinkImage(file) {
+  if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+  if (file.size < 400_000 && file.type === 'image/jpeg') return file;
+  try {
+    const bmp = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    if (scale === 1 && file.size < 900_000 && file.type === 'image/jpeg') return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.82));
+    return blob && blob.size < file.size
+      ? new File([blob], 'foto.jpg', { type: 'image/jpeg' }) : file;
+  } catch { return file; }
+}
 export async function uploadFile(file) {
-  const { data } = await api('/api/upload', {
-    method: 'POST', raw: file, headers: { 'Content-Type': file.type || 'application/octet-stream' },
-  });
-  return API + data.url;
+  const send = await shrinkImage(file);
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const { data } = await api('/api/upload', {
+        method: 'POST', raw: send, headers: { 'Content-Type': send.type || 'application/octet-stream' },
+      });
+      return API + data.url;
+    } catch (e) {
+      lastErr = e;
+      if (!/Sem conexão/.test(e.message) || attempt === 1) throw e;
+      await new Promise(r => setTimeout(r, 900));
+    }
+  }
+  throw lastErr;
 }
 
 // Poster real do video (frame) + dimensoes, p/ preview do

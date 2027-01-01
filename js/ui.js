@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231feedinfinito';
-import { videoPlayerHtml } from './player.js?v=20261231feedinfinito';
-import { mediaUrl, api } from './api.js?v=20261231feedinfinito';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231feedinfinito';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231uploadfix';
+import { videoPlayerHtml } from './player.js?v=20261231uploadfix';
+import { mediaUrl, api } from './api.js?v=20261231uploadfix';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231uploadfix';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
