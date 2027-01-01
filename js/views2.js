@@ -1,12 +1,12 @@
 // Premium, Empresas/Ads, Configurações, Auth, Mensagens, Notificações.
 // Sem monetização de criador, sem Oscix, sem demo: só Premium/Empresas/Ads.
-import { icon, logo, seal } from './icons.js?v=20261231videofix';
-import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor, professionFor } from './store.js?v=20261231videofix';
-import { mediaUrl } from './api.js?v=20261231videofix';
-import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20261231videofix';
-import { backBar, followBtn, adHtml } from './views.js?v=20261231videofix';
-import { roomRow } from './views3.js?v=20261231videofix';
-import { conversationsSkeleton } from './skeleton.js?v=20261231videofix';
+import { icon, logo, seal } from './icons.js?v=20270101midia';
+import { S, userById, userByHandle, lists, listById, receiveCategoryContent, navStyle, bannerDisabledFor, professionFor } from './store.js?v=20270101midia';
+import { mediaUrl } from './api.js?v=20270101midia';
+import { esc, fmt, timeAgo, richText, avatar, nameHtml, sealKind, postHtml, userRow, folders, dmBackgroundStyle, voiceHtml, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20270101midia';
+import { backBar, followBtn, adHtml } from './views.js?v=20270101midia';
+import { roomRow } from './views3.js?v=20270101midia';
+import { conversationsSkeleton } from './skeleton.js?v=20270101midia';
 
 /* ---------------- Premium ---------------- */
 export function premiumView() {

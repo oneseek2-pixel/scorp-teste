@@ -1,8 +1,8 @@
 // Componentes + UM overlay (sheet/modal/drawer substituem, nunca empilham).
-import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20261231videofix';
-import { videoPlayerHtml } from './player.js?v=20261231videofix';
-import { mediaUrl, api } from './api.js?v=20261231videofix';
-import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20261231videofix';
+import { icon, seal, logo, SEAL_PATH } from './icons.js?v=20270101midia';
+import { videoPlayerHtml } from './player.js?v=20270101midia';
+import { mediaUrl, api } from './api.js?v=20270101midia';
+import { S, userById, postById, loadState, lists, spaceLive, spaceEnded, isCategoryPost, isOfficialCategoryAccount, postCategory, sourceCreditOf } from './store.js?v=20270101midia';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g,
   c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

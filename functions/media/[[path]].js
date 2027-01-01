@@ -1,31 +1,47 @@
-// Proxy de mídia da Scorp (31/12): os vídeos/posters vivem em
-// releases públicas do GitHub, mas o GitHub entrega .mp4 como
-// application/octet-stream + attachment — o Safari/iPhone recusa
-// tocar assim ("vídeos não carregam"). Aqui a MESMA mídia sai pela
-// origem da Scorp com Content-Type certo, inline, CORS e Range
-// repassado (206), sem apagar/mover nenhum vídeo da release.
+// SERVIDOR DE MÍDIA da Scorp (01/01/2027) — separado da API.
+// A API (scorp-teste-api) cuida só de posts/contas/dados; TODA mídia
+// pesada (vídeos/posters dos Curtos) sai por aqui: proxy dedicado
+// pras releases públicas do GitHub com Content-Type certo
+// (video/mp4 inline — GitHub manda octet-stream+attachment e o
+// Safari/iPhone recusa), Range 206, CORS e cache de borda.
+// Nenhum vídeo é apagado/movido: a URL muda, o arquivo é o mesmo.
 const TYPES = {
   mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm',
   jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
   webp: 'image/webp', gif: 'image/gif',
 };
-export async function onRequest({ request, params }) {
-  const parts = Array.isArray(params.path) ? params.path : [params.path];
-  const [release, file] = parts.map(p => decodeURIComponent(String(p || '')));
+const RELEASES = 'https://github.com/oneseek2-pixel/scorp-rn/releases/download/';
+
+export async function onRequest({ request, params, waitUntil }) {
+  const parts = (Array.isArray(params.path) ? params.path : [params.path])
+    .map(p => decodeURIComponent(String(p || '')));
+  if (parts.length === 1 && parts[0] === 'health')
+    return Response.json({ ok: true, server: 'scorp-media', role: 'videos-posters',
+      api: 'posts-contas (separada)' },
+      { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+  const [release, file] = parts;
   const ext = (file || '').split('.').pop().toLowerCase();
   if (parts.length !== 2 || !/^[A-Za-z0-9._-]+$/.test(release || '') ||
       !/^[A-Za-z0-9._-]+$/.test(file || '') || !TYPES[ext])
     return new Response('Not found', { status: 404 });
-  const upstream = 'https://github.com/oneseek2-pixel/scorp-rn/releases/download/' +
-    encodeURIComponent(release) + '/' + encodeURIComponent(file);
-  const headers = { 'User-Agent': 'ScorpMedia/1.0' };
-  const range = request.headers.get('Range');
-  if (range) headers.Range = range;
-  const ifRange = request.headers.get('If-Range');
-  if (ifRange) headers['If-Range'] = ifRange;
+
+  const isRange = !!request.headers.get('Range');
+  const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const cacheKey = new Request(new URL(request.url).origin +
+    '/media/' + release + '/' + file);
+  if (cache && request.method === 'GET' && !isRange) {
+    const hit = await cache.match(cacheKey);
+    if (hit) return hit;
+  }
+  const headers = { 'User-Agent': 'ScorpMedia/2.0' };
+  for (const h of ['Range', 'If-Range', 'If-None-Match', 'If-Modified-Since']) {
+    const v = request.headers.get(h);
+    if (v) headers[h] = v;
+  }
   let res;
   try {
-    res = await fetch(upstream, {
+    res = await fetch(RELEASES + encodeURIComponent(release) + '/' +
+      encodeURIComponent(file), {
       method: request.method === 'HEAD' ? 'HEAD' : 'GET',
       headers, redirect: 'follow',
       cf: { cacheEverything: true, cacheTtl: 31536000 },
@@ -42,10 +58,15 @@ export async function onRequest({ request, params }) {
     'Content-Range,Accept-Ranges,Content-Length,ETag');
   out.set('Cache-Control', 'public, max-age=31536000, immutable');
   out.set('X-Content-Type-Options', 'nosniff');
+  out.set('X-Scorp-Media', 'dedicated');
   for (const h of ['Content-Range', 'Content-Length', 'ETag', 'Last-Modified']) {
     const v = res.headers.get(h);
     if (v) out.set(h, v);
   }
-  return new Response(request.method === 'HEAD' ? null : res.body,
+  const response = new Response(
+    request.method === 'HEAD' || res.status === 304 ? null : res.body,
     { status: res.status, headers: out });
+  if (cache && request.method === 'GET' && !isRange && res.status === 200 && waitUntil)
+    waitUntil(cache.put(cacheKey, response.clone()));
+  return response;
 }
