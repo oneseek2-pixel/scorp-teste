@@ -19,6 +19,10 @@ const esc = (v) => String(v ?? '')
   .replace(/&/g, '&amp;').replace(/</g, '&lt;')
   .replace(/>/g, '&gt;').replace(/"/g, '&quot;')
   .replace(/'/g, '&#39;');
+const mediaProxy = (origin, u) => {
+  const gh = String(u || '').match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
+  return gh ? origin + '/media/' + gh[1] + '/' + gh[2] : u;
+};
 const oneLine = (v, max) => {
   const t = String(v || '').replace(/\s+/g, ' ').trim();
   return t.length > max ? t.slice(0, max - 1).trimEnd() + '…' : t;
@@ -40,11 +44,12 @@ export async function onRequestGet({ params, request }) {
   }
   const media = Array.isArray(post?.media) ? post.media : [];
   const video = media.find(m => m && m.type === 'video' && m.url);
+  const videoUrl = video ? mediaProxy(origin, video.url) : '';
   const image = media.find(m => m && m.type === 'image' && m.url);
   const dims = POSTER_DIMS[id] || null;
-  const poster = video?.poster ||
+  const poster = mediaProxy(origin, video?.poster) ||
     (video && dims ? origin + '/assets/posters/' + id + '.jpg' : null) ||
-    image?.url || logo;
+    mediaProxy(origin, image?.url) || logo;
   const author = post?.author;
   const title = oneLine(post?.content, 90) ||
     (author ? `${author.name} (@${author.username}) na Scorp`
@@ -58,9 +63,9 @@ export async function onRequestGet({ params, request }) {
   const pHeight = poster === logo ? 630 : Math.round(height * pWidth / width);
   const ogVideo = video ? `
 <meta property="og:type" content="video.other">
-<meta property="og:video" content="${esc(video.url)}">
-<meta property="og:video:url" content="${esc(video.url)}">
-<meta property="og:video:secure_url" content="${esc(video.url)}">
+<meta property="og:video" content="${esc(videoUrl)}">
+<meta property="og:video:url" content="${esc(videoUrl)}">
+<meta property="og:video:secure_url" content="${esc(videoUrl)}">
 <meta property="og:video:type" content="video/mp4">
 <meta property="og:video:width" content="${width}">
 <meta property="og:video:height" content="${height}">
@@ -68,7 +73,7 @@ export async function onRequestGet({ params, request }) {
 <meta name="twitter:player" content="${esc(pageUrl)}">
 <meta name="twitter:player:width" content="${width}">
 <meta name="twitter:player:height" content="${height}">
-<meta name="twitter:player:stream" content="${esc(video.url)}">
+<meta name="twitter:player:stream" content="${esc(videoUrl)}">
 <meta name="twitter:player:stream:content_type" content="video/mp4">`
     : `
 <meta property="og:type" content="article">
@@ -87,10 +92,10 @@ export async function onRequestGet({ params, request }) {
      aria-label="Abrir este post na Scorp">
     <img src="/assets/logo.png" alt="Scorp" width="44" height="44">
     <span>Scorp</span></a>
-  ${video ? `<video class="media" src="${esc(video.url)}"
+  ${video ? `<video class="media" src="${esc(videoUrl)}"
     poster="${esc(poster)}"
     controls autoplay muted loop playsinline preload="metadata"></video>`
-    : image ? `<img class="media" src="${esc(image.url)}" alt="">` : ''}
+    : image ? `<img class="media" src="${esc(mediaProxy(origin, image.url))}" alt="">` : ''}
   ${post.content ? `<p class="text">${esc(post.content)}</p>` : ''}
   ${author ? `<p class="author">${esc(author.name)}
     <span>@${esc(author.username)}</span></p>` : ''}

@@ -1,27 +1,27 @@
 // Roteador: UMA rota em #app (substituída) + UM overlay + barra pill/FAB.
 // Nunca página sobre página: composer/foto/curtos são rotas próprias.
-import { icon, logo, seal } from './icons.js?v=20261231uploadfix';
-import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231uploadfix';
-import { S, applyTheme, setTheme, loadState, loadMoreShorts, shortsSeed, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231uploadfix';
+import { icon, logo, seal } from './icons.js?v=20261231videofix';
+import { api, getToken, setToken, savedAccounts, rememberAccount, forgetAccount, uploadFile, mediaUrl, captureVideoPoster } from './api.js?v=20261231videofix';
+import { S, applyTheme, setTheme, loadState, loadMoreShorts, shortsSeed, loadMe, loadAds, loadRooms, refresh, postById, userById, userByHandle, spaceRole, spaceLive, lists, saveLists, setHiddenPost, followersOf, followingOf, recordInterest, recordWatch, markSeenPost, rotateDelivery, receiveCategoryContent, setReceiveCategoryContent, setNavStyle, setBannerDisabled, setProfession, isOfficialCategoryAccount, soundOn, setSoundOn, applySound, playWithSound } from './store.js?v=20261231videofix';
 import {
   esc, avatar, nameHtml, closeOverlay, overlayOpen, openDrawer, openSheet, openDropdown, openModal, confirmModal, toast,
   requireAuth, interact, toggleFollow, deletePost, shareSheet, postMenu, userRow, fmt, timeAgo, sealKind, SEAL_LABEL,
   toastAction, folderSheet, folders, repliesSheet, repostMenu, listsSheet, activitySheet, videoConfigSheet,
   msgPreview, richText, chatMediaHtml, postHtml,
   videoLinkPreviewHtml, dmBgSheet, setDmBackground, savePostCard, sealSheet, chatThemeStyle,
-} from './ui.js?v=20261231uploadfix';
-import { feedView, feedNextBatchHtml, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231uploadfix';
+} from './ui.js?v=20261231videofix';
+import { feedView, feedNextBatchHtml, exploreView, searchView, worldView, profileView, followListView, postDetailView, composerView, shortsView, shortsNextBatchHtml, shortsExtendQueue, resetShortsQueue, photoView, searchSuggestHtml, saveRecentSearch } from './views.js?v=20261231videofix';
 import {
   premiumView, empresasView, settingsView, editProfileView, authView,
   notificationsView, messagesView, newMessageView, chatView, savedView, articlesView, historyView,
   listsView, listView, downloadsView, infoView, creatorsView, dmLockView,
-} from './views2.js?v=20261231uploadfix';
+} from './views2.js?v=20261231videofix';
 import {
   createRoomView, roomView, roomInfoHtml, spacesView, createSpaceView, spaceView,
   communitiesView, createCommunityView, communityView, adsWizardView,
-} from './views3.js?v=20261231uploadfix';
-import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231uploadfix';
-import { skeletonView } from './skeleton.js?v=20261231uploadfix';
+} from './views3.js?v=20261231videofix';
+import { videoPlayerHtml, bindPlayers } from './player.js?v=20261231videofix';
+import { skeletonView } from './skeleton.js?v=20261231videofix';
 
 const app = document.getElementById('app');
 // Aparelho (Ítalo): código sabe mobile/tablet/PC — mesmos cortes do CSS
@@ -424,8 +424,11 @@ function bindShorts(startId = '', restore = null) {
     secs.forEach((s, i) => {
       const v = s.querySelector('[data-short-video]');
       if (!v) return;
-      const want = i >= idx && i <= idx + 2 ? 'auto'
-        : i === idx - 1 ? 'metadata' : 'none';
+      // iPhone: preload auto em 3 vídeos ao mesmo tempo disputava
+      // rede/decodificador e nenhum carregava. Atual auto, vizinhos
+      // só metadata, resto none.
+      const want = i === idx ? 'auto'
+        : Math.abs(i - idx) === 1 ? 'metadata' : 'none';
       if (v.preload !== want) {
         v.preload = want;
         if (want === 'auto' && v.readyState === 0) { try { v.load(); } catch {} }
@@ -497,6 +500,21 @@ function bindShorts(startId = '', restore = null) {
     v.addEventListener('waiting', () => spin(true));
     v.addEventListener('seeking', () => spin(true));
     ['playing', 'canplay', 'seeked', 'pause'].forEach(ev => v.addEventListener(ev, () => spin(false)));
+    // Erro de rede no Curtos: tenta de novo 2x (cache-bust no proxy)
+    // se este é o vídeo atual; nunca apaga/troca o vídeo.
+    let shortRetries = 0;
+    v.addEventListener('error', () => {
+      const src0 = v.currentSrc || v.src;
+      if (!src0 || shortRetries >= 2 || !sec?.classList.contains('is-current')) return;
+      shortRetries++;
+      spin(true);
+      setTimeout(() => {
+        if (!v.isConnected) return;
+        v.src = src0.split('?')[0] + '?r=' + shortRetries;
+        v.load();
+        if (sec.classList.contains('is-current')) playWithSound(v);
+      }, 700 * shortRetries);
+    }, true);
     // Legenda real da trilha (cue) em pilula; sem trilha, nada falso.
     const capBox = sec?.querySelector('[data-short-caption]');
     const syncCaption = () => {

@@ -43,6 +43,15 @@ export const mediaUrl = (u) => {
   if (!u || typeof u !== 'string') return '';
   if (u.startsWith('/api/')) return API + u;
   if (u.startsWith('./assets/') || u.startsWith('assets/')) return ''; // asset do site antigo: sem fantasma
+  // Vídeo/poster de release do GitHub sai pelo proxy da Scorp
+  // (functions/media): GitHub manda octet-stream+attachment e o
+  // Safari/iPhone não toca; proxy devolve video/mp4 inline+Range.
+  const gh = u.match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
+  if (gh) {
+    const base = ['localhost', '127.0.0.1'].includes(location.hostname)
+      ? 'https://scorpx.pages.dev' : location.origin;
+    return base + '/media/' + gh[1] + '/' + gh[2];
+  }
   return u;
 };
 // Imagem grande do celular (HEIC/JPEG de vários MB) é reduzida no
