@@ -21,7 +21,7 @@ const esc = (v) => String(v ?? '')
   .replace(/'/g, '&#39;');
 const mediaProxy = (origin, u) => {
   const gh = String(u || '').match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
-  return gh ? origin + '/media/' + gh[1] + '/' + gh[2] : u;
+  return gh ? origin + '/media/' + gh[1] + '/' + gh[2] + (/\.(mp4|m4v)$/i.test(gh[2]) ? '?v=hq1' : '') : u;
 };
 const oneLine = (v, max) => {
   const t = String(v || '').replace(/\s+/g, ' ').trim();

@@ -27,8 +27,9 @@ export async function onRequest({ request, params, waitUntil }) {
 
   const isRange = !!request.headers.get('Range');
   const cache = typeof caches !== 'undefined' ? caches.default : null;
+  const v = new URL(request.url).searchParams.get('v') || '';
   const cacheKey = new Request(new URL(request.url).origin +
-    '/media/' + release + '/' + file);
+    '/media/' + release + '/' + file + (v ? '?v=' + encodeURIComponent(v) : ''));
   if (cache && request.method === 'GET' && !isRange) {
     const hit = await cache.match(cacheKey);
     if (hit) return hit;
@@ -41,7 +42,7 @@ export async function onRequest({ request, params, waitUntil }) {
   let res;
   try {
     res = await fetch(RELEASES + encodeURIComponent(release) + '/' +
-      encodeURIComponent(file), {
+      encodeURIComponent(file) + (v ? '?v=' + encodeURIComponent(v) : ''), {
       method: request.method === 'HEAD' ? 'HEAD' : 'GET',
       headers, redirect: 'follow',
       cf: { cacheEverything: true, cacheTtl: 31536000 },

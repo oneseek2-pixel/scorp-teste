@@ -54,7 +54,8 @@ export const mediaUrl = (u) => {
   // Safari/iPhone não toca; proxy devolve video/mp4 inline+Range.
   const gh = u.match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
   if (gh) {
-    return mediaBase + '/media/' + gh[1] + '/' + gh[2];
+    return mediaBase + '/media/' + gh[1] + '/' + gh[2] +
+      (/\.(mp4|m4v)$/i.test(gh[2]) ? '?v=hq1' : ''); // hq1: reencode sem pixelado, mesmo asset/post
   }
   return u;
 };
