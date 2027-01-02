@@ -43,8 +43,14 @@ export const mediaUrl = (u) => {
   if (!u || typeof u !== 'string') return '';
   // Separação 01/01: mídia pesada sai do SERVIDOR DE MÍDIA
   // (/media), nunca da API de posts/contas.
-  const mediaBase = ['localhost', '127.0.0.1'].includes(location.hostname)
-    ? 'https://scorpx.pages.dev' : location.origin;
+  // Mídia distribuída (02/01, ordem Ítalo): hash estável do arquivo
+  // reparte vídeos/posters entre servidores de mídia. Hoje 2 no ar
+  // (scorpx + scorp-teste, mesma function); scorp-media-2..5 prontos
+  // em ~/workspace/scorp-media-worker p/ entrar na lista ao deployar.
+  // Mesmo vídeo cai sempre no mesmo servidor (cache quente).
+  const MEDIA_SHARDS = ['https://scorpx.pages.dev', 'https://scorp-teste.pages.dev'];
+  const shardFor = (key) => { let h = 0; for (let i = 0; i < key.length; i++) h = (h * 31 + key.charCodeAt(i)) >>> 0; return MEDIA_SHARDS[h % MEDIA_SHARDS.length]; };
+  const mediaBase = 'https://scorpx.pages.dev';
   const up = u.match(/^\/api\/uploads\/([A-Za-z0-9._-]+)$/);
   if (up) return mediaBase + '/media/uploads/' + up[1];
   if (u.startsWith('/api/')) return API + u;
@@ -54,7 +60,7 @@ export const mediaUrl = (u) => {
   // Safari/iPhone não toca; proxy devolve video/mp4 inline+Range.
   const gh = u.match(/^https:\/\/github\.com\/oneseek2-pixel\/scorp-rn\/releases\/download\/([A-Za-z0-9._-]+)\/([A-Za-z0-9._-]+)$/);
   if (gh) {
-    return mediaBase + '/media/' + gh[1] + '/' + gh[2] +
+    return shardFor(gh[2]) + '/media/' + gh[1] + '/' + gh[2] +
       (/\.(mp4|m4v)$/i.test(gh[2]) ? '?v=hq1' : ''); // hq1: reencode sem pixelado, mesmo asset/post
   }
   return u;

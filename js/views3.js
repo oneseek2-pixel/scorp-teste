@@ -1,12 +1,12 @@
 // Bate-papo (grupos/canais), Space, Comunidades, Ads 4 passos.
 // Tudo contra endpoints reais do Worker; nada simulado.
-import { icon, seal } from './icons.js?v=20270102apk141';
-import { mediaUrl } from './api.js?v=20270102apk141';
-import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20270102apk141';
-import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20270102apk141';
-import { backBar, followBtn, adHtml } from './views.js?v=20270102apk141';
-import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20270102apk141';
-import { chatSkeleton } from './skeleton.js?v=20270102apk141';
+import { icon, seal } from './icons.js?v=20270102midia2';
+import { mediaUrl } from './api.js?v=20270102midia2';
+import { S, userById, postById, spaceLive, spaceEnded, spaceRole } from './store.js?v=20270102midia2';
+import { esc, fmt, timeAgo, avatar, nameHtml, postHtml, userRow, richText, voiceHtml, chatThemeStyle, chatThemeName, sealKind, mediaHtml, postDisplayText, chatMediaHtml, msgPreview, chatDayPill } from './ui.js?v=20270102midia2';
+import { backBar, followBtn, adHtml } from './views.js?v=20270102midia2';
+import { videoPlayerHtml, audioPlayerHtml } from './player.js?v=20270102midia2';
+import { chatSkeleton } from './skeleton.js?v=20270102midia2';
 
 export const memberLabel = (n) => `${fmt(n || 0)} ${Number(n) === 1 ? 'membro' : 'membros'}`;
 export const roomAvatar = (r, cls = '') => {

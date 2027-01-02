@@ -16,7 +16,7 @@ export async function onRequest({ request, params, waitUntil }) {
   const parts = (Array.isArray(params.path) ? params.path : [params.path])
     .map(p => decodeURIComponent(String(p || '')));
   if (parts.length === 1 && parts[0] === 'health')
-    return Response.json({ ok: true, server: 'scorp-media', role: 'videos-posters',
+    return Response.json({ ok: true, server: 'scorp-media', shard: new URL(request.url).hostname, role: 'videos-posters',
       api: 'posts-contas (separada)' },
       { headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
   const [release, file] = parts;
@@ -59,7 +59,7 @@ export async function onRequest({ request, params, waitUntil }) {
     'Content-Range,Accept-Ranges,Content-Length,ETag');
   out.set('Cache-Control', 'public, max-age=31536000, immutable');
   out.set('X-Content-Type-Options', 'nosniff');
-  out.set('X-Scorp-Media', 'dedicated');
+  out.set('X-Scorp-Media', new URL(request.url).hostname);
   for (const h of ['Content-Range', 'Content-Length', 'ETag', 'Last-Modified']) {
     const v = res.headers.get(h);
     if (v) out.set(h, v);
